@@ -113,6 +113,9 @@ async function main(): Promise<void> {
 		return dev((ports) => runAndroid(root, config, { release, device, ports }));
 	}
 	if (command === "ios") {
+		if (process.platform !== "darwin") {
+			throw new Error("iOS apps can only be built on a Mac, with Xcode");
+		}
 		syncIos(root, config);
 		if (values.release && !config.server) {
 			console.warn(

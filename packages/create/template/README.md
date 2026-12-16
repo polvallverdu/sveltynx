@@ -1,6 +1,6 @@
 # **NAME**
 
-One app for Android and the web, made with [Sveltynx](https://github.com/polvallverdu/sveltynx).
+One app for Android, iOS and the web, made with [Sveltynx](https://github.com/polvallverdu/sveltynx).
 
 ```sh
 bun install
