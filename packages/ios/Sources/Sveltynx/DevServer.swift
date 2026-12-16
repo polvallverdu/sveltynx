@@ -10,6 +10,13 @@ final class DevServer {
 	private var task: Task<Void, Never>?
 	private var overlay: UIScrollView?
 	private var locating = false
+	/// One session for every try. The wait for data has no end, since the server is quiet between builds.
+	private let session: URLSession = {
+		let configuration = URLSessionConfiguration.ephemeral
+		configuration.timeoutIntervalForRequest = 24 * 3600
+		configuration.timeoutIntervalForResource = 24 * 3600
+		return URLSession(configuration: configuration)
+	}()
 
 	init(controller: SveltynxViewController, load: @escaping (String?) -> Void) {
 		self.controller = controller
@@ -47,7 +54,10 @@ final class DevServer {
 		}
 	}
 
-	func stop() { task?.cancel() }
+	func stop() {
+		task?.cancel()
+		session.invalidateAndCancel()
+	}
 
 	/// The server says `built` when it starts listening and after each build, or sends the error.
 	private func listen(connected: () -> Void, onBuilt: () async -> Void) async throws {
@@ -56,10 +66,7 @@ final class DevServer {
 		// there refuses at once, and the other case is the fallback of `start`.
 		var request = URLRequest(url: url, timeoutInterval: 24 * 3600)
 		request.cachePolicy = .reloadIgnoringLocalCacheData
-		let configuration = URLSessionConfiguration.ephemeral
-		configuration.timeoutIntervalForRequest = 24 * 3600
-		configuration.timeoutIntervalForResource = 24 * 3600
-		let (bytes, _) = try await URLSession(configuration: configuration).bytes(for: request)
+		let (bytes, _) = try await session.bytes(for: request)
 		connected()
 		for try await line in bytes.lines where line.hasPrefix("data: ") {
 			guard let data = line.dropFirst(6).data(using: .utf8),
@@ -87,7 +94,7 @@ final class DevServer {
 		var request = URLRequest(url: url, timeoutInterval: 1)
 		request.httpMethod = "POST"
 		request.httpBody = Data(raw.utf8)
-		URLSession.shared.dataTask(with: request) { data, _, _ in
+		session.dataTask(with: request) { data, _, _ in
 			guard let data, let text = String(data: data, encoding: .utf8), !text.isEmpty else { return }
 			DispatchQueue.main.async { self.showOverlay(title: "Error", message: text) }
 		}.resume()
