@@ -17,12 +17,12 @@ declare global {
 		/** The phone only: a file by its address. `fetch` reads it from the disk while it sends it. */
 		append(
 			name: string,
-			file: { uri: string; name?: string | null; type?: string | null },
+			file: Blob | { uri: string; name?: string | null; type?: string | null },
 			fileName?: string,
 		): void;
 		set(
 			name: string,
-			file: { uri: string; name?: string | null; type?: string | null },
+			file: Blob | { uri: string; name?: string | null; type?: string | null },
 			fileName?: string,
 		): void;
 	}
