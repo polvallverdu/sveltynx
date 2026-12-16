@@ -190,6 +190,10 @@ export class Request extends WithBody {
 	/** @internal */
 	toCall() {
 		const headers = [...this.headers];
+		// As a browser does. SvelteKit refuses a form that does not say where it comes from.
+		if (base && !["GET", "HEAD"].includes(this.method) && !this.headers.has("origin")) {
+			headers.push(["origin", new URL(base).origin]);
+		}
 		const { source } = this;
 		const body = source instanceof Parts ? JSON.stringify(source.list) : source;
 		if (source instanceof Parts) headers.push([PARTS, "1"]);
