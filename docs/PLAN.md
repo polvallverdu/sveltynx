@@ -20,11 +20,16 @@ and the web, and everything around it that an app needs.
   Lynx's own Tailwind 3 preset. See `examples/tailwind`.
 - **Rspack builds native, Vite builds the website.** Lynx's bundle, CSS and bytecode plugins exist
   only for Rspack. SvelteKit exists only for Vite. `package.json` imports (`#lib`) work in both.
-- **The whole app is one Lynx view.** The router is ours and runs inside it, so layouts and `$state`
-  live on between screens, as in SvelteKit. TikTok's Sparkling opens each page as a view of its own,
-  which would lose both. Its shells and command line are still the best example to learn from.
+- **SvelteKit names the screens, the phone moves between them.** `src/routes`, `load` and `goto` say
+  which screen to show. On the website SvelteKit's own router does the rest. On the phone it never
+  runs: each screen is a real one, in a `UINavigationController` on iOS and a `Fragment` on Android,
+  as Expo Router does with React Native Screens. Swipe back, predictive back and the transitions are
+  then the system's.
+- **The whole app is one Lynx view.** The native screens are elements inside it, so layouts and
+  `$state` live on between them. TikTok's Sparkling opens each page as a Lynx view of its own, which
+  would lose both. Its shells and command line are still the best example to learn from.
 - **A working app before native modules.** Only what an app cannot start without is native until then:
-  the shell, the back button, safe area, dark mode and links that open the app.
+  the shell, the screens and tabs, safe area, dark mode and links that open the app.
 - **Only public Svelte APIs.** SvelteKit's private data format stays in one module, with tests.
 
 ## How it should feel
@@ -55,9 +60,11 @@ Each step ends with something to try on the emulator and on the website.
 3. **It is an app.** `bun create sveltynx`, the commands above, iOS and Android projects, icon, splash
    screen, safe area, dark mode.
    _Done when_ a new project becomes an installed Android app with those commands alone.
-4. **It has screens.** `src/routes` on the phone: layouts, params, `<a href>`, `goto`, `$app/state`,
-   error pages, stack and tabs with transitions, swipe back, Android's back button, deep links.
-   _Done when_ the same routes work on the website and the phone, and going back keeps the scroll.
+4. **It has screens.** First a native stack alone: two screens, one shared `$state`, swipe back.
+   Then native tabs, and `src/routes` on top: layouts, params, `<a href>`, `goto`, `$app/state`, error
+   pages, deep links.
+   _Done when_ the same routes work on the website and the phone, Android's predictive back works, and
+   going back keeps the scroll.
 5. **It has data.** `load`, `fetch` on the background thread, `+page.server.js`, form actions, login,
    the missing standard globals, and what happens offline.
    _Done when_ the phone app signs in to the project's own SvelteKit server.
@@ -73,8 +80,7 @@ Each step ends with something to try on the emulator and on the website.
    Proved with haptics and storage.
 9. **The common ones.** Secure storage, camera and photos, notifications, location, files, share,
    biometrics.
-10. **Native look.** Native stack and tab bar as elements inside the one view, which brings Liquid
-    Glass to iOS. Springs and gestures.
+10. **Native look.** Liquid Glass as an element, native menus and sheets, springs and gestures.
 11. **Shipping.** Signed store builds, updates without the store, a development app for phones.
 
 ## What Expo has, and ours
@@ -85,7 +91,7 @@ Each step ends with something to try on the emulator and on the website.
 | NativeWind                       | Tailwind with Lynx's preset                             | 1    |
 | Fast Refresh                     | Reload on save, then keeping state                      | 2    |
 | `create-expo-app`, prebuild      | `create-sveltynx`, with the native projects in the repo | 3    |
-| Expo Router                      | SvelteKit's `src/routes`                                | 4    |
+| Expo Router                      | `src/routes`, on native screens                         | 4    |
 | Standard globals                 | A small set of fills, loaded only when used             | 5    |
 | React Native Reusables           | Our components, copied into the app                     | 6    |
 | Expo Modules                     | A module template on Lynx's Autolink                    | 8    |
@@ -95,8 +101,10 @@ Each step ends with something to try on the emulator and on the website.
 
 ## Risks, and when we will know
 
-- **Transitions and swipe back without native screens (step 4).** If they are not smooth on a cheap
-  phone, the native stack moves up from step 10.
+- **Native screens inside one Lynx view (step 4).** Lynx's own overlay and view pager already hold
+  Lynx elements in native containers, but nobody is known to have built a navigation stack this way.
+  That is why it is tried alone, before the router. The fallback is one Lynx view per screen, with
+  state passed between them.
 - **iOS.** It needs a Mac with Xcode, which this project has not been run on. Step 3 needs one.
 - **Keeping state on reload (step 2).** Svelte's hot reload expects a browser. A full reload is the
   fallback.
