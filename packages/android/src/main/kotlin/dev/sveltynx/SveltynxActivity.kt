@@ -16,12 +16,16 @@ import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.updatePadding
 import androidx.fragment.app.FragmentActivity
+import androidx.lifecycle.lifecycleScope
+import androidx.lifecycle.withStarted
 import com.lynx.tasm.LynxError
 import com.lynx.tasm.LynxView
 import com.lynx.tasm.LynxViewBuilder
 import com.lynx.tasm.LynxViewClient
 import com.lynx.tasm.provider.AbsTemplateProvider
 import kotlin.concurrent.thread
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.launch
 
 private const val BUNDLE = "main.lynx.bundle"
 
@@ -36,6 +40,7 @@ open class SveltynxActivity : FragmentActivity() {
 	private var keyboardOpen = false
 	private var ready = false
 	private var link: String? = null
+	private var loading: Job? = null
 
 	override fun onCreate(savedInstanceState: Bundle?) {
 		installSplashScreen().setKeepOnScreenCondition { !ready }
@@ -81,8 +86,14 @@ open class SveltynxActivity : FragmentActivity() {
 		ready = true
 	}
 
-	/** Shows the app from the start, from the development server's address or from the app itself. */
+	/** Android lets nobody change the fragments of an app in the background, so this waits until it is back. */
 	private fun load(server: String?) {
+		loading?.cancel()
+		loading = lifecycleScope.launch { lifecycle.withStarted { loadNow(server) } }
+	}
+
+	/** Shows the app from the start, from the development server's address or from the app itself. */
+	private fun loadNow(server: String?) {
 		view?.run {
 			root.removeView(this)
 			destroy()
