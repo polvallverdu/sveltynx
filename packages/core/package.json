@@ -22,6 +22,9 @@
       "types": "./dist/index.d.ts",
       "default": "./dist/index.js"
     },
+    "./ambient": {
+      "types": "./dist/ambient.d.ts"
+    },
     "./renderer": {
       "types": "./dist/renderer.d.ts",
       "default": "./dist/renderer.js"
@@ -73,7 +76,7 @@
     "./package.json": "./package.json"
   },
   "scripts": {
-    "build": "tsc -p tsconfig.json",
+    "build": "tsc -p tsconfig.json && cp src/ambient.d.ts dist/",
     "check": "tsc -p tsconfig.json --noEmit",
     "test": "bun test --conditions=svelte-custom-renderer test"
   },

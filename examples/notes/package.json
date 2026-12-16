@@ -8,7 +8,8 @@
   "scripts": {
     "dev": "sveltynx dev",
     "android": "sveltynx android",
-    "build": "sveltynx build"
+    "build": "sveltynx build",
+    "check": "svelte-kit sync && svelte-check"
   },
   "devDependencies": {
     "@lynx-js/tailwind-preset": "^0.6.0",
@@ -19,8 +20,10 @@
     "@sveltynx/kit": "workspace:^",
     "postcss": "^8.5.0",
     "svelte": "catalog:",
+    "svelte-check": "^4.8.1",
     "sveltynx": "workspace:^",
     "tailwindcss": "^3.4.19",
+    "typescript": "catalog:",
     "vite": "catalog:"
   }
 }

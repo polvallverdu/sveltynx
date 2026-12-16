@@ -1,4 +1,20 @@
-<script>
+<script lang="ts">
+	import type { Snippet } from 'svelte';
+	import type { DOMAttributes } from 'svelte/elements';
+
+	interface Props extends Pick<DOMAttributes<EventTarget>, 'ontap'> {
+		/** The text. An icon alone needs an `aria-label`. */
+		children?: Snippet;
+		icon?: Snippet;
+		variant?: keyof typeof boxes;
+		size?: keyof typeof sizes;
+		type?: 'button' | 'submit';
+		/** Makes it a link. */
+		href?: string;
+		disabled?: boolean;
+		class?: string;
+		'aria-label'?: string;
+	}
 	let {
 		children,
 		icon,
@@ -9,7 +25,7 @@
 		disabled = false,
 		class: className = '',
 		...rest
-	} = $props();
+	}: Props = $props();
 
 	const boxes = {
 		default: 'bg-primary',

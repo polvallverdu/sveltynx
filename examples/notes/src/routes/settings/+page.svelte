@@ -1,4 +1,4 @@
-<script>
+<script lang="ts">
 	import { enhance } from '$app/forms';
 	import { page } from '$app/state';
 	import { theme } from 'sveltynx/device';
@@ -12,7 +12,7 @@
 		{ value: 'system', label: 'System' },
 		{ value: 'light', label: 'Light' },
 		{ value: 'dark', label: 'Dark' }
-	];
+	] as const;
 </script>
 
 <Header title="Settings" />
@@ -33,7 +33,7 @@
 			use:enhance={() =>
 				async ({ result, update }) => {
 					await update();
-					if (result.type === 'success') toast(`Added ${result.data.added} notes`);
+					if (result.type === 'success') toast(`Added ${result.data?.added} notes`);
 				}}
 		>
 			<Button type="submit" variant="secondary">Add them</Button>

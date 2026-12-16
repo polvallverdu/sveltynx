@@ -12,6 +12,7 @@ test("a new app outside the repo builds from the packed packages", () => {
 	try {
 		const { app, run } = createApp(folder);
 		run(app, "bun", "install");
+		run(app, "bun", "run", "check");
 		run(app, "bun", "run", "build");
 		const bundle = path.join(app, ".sveltynx/bundle/main.lynx.bundle");
 		assert.ok(fs.statSync(bundle).size > 10_000);

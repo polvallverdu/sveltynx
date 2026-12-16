@@ -1,11 +1,13 @@
-<script>
+<script lang="ts">
 	import { Icon, List } from '@sveltynx/kit/components';
 	import Button from '#lib/components/ui/Button.svelte';
 	import Header from '#lib/components/ui/Header.svelte';
-	import { plus } from '#lib/icons.js';
+	import { readNotes } from '#lib/api.ts';
+	import { plus } from '#lib/icons.ts';
 	import NoteRow from '#lib/NoteRow.svelte';
+	import type { PageProps } from './$types';
 
-	let { data } = $props();
+	let { data }: PageProps = $props();
 
 	// What was loaded while scrolling goes away when the server sends the first part again.
 	let notes = $derived(data.notes);
@@ -17,10 +19,8 @@
 		const before = notes;
 		try {
 			const response = await fetch(`/api/notes?after=${notes.length}`);
-			const next = await response.json();
-			if (notes === before) {
-				notes = [...notes, ...next.notes.map((note) => ({ ...note, changed: new Date(note.changed) }))];
-			}
+			const next = await readNotes(response);
+			if (notes === before) notes = [...notes, ...next];
 		} catch {
 			// Without a connection the list ends here. Scrolling again tries again.
 		} finally {

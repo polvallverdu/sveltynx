@@ -1,7 +1,9 @@
+/// <reference types="sveltynx/ambient" />
+
 declare global {
 	namespace App {
 		interface Locals {
-			user: { name: string } | null;
+			user: import("#lib/server/store.ts").User | null;
 		}
 	}
 }

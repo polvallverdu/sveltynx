@@ -1,9 +1,14 @@
-<script module>
-	let toasts = $state([]);
+<script module lang="ts">
+	type Variant = 'default' | 'destructive';
+
+	let toasts = $state<{ id: number; message: string; variant: Variant }[]>([]);
 	let lastId = 0;
 
 	/** Shows a short message: `toast('Saved')`, or `toast('It failed', { variant: 'destructive' })`. */
-	export function toast(message, { variant = 'default', duration = 3000 } = {}) {
+	export function toast(
+		message: string,
+		{ variant = 'default', duration = 3000 }: { variant?: Variant; duration?: number } = {}
+	) {
 		const id = ++lastId;
 		toasts = [...toasts, { id, message, variant }].slice(-3);
 		setTimeout(() => {

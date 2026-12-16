@@ -1,15 +1,28 @@
-<script>
+<!-- Slides up from the bottom edge. -->
+<script lang="ts">
 	import { BackHandler } from '@sveltynx/kit/components';
+	import type { Snippet } from 'svelte';
 
-	/** Slides up from the bottom edge. */
-	let { open = $bindable(false), title, children } = $props();
+	interface Props {
+		open?: boolean;
+		title?: string;
+		/** What is in it. It gets a function that closes the sheet. */
+		children: Snippet<[close: () => void]>;
+	}
+
+	let { open = $bindable(false), title, children }: Props = $props();
 
 	const close = () => (open = false);
 </script>
 
 {#if open}
 	<view class="fixed inset-0 z-50 flex flex-col items-center justify-end">
-		<view class="dim absolute inset-0" aria-hidden="true" ontap={close}></view>
+		<view
+			class="dim absolute inset-0"
+			role="button"
+			aria-label="Close"
+			ontap={close}
+		></view>
 		<view
 			class="box flex w-full flex-col rounded-t-2xl bg-card px-4 pt-3"
 			role="dialog"

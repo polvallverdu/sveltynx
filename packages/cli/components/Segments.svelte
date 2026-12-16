@@ -1,8 +1,15 @@
-<script>
-	/** A few choices side by side, such as the parts of a page. `items` is `[{ value, label }]`. */
-	let { items, value = $bindable(), onchange, class: className = '' } = $props();
+<!-- A few choices side by side, such as the parts of a page. -->
+<script lang="ts" generics="Value extends string">
+	interface Props {
+		items: readonly { value: Value; label: string }[];
+		value?: Value;
+		onchange?: (value: Value) => void;
+		class?: string;
+	}
 
-	function choose(next) {
+	let { items, value = $bindable(), onchange, class: className = '' }: Props = $props();
+
+	function choose(next: Value) {
 		value = next;
 		onchange?.(next);
 	}

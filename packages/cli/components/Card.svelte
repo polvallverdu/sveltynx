@@ -1,5 +1,14 @@
-<script>
-	let { title, description, children, class: className = '' } = $props();
+<script lang="ts">
+	import type { Snippet } from 'svelte';
+
+	interface Props {
+		title?: string;
+		description?: string;
+		children?: Snippet;
+		class?: string;
+	}
+
+	let { title, description, children, class: className = '' }: Props = $props();
 </script>
 
 <view class="flex flex-col rounded-xl border border-border bg-card p-4 {className}">

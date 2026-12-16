@@ -6,6 +6,7 @@ One app for Android and the web, made with [Sveltynx](https://github.com/polvall
 bun install
 bun run dev        # the website, and the phone's bundle. Both reload when you save
 bun run android    # builds the app and opens it on your phone or emulator
+bun run check      # looks for mistakes in the types
 ```
 
 - `src/routes` has the screens, as in any SvelteKit app. On the phone each one is a native screen.

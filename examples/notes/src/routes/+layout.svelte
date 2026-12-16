@@ -1,10 +1,11 @@
-<script>
+<script lang="ts">
 	import '../app.css';
 	import { Icon, Tabs } from '@sveltynx/kit/components';
 	import Toaster from '#lib/components/ui/Toaster.svelte';
-	import { notes, search, settings } from '#lib/icons.js';
+	import { notes, search, settings } from '#lib/icons.ts';
+	import type { LayoutProps } from './$types';
 
-	let { data, children } = $props();
+	let { data, children }: LayoutProps = $props();
 
 	const items = [
 		{ href: '/', label: 'Notes', icon: notes },

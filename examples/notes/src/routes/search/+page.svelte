@@ -1,11 +1,12 @@
-<script>
+<script lang="ts">
 	import { List } from '@sveltynx/kit/components';
+	import { readNotes } from '#lib/api.ts';
 	import Header from '#lib/components/ui/Header.svelte';
 	import Input from '#lib/components/ui/Input.svelte';
 	import NoteRow from '#lib/NoteRow.svelte';
 
 	let query = $state('');
-	let found = $state.raw(null);
+	let found = $state.raw<Awaited<ReturnType<typeof readNotes>> | null>(null);
 	let problem = $state('');
 
 	$effect(() => {
@@ -21,10 +22,8 @@
 				const response = await fetch(`/api/notes?q=${encodeURIComponent(asked)}`, {
 					signal: stop.signal
 				});
-				const { notes } = await response.json();
-				if (!stop.signal.aborted) {
-					found = notes.map((note) => ({ ...note, changed: new Date(note.changed) }));
-				}
+				const notes = await readNotes(response);
+				if (!stop.signal.aborted) found = notes;
 			} catch {
 				if (!stop.signal.aborted) problem = 'The search needs a connection';
 			}

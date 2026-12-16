@@ -1,7 +1,18 @@
-<script>
+<script lang="ts" generics="Value extends string">
 	import Sheet from './Sheet.svelte';
 
-	/** `items` is `[{ value, label }]`. */
+	interface Props {
+		items: readonly { value: Value; label: string }[];
+		value?: Value;
+		label?: string;
+		placeholder?: string;
+		/** Its name in a form. */
+		name?: string;
+		disabled?: boolean;
+		onchange?: (value: Value) => void;
+		class?: string;
+	}
+
 	let {
 		items,
 		value = $bindable(),
@@ -11,12 +22,12 @@
 		disabled = false,
 		onchange,
 		class: className = ''
-	} = $props();
+	}: Props = $props();
 
 	let open = $state(false);
 	const chosen = $derived(items.find((item) => item.value === value));
 
-	function choose(next, close) {
+	function choose(next: Value, close: () => void) {
 		value = next;
 		onchange?.(next);
 		close();

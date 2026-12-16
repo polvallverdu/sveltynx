@@ -5,8 +5,28 @@ import path from "node:path";
 
 const FILE = path.resolve(".data/notes.json");
 
-/** @type {{ users: Record<string, { salt: string, hash: string }>, sessions: Record<string, string>, notes: { id: string, user: string, title: string, body: string, pinned: boolean, changed: number }[] }} */
-const data = fs.existsSync(FILE)
+export interface User {
+	name: string;
+}
+
+interface StoredNote {
+	id: string;
+	/** Whose it is. */
+	user: string;
+	title: string;
+	body: string;
+	pinned: boolean;
+	changed: number;
+}
+
+interface Data {
+	users: Record<string, { salt: string; hash: string }>;
+	/** The name of the user of each session. */
+	sessions: Record<string, string>;
+	notes: StoredNote[];
+}
+
+const data: Data = fs.existsSync(FILE)
 	? JSON.parse(fs.readFileSync(FILE, "utf8"))
 	: { users: {}, sessions: {}, notes: [] };
 
@@ -16,10 +36,10 @@ function save() {
 	fs.renameSync(`${FILE}.new`, FILE);
 }
 
-const hash = (password, salt) => scryptSync(password, salt, 32).toString("hex");
+const hash = (password: string, salt: string) => scryptSync(password, salt, 32).toString("hex");
 
 /** Makes the account if the name is free. Returns a session, or null for a wrong password. */
-export function signIn(name, password) {
+export function signIn(name: string, password: string): string | null {
 	const known = Object.hasOwn(data.users, name) ? data.users[name] : undefined;
 	if (known) {
 		const given = Buffer.from(hash(password, known.salt));
@@ -34,18 +54,18 @@ export function signIn(name, password) {
 	return session;
 }
 
-export function signOut(session) {
+export function signOut(session: string) {
 	delete data.sessions[session];
 	save();
 }
 
-export const userOf = (session) =>
+export const userOf = (session: string | undefined): User | null =>
 	session && Object.hasOwn(data.sessions, session) ? { name: data.sessions[session] } : null;
 
 const PAGE = 50;
 
 /** A part of the user's notes, newest first. `after` is how many the app has already. */
-export function listNotes(user, { query = "", after = 0 } = {}) {
+export function listNotes(user: User, { query = "", after = 0 } = {}) {
 	const wanted = query.trim().toLowerCase();
 	const all = data.notes
 		.filter((note) => note.user === user.name)
@@ -63,23 +83,32 @@ export function listNotes(user, { query = "", after = 0 } = {}) {
 	};
 }
 
-export function getNote(user, id) {
+export function getNote(user: User, id: string) {
 	const note = data.notes.find((note) => note.id === id && note.user === user.name);
 	return note && { ...note, changed: new Date(note.changed) };
 }
 
-export function saveNote(user, { id, title, body, pinned }) {
-	let note = data.notes.find((note) => note.id === id && note.user === user.name);
-	if (!note) {
-		note = { id: randomBytes(8).toString("hex"), user: user.name };
-		data.notes.push(note);
+/** Changes the user's note with this id, or makes a new one. */
+export function saveNote(
+	user: User,
+	id: string | undefined,
+	content: Pick<StoredNote, "title" | "body" | "pinned">,
+) {
+	const changed = Date.now();
+	const note = data.notes.find((note) => note.id === id && note.user === user.name);
+	if (note) Object.assign(note, content, { changed });
+	else {
+		data.notes.push({
+			id: randomBytes(8).toString("hex"),
+			user: user.name,
+			...content,
+			changed,
+		});
 	}
-	Object.assign(note, { title, body, pinned, changed: Date.now() });
 	save();
-	return note.id;
 }
 
-export function removeNote(user, id) {
+export function removeNote(user: User, id: string) {
 	data.notes = data.notes.filter((note) => note.id !== id || note.user !== user.name);
 	save();
 }
@@ -87,7 +116,7 @@ export function removeNote(user, id) {
 const THINGS = ["Groceries", "Trip to Lisbon", "Book ideas", "Meeting", "Recipe", "Gift list"];
 
 /** For trying a long list. */
-export function addSamples(user, count) {
+export function addSamples(user: User, count: number) {
 	const now = Date.now();
 	for (let index = 0; index < count; index++) {
 		data.notes.push({

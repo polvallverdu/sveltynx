@@ -1,14 +1,15 @@
-<script>
+<script lang="ts">
 	import { enhance } from '$app/forms';
 	import { Icon } from '@sveltynx/kit/components';
 	import Button from '#lib/components/ui/Button.svelte';
 	import Dialog from '#lib/components/ui/Dialog.svelte';
 	import Header from '#lib/components/ui/Header.svelte';
-	import { trash } from '#lib/icons.js';
-	import { when } from '#lib/dates.js';
+	import { trash } from '#lib/icons.ts';
+	import { when } from '#lib/dates.ts';
 	import NoteForm from '#lib/NoteForm.svelte';
+	import type { PageProps } from './$types';
 
-	let { data, form } = $props();
+	let { data, form }: PageProps = $props();
 	let asking = $state(false);
 </script>
 

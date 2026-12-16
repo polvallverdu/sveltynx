@@ -1,8 +1,18 @@
-<script>
-	/** The top of a screen. With `back` it shows an arrow that leads there. */
-	let { title, back, actions, class: className = '' } = $props();
+<!-- The top of a screen. -->
+<script lang="ts">
+	import type { Snippet } from 'svelte';
 
-	function leave(event) {
+	interface Props {
+		title: string;
+		/** Shows an arrow that leads back. This is where it goes if no screen is under this one. */
+		back?: string;
+		actions?: Snippet;
+		class?: string;
+	}
+
+	let { title, back, actions, class: className = '' }: Props = $props();
+
+	function leave(event: Event) {
 		// The screen before this one keeps its scroll and what was typed. A link opened from outside
 		// has none, so it goes to the address instead.
 		if (history.length > 1) {
@@ -18,7 +28,7 @@
 			<view class="arrow border-foreground"></view>
 		</a>
 	{/if}
-	<text class="flex-1 font-bold text-foreground {back ? 'text-lg' : 'text-3xl'}" role="heading">
+	<text class="flex-1 font-bold text-foreground {back ? 'text-lg' : 'text-3xl'}" role="heading" aria-level="1">
 		{title}
 	</text>
 	{@render actions?.()}

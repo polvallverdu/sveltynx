@@ -1,4 +1,14 @@
-<script>
+<script lang="ts">
+	interface Props {
+		checked?: boolean;
+		label?: string;
+		/** Its name in a form, which gets `on` when it is checked. */
+		name?: string;
+		disabled?: boolean;
+		onchange?: (checked: boolean) => void;
+		class?: string;
+	}
+
 	let {
 		checked = $bindable(false),
 		label,
@@ -6,7 +16,7 @@
 		disabled = false,
 		onchange,
 		class: className = ''
-	} = $props();
+	}: Props = $props();
 
 	function toggle() {
 		checked = !checked;

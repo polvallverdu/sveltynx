@@ -1,8 +1,9 @@
-<script>
+<script lang="ts">
 	import '../app.css';
 	import { Icon, Tabs } from '@sveltynx/kit/components';
+	import type { LayoutProps } from './$types';
 
-	let { children } = $props();
+	let { children }: LayoutProps = $props();
 
 	// Icons are lines on a 24 by 24 grid, such as the ones at lucide.dev.
 	const items = [

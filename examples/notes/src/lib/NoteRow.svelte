@@ -1,9 +1,13 @@
-<script>
+<script lang="ts">
 	import { Icon } from '@sveltynx/kit/components';
-	import { when } from './dates.js';
-	import { pin } from './icons.js';
+	import { when } from './dates.ts';
+	import { pin } from './icons.ts';
 
-	let { note } = $props();
+	interface Props {
+		note: { id: string; title: string; preview: string; pinned: boolean; changed: Date };
+	}
+
+	let { note }: Props = $props();
 </script>
 
 <a

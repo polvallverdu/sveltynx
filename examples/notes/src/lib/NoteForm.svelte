@@ -1,12 +1,18 @@
-<script>
-	import { enhance } from '$app/forms';
+<script lang="ts">
+	import { enhance, type SubmitFunction } from '$app/forms';
 	import Button from './components/ui/Button.svelte';
 	import Input from './components/ui/Input.svelte';
 	import Switch from './components/ui/Switch.svelte';
 	import Textarea from './components/ui/Textarea.svelte';
 	import { toast } from './components/ui/Toaster.svelte';
 
-	let { note, form } = $props();
+	interface Props {
+		/** The note to change. Without it the form makes a new one. */
+		note?: { title: string; body: string; pinned: boolean };
+		form: { errors?: { title?: string; body?: string } } | null;
+	}
+
+	let { note, form }: Props = $props();
 
 	// svelte-ignore state_referenced_locally
 	let title = $state(note?.title ?? '');
@@ -16,7 +22,7 @@
 	let pinned = $state(note?.pinned ?? false);
 	let saving = $state(false);
 
-	function save() {
+	const save: SubmitFunction = () => {
 		saving = true;
 		return async ({ result, update }) => {
 			await update({ reset: false });
@@ -24,7 +30,7 @@
 			if (result.type === 'redirect') toast('Saved');
 			if (result.type === 'error') toast(result.error.message, { variant: 'destructive' });
 		};
-	}
+	};
 </script>
 
 <form method="POST" action="?/save" use:enhance={save} class="flex flex-col gap-4 p-4">

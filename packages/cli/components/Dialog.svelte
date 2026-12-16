@@ -1,7 +1,17 @@
-<script>
+<script lang="ts">
 	import { BackHandler } from '@sveltynx/kit/components';
+	import type { Snippet } from 'svelte';
 
-	let { open = $bindable(false), title, description, children, actions } = $props();
+	interface Props {
+		open?: boolean;
+		title: string;
+		description?: string;
+		children?: Snippet;
+		/** The buttons. They get a function that closes the dialog. */
+		actions?: Snippet<[close: () => void]>;
+	}
+
+	let { open = $bindable(false), title, description, children, actions }: Props = $props();
 
 	const close = () => (open = false);
 </script>

@@ -1,4 +1,4 @@
-<script>
+<script lang="ts">
 	import { theme } from 'sveltynx/device';
 	import Card from '#lib/components/ui/Card.svelte';
 	import Header from '#lib/components/ui/Header.svelte';
@@ -8,7 +8,7 @@
 		{ value: 'system', label: 'System' },
 		{ value: 'light', label: 'Light' },
 		{ value: 'dark', label: 'Dark' }
-	];
+	] as const;
 </script>
 
 <Header title="Settings" />
