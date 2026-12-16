@@ -1,0 +1,258 @@
+import CoreLocation
+import Sveltynx
+
+final class LocationModule: NativeModule {
+	private var watches: [Int: Watch] = [:]
+
+	override func define() {
+		asyncFunction("getPermissions") { _ in Self.permission(CLLocationManager()) }
+		asyncFunction("requestPermissions") { _ in await Asking().permission() }
+		asyncFunction("status") { _ in
+			// On the main thread iOS complains that it can be slow.
+			["locationServicesEnabled": CLLocationManager.locationServicesEnabled(), "backgroundModeEnabled": false]
+		}
+		asyncFunction("current") { args in
+			try Self.needPermission()
+			let accuracy = try args.options(0).intOrNil("accuracy")
+			return Self.export(try await Asking().position(Self.accuracy(accuracy)))
+		}
+		asyncFunction("lastKnown") { args in
+			try Self.needPermission()
+			let options = try args.options(0)
+			let maxAge = try options.doubleOrNil("maxAge") ?? .infinity
+			let accuracy = try options.doubleOrNil("requiredAccuracy") ?? .infinity
+			guard let last = await MainActor.run(body: { CLLocationManager().location }),
+				-last.timestamp.timeIntervalSinceNow * 1000 <= maxAge, last.horizontalAccuracy <= accuracy
+			else { return nil }
+			return Self.export(last)
+		}
+		asyncFunction("watch") { [weak self] args in
+			try Self.needPermission()
+			let (id, isHeading, options) = (try args.int(0), try args.string(1) == "heading", try args.options(2))
+			if isHeading {
+				guard CLLocationManager.headingAvailable() else {
+					throw ModuleError("ERR_HEADING_UNAVAILABLE", "Heading updates not available")
+				}
+			} else if !CLLocationManager.locationServicesEnabled() {
+				throw ModuleError("ERR_LOCATION_SERVICES_DISABLED", "Location services are disabled")
+			}
+			let accuracy = isHeading ? kCLLocationAccuracyBestForNavigation : Self.accuracy(try options.intOrNil("accuracy"))
+			let distance = try options.doubleOrNil("distanceInterval") ?? kCLDistanceFilterNone
+			await MainActor.run {
+				self?.watches[id] = Watch(isHeading, accuracy, distance) { event, data in
+					self?.emit(event, data.merging(["id": id]) { $1 })
+				}
+			}
+			return nil
+		}
+		function("unwatch") { [weak self] args in
+			self?.watches.removeValue(forKey: try args.int(0))?.stop()
+			return nil
+		}
+		asyncFunction("geocode") { args in
+			let address = try args.string(0)
+			let found = try await Self.places { try await CLGeocoder().geocodeAddressString(address) }
+			return found.compactMap(\.location).map {
+				[
+					"latitude": $0.coordinate.latitude,
+					"longitude": $0.coordinate.longitude,
+					"altitude": $0.altitude,
+					"accuracy": $0.horizontalAccuracy,
+				]
+			}
+		}
+		asyncFunction("reverseGeocode") { args in
+			let place = CLLocation(latitude: try args.double(0), longitude: try args.double(1))
+			return try await Self.places { try await CLGeocoder().reverseGeocodeLocation(place) }.map(Self.describe)
+		}
+	}
+
+	override func onDestroy() {
+		watches.values.forEach { $0.stop() }
+		watches = [:]
+	}
+
+	fileprivate static func permission(_ manager: CLLocationManager) -> [String: Any] {
+		let status: String
+		let scope: String
+		switch manager.authorizationStatus {
+		case .authorizedAlways: (status, scope) = ("granted", "always")
+		case .authorizedWhenInUse: (status, scope) = ("granted", "whenInUse")
+		case .notDetermined: (status, scope) = ("undetermined", "none")
+		default: (status, scope) = ("denied", "none")
+		}
+		let accuracy = manager.accuracyAuthorization == .fullAccuracy ? "full" : "reduced"
+		return permissionResponse(status).merging(["ios": ["scope": scope, "accuracy": accuracy]]) { $1 }
+	}
+
+	private static func needPermission() throws {
+		if permission(CLLocationManager())["granted"] as? Bool == true { return }
+		throw ModuleError("ERR_LOCATION_UNAUTHORIZED", "Location permission is required to do this operation")
+	}
+
+	/// The numbers of `LocationAccuracy` in `types.ts`.
+	private static func accuracy(_ number: Int?) -> CLLocationAccuracy {
+		switch number {
+		case 1: return kCLLocationAccuracyThreeKilometers
+		case 2: return kCLLocationAccuracyKilometer
+		case 4: return kCLLocationAccuracyNearestTenMeters
+		case 5: return kCLLocationAccuracyBest
+		case 6: return kCLLocationAccuracyBestForNavigation
+		default: return kCLLocationAccuracyHundredMeters
+		}
+	}
+
+	fileprivate static func export(_ location: CLLocation) -> [String: Any] {
+		[
+			"coords": [
+				"latitude": location.coordinate.latitude,
+				"longitude": location.coordinate.longitude,
+				"altitude": location.altitude,
+				"accuracy": location.horizontalAccuracy,
+				"altitudeAccuracy": location.verticalAccuracy,
+				"heading": location.course,
+				"speed": location.speed,
+			],
+			"timestamp": location.timestamp.timeIntervalSince1970 * 1000,
+			"mocked": location.sourceInformation?.isSimulatedBySoftware ?? false,
+		]
+	}
+
+	private static func places(_ ask: () async throws -> [CLPlacemark]) async throws -> [CLPlacemark] {
+		do {
+			return try await ask()
+		} catch let error as CLError where [.geocodeFoundNoResult, .geocodeFoundPartialResult].contains(error.code) {
+			return []
+		} catch {
+			throw ModuleError("ERR_GEOCODE", "Apple's geocoder did not answer: \(error.localizedDescription)")
+		}
+	}
+
+	private static func describe(_ place: CLPlacemark) -> [String: Any?] {
+		[
+			"city": place.locality,
+			"district": place.subLocality,
+			"streetNumber": place.subThoroughfare,
+			"street": place.thoroughfare,
+			"region": place.administrativeArea,
+			"subregion": place.subAdministrativeArea,
+			"country": place.country,
+			"postalCode": place.postalCode,
+			"name": place.name,
+			"isoCountryCode": place.isoCountryCode,
+			"timezone": place.timeZone?.identifier,
+			"formattedAddress": nil,
+		]
+	}
+}
+
+/// One question to iOS, and its answer. It lives until it has it.
+@MainActor
+private final class Asking: NSObject, CLLocationManagerDelegate {
+	private let manager = CLLocationManager()
+	private var found: CheckedContinuation<CLLocation, Error>?
+	private var decided: CheckedContinuation<Void, Never>?
+
+	func permission() async -> [String: Any] {
+		if manager.authorizationStatus == .notDetermined {
+			await withCheckedContinuation { waiting in
+				decided = waiting
+				manager.delegate = self
+				manager.requestWhenInUseAuthorization()
+			}
+		}
+		return LocationModule.permission(manager)
+	}
+
+	func position(_ accuracy: CLLocationAccuracy) async throws -> CLLocation {
+		try await withCheckedThrowingContinuation { waiting in
+			found = waiting
+			manager.delegate = self
+			manager.desiredAccuracy = accuracy
+			manager.requestLocation()
+		}
+	}
+
+	// iOS calls these on the thread that made the manager, which is the main one.
+
+	nonisolated func locationManagerDidChangeAuthorization(_ manager: CLLocationManager) {
+		// It also comes once right away, before the user said anything.
+		guard manager.authorizationStatus != .notDetermined else { return }
+		Task { @MainActor in
+			decided?.resume()
+			decided = nil
+		}
+	}
+
+	nonisolated func locationManager(_ manager: CLLocationManager, didUpdateLocations locations: [CLLocation]) {
+		guard let location = locations.last else { return }
+		Task { @MainActor in
+			found?.resume(returning: location)
+			found = nil
+		}
+	}
+
+	nonisolated func locationManager(_ manager: CLLocationManager, didFailWithError error: Error) {
+		let failure = ModuleError(
+			"ERR_CURRENT_LOCATION_IS_UNAVAILABLE", "Cannot obtain current location: \(error.localizedDescription)")
+		Task { @MainActor in
+			found?.resume(throwing: failure)
+			found = nil
+		}
+	}
+}
+
+/// What `watchPositionAsync` and `watchHeadingAsync` started. It is made on the main thread.
+private final class Watch: NSObject, CLLocationManagerDelegate {
+	private let manager = CLLocationManager()
+	private let tell: (String, [String: Any]) -> Void
+
+	init(
+		_ isHeading: Bool, _ accuracy: CLLocationAccuracy, _ distance: CLLocationDistance,
+		_ tell: @escaping (String, [String: Any]) -> Void
+	) {
+		self.tell = tell
+		super.init()
+		manager.delegate = self
+		manager.desiredAccuracy = accuracy
+		manager.distanceFilter = distance
+		if isHeading { manager.startUpdatingHeading() } else { manager.startUpdatingLocation() }
+	}
+
+	func stop() {
+		manager.stopUpdatingLocation()
+		manager.stopUpdatingHeading()
+	}
+
+	func locationManager(_ manager: CLLocationManager, didUpdateLocations locations: [CLLocation]) {
+		if let location = locations.last { tell("position", ["data": LocationModule.export(location)]) }
+	}
+
+	func locationManager(_ manager: CLLocationManager, didUpdateHeading heading: CLHeading) {
+		// Android's numbers: 3 is good, and 0 is not known.
+		let accuracy: Int
+		switch heading.headingAccuracy {
+		case 0...20: accuracy = 3
+		case 20...35: accuracy = 2
+		case 35...50: accuracy = 1
+		default: accuracy = 0
+		}
+		tell(
+			"heading",
+			[
+				"data": [
+					"trueHeading": heading.trueHeading, "magHeading": heading.magneticHeading, "accuracy": accuracy,
+				] as [String: Any]
+			])
+	}
+
+	func locationManager(_ manager: CLLocationManager, didFailWithError error: Error) {
+		switch (error as? CLError)?.code {
+		// It keeps looking.
+		case .locationUnknown: return
+		// What iOS says to an app that went to the background. It goes on when the app is back.
+		case .denied where manager.authorizationStatus == .authorizedWhenInUse: return
+		default: tell("error", ["reason": error.localizedDescription])
+		}
+	}
+}
