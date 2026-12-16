@@ -5,6 +5,8 @@ import LynxServiceAPI
 
 /// Marks a request whose last answer may be used without a connection, and such an answer.
 private let offline = "x-sveltynx-offline"
+/// Marks a body that is a list of texts and files.
+private let parts = "x-sveltynx-parts"
 
 /// `fetch`'s other half. It keeps cookies, as a browser does, so a login on the app's own server
 /// works and outlives a restart.
@@ -93,17 +95,22 @@ final class Http: NSObject, LynxServiceHttpProtocol {
 	}
 
 	private func send(_ request: LynxHttpRequest, headers: [String: String]) throws -> LynxHttpResponse {
+		let hasFiles = headers.keys.contains { $0.lowercased() == parts }
+		let headers = headers.filter { $0.key.lowercased() != parts }
 		guard var url = URL(string: request.url ?? "") else { throw URLError(.badURL) }
 		var method = request.httpMethod ?? "GET"
 		var body = request.httpBody
+		let file = hasFiles ? try body.map(joinParts) : nil
+		defer { if let file { try? FileManager.default.removeItem(at: file) } }
 		// Followed here, because each step may set a cookie and the last one's address is needed.
 		for _ in 0..<20 {
 			var message = URLRequest(url: url, timeoutInterval: 60)
 			message.httpMethod = method
 			for (name, value) in headers { message.setValue(value, forHTTPHeaderField: name) }
 			if let cookie = cookies.header(for: url) { message.setValue(cookie, forHTTPHeaderField: "cookie") }
-			if let body, !body.isEmpty, method != "GET", method != "HEAD" { message.httpBody = body }
-			let (data, reply) = try load(message)
+			let hasBody = !(body ?? Data()).isEmpty && method != "GET" && method != "HEAD"
+			if hasBody, file == nil { message.httpBody = body }
+			let (data, reply) = try load(message, from: hasBody ? file : nil)
 			guard let http = reply as? HTTPURLResponse else { throw URLError(.badServerResponse) }
 			let fields = http.allHeaderFields.reduce(into: [String: String]()) { fields, pair in
 				if let name = pair.key as? String, let value = pair.value as? String { fields[name] = value }
@@ -130,13 +137,16 @@ final class Http: NSObject, LynxServiceHttpProtocol {
 	}
 
 	/// A task that does not follow redirects, waited for here, on a thread of its own.
-	private func load(_ message: URLRequest) throws -> (Data, URLResponse) {
+	private func load(_ message: URLRequest, from file: URL?) throws -> (Data, URLResponse) {
 		let wait = DispatchSemaphore(value: 0)
 		var result: Result<(Data, URLResponse), Error> = .failure(URLError(.unknown))
-		let task = session.dataTask(with: message) { data, reply, error in
+		let done = { (data: Data?, reply: URLResponse?, error: Error?) in
 			if let error { result = .failure(error) } else if let reply { result = .success((data ?? Data(), reply)) }
 			wait.signal()
 		}
+		let task =
+			file.map { session.uploadTask(with: message, fromFile: $0, completionHandler: done) }
+			?? session.dataTask(with: message, completionHandler: done)
 		task.resume()
 		wait.wait()
 		return try result.get()
