@@ -36,6 +36,11 @@ final class ScreenController: UIViewController {
 		view.addSubview(content)
 		screen?.backgroundManager?.applyEffect(true)
 	}
+
+	/// Paints what Lynx's background layer shows, for a screen that is leaving.
+	func keepBackground() {
+		view.backgroundColor = screen?.backgroundManager?.backgroundColor
+	}
 }
 
 /// Neither lays out the screen inside: Lynx does, and sets its frame.
@@ -88,6 +93,8 @@ final class ScreenStack: LynxUI<StackView>, UINavigationControllerDelegate, UIGe
 				navigation.view.frame = stack.bounds
 				navigation.didMove(toParent: host)
 				navigation.interactivePopGestureRecognizer?.delegate = self
+				// iOS 26 also swipes back from anywhere on the screen. It follows the same rule.
+				if #available(iOS 26, *) { navigation.interactiveContentPopGestureRecognizer?.delegate = self }
 			}
 			requestSync()
 		} else if navigation.parent != nil {
@@ -114,6 +121,9 @@ final class ScreenStack: LynxUI<StackView>, UINavigationControllerDelegate, UIGe
 	}
 
 	override func willRemove(_ subComponent: LynxUI<UIView>) {
+		// Lynx takes the screen's background layer away right after this. The screen may still be
+		// sliding out, so its frame gets the same color.
+		(subComponent as? Screen)?.controller.keepBackground()
 		requestSync()
 	}
 
@@ -136,8 +146,8 @@ final class ScreenStack: LynxUI<StackView>, UINavigationControllerDelegate, UIGe
 			transition.animate(alongsideTransition: nil) { [self] _ in requestSync() }
 			return
 		}
-		// A screen that stays on top, when one below it goes, should not seem to move.
-		let animate = !shown.isEmpty && !shown.contains { $0 === wanted.last }
+		// Only a change of the top screen moves. When one below it goes, the top one stays as it is.
+		let animate = !shown.isEmpty && wanted.last !== shown.last
 		shown = wanted
 		navigation.setViewControllers(wanted.map(\.controller), animated: animate)
 	}
