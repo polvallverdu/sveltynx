@@ -1,0 +1,9 @@
+packages/build sets up Lynx's Rspack plugins the way these projects do, and its
+main-thread plugin is adapted from Vue Lynx:
+
+- Vue Lynx, Copyright 2026 Xuan Huang (huxpro), Apache License 2.0
+  https://github.com/huxpro/vue-lynx
+- AngularLynx, Copyright (c) 2026 Dolan Miu, MIT License
+  https://github.com/Blotch-Smart-Frames/AngularLynx
+
+The Apache License 2.0 is at https://www.apache.org/licenses/LICENSE-2.0

@@ -1,0 +1,51 @@
+import { expect, test } from "bun:test";
+import { compile } from "svelte/compiler";
+import { toWeb } from "../src/to-web.js";
+
+const convert = (source: string) => {
+	const result = toWeb(source, "Test.svelte");
+	if (!result) throw new Error("not converted");
+	// The output must be a component Svelte takes, on both sides.
+	compile(result.code, { generate: "server" });
+	compile(result.code, { generate: "client" });
+	return result.code;
+};
+
+test("renames elements, nested and self-closing", () => {
+	expect(convert(`<view><view><text>a</text></view><image src="b" /></view>`)).toContain(
+		`<x-view><x-view><x-text>a</x-text></x-view><x-image src="b" /></x-view>`,
+	);
+});
+
+test("renames type selectors, and leaves classes alone", () => {
+	const code = convert(
+		`<view class="text"><text>a</text></view><style>view > text, .text { color: red }</style>`,
+	);
+	expect(code).toContain("x-view > x-text, .text { color: red }");
+});
+
+test("imports only what the component uses", () => {
+	const code = convert(`<script>let a = 1;</script><view>{a}</view>`);
+	expect(code).toContain(`import "@sveltynx/kit/elements/view";`);
+	expect(code).not.toContain("elements/text");
+	expect(code).not.toContain("keyboard");
+});
+
+test("makes a tap a click that a keyboard can press", () => {
+	const code = convert(`<view ontap={go} />`);
+	expect(code).toContain(`role="button" tabindex="0"`);
+	expect(code).toContain("onclick={go}");
+	expect(convert(`<view role="link" ontap={go} />`)).not.toContain(`role="button"`);
+});
+
+test("understands a shorthand handler, and catch", () => {
+	expect(convert(`<script>let { ontap } = $props()</script><view {ontap} />`)).toContain(
+		"onclick={ontap}",
+	);
+	expect(convert(`<view oncatchtap={go} />`)).toContain("event.stopPropagation(); (go)?.(event)");
+});
+
+test("leaves HTML and SVG components as they are", () => {
+	expect(toWeb(`<div><input bind:value={a} /></div>`)).toBeNull();
+	expect(toWeb(`<svg viewBox="0 0 1 1"><text>a</text></svg>`)).toBeNull();
+});

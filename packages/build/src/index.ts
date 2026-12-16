@@ -1,0 +1,161 @@
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+import { CssExtractRspackPlugin } from "@lynx-js/css-extract-webpack-plugin";
+import type { RsbuildPlugin } from "@lynx-js/rspeedy";
+import { RuntimeWrapperWebpackPlugin } from "@lynx-js/runtime-wrapper-webpack-plugin";
+import {
+	LynxEncodePlugin,
+	LynxTemplatePlugin,
+	WebEncodePlugin,
+} from "@lynx-js/template-webpack-plugin";
+import { MainThreadPlugin } from "./main-thread-plugin.js";
+
+const MAIN_THREAD = "sveltynx:main-thread";
+const BACKGROUND = "sveltynx:background";
+
+const resolve = (specifier: string) => fileURLToPath(import.meta.resolve(specifier));
+
+/**
+ * The Rspeedy plugin. The app and Svelte run on Lynx's main thread, so that half of the bundle
+ * holds them, and the background half holds only Sveltynx's bridges.
+ */
+export function sveltynx(): RsbuildPlugin {
+	return {
+		name: "sveltynx",
+		setup(api) {
+			// Rspeedy's own plugins look the template hooks up here.
+			api.expose(Symbol.for("LynxTemplatePlugin"), {
+				LynxTemplatePlugin: {
+					getLynxTemplatePluginHooks:
+						LynxTemplatePlugin.getLynxTemplatePluginHooks.bind(LynxTemplatePlugin),
+				},
+			});
+
+			api.modifyRsbuildConfig((config, { mergeRsbuildConfig }) =>
+				mergeRsbuildConfig(config, {
+					// Styles go into the bundle as a stylesheet: there is no document to add them to.
+					output: { injectStyles: false },
+					splitChunks: false,
+				}),
+			);
+
+			api.modifyBundlerChain((chain, { environment, CHAIN_ID }) => {
+				const isWeb = environment.name === "web" || environment.name.startsWith("web-");
+
+				// Svelte throws on a custom renderer unless one of these conditions is set.
+				chain.resolve.conditionNames
+					.clear()
+					.merge(["svelte-custom-renderer", "svelte", "browser", "import", "module", "default"]);
+
+				// The main thread's engine reads ES2019, so packages have to be compiled too. Rspeedy does
+				// that only for the app's own files.
+				const swc = (privateFieldsAsProperties: boolean) => ({
+					jsc: {
+						target: "es2019",
+						parser: { syntax: "ecmascript" },
+						assumptions: { privateFieldsAsProperties },
+					},
+				});
+				chain.module
+					.rule("sveltynx:component")
+					.test(/\.svelte$/)
+					.use("swc")
+					.loader("builtin:swc-loader")
+					.options(swc(true))
+					.end()
+					.use("svelte")
+					.loader(fileURLToPath(new URL("./svelte-loader.js", import.meta.url)));
+				// Below ES2022 private fields become WeakMaps, which PrimJS never frees in a cycle
+				// (lynx-family/primjs#406). Svelte has such cycles, so its fields become properties. That
+				// breaks `#field in object`, which other packages may use, so they keep the WeakMaps.
+				const svelte = /[\\/]node_modules[\\/](?:svelte|sveltynx)[\\/]/;
+				chain.module
+					.rule("sveltynx:svelte-packages")
+					.test(/\.m?js$/)
+					.include.add(svelte)
+					.end()
+					.use("swc")
+					.loader("builtin:swc-loader")
+					.options(swc(true));
+				chain.module
+					.rule("sveltynx:packages")
+					.test(/\.m?js$/)
+					.include.add(/[\\/]node_modules[\\/]/)
+					.end()
+					.exclude.add(svelte)
+					.end()
+					.use("swc")
+					.loader("builtin:swc-loader")
+					.options(swc(false));
+
+				const css = chain.module.rule(CHAIN_ID.RULE.CSS);
+				for (const rule of [css, ...Object.values(css.oneOfs.entries() ?? {})]) {
+					// It rewrites CSS for browsers, where Lynx has a parser of its own.
+					if (rule.uses.has(CHAIN_ID.USE.LIGHTNINGCSS)) rule.uses.delete(CHAIN_ID.USE.LIGHTNINGCSS);
+					if (rule.uses.has(CHAIN_ID.USE.MINI_CSS_EXTRACT)) {
+						rule.use(CHAIN_ID.USE.MINI_CSS_EXTRACT).loader(CssExtractRspackPlugin.loader);
+					}
+				}
+
+				const cssOptions = {
+					enableCSSSelector: true,
+					enableCSSInvalidation: true,
+					enableRemoveCSSScope: true,
+				};
+				chain
+					.plugin(CHAIN_ID.PLUGIN.MINI_CSS_EXTRACT)
+					.tap(([options]) => [{ ...options, ...cssOptions }])
+					.init((_, args) => new CssExtractRspackPlugin(...args));
+
+				const entries = Object.entries(chain.entryPoints.entries() ?? {});
+				chain.entryPoints.clear();
+				const folder = isWeb ? "" : ".rspeedy";
+				const mainThreadFiles: string[] = [];
+
+				for (const [name, entry] of entries) {
+					const imports = entry
+						.values()
+						.flatMap((value) =>
+							typeof value === "string" || Array.isArray(value) ? value : value.import,
+						);
+					const mainThreadFile = path.posix.join(folder, name, "main-thread.js");
+					mainThreadFiles.push(mainThreadFile);
+					chain.entry(`${name}__main-thread`).add({
+						layer: MAIN_THREAD,
+						import: [resolve("sveltynx/prelude"), ...imports],
+						filename: mainThreadFile,
+					});
+					chain.entry(name).add({
+						layer: BACKGROUND,
+						import: [resolve("sveltynx/background")],
+						filename: path.posix.join(folder, name, "background.js"),
+					});
+					chain.plugin(`sveltynx:template-${name}`).use(LynxTemplatePlugin, [
+						{
+							...LynxTemplatePlugin.defaultOptions,
+							...cssOptions,
+							dsl: "react_nodiff",
+							chunks: [`${name}__main-thread`, name],
+							filename: `${name}.${environment.name}.bundle`,
+							intermediate: path.posix.join(folder, name),
+							// As on the web, so a component's text looks the same on both.
+							enableCSSInheritance: true,
+						},
+					]);
+				}
+
+				chain.plugin("sveltynx:main-thread").use(MainThreadPlugin, [MAIN_THREAD, mainThreadFiles]);
+				if (isWeb) {
+					chain.plugin("sveltynx:encode").use(WebEncodePlugin, []);
+				} else {
+					chain
+						.plugin("sveltynx:runtime-wrapper")
+						.use(RuntimeWrapperWebpackPlugin, [{ test: /^(?!.*main-thread\.js$).*\.js$/ }]);
+					chain.plugin("sveltynx:encode").use(LynxEncodePlugin, [{}]);
+				}
+				// Lynx wraps each half in a scope of its own.
+				chain.output.set("iife", false);
+			});
+		},
+	};
+}

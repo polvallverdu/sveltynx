@@ -1,0 +1,55 @@
+{
+  "name": "sveltynx",
+  "version": "0.0.0",
+  "description": "Svelte on Lynx: one component for iOS, Android and the web",
+  "license": "MIT",
+  "type": "module",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/polvallverdu/sveltynx.git",
+    "directory": "packages/core"
+  },
+  "files": [
+    "dist",
+    "!dist/**/*.map"
+  ],
+  "sideEffects": [
+    "./dist/prelude.js",
+    "./dist/background.js"
+  ],
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    },
+    "./renderer": {
+      "types": "./dist/renderer.d.ts",
+      "default": "./dist/renderer.js"
+    },
+    "./elements": {
+      "types": "./dist/elements.d.ts",
+      "default": "./dist/elements.js"
+    },
+    "./prelude": {
+      "types": "./dist/prelude.d.ts",
+      "default": "./dist/prelude.js"
+    },
+    "./background": {
+      "types": "./dist/background.d.ts",
+      "default": "./dist/background.js"
+    },
+    "./package.json": "./package.json"
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "check": "tsc -p tsconfig.json --noEmit",
+    "test": "bun test --conditions=svelte-custom-renderer test"
+  },
+  "peerDependencies": {
+    "svelte": "~5.61.1"
+  },
+  "devDependencies": {
+    "svelte": "catalog:",
+    "typescript": "catalog:"
+  }
+}

@@ -1,0 +1,134 @@
+import MagicString, { type SourceMap } from "magic-string";
+import { type AST, parse } from "svelte/compiler";
+import { isLynxElement, WEB_ELEMENTS, WEB_EVENTS } from "sveltynx/elements";
+
+/** Tags that mean the same component could be plain HTML or SVG, so they don't make it a Lynx one. */
+const SHARED_WITH_HTML = new Set(["input", "textarea", "svg", "image"]);
+
+interface Visited {
+	type?: string;
+	[key: string]: unknown;
+}
+
+function walk(
+	node: unknown,
+	visit: (node: Visited, parents: Visited[]) => void,
+	parents: Visited[] = [],
+): void {
+	if (Array.isArray(node)) {
+		for (const child of node) walk(child, visit, parents);
+		return;
+	}
+	if (!node || typeof node !== "object") return;
+	const current = node as Visited;
+	if (typeof current.type === "string") visit(current, parents);
+	for (const [key, value] of Object.entries(current)) {
+		if (key !== "parent" && key !== "metadata" && value && typeof value === "object") {
+			walk(value, visit, typeof current.type === "string" ? [...parents, current] : parents);
+		}
+	}
+}
+
+const insideSvg = (parents: Visited[]) =>
+	parents.some((parent) => parent.type === "RegularElement" && parent.name === "svg");
+
+/**
+ * Turns a component written with Lynx's elements into one a browser draws: `<view>` becomes
+ * `<x-view>`, `ontap` becomes `onclick`, and selectors in `<style>` follow. Svelte then compiles it
+ * as any component, so it renders on the server and hydrates. Returns null for other components.
+ */
+export function toWeb(source: string, filename?: string): { code: string; map: SourceMap } | null {
+	const ast: AST.Root = parse(source, { modern: true, filename });
+	const elements: AST.RegularElement[] = [];
+	let isLynx = false;
+	let hasTaps = false;
+	walk(ast.fragment, (node, parents) => {
+		if (node.type !== "RegularElement" || insideSvg(parents)) return;
+		const element = node as unknown as AST.RegularElement;
+		if (!isLynxElement(element.name)) return;
+		elements.push(element);
+		isLynx ||= !SHARED_WITH_HTML.has(element.name);
+	});
+	if (!isLynx) return null;
+
+	const code = new MagicString(source);
+	const webName = (name: string) => (isLynxElement(name) ? WEB_ELEMENTS[name] : name);
+
+	for (const element of elements) {
+		const open = element.start + 1;
+		code.update(open, open + element.name.length, webName(element.name));
+		const close = source.lastIndexOf("</", element.end - 1);
+		if (
+			close > open &&
+			new RegExp(`^</${element.name}\\s*>$`).test(source.slice(close, element.end))
+		) {
+			code.update(close + 2, close + 2 + element.name.length, webName(element.name));
+		}
+		for (const attribute of element.attributes) {
+			if (attribute.type === "Attribute" && attribute.name.startsWith("on")) {
+				updateEvent(code, source, attribute);
+			}
+		}
+		const names = new Set(
+			element.attributes.map((attribute) => ("name" in attribute ? attribute.name : "")),
+		);
+		// A tap needs no keyboard on a phone, but a website's visitor may have nothing else.
+		if (names.has("ontap") || names.has("oncatchtap")) {
+			hasTaps = true;
+			const role = names.has("role") ? "" : ' role="button"';
+			const tabindex = names.has("tabindex") ? "" : ' tabindex="0"';
+			// `keyboard.ts` has the key handler Svelte would ask for.
+			code.appendLeft(element.start, "<!-- svelte-ignore a11y_click_events_have_key_events -->");
+			code.appendLeft(open + element.name.length, `${role}${tabindex} data-sveltynx-tap`);
+		}
+	}
+
+	if (ast.css) {
+		walk(ast.css.children, (node) => {
+			if (node.type !== "TypeSelector" || !isLynxElement(node.name as string)) return;
+			code.update(node.start as number, node.end as number, webName(node.name as string));
+		});
+	}
+
+	// Each component brings the browser elements it needs, so an app has nothing to import.
+	const modules = new Set(["styles"]);
+	if (hasTaps) modules.add("keyboard");
+	for (const { name } of elements) modules.add(`elements/${name}`);
+	const setup = `\n${[...modules].map((name) => `\timport "@sveltynx/kit/${name}";\n`).join("")}`;
+	const script = ast.instance;
+	if (script) {
+		code.appendLeft((script.content as unknown as { start: number }).start, setup);
+	} else {
+		code.prepend(`<script>${setup}</script>\n`);
+	}
+
+	return { code: code.toString(), map: code.generateMap({ source: filename, hires: true }) };
+}
+
+const LYNX_EVENT = /^on(global-|capture-)?(?:(bind|catch)(?=.))?(.+)$/;
+
+function updateEvent(code: MagicString, source: string, attribute: AST.Attribute): void {
+	const [, scope, kind, name = ""] = LYNX_EVENT.exec(attribute.name) ?? [];
+	if (scope === "global-") {
+		throw new Error(`"${attribute.name}" has no counterpart on a website yet`);
+	}
+	const value = Array.isArray(attribute.value) ? attribute.value[0] : attribute.value;
+	if (value === true || value?.type !== "ExpressionTag") return;
+
+	const { start, end } = value.expression as unknown as { start: number; end: number };
+	const handler = source.slice(start, end);
+	const webEvent = `on${WEB_EVENTS[name] ?? name}${scope ? "capture" : ""}`;
+	const isShorthand = source[attribute.start] === "{";
+
+	if (kind === "catch") {
+		code.update(
+			attribute.start,
+			attribute.end,
+			`${webEvent}={(event) => { event.stopPropagation(); (${handler})?.(event); }}`,
+		);
+	} else if (isShorthand) {
+		code.update(attribute.start, attribute.end, `${webEvent}={${handler}}`);
+	} else {
+		code.update(attribute.start, attribute.start + attribute.name.length, webEvent);
+	}
+}

@@ -1,0 +1,20 @@
+/**
+ * Runs first on the main thread. The engine calls these globals, and throws when one is missing.
+ */
+const scope = globalThis as Record<string, unknown>;
+
+scope.queueMicrotask ??= (callback: () => void) => {
+	Promise.resolve().then(callback);
+};
+scope.processData ??= (data: unknown) => data;
+scope.updatePage ??= () => {};
+scope.updateGlobalProps ??= () => {};
+
+/** The engine hands back the listener `__AddEvent` was given, with the event in a list. */
+scope.runWorklet = (listener: unknown, params: unknown[] = []) => {
+	if (typeof listener === "function") return listener(...params);
+	const value = (listener as { value?: unknown } | null)?.value;
+	if (typeof value === "function") return value(...params);
+};
+
+export {};

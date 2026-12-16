@@ -1,0 +1,26 @@
+name: Release
+on:
+  push:
+    branches: [main]
+concurrency: release
+permissions:
+  contents: write
+  pull-requests: write
+jobs:
+  release:
+    # Opens a pull request that bumps versions. Merging it publishes.
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: oven-sh/setup-bun@v2
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: bun install --frozen-lockfile
+      - uses: changesets/action@v1
+        with:
+          version: bun run version
+          publish: bun run release
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          NPM_CONFIG_TOKEN: ${{ secrets.NPM_TOKEN }}

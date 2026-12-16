@@ -1,0 +1,108 @@
+import { beforeEach, expect, test } from "bun:test";
+import { mkdtemp, rm } from "node:fs/promises";
+import path from "node:path";
+import { type Component, flushSync, mount, unmount } from "svelte";
+import { compile } from "svelte/compiler";
+import { type FakeElement, find, flushes, log, print, resetLog } from "./engine.js";
+
+const { default: renderer, setPage } = await import("../src/renderer.js");
+const { LynxNode } = await import("../src/node.js");
+
+let page: FakeElement;
+beforeEach(() => {
+	page = __CreatePage("0", 0) as unknown as FakeElement;
+	setPage(page as never);
+	resetLog();
+});
+
+async function render(source: string, props: Record<string, unknown> = {}) {
+	const { js } = compile(source, {
+		filename: "Test.svelte",
+		experimental: { customRenderer: path.resolve(import.meta.dir, "../src/renderer.ts") },
+	});
+	const folder = await mkdtemp(path.join(import.meta.dir, ".tmp-"));
+	try {
+		await Bun.write(path.join(folder, "Test.js"), js.code);
+		const { default: Test } = (await import(path.join(folder, "Test.js"))) as {
+			default: Component;
+		};
+		const app = mount(Test, {
+			target: new LynxNode("element", "page", page as never),
+			renderer,
+			props,
+		});
+		flushSync();
+		return app;
+	} finally {
+		await rm(folder, { recursive: true });
+	}
+}
+
+const tap = (id: string, event: unknown = {}) => {
+	find(page, id).events["bindEvent:tap"]?.value(event);
+	flushSync();
+};
+
+test("draws a component", async () => {
+	await render(`<view class="a"><text>Hello {1 + 1}</text></view>`);
+	expect(print(page)).toBe("<page><view><text>Hello 2</text></view></page>");
+	expect(page.children[0]?.attributes.class).toBe("a");
+});
+
+test("changes one thing when one value changes", async () => {
+	await render(`<script>let n = $state(0)</script>
+		<view id="add" ontap={() => n++}><text>{n}</text><text>still</text></view>`);
+	resetLog();
+	tap("add");
+	expect(print(page)).toContain("<text>1</text><text>still</text>");
+	expect(log).toEqual(["set text"]);
+});
+
+test("puts blocks in their place between siblings", async () => {
+	await render(`<script>let a = $state(false); let b = $state(false)</script>
+		<view id="a" ontap={() => (a = !a)} /><view id="b" ontap={() => (b = !b)} />
+		{#if a}<text>A</text>{/if}{#if b}<text>B</text>{/if}<image />`);
+	tap("b");
+	expect(print(page)).toContain("<text>B</text><image>");
+	tap("a");
+	expect(print(page)).toContain("<text>A</text><text>B</text><image>");
+	tap("b");
+	expect(print(page)).toContain("<text>A</text><image>");
+});
+
+test("moves keyed rows without making them again", async () => {
+	await render(`<script>let rows = $state([1, 2, 3, 4])</script>
+		<view id="turn" ontap={() => (rows = [rows[3], ...rows.slice(0, 3)])} />
+		{#each rows as row (row)}<text>{row}</text>{/each}`);
+	resetLog();
+	tap("turn");
+	expect(print(page)).toContain("<text>4</text><text>1</text><text>2</text><text>3</text>");
+	expect(log).toEqual(["remove text", "insert text"]);
+});
+
+test("flushes once however much changes", async () => {
+	await render(`<script>let n = $state(0)</script>
+		<view id="add" ontap={() => n++} />{#each { length: 50 } as _}<text class="c{n}">{n}</text>{/each}`);
+	await Promise.resolve();
+	resetLog();
+	tap("add");
+	await Promise.resolve();
+	expect(flushes).toBe(1);
+});
+
+test("calls both handlers of a spread and an attribute, and drops them", async () => {
+	const calls: string[] = [];
+	const app = await render(
+		`<script>let { rest, own } = $props()</script><view id="x" {...rest} ontap={own} />`,
+		{ rest: { ontouchstart: () => calls.push("spread") }, own: () => calls.push("own") },
+	);
+	tap("x");
+	find(page, "x").events["bindEvent:touchstart"]?.value({});
+	expect(calls).toEqual(["own", "spread"]);
+	await unmount(app);
+	expect(print(page)).toBe("<page></page>");
+});
+
+test("explains text outside <text>", async () => {
+	await expect(render(`<view>loose</view>`)).rejects.toThrow("<text>loose</text>");
+});

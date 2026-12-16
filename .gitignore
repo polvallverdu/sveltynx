@@ -1,0 +1,10 @@
+node_modules
+dist
+.svelte-kit
+.rspeedy
+.turbo
+*.tgz
+*.log
+test-results
+.env*
+.tmp-*

@@ -1,0 +1,14 @@
+{
+  "name": "@sveltynx-internal/example-stress",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "rspeedy build"
+  },
+  "devDependencies": {
+    "@lynx-js/rspeedy": "catalog:",
+    "@sveltynx/build": "workspace:^",
+    "svelte": "catalog:",
+    "sveltynx": "workspace:^"
+  }
+}

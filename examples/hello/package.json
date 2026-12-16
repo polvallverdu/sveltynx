@@ -1,0 +1,24 @@
+{
+  "name": "@sveltynx-internal/example-hello",
+  "private": true,
+  "type": "module",
+  "imports": {
+    "#lib/*": "./src/lib/*"
+  },
+  "scripts": {
+    "dev:web": "vite dev",
+    "dev:lynx": "rspeedy dev",
+    "build": "vite build && rspeedy build"
+  },
+  "devDependencies": {
+    "@lynx-js/rspeedy": "catalog:",
+    "@sveltejs/kit": "catalog:",
+    "@sveltejs/vite-plugin-svelte": "catalog:",
+    "@sveltynx/build": "workspace:^",
+    "@sveltynx/kit": "workspace:^",
+    "svelte": "catalog:",
+    "sveltynx": "workspace:^",
+    "typescript": "catalog:",
+    "vite": "catalog:"
+  }
+}

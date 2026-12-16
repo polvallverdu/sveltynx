@@ -1,0 +1,14 @@
+{
+  "name": "@sveltynx-internal/tests",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node --test \"src/**/*.test.js\""
+  },
+  "devDependencies": {
+    "@lynx-js/web-core": "catalog:",
+    "@sveltynx-internal/example-hello": "workspace:*",
+    "playwright-core": "^1.66.0",
+    "vite": "catalog:"
+  }
+}
