@@ -28,10 +28,18 @@
 	.sveltynx-tab-screens {
 		/* For what covers the bar too, such as a sheet. */
 		--screen-bottom: var(--safe-bottom);
+		box-sizing: border-box;
+		display: flex;
+		flex-direction: column;
+		min-height: 100dvh;
 		padding-bottom: calc(61px + var(--safe-bottom));
 	}
 	.sveltynx-tab-screens > :global(*) {
 		--safe-bottom: 0px;
+	}
+	/* As on the phone, a page fills what the bar leaves. The browser scrolls a longer one. */
+	.sveltynx-tab-screens > :global(:only-child) {
+		flex-grow: 1;
 	}
 	.sveltynx-tab-bar {
 		position: fixed;

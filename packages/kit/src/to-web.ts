@@ -1,6 +1,7 @@
 import MagicString, { type SourceMap } from "magic-string";
 import { type AST, parse } from "svelte/compiler";
-import { isLynxElement, WEB_ELEMENTS, WEB_EVENTS } from "sveltynx/elements";
+import { isLynxElement, WEB_ELEMENTS } from "sveltynx/elements";
+import { readEvent } from "./web-props.js";
 
 /** Tags that mean the same component could be plain HTML or SVG, so they don't make it a Lynx one. */
 const SHARED_WITH_HTML = new Set(["svg", "image"]);
@@ -51,6 +52,7 @@ export function toWeb(source: string, filename?: string): { code: string; map: S
 	const elements: AST.RegularElement[] = [];
 	let isLynx = false;
 	let hasTaps = false;
+	let hasSpread = false;
 	walk(ast.fragment, (node, parents) => {
 		if (node.type !== "RegularElement" || insideSvg(parents)) return;
 		const element = node as unknown as AST.RegularElement;
@@ -65,6 +67,16 @@ export function toWeb(source: string, filename?: string): { code: string; map: S
 	const code = new MagicString(source);
 	const webName = (name: string) => (isLynxElement(name) ? WEB_ELEMENTS[name] : name);
 
+	const updateSpread = (element: AST.RegularElement, extra: string) => {
+		for (const attribute of element.attributes) {
+			if (attribute.type !== "SpreadAttribute") continue;
+			hasSpread = true;
+			const { start, end } = attribute.expression as unknown as { start: number; end: number };
+			code.appendLeft(start, "__webProps(");
+			code.appendRight(end, `${extra})`);
+		}
+	};
+
 	for (const element of elements) {
 		const open = element.start + 1;
 		const mark = HTML[element.name];
@@ -75,6 +87,7 @@ export function toWeb(source: string, filename?: string): { code: string; map: S
 					updateEvent(code, source, attribute);
 				}
 			}
+			updateSpread(element, "");
 			continue;
 		}
 		code.update(open, open + element.name.length, webName(element.name));
@@ -93,6 +106,13 @@ export function toWeb(source: string, filename?: string): { code: string; map: S
 		const names = new Set(
 			element.attributes.map((attribute) => ("name" in attribute ? attribute.name : "")),
 		);
+		const spread = element.attributes.some(({ type }) => type === "SpreadAttribute");
+		if (spread) {
+			hasTaps = true;
+			const role = names.has("role") ? "" : 'role: "button", ';
+			const tabindex = names.has("tabindex") ? "" : "tabindex: 0, ";
+			updateSpread(element, `, { ${role}${tabindex}"data-sveltynx-tap": "" }`);
+		}
 		// A tap needs no keyboard on a phone, but a website's visitor may have nothing else.
 		if (names.has("ontap") || names.has("oncatchtap")) {
 			hasTaps = true;
@@ -115,7 +135,9 @@ export function toWeb(source: string, filename?: string): { code: string; map: S
 	const modules = new Set(["styles"]);
 	if (hasTaps) modules.add("keyboard");
 	for (const { name } of elements) if (!HTML[name]) modules.add(`elements/${name}`);
-	const setup = `\n${[...modules].map((name) => `\timport "@sveltynx/kit/${name}";\n`).join("")}`;
+	const imports = [...modules].map((name) => `import "@sveltynx/kit/${name}";`);
+	if (hasSpread) imports.push('import { webProps as __webProps } from "@sveltynx/kit/web-props";');
+	const setup = `\n${imports.map((line) => `\t${line}\n`).join("")}`;
 	const script = ast.instance;
 	if (script) {
 		code.appendLeft((script.content as unknown as { start: number }).start, setup);
@@ -126,19 +148,13 @@ export function toWeb(source: string, filename?: string): { code: string; map: S
 	return { code: code.toString(), map: code.generateMap({ source: filename, hires: true }) };
 }
 
-const LYNX_EVENT = /^on(global-|capture-)?(?:(bind|catch)(?=.))?(.+)$/;
-
 function updateEvent(code: MagicString, source: string, attribute: AST.Attribute): void {
-	const [, scope, kind, name = ""] = LYNX_EVENT.exec(attribute.name) ?? [];
-	if (scope === "global-") {
-		throw new Error(`"${attribute.name}" has no counterpart on a website yet`);
-	}
+	const { name, stops, webName } = readEvent(attribute.name);
 	const value = Array.isArray(attribute.value) ? attribute.value[0] : attribute.value;
 	if (value === true || value?.type !== "ExpressionTag") return;
 
 	const { start, end } = value.expression as unknown as { start: number; end: number };
 	const handler = source.slice(start, end);
-	const webEvent = `on${WEB_EVENTS[name] ?? name}${scope ? "capture" : ""}`;
 	const isShorthand = source[attribute.start] === "{";
 
 	if (name === "confirm") {
@@ -148,15 +164,15 @@ function updateEvent(code: MagicString, source: string, attribute: AST.Attribute
 			attribute.end,
 			`onkeydown={(event) => { if (event.key === "Enter" && !event.isComposing) (${handler})?.(event); }}`,
 		);
-	} else if (kind === "catch") {
+	} else if (stops) {
 		code.update(
 			attribute.start,
 			attribute.end,
-			`${webEvent}={(event) => { event.stopPropagation(); (${handler})?.(event); }}`,
+			`${webName}={(event) => { event.stopPropagation(); (${handler})?.(event); }}`,
 		);
 	} else if (isShorthand) {
-		code.update(attribute.start, attribute.end, `${webEvent}={${handler}}`);
+		code.update(attribute.start, attribute.end, `${webName}={${handler}}`);
 	} else {
-		code.update(attribute.start, attribute.start + attribute.name.length, webEvent);
+		code.update(attribute.start, attribute.start + attribute.name.length, webName);
 	}
 }

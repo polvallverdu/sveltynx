@@ -139,6 +139,13 @@
         "svelte": "~5.61.1",
       },
     },
+    "packages/create": {
+      "name": "create-sveltynx",
+      "version": "0.0.0",
+      "bin": {
+        "create-sveltynx": "./index.js",
+      },
+    },
     "packages/kit": {
       "name": "@sveltynx/kit",
       "version": "0.0.0",
@@ -164,7 +171,9 @@
       "devDependencies": {
         "@lynx-js/web-core": "catalog:",
         "@sveltynx-internal/example-hello": "workspace:*",
+        "@sveltynx-internal/example-notes": "workspace:*",
         "@sveltynx-internal/example-tailwind": "workspace:*",
+        "@sveltynx/kit": "workspace:*",
         "playwright-core": "^1.66.0",
         "vite": "catalog:",
       },
@@ -583,6 +592,8 @@
     "connect-next": ["connect-next@5.0.0", "", {}, "sha512-f8s8Vjzr46shiGeR6KIQxDy8i/PRw+cFpzDei9SHEv8C46WVpzfmKIIvYA6z9lkE7Qqiq+XcKlfdsU4MqcUl0w=="],
 
     "cookie": ["cookie@2.0.2", "", {}, "sha512-SL0cVuEdETEp7pN0FuZb01toc3vnODEfVUCooxG1SJN0yIirh7JMb9X9bvfCFf0vzzbT68RdbKDHYTiWy7a7iw=="],
+
+    "create-sveltynx": ["create-sveltynx@workspace:packages/create"],
 
     "css-declaration-sorter": ["css-declaration-sorter@7.4.0", "", { "peerDependencies": { "postcss": "^8.0.9" } }, "sha512-LTuzjPoyA2vMGKKcaOqKSp7Ub2eGrNfKiZH4LpezxpNrsICGCSFvsQOI29psISxNZtaXibkC2CXzrQ5enMeGGw=="],
 

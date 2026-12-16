@@ -10,6 +10,7 @@
 	--sveltynx-background: #ffffff;
 	color: var(--screen-color, #000000);
 	color-scheme: light;
+	font-family: system-ui, sans-serif;
 }
 :where(:root.dark) {
 	--sveltynx-background: #000000;

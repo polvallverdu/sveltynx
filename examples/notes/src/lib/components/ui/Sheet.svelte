@@ -8,13 +8,12 @@
 </script>
 
 {#if open}
-	<view class="dim fixed inset-0 z-50 flex flex-col items-center justify-end" ontap={close}>
-		<!-- A tap inside it must not reach the dark part, which closes it. -->
+	<view class="fixed inset-0 z-50 flex flex-col items-center justify-end">
+		<view class="dim absolute inset-0" aria-hidden="true" ontap={close}></view>
 		<view
 			class="box flex w-full flex-col rounded-t-2xl bg-card px-4 pt-3"
 			role="dialog"
 			aria-label={title}
-			catchtap={() => {}}
 		>
 			<BackHandler onback={close} />
 			<view class="h-1 w-10 self-center rounded-full bg-input"></view>

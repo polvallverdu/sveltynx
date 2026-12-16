@@ -25,6 +25,10 @@
       "default": "./dist/index.js"
     },
     "./styles": "./dist/styles.js",
+    "./web-props": {
+      "types": "./dist/web-props.d.ts",
+      "default": "./dist/web-props.js"
+    },
     "./keyboard": {
       "browser": "./dist/keyboard.js",
       "default": "./dist/elements/server.js"

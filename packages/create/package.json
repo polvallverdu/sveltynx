@@ -1,0 +1,23 @@
+{
+  "name": "create-sveltynx",
+  "version": "0.0.0",
+  "description": "Starts a Sveltynx app: bun create sveltynx my-app",
+  "license": "MIT",
+  "type": "module",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/polvallverdu/sveltynx.git",
+    "directory": "packages/create"
+  },
+  "bin": {
+    "create-sveltynx": "./index.js"
+  },
+  "files": [
+    "index.js",
+    "dist"
+  ],
+  "scripts": {
+    "build": "bun scripts/build.ts",
+    "test": "bun test test"
+  }
+}

@@ -8,7 +8,9 @@
   "devDependencies": {
     "@lynx-js/web-core": "catalog:",
     "@sveltynx-internal/example-hello": "workspace:*",
+    "@sveltynx-internal/example-notes": "workspace:*",
     "@sveltynx-internal/example-tailwind": "workspace:*",
+    "@sveltynx/kit": "workspace:*",
     "playwright-core": "^1.66.0",
     "vite": "catalog:"
   }

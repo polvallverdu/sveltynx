@@ -178,6 +178,8 @@ export function runAndroid(
 	}
 	const type = release ? "release" : "debug";
 	const gradle = path.join(project, process.platform === "win32" ? "gradlew.bat" : "gradlew");
+	// Some package managers lose the mark that it can run.
+	if (process.platform !== "win32") fs.chmodSync(gradle, 0o755);
 	run(gradle, ["-q", release ? "assembleRelease" : "assembleDebug"], { cwd: project, env });
 	const adb = adbOf(env);
 	run(

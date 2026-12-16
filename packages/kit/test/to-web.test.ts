@@ -1,6 +1,7 @@
 import { expect, test } from "bun:test";
 import { compile } from "svelte/compiler";
 import { toWeb } from "../src/to-web.js";
+import { webProps } from "../src/web-props.js";
 
 const convert = (source: string) => {
 	const result = toWeb(source, "Test.svelte");
@@ -61,4 +62,26 @@ test("keeps links, buttons, forms and fields HTML", () => {
 	expect(convert("<button ontap={go}>{@render children()}</button>")).toContain(
 		"data-sveltynx-box",
 	);
+});
+
+test("turns taps that come through a spread into clicks", () => {
+	const script = "<script>let { ...rest } = $props()</script>";
+	expect(convert(`${script}<button {...rest}><text>a</text></button>`)).toContain(
+		"{...__webProps(rest)}",
+	);
+	expect(convert(`${script}<view role="link" {...rest} />`)).toContain(
+		`{...__webProps(rest, { tabindex: 0, "data-sveltynx-tap": "" })}`,
+	);
+	const go = () => {};
+	expect(webProps({ ontap: go, id: "a", ontapped: undefined }, { role: "button" })).toEqual({
+		onclick: go,
+		id: "a",
+		role: "button",
+		ontapped: undefined,
+	});
+	expect(webProps({ id: "a" }, { role: "button" })).toEqual({ id: "a" });
+	let stopped = 0;
+	const { onclick } = webProps({ oncatchtap: go }) as { onclick(event: object): void };
+	onclick({ stopPropagation: () => stopped++ });
+	expect(stopped).toBe(1);
 });

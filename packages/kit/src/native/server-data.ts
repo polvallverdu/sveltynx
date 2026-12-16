@@ -1,6 +1,6 @@
 /**
  * The one file that knows how SvelteKit's server sends data. That format is private, so an update
- * of SvelteKit can change it. `test/server-data.test.ts` checks it against the real server.
+ * of SvelteKit can change it. `tests/src/notes.test.js` checks it against the real server.
  */
 import { parse, unflatten } from "devalue";
 import type { AppError, DataNode, Uses } from "./types.js";

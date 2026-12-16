@@ -1,0 +1,27 @@
+{
+  "name": "app",
+  "version": "0.0.1",
+  "private": true,
+  "type": "module",
+  "imports": {
+    "#lib/*": "./src/lib/*"
+  },
+  "scripts": {
+    "dev": "sveltynx dev",
+    "android": "sveltynx android",
+    "build": "sveltynx build"
+  },
+  "devDependencies": {
+    "@lynx-js/tailwind-preset": "^0.6.0",
+    "@sveltejs/adapter-node": "^6.0.7",
+    "@sveltejs/kit": "catalog:",
+    "@sveltejs/vite-plugin-svelte": "catalog:",
+    "@sveltynx/cli": "workspace:",
+    "@sveltynx/kit": "workspace:",
+    "postcss": "^8.5.0",
+    "svelte": "catalog:",
+    "sveltynx": "workspace:",
+    "tailwindcss": "^3.4.19",
+    "vite": "catalog:"
+  }
+}
