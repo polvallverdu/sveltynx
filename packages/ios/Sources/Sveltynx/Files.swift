@@ -11,10 +11,15 @@ public func fileURL(_ uri: String) throws -> URL {
 	throw ModuleError("ERR_INVALID_FILE_URI", "This needs an address that starts with file://, and got \(uri)")
 }
 
-/// A request's body of texts and files, put together in a file, as URLSession streams from one.
-/// `fetch.ts` makes the list. Who calls it removes the file.
+/// What `fetch.ts` writes when a body has files.
 func joinParts(_ body: Data) throws -> URL {
 	guard let parts = try JSONSerialization.jsonObject(with: body) as? [Any] else { throw URLError(.badURL) }
+	return try joinParts(parts)
+}
+
+/// A request's body of texts and `["file": address]`, put together in a file, as URLSession streams
+/// from one. Who calls it removes the file.
+public func joinParts(_ parts: [Any]) throws -> URL {
 	let target = FileManager.default.temporaryDirectory.appendingPathComponent("sveltynx-upload-\(UUID().uuidString)")
 	FileManager.default.createFile(atPath: target.path, contents: nil)
 	do {
@@ -39,4 +44,13 @@ func joinParts(_ body: Data) throws -> URL {
 		throw error
 	}
 	return target
+}
+
+/// The cookies of `fetch`, for modules that send requests of their own.
+public enum AppCookies {
+	/// The `cookie` header for an address.
+	public static func header(for url: URL) -> String? { Http.shared.cookies(for: url) }
+
+	/// Keeps the cookies of an answer.
+	public static func keep(_ response: HTTPURLResponse, for url: URL) { Http.shared.keepCookies(response, for: url) }
 }

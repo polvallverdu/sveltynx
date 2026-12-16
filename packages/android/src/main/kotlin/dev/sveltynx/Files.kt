@@ -1,0 +1,167 @@
+package dev.sveltynx
+
+import android.content.ContentResolver
+import android.content.Context
+import android.net.Uri
+import androidx.core.content.FileProvider
+import java.io.File
+import java.io.FileNotFoundException
+import java.io.IOException
+import java.io.InputStream
+import java.io.OutputStream
+import java.net.HttpURLConnection
+import java.net.URL
+import org.json.JSONArray
+import org.json.JSONObject
+
+/** Hands the app's files to other apps. All modules use this one, as two would clash. */
+internal class SveltynxFiles : FileProvider()
+
+/** The address under which another app can open a file that is in the app's own folders. */
+fun Context.contentUri(file: File): Uri = try {
+	FileProvider.getUriForFile(this, "$packageName.sveltynx.files", file)
+} catch (error: IllegalArgumentException) {
+	throw ModuleError("ERR_FILE_NOT_SHAREABLE", "$file is not in the app's own folders", error)
+}
+
+/** The file of a `file://` address. */
+fun fileOf(uri: String): File {
+	val parsed = Uri.parse(uri)
+	val path = parsed.path
+	if (parsed.scheme != ContentResolver.SCHEME_FILE || path.isNullOrEmpty()) {
+		throw ModuleError("ERR_INVALID_FILE_URI", "This needs an address that starts with file://, and got $uri")
+	}
+	return File(path)
+}
+
+/** Reads a `file://` or a `content://` address. */
+fun Context.openFile(uri: String): InputStream {
+	val parsed = Uri.parse(uri)
+	if (parsed.scheme != ContentResolver.SCHEME_CONTENT) return fileOf(uri).inputStream()
+	return try {
+		contentResolver.openInputStream(parsed)
+	} catch (error: SecurityException) {
+		throw IOException("The app may not read $uri any more", error)
+	} ?: throw FileNotFoundException(uri)
+}
+
+/** Null if the app that has the file does not tell. */
+private fun Context.sizeOf(uri: String): Long? {
+	val parsed = Uri.parse(uri)
+	if (parsed.scheme != ContentResolver.SCHEME_CONTENT) {
+		val file = fileOf(uri)
+		if (!file.isFile) throw FileNotFoundException("There is no file at $uri")
+		return file.length()
+	}
+	return try {
+		contentResolver.openAssetFileDescriptor(parsed, "r")?.use { it.length }?.takeIf { it >= 0 }
+	} catch (_: FileNotFoundException) {
+		null
+	} catch (_: SecurityException) {
+		null
+	}
+}
+
+/** A request's body: texts, bytes, and the addresses of files, which are read while it is sent. */
+class Body(private val context: Context, private val parts: List<Any>) {
+	/** The address of a file. */
+	class FileAt(val uri: String)
+
+	internal val hasFiles = parts.any { it is FileAt }
+
+	/** Null if a file of another app does not tell its own. */
+	val size: Long? = parts.fold(0L as Long?) { sum, part ->
+		val size = if (part is FileAt) context.sizeOf(part.uri) else (part as ByteArray).size.toLong()
+		if (sum == null || size == null) null else sum + size
+	}
+
+	internal fun writeTo(output: OutputStream, onSent: (Long) -> Unit) {
+		var sent = 0L
+		val buffer = ByteArray(1 shl 16)
+		for (part in parts) {
+			val input = if (part is FileAt) context.openFile(part.uri) else (part as ByteArray).inputStream()
+			input.use {
+				while (true) {
+					val count = it.read(buffer)
+					if (count < 0) break
+					output.write(buffer, 0, count)
+					sent += count
+					onSent(sent)
+				}
+			}
+		}
+	}
+
+	companion object {
+		/** What `fetch.ts` writes when a body has files. */
+		internal fun of(context: Context, json: String) = Body(context, JSONArray(json).let { list ->
+			List(list.length()) { index ->
+				val part = list.get(index)
+				if (part is JSONObject) FileAt(part.getString("file")) else (part as String).toByteArray()
+			}
+		})
+	}
+}
+
+/**
+ * Sends a request with the cookies of `fetch`, follows where it leads, and lets [read] have the
+ * answer. [onOpen] gets each connection, so that another thread can end it with `disconnect`.
+ */
+fun <Answer> Context.request(
+	address: String,
+	method: String = "GET",
+	headers: Map<String, String> = emptyMap(),
+	body: Body? = null,
+	onOpen: (HttpURLConnection) -> Unit = {},
+	onSent: (Long) -> Unit = {},
+	read: (HttpURLConnection) -> Answer,
+): Answer {
+	val http = Http.of(this)
+	var url = URL(address)
+	var verb = method
+	var content = body
+	// Followed here, because each step may set a cookie and the last one's address is needed.
+	repeat(20) {
+		val connection = url.openConnection() as HttpURLConnection
+		try {
+			onOpen(connection)
+			connection.connectTimeout = 15_000
+			connection.readTimeout = 60_000
+			connection.instanceFollowRedirects = false
+			connection.requestMethod = verb
+			for ((name, value) in headers) connection.setRequestProperty(name, value)
+			http.cookies(url.toURI())?.let { connection.setRequestProperty("cookie", it) }
+			content?.takeIf { verb != "GET" && verb != "HEAD" && it.size != 0L }?.let {
+				connection.doOutput = true
+				// Otherwise all of it waits in the memory.
+				if (it.hasFiles) {
+					if (it.size == null) connection.setChunkedStreamingMode(0)
+					else connection.setFixedLengthStreamingMode(it.size)
+				}
+				connection.outputStream.use { output -> it.writeTo(output, onSent) }
+			}
+			val status = connection.responseCode
+			http.keepCookies(url.toURI(), connection.headerFields)
+			val location = connection.getHeaderField("location")
+			if (status !in 300..399 || status == 304 || location == null) return read(connection)
+			url = URL(url, location)
+			if (status == 303 || (status < 303 && verb == "POST")) {
+				verb = "GET"
+				content = null
+			}
+		} finally {
+			connection.disconnect()
+		}
+	}
+	throw IOException("Too many redirects")
+}
+
+/** The headers of an answer, with small letters. */
+val HttpURLConnection.answerHeaders: Map<String, String>
+	get() = buildMap {
+		for ((name, values) in headerFields) if (name != null) put(name.lowercase(), values.joinToString(", "))
+	}
+
+/** The body of an answer, whether it is good or not. */
+val HttpURLConnection.answerStream: InputStream?
+	get() = if (responseCode >= 400) errorStream else inputStream
