@@ -7,6 +7,7 @@
 	const values = {
 		text: 'café 🔑 "quotes"\n',
 		empty: '',
+		'zero characters': '\0a\0\0b',
 		whole: 42,
 		negative: -7,
 		large: Number.MAX_SAFE_INTEGER,
