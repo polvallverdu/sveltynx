@@ -18,14 +18,18 @@ export interface FetchRequest {
 	url: string;
 	method: string;
 	headers: [string, string][];
-	body?: string;
+	body?: string | Base64;
 }
 export interface FetchResponse {
 	url: string;
 	status: number;
 	statusText: string;
 	headers: [string, string][];
-	body: string;
+	body: string | Base64;
+}
+/** Bytes that are not text, as an `ArrayBuffer` does not get to the other thread. */
+export interface Base64 {
+	base64: string;
 }
 
 const waiting = new Map<number, { resolve(value: unknown): void; reject(error: Error): void }>();

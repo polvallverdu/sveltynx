@@ -23,6 +23,8 @@ import org.json.JSONObject
 private const val OFFLINE = "x-sveltynx-offline"
 /** Marks a body that is a list of texts and files. */
 private const val PARTS = "x-sveltynx-parts"
+/** Says where an answer came from, as Lynx passes on only the address that was asked for. */
+private const val URL = "x-sveltynx-url"
 
 /**
  * `fetch`'s other half. It keeps cookies, as a browser does, so a login on the app's own server
@@ -113,7 +115,7 @@ internal class Http private constructor(private val context: Context) : ILynxHtt
 		statusText = text
 		this.url = url
 		httpBody = body
-		httpHeaders = headers
+		httpHeaders = headers.apply { putString(URL, url) }
 	}
 
 	private fun hash(text: String) =

@@ -1,5 +1,5 @@
 /**
- * What the pages /websocket and /reload talk to: `bun websocket-server.ts`. An Android emulator
+ * What the pages /fetch, /websocket and /reload talk to: `bun websocket-server.ts`. An Android emulator
  * reaches this computer as 10.0.2.2, and the iOS simulator as localhost.
  */
 interface Data {
@@ -19,6 +19,7 @@ const server = Bun.serve<Data>({
 		if (path === "/cookie") {
 			return new Response("ok", { headers: { "set-cookie": "login=from-fetch; Path=/" } });
 		}
+		if (path === "/headers") return Response.json(Object.fromEntries(request.headers));
 		if (path === "/closed") return Response.json(closed);
 		if (path === "/forbidden") return new Response("no", { status: 403 });
 		const headers = new Headers();

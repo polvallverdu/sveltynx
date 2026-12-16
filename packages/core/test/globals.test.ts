@@ -312,3 +312,28 @@ test("a handler such as onabort is one of the listeners", () => {
 	target.dispatchEvent(new Event("x"));
 	expect(heard).toHaveLength(3);
 });
+
+test("bytes stay bytes", async () => {
+	const all = Uint8Array.from({ length: 256 }, (_, at) => at);
+	expect(await new Response(all).bytes()).toEqual(all);
+	expect(new Uint8Array(await new Response(all.buffer).arrayBuffer())).toEqual(all);
+	expect(await new Response(all.subarray(10, 20)).bytes()).toEqual(all.slice(10, 20));
+	expect(await new Response(new Uint16Array([1, 2])).bytes()).toEqual(
+		await new Real.Response(new Uint16Array([1, 2])).bytes(),
+	);
+	expect(await new Response(all).text()).toBe(await new Real.Response(all).text());
+	// As browsers and Node do. Bun keeps the mark.
+	expect(await new Response("\ufeffé").text()).toBe("é");
+	expect(await new Response("﻿é").bytes()).toEqual(await new Real.Response("﻿é").bytes());
+
+	const request = new Request("https://example.com", { method: "POST", body: all });
+	expect(request.headers.has("content-type")).toBe(false);
+	expect(request.clone().toCall().body).toEqual({ base64: Buffer.from(all).toString("base64") });
+
+	const changed = new Uint8Array([1]);
+	const response = new Response(changed);
+	changed[0] = 2;
+	expect(await response.clone().bytes()).toEqual(new Uint8Array([1]));
+	expect(await response.bytes()).toEqual(new Uint8Array([1]));
+	expect(response.bytes()).rejects.toThrow("already read");
+});

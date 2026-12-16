@@ -1,6 +1,4 @@
 const LETTERS = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
-const VALUES = new Uint8Array(128);
-for (let at = 0; at < LETTERS.length; at++) VALUES[LETTERS.charCodeAt(at)] = at;
 
 /** Two letters for each 12 bits, which takes half the time of one for each 6. */
 let pairs: string[] | undefined;
@@ -32,20 +30,38 @@ export function toBase64(bytes: Uint8Array): string {
 	return parts.join("");
 }
 
+/** The 12 bits of each two letters, which takes half the time of one letter at a time. */
+let values: Uint16Array | undefined;
+
 export function fromBase64(text: string): Uint8Array<ArrayBuffer> {
+	let table = values;
+	if (!table) {
+		values = table = new Uint16Array(1 << 14);
+		for (let at = 0; at < 4096; at++) {
+			table[(LETTERS.charCodeAt(at >> 6) << 7) | LETTERS.charCodeAt(at & 63)] = at;
+		}
+	}
 	let length = text.length;
 	while (length > 0 && text.charCodeAt(length - 1) === 61) length--;
 	const bytes = new Uint8Array((length * 3) >> 2);
+	const whole = bytes.length - (bytes.length % 3);
+	let from = 0;
 	let to = 0;
-	for (let at = 0; at < length; at += 4) {
-		const all =
-			((VALUES[text.charCodeAt(at)] as number) << 18) |
-			((VALUES[text.charCodeAt(at + 1)] as number) << 12) |
-			((at + 2 < length ? (VALUES[text.charCodeAt(at + 2)] as number) : 0) << 6) |
-			(at + 3 < length ? (VALUES[text.charCodeAt(at + 3)] as number) : 0);
-		bytes[to++] = all >> 16;
-		if (to < bytes.length) bytes[to++] = (all >> 8) & 255;
-		if (to < bytes.length) bytes[to++] = all & 255;
+	while (to < whole) {
+		const high = table[(text.charCodeAt(from) << 7) | text.charCodeAt(from + 1)] as number;
+		const low = table[(text.charCodeAt(from + 2) << 7) | text.charCodeAt(from + 3)] as number;
+		bytes[to++] = high >> 4;
+		bytes[to++] = (high << 4) | (low >> 8);
+		bytes[to++] = low;
+		from += 4;
+	}
+	if (to < bytes.length) {
+		const high = table[(text.charCodeAt(from) << 7) | text.charCodeAt(from + 1)] as number;
+		bytes[to++] = high >> 4;
+		// Of three letters, the third has the rest of the second byte.
+		if (to < bytes.length) {
+			bytes[to] = (high << 4) | ((table[(text.charCodeAt(from + 2) << 7) | 65] as number) >> 8);
+		}
 	}
 	return bytes;
 }

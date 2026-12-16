@@ -178,7 +178,8 @@ final class Http: NSObject, LynxServiceHttpProtocol {
 		response.statusText = text
 		response.url = url
 		response.httpBody = body
-		response.httpHeaders = headers
+		// Lynx passes on only the address that was asked for.
+		response.httpHeaders = headers.merging(["x-sveltynx-url": url]) { $1 }
 		return response
 	}
 
