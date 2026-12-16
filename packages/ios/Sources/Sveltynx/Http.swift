@@ -144,7 +144,7 @@ final class Http: NSObject, LynxServiceHttpProtocol {
 			if let error { result = .failure(error) } else if let reply { result = .success((data ?? Data(), reply)) }
 			wait.signal()
 		}
-		let task =
+		let task: URLSessionDataTask =
 			file.map { session.uploadTask(with: message, fromFile: $0, completionHandler: done) }
 			?? session.dataTask(with: message, completionHandler: done)
 		task.resume()
