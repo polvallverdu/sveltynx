@@ -86,6 +86,7 @@ export class Loader {
 
 		const branch: (Loaded | undefined)[] = [];
 		let offline = false;
+		let answered = false;
 		try {
 			let serverNodes: Awaited<ReturnType<typeof loadServerData>> | undefined;
 			let parentChanged = false;
@@ -101,6 +102,7 @@ export class Loader {
 				offline = serverNodes.offline;
 			}
 
+			answered = true;
 			parentChanged = false;
 			const loads: Promise<Loaded | undefined>[] = [];
 			ids.forEach((id, index) => {
@@ -126,6 +128,15 @@ export class Loader {
 			for (const load of loads) branch.push(await load);
 		} catch (error) {
 			if (isRedirect(error)) return { redirect: error.location };
+			if (!answered) {
+				// Nothing came back, such as without a connection. The layouts that are open can stay, so
+				// the error takes up one screen and not the whole app.
+				for (const [index, id] of route.layouts.entries()) {
+					const open = old(index);
+					if (id !== undefined && !open) break;
+					branch.push(open);
+				}
+			}
 			return {
 				page: await this.#errorPage(
 					url,

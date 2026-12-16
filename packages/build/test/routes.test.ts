@@ -3,7 +3,7 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
-import { scanRoutes } from "../src/routes.js";
+import { hasServerLoad, scanRoutes } from "../src/routes.js";
 
 const FILES = [
 	"+layout.svelte",
@@ -88,4 +88,17 @@ test("finds the pages SvelteKit finds, inside the same layouts and error pages",
 	const byId = (a: { id: string }, b: { id: string }) => (a.id < b.id ? -1 : 1);
 	expect(found.length).toBe(8);
 	expect(found.sort(byId)).toEqual(expected.sort(byId));
+});
+
+test("asks the server only for pages that load something there", () => {
+	const file = path.join(root, "+page.server.js");
+	const loads = (code: string) => {
+		fs.writeFileSync(file, code);
+		return hasServerLoad(file);
+	};
+	expect(loads("export const actions = { save() {} };")).toBe(false);
+	expect(loads("export const load = () => ({});")).toBe(true);
+	expect(loads('export { load } from "#lib/server/page.js";')).toBe(true);
+	expect(loads('export * from "#lib/server/page.js";')).toBe(true);
+	expect(hasServerLoad(undefined)).toBe(false);
 });

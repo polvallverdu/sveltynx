@@ -3,6 +3,7 @@ import { openUrl } from "sveltynx/device";
 import { setFetchBase } from "sveltynx/globals/fetch";
 import { call } from "sveltynx/internal/bridge";
 import { onShellProps, startProps } from "sveltynx/internal/shell";
+import { setImageBase } from "sveltynx/renderer";
 import { Loader, type LoadResult, type PageData } from "./load.js";
 import type { ActionResult } from "./server-data.js";
 import type { Manifest } from "./types.js";
@@ -147,6 +148,7 @@ export class Router {
 		this.loader = new Loader(manifest);
 		this.#origin = startProps().server || manifest.server || "http://app.invalid";
 		setFetchBase(this.#origin);
+		setImageBase(this.#origin);
 	}
 
 	stack(tab: string): readonly Entry[] {

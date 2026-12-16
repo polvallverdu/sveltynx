@@ -106,6 +106,14 @@ const find = (base: string) =>
 	);
 
 /** The app's entry file: everything in `src/routes`, for the router in `@sveltynx/kit/native`. */
+/**
+ * Whether a page has something to ask the server for before it opens. One with only form actions
+ * has not, so it opens without a connection too.
+ */
+export function hasServerLoad(file: string | undefined): boolean {
+	return file !== undefined && /\bload\b|export\s*\*/.test(fs.readFileSync(file, "utf8"));
+}
+
 export function writeEntry(source: string, server: string): { code: string; folders: string[] } {
 	const { nodes, errors, routes, folders } = scanRoutes(path.join(source, "routes"));
 	const lines: string[] = [];
@@ -116,7 +124,7 @@ export function writeEntry(source: string, server: string): { code: string; fold
 	};
 	const list = nodes.map(
 		({ component, universal, server }, index) =>
-			`{ component: ${add(component, `component${index}`, "default")}, universal: ${add(universal, `module${index}`, "all")}, server: ${server !== undefined} }`,
+			`{ component: ${add(component, `component${index}`, "default")}, universal: ${add(universal, `module${index}`, "all")}, server: ${hasServerLoad(server)} }`,
 	);
 	const errorNames = errors.map((file, index) => add(file, `error${index}`, "default"));
 	const params = add(find(path.join(source, "params")), "params", "all");

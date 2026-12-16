@@ -123,13 +123,22 @@ const ENTER = "confirm-type";
 /** Attributes for which an empty text is a value. For the rest it means the attribute is there. */
 const TEXT = new Set(["src", "placeholder", "default-value", "value", "content", "name", "href"]);
 
+/** Where a picture whose address starts with `/` is: on the app's own server. The router sets it. */
+let imageBase = "";
+export function setImageBase(url: string): void {
+	imageBase = url;
+}
+
 function setAttribute(element: LynxNode, name: string, value: unknown): void {
 	const native = nativeOf(element);
 	element.attributes ??= new Map();
 	if (value == null) element.attributes.delete(name);
 	else element.attributes.set(name, value);
 
-	if (name === "value" && isField(element)) setValue(element, value == null ? "" : String(value));
+	if (name === "src" && typeof value === "string" && /^\/(?!\/)/.test(value)) {
+		__SetAttribute(native, name, imageBase + value);
+	} else if (name === "value" && isField(element))
+		setValue(element, value == null ? "" : String(value));
 	else if (name === "type" && element.data === "input" && value === "hidden") {
 		__SetInlineStyles(native, "display: none");
 	} else if (name === "class") __SetClasses(native, value == null ? "" : String(value));
