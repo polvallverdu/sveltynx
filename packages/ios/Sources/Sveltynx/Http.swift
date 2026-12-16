@@ -114,7 +114,7 @@ final class Http: NSObject, LynxServiceHttpProtocol {
 
 	private func send(_ request: LynxHttpRequest, headers: [String: String]) throws -> LynxHttpResponse {
 		let hasFiles = headers.keys.contains { $0.lowercased() == parts }
-		let headers = headers.filter { $0.key.lowercased() != parts }
+		var headers = headers.filter { $0.key.lowercased() != parts }
 		guard var url = URL(string: request.url ?? "") else { throw URLError(.badURL) }
 		var method = request.httpMethod ?? "GET"
 		var body = request.httpBody
@@ -135,6 +135,10 @@ final class Http: NSObject, LynxServiceHttpProtocol {
 			if (300...399).contains(status), status != 304, let location = http.value(forHTTPHeaderField: "location"),
 				let next = URL(string: location, relativeTo: url)?.absoluteURL
 			{
+				// As in a browser, a token is only for the server it was sent to.
+				if next.host != url.host || next.port != url.port || next.scheme != url.scheme {
+					headers = headers.filter { $0.key.lowercased() != "authorization" }
+				}
 				url = next
 				if status == 303 || (status < 303 && method == "POST") {
 					method = "GET"

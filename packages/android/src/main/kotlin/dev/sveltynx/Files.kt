@@ -120,6 +120,7 @@ fun <Answer> Context.request(
 	var url = URL(address)
 	var verb = method
 	var content = body
+	var sent = headers
 	// Followed here, because each step may set a cookie and the last one's address is needed.
 	repeat(20) {
 		val connection = url.openConnection() as HttpURLConnection
@@ -129,7 +130,7 @@ fun <Answer> Context.request(
 			connection.readTimeout = 60_000
 			connection.instanceFollowRedirects = false
 			connection.requestMethod = verb
-			for ((name, value) in headers) connection.setRequestProperty(name, value)
+			for ((name, value) in sent) connection.setRequestProperty(name, value)
 			http.cookies(url.toURI())?.let { connection.setRequestProperty("cookie", it) }
 			content?.takeIf { verb != "GET" && verb != "HEAD" && it.size != 0L }?.let {
 				connection.doOutput = true
@@ -144,7 +145,12 @@ fun <Answer> Context.request(
 			http.keepCookies(url.toURI(), connection.headerFields)
 			val location = connection.getHeaderField("location")
 			if (status !in 300..399 || status == 304 || location == null) return read(connection)
-			url = URL(url, location)
+			val next = URL(url, location)
+			// As in a browser, a token is only for the server it was sent to.
+			if (next.host != url.host || next.port != url.port || next.protocol != url.protocol) {
+				sent = sent.filterKeys { !it.equals("authorization", ignoreCase = true) }
+			}
+			url = next
 			if (status == 303 || (status < 303 && verb == "POST")) {
 				verb = "GET"
 				content = null
