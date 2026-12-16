@@ -5,6 +5,7 @@ import os from "node:os";
 import path from "node:path";
 import zlib from "node:zlib";
 import type { ResolvedConfig } from "./config.js";
+import { findModules, swiftPackage } from "./modules.js";
 import { PHONE_PORTS, type Ports } from "./ports.js";
 
 const escapeXml = (text: string) =>
@@ -104,7 +105,27 @@ function write(file: string, content: string | Buffer) {
 }
 
 const json = (value: unknown) => `${JSON.stringify(value, null, "\t")}\n`;
-const info = { author: "xcode", version: 1 };
+const author = { author: "xcode", version: 1 };
+
+/** Adds the values of one property list to another. Lists join, and the last value wins. */
+function merge(into: Record<string, unknown>, from: Record<string, unknown> = {}) {
+	for (const [key, value] of Object.entries(from)) {
+		const old = into[key];
+		if (Array.isArray(old) && Array.isArray(value)) into[key] = [...new Set([...old, ...value])];
+		else into[key] = value;
+	}
+}
+
+/** A link to a folder. Swift takes packages and files only from inside its own. */
+function link(target: string, from: string) {
+	const there = fs.lstatSync(from, { throwIfNoEntry: false });
+	if (there?.isSymbolicLink() && fs.existsSync(from)) {
+		if (fs.realpathSync(from) === fs.realpathSync(target)) return;
+	}
+	if (there) fs.rmSync(from, { recursive: true, force: true });
+	fs.mkdirSync(path.dirname(from), { recursive: true });
+	fs.symlinkSync(target, from, "dir");
+}
 
 /** Resizes a picture. `sips` comes with macOS, which iOS apps need to be built on anyway. */
 function resize(from: string, to: string, size: number) {
@@ -150,6 +171,13 @@ export function syncIos(root: string, config: ResolvedConfig): void {
 	const folder = path.join(root, ".sveltynx", "ios");
 	const server = config.server ? new URL(config.server) : undefined;
 	const w = (name: string, content: string | Buffer) => write(path.join(folder, name), content);
+	const modules = findModules(root).filter(({ manifest }) => manifest.ios);
+	const info: Record<string, unknown> = {};
+	const entitlements: Record<string, unknown> = {};
+	for (const { manifest } of modules) {
+		merge(info, manifest.ios?.infoPlist);
+		merge(entitlements, manifest.ios?.entitlements);
+	}
 
 	w(
 		"app.xcconfig",
@@ -158,52 +186,59 @@ MARKETING_VERSION = ${config.version}
 CURRENT_PROJECT_VERSION = ${config.build}
 `,
 	);
-	w(
-		"Info.plist",
-		plistFile({
-			CFBundleDisplayName: config.name,
-			// Links that start with the scheme open the app.
-			CFBundleURLTypes: [
-				{ CFBundleURLName: bundleId(config.id), CFBundleURLSchemes: [config.scheme] },
-			],
-			ITSAppUsesNonExemptEncryption: false,
-			UIApplicationSceneManifest: {
-				UIApplicationSupportsMultipleScenes: false,
-				UISceneConfigurations: {},
-			},
-			UILaunchScreen: { UIColorName: "SveltynxSplash", UIImageName: "SveltynxSplash" },
-			UISupportedInterfaceOrientations: [
-				"UIInterfaceOrientationPortrait",
-				"UIInterfaceOrientationLandscapeLeft",
-				"UIInterfaceOrientationLandscapeRight",
-			],
-			"UISupportedInterfaceOrientations~ipad": [
-				"UIInterfaceOrientationPortrait",
-				"UIInterfaceOrientationPortraitUpsideDown",
-				"UIInterfaceOrientationLandscapeLeft",
-				"UIInterfaceOrientationLandscapeRight",
-			],
-			// The computer's servers, in development. A released app needs a server with https.
-			NSAppTransportSecurity: {
-				NSAllowsLocalNetworking: true,
-				...(server?.protocol === "http:" && !isLocal(server) && { NSAllowsArbitraryLoads: true }),
-			},
-			SveltynxServer: config.server,
-			SveltynxDevBundle: `http://localhost:${PHONE_PORTS.native}`,
-			SveltynxDevServer: `http://localhost:${PHONE_PORTS.web}`,
-		}),
-	);
-	w(
-		"App.entitlements",
-		plistFile(
-			server?.protocol === "https:"
-				? { "com.apple.developer.associated-domains": [`applinks:${server.hostname}`] }
-				: {},
+	merge(info, {
+		CFBundleDisplayName: config.name,
+		// Links that start with the scheme open the app.
+		CFBundleURLTypes: [
+			{ CFBundleURLName: bundleId(config.id), CFBundleURLSchemes: [config.scheme] },
+		],
+		ITSAppUsesNonExemptEncryption: false,
+		UIApplicationSceneManifest: {
+			UIApplicationSupportsMultipleScenes: false,
+			UISceneConfigurations: {},
+		},
+		UILaunchScreen: { UIColorName: "SveltynxSplash", UIImageName: "SveltynxSplash" },
+		UISupportedInterfaceOrientations: [
+			"UIInterfaceOrientationPortrait",
+			"UIInterfaceOrientationLandscapeLeft",
+			"UIInterfaceOrientationLandscapeRight",
+		],
+		"UISupportedInterfaceOrientations~ipad": [
+			"UIInterfaceOrientationPortrait",
+			"UIInterfaceOrientationPortraitUpsideDown",
+			"UIInterfaceOrientationLandscapeLeft",
+			"UIInterfaceOrientationLandscapeRight",
+		],
+		// The computer's servers, in development. A released app needs a server with https.
+		NSAppTransportSecurity: {
+			NSAllowsLocalNetworking: true,
+			...(server?.protocol === "http:" && !isLocal(server) && { NSAllowsArbitraryLoads: true }),
+		},
+		// The Swift class of each native module, which `Modules.swift` looks up by name.
+		SveltynxModules: Object.fromEntries(
+			modules.flatMap(({ id, manifest }) =>
+				Object.entries(manifest.ios?.modules ?? {}).map(([name, type]) => [name, `${id}.${type}`]),
+			),
 		),
-	);
+		SveltynxServer: config.server,
+		SveltynxDevBundle: `http://localhost:${PHONE_PORTS.native}`,
+		SveltynxDevServer: `http://localhost:${PHONE_PORTS.web}`,
+	});
+	merge(info, config.ios.infoPlist);
+	for (const [key, value] of Object.entries(info)) {
+		if (typeof value === "string") info[key] = value.replaceAll("$(PRODUCT_NAME)", config.name);
+	}
+	w("Info.plist", plistFile(info));
+	if (server?.protocol === "https:") {
+		merge(entitlements, {
+			"com.apple.developer.associated-domains": [`applinks:${server.hostname}`],
+		});
+	}
+	merge(entitlements, config.ios.entitlements);
+	w("App.entitlements", plistFile(entitlements));
 
 	const catalog = "Assets.xcassets";
-	w(`${catalog}/Contents.json`, json({ info }));
+	w(`${catalog}/Contents.json`, json({ info: author }));
 	const colorset = (name: string, light: string, dark: string) => {
 		const component = (hex: string) => {
 			const [r, g, b] = color(hex);
@@ -227,7 +262,7 @@ CURRENT_PROJECT_VERSION = ${config.build}
 			`${catalog}/${name}.colorset/Contents.json`,
 			json({
 				colors: [entry(light), entry(dark, [{ appearance: "luminosity", value: "dark" }])],
-				info,
+				info: author,
 			}),
 		);
 	};
@@ -235,7 +270,7 @@ CURRENT_PROJECT_VERSION = ${config.build}
 	// Xcode asks for one, and the app draws its own controls.
 	w(
 		`${catalog}/AccentColor.colorset/Contents.json`,
-		json({ colors: [{ idiom: "universal" }], info }),
+		json({ colors: [{ idiom: "universal" }], info: author }),
 	);
 
 	// The icon: the file, at the size Xcode wants, or the same orange circle as on Android.
@@ -252,29 +287,32 @@ CURRENT_PROJECT_VERSION = ${config.build}
 		`${catalog}/AppIcon.appiconset/Contents.json`,
 		json({
 			images: [{ filename: "icon.png", idiom: "universal", platform: "ios", size: "1024x1024" }],
-			info,
+			info: author,
 		}),
 	);
 	// The launch screen shows the image at its own size in points, so this is the 360 pixels at 3x.
 	w(
 		`${catalog}/SveltynxSplash.imageset/Contents.json`,
-		json({ images: [{ filename: "icon.png", idiom: "universal", scale: "3x" }], info }),
+		json({ images: [{ filename: "icon.png", idiom: "universal", scale: "3x" }], info: author }),
 	);
 
 	// The Swift package of the library, found from the app, as the project takes it from here.
 	const library = path.dirname(
 		createRequire(import.meta.url).resolve("@sveltynx/ios/package.json"),
 	);
-	const link = path.join(folder, "package");
-	if (fs.existsSync(link) || fs.lstatSync(link, { throwIfNoEntry: false })) {
-		if (
-			!fs.lstatSync(link).isSymbolicLink() ||
-			fs.realpathSync(link) !== fs.realpathSync(library)
-		) {
-			fs.rmSync(link, { recursive: true, force: true });
-		}
+	link(library, path.join(folder, "package"));
+
+	// The modules' Swift files, behind links that the generated package next to them names.
+	const sources = path.join(folder, "modules", "Sources");
+	const ids = new Set(["SveltynxModules", ...modules.map(({ id }) => id)]);
+	for (const old of fs.existsSync(sources) ? fs.readdirSync(sources) : []) {
+		if (!ids.has(old)) fs.rmSync(path.join(sources, old), { recursive: true, force: true });
 	}
-	if (!fs.existsSync(link)) fs.symlinkSync(library, link, "dir");
+	for (const { id, folder, manifest } of modules) {
+		link(path.join(folder, String(manifest.ios?.path)), path.join(sources, id));
+	}
+	w("modules/Sources/SveltynxModules/Modules.swift", "// Swift wants a file in every target.\n");
+	w("modules/Package.swift", swiftPackage(modules));
 }
 
 function run(command: string, args: string[], options: { quiet?: boolean; cwd?: string } = {}) {

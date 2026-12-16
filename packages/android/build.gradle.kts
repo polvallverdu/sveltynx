@@ -3,7 +3,10 @@ plugins { id("com.android.library") }
 android {
 	namespace = "dev.sveltynx"
 	compileSdk = 37
-	defaultConfig { minSdk = 24 }
+	defaultConfig {
+		minSdk = 24
+		consumerProguardFiles("consumer-rules.pro")
+	}
 }
 
 dependencies {
@@ -11,6 +14,8 @@ dependencies {
 	api("org.lynxsdk.lynx:lynx:$lynx")
 	api("androidx.fragment:fragment-ktx:1.9.1")
 	api("androidx.activity:activity-ktx:1.13.0")
+	api("androidx.core:core-ktx:1.18.0")
+	api("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.10.2")
 	implementation("org.lynxsdk.lynx:lynx-jssdk:$lynx")
 	implementation("org.lynxsdk.lynx:lynx-trace:$lynx")
 	implementation("org.lynxsdk.lynx:primjs:$lynx")

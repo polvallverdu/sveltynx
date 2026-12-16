@@ -22,9 +22,15 @@ export interface Config {
 	iconBackground?: string;
 	/** The screen while the app starts. It shows the icon on these colors. */
 	splash?: { background?: string; darkBackground?: string };
+	ios?: {
+		/** Goes into Info.plist, over what the modules put there, such as `NSCameraUsageDescription`. */
+		infoPlist?: Record<string, unknown>;
+		entitlements?: Record<string, unknown>;
+	};
 }
 
-export interface ResolvedConfig extends Required<Omit<Config, "icon" | "splash">> {
+export interface ResolvedConfig extends Required<Omit<Config, "icon" | "splash" | "ios">> {
+	ios: { infoPlist: Record<string, unknown>; entitlements: Record<string, unknown> };
 	icon: string | undefined;
 	splash: { background: string; darkBackground: string };
 }
@@ -63,5 +69,6 @@ export async function readConfig(root: string): Promise<ResolvedConfig> {
 		icon,
 		iconBackground: colors.iconBackground,
 		splash: { background: colors.background, darkBackground: colors.darkBackground },
+		ios: { infoPlist: {}, entitlements: {}, ...config.ios },
 	};
 }

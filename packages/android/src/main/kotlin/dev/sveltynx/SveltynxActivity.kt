@@ -30,6 +30,7 @@ open class SveltynxActivity : FragmentActivity() {
 	internal var history: String? = null
 	private lateinit var root: FrameLayout
 	private var view: LynxView? = null
+	private var modules: ModuleHost? = null
 	private var devServer: DevServer? = null
 	private var insets = mapOf("top" to 0, "right" to 0, "bottom" to 0, "left" to 0)
 	private var keyboardOpen = false
@@ -86,6 +87,8 @@ open class SveltynxActivity : FragmentActivity() {
 			root.removeView(this)
 			destroy()
 		}
+		modules?.destroy()
+		val freshModules = ModuleHost(this).also { modules = it }
 		// What the old page left behind. Its screens are gone with it.
 		supportFragmentManager.run {
 			popBackStackImmediate(null, androidx.fragment.app.FragmentManager.POP_BACK_STACK_INCLUSIVE)
@@ -94,7 +97,11 @@ open class SveltynxActivity : FragmentActivity() {
 		val fresh = LynxViewBuilder()
 			.addBehaviors(ELEMENTS)
 			.setTemplateProvider(BundleProvider(applicationContext, server))
-			.apply { registerModule("Sveltynx", SveltynxModule::class.java) }
+			.setEnableMTSModule(true)
+			.apply {
+				registerModule("Sveltynx", SveltynxModule::class.java)
+				registerModule("SveltynxModules", LynxModules::class.java, freshModules)
+			}
 			.setFontScale(resources.configuration.fontScale)
 			.build(this)
 		fresh.addLynxViewClient(object : LynxViewClient() {
@@ -158,6 +165,8 @@ open class SveltynxActivity : FragmentActivity() {
 
 	override fun onNewIntent(intent: Intent) {
 		super.onNewIntent(intent)
+		setIntent(intent)
+		modules?.newIntent(intent)
 		intent.dataString?.let { view?.updateGlobalProps(mapOf("openedLink" to it, "openedAt" to System.nanoTime().toString())) }
 	}
 
@@ -169,9 +178,11 @@ open class SveltynxActivity : FragmentActivity() {
 	override fun onStart() {
 		super.onStart()
 		view?.onEnterForeground()
+		modules?.each(Module::onForeground)
 	}
 
 	override fun onStop() {
+		modules?.each(Module::onBackground)
 		view?.onEnterBackground()
 		super.onStop()
 	}
@@ -179,6 +190,7 @@ open class SveltynxActivity : FragmentActivity() {
 	override fun onDestroy() {
 		devServer?.stop()
 		view?.destroy()
+		modules?.destroy()
 		super.onDestroy()
 	}
 }

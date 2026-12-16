@@ -25,6 +25,26 @@
         "vite": "catalog:",
       },
     },
+    "examples/native": {
+      "name": "@sveltynx-internal/example-native",
+      "devDependencies": {
+        "@lynx-js/tailwind-preset": "^0.6.0",
+        "@sveltejs/adapter-node": "^6.0.7",
+        "@sveltejs/kit": "catalog:",
+        "@sveltejs/vite-plugin-svelte": "catalog:",
+        "@sveltynx/cli": "workspace:^",
+        "@sveltynx/haptics": "workspace:^",
+        "@sveltynx/kit": "workspace:^",
+        "@sveltynx/secure-store": "workspace:^",
+        "postcss": "^8.5.0",
+        "svelte": "catalog:",
+        "svelte-check": "^4.8.1",
+        "sveltynx": "workspace:^",
+        "tailwindcss": "^3.4.19",
+        "typescript": "catalog:",
+        "vite": "catalog:",
+      },
+    },
     "examples/notes": {
       "name": "@sveltynx-internal/example-notes",
       "devDependencies": {
@@ -75,6 +95,28 @@
         "sveltynx": "workspace:^",
         "tailwindcss": "^3.4.19",
         "vite": "catalog:",
+      },
+    },
+    "modules/haptics": {
+      "name": "@sveltynx/haptics",
+      "version": "0.0.0",
+      "devDependencies": {
+        "sveltynx": "workspace:^",
+        "typescript": "catalog:",
+      },
+      "peerDependencies": {
+        "sveltynx": "workspace:^",
+      },
+    },
+    "modules/secure-store": {
+      "name": "@sveltynx/secure-store",
+      "version": "0.0.0",
+      "devDependencies": {
+        "sveltynx": "workspace:^",
+        "typescript": "catalog:",
+      },
+      "peerDependencies": {
+        "sveltynx": "workspace:^",
       },
     },
     "packages/android": {
@@ -649,6 +691,8 @@
 
     "@sveltynx-internal/example-hello": ["@sveltynx-internal/example-hello@workspace:examples/hello"],
 
+    "@sveltynx-internal/example-native": ["@sveltynx-internal/example-native@workspace:examples/native"],
+
     "@sveltynx-internal/example-notes": ["@sveltynx-internal/example-notes@workspace:examples/notes"],
 
     "@sveltynx-internal/example-screens": ["@sveltynx-internal/example-screens@workspace:examples/screens"],
@@ -667,9 +711,13 @@
 
     "@sveltynx/cli": ["@sveltynx/cli@workspace:packages/cli"],
 
+    "@sveltynx/haptics": ["@sveltynx/haptics@workspace:modules/haptics"],
+
     "@sveltynx/ios": ["@sveltynx/ios@workspace:packages/ios"],
 
     "@sveltynx/kit": ["@sveltynx/kit@workspace:packages/kit"],
+
+    "@sveltynx/secure-store": ["@sveltynx/secure-store@workspace:modules/secure-store"],
 
     "@swc/helpers": ["@swc/helpers@0.5.24", "", {}, "sha512-6tcXo4kA8HgGO7AVmawB57RYi/piBPYVHVcO6dXjX+SZw8GoHmi262sp4v2Ha2kNP9Cx84qei27yT+fjS1lxgg=="],
 

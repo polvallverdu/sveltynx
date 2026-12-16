@@ -11,7 +11,8 @@
   },
   "files": [
     "src",
-    "build.gradle.kts"
+    "build.gradle.kts",
+    "consumer-rules.pro"
   ],
   "exports": {
     "./package.json": "./package.json"

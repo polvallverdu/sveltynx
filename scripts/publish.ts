@@ -12,7 +12,7 @@ interface Manifest {
 	private?: boolean;
 }
 const packages: { folder: string; manifest: Manifest }[] = [];
-for await (const file of new Glob("packages/*/package.json").scan()) {
+for await (const file of new Glob("{packages,modules}/*/package.json").scan()) {
 	const manifest: Manifest = await Bun.file(file).json();
 	if (!manifest.private) packages.push({ folder: file.replace("/package.json", ""), manifest });
 }
