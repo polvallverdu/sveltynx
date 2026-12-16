@@ -4,12 +4,33 @@ import UIKit
 
 /// The app's delegate. An app has one file: `@main final class App: SveltynxAppDelegate {}`.
 open class SveltynxAppDelegate: UIResponder, UIApplicationDelegate {
+	/// What else hears the calls below, which iOS gives only to the app's delegate. A module adds
+	/// itself in `onLaunch`.
+	public static var listeners: [UIApplicationDelegate] = []
+
 	open func application(
 		_ application: UIApplication,
 		didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]? = nil
 	) -> Bool {
 		Runtime.start()
+		ModuleHost.launch()
 		return true
+	}
+
+	open func application(
+		_ application: UIApplication, didRegisterForRemoteNotificationsWithDeviceToken deviceToken: Data
+	) {
+		for listener in Self.listeners {
+			listener.application?(application, didRegisterForRemoteNotificationsWithDeviceToken: deviceToken)
+		}
+	}
+
+	open func application(
+		_ application: UIApplication, didFailToRegisterForRemoteNotificationsWithError error: Error
+	) {
+		for listener in Self.listeners {
+			listener.application?(application, didFailToRegisterForRemoteNotificationsWithError: error)
+		}
 	}
 
 	open func application(
