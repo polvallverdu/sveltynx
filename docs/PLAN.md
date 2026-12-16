@@ -29,11 +29,11 @@
 `examples/stress`, release build, Lynx Explorer 4.3.0, Pixel 8 emulator (Android 16, x86_64) on a
 server CPU, 16 December 2026. A cheap phone will be slower.
 
-| Test | Result |
-| --- | --- |
-| Draw 1,000 rows (3,000 elements and their text) | 140–152 ms |
-| Change the selected row, which all 1,000 rows read | 39 ms |
-| Reverse 1,000 keyed rows | 342 ms |
-| Memory while 160,000 rows are made and removed | 94 MB after the first 20,000, 101 MB at the end |
+| Test                                               | Result                                          |
+| -------------------------------------------------- | ----------------------------------------------- |
+| Draw 1,000 rows (3,000 elements and their text)    | 140–152 ms                                      |
+| Change the selected row, which all 1,000 rows read | 39 ms                                           |
+| Reverse 1,000 keyed rows                           | 342 ms                                          |
+| Memory while 160,000 rows are made and removed     | 94 MB after the first 20,000, 101 MB at the end |
 
 Times are the main thread's script time, without layout.
