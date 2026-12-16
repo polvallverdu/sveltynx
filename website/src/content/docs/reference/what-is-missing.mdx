@@ -12,7 +12,6 @@ Nothing is published on npm. Android, iOS and the website work. All measurements
 ## Missing now
 
 - **iOS on a real iPhone.** `sveltynx ios` builds for the simulator. Signing, installing on a device and universal links (links on your own domain that open the app) were not tried. The custom scheme link opens the app in the simulator. Rotation was checked by the layout the app reports, not by a screenshot.
-- **A known bug on iOS 26.** The first touch after signing in does nothing, in the simulator. A second touch works. The touch reaches the app's window, and does not reach the page. The cause is not known. It is not the keyboard, the input's focus kept by Lynx, or the new swipe-back gesture of iOS 26. iOS 17 does not have it.
 - **A real phone.** All measurements are from an emulator, which draws without a graphics card. Smoothness on a real phone is not known.
 - **Camera, notifications and other native modules.** They are part two of the plan: a template for writing a module in Swift and Kotlin, then secure storage, camera and photos, notifications, location, files, share and biometrics.
 - **`Intl`.** The phone's engine does not have it. Format dates and numbers by hand, or with a library that does not use it.

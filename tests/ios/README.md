@@ -18,12 +18,6 @@ Screenshots go to `tests/ios/.build/shots`, or to `$SVELTYNX_SHOTS`. The tests s
 
 Run on iOS 26.5 (iPhone 17 Pro). iOS 17.0 ran the online scenario before the later tests were added.
 
-## What is not known
+## The first touch after signing in
 
-On iOS 26.5 the first touch after signing in does nothing. `test1_online` spends one touch on empty space for it. The touch reaches the window, and the JavaScript side of the tab bar gets nothing until the second touch. Tried, and not the cause:
-
-- the keyboard (the keyboard is gone seconds before the touch, and typing in the search field first does not do it);
-- the page being resized under the finger (`layoutLynx` only changes the keyboard height);
-- Lynx's `focusedInputTarget` still pointing at the removed login input;
-- `endEditing(true)` when the keyboard hides;
-- iOS 26's `interactiveContentPopGestureRecognizer`, disabled.
+On iOS 26.5 the system shows its "Save Password?" sheet over the app after signing in, as a password field with text in it went away. The next touch closes the sheet and does not reach the page. `test1_online` answers "Not Now". Without the password field (`type="text"`) there is no sheet, and the first touch works. With `autocomplete="one-time-code"` on it the sheet still comes.

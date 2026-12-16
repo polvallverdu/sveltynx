@@ -54,6 +54,8 @@ enum Runtime {
 		let env = LynxEnv.sharedInstance()
 		// The errors are shown by the app, in development.
 		env.logBoxEnabled = false
+		// Without it, what JavaScript says with `console` is not in the phone's log.
+		if Settings.isDebug { InitLynxLog(true) }
 		Http.install()
 	}
 }
