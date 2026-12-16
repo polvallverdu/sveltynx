@@ -179,11 +179,11 @@ export class Router {
 			void this.goto(address, { tab: this.#tabOf(address) });
 		});
 		const { link, history } = startProps();
-		const addresses: string[] = link
-			? [...new Set(["/", this.#fromLink(link)])]
-			: history
-				? JSON.parse(history)
-				: ["/"];
+		const addresses: string[] = link ? [...new Set(["/", this.#fromLink(link)])] : [];
+		// An update of the app can take away a page that was open.
+		for (const address of !link && history ? (JSON.parse(history) as string[]) : []) {
+			if (await this.loader.match(this.resolve(address))) addresses.push(address);
+		}
 		const last = addresses.at(-1) ?? "/";
 		await this.goto(last, {}, "enter");
 		// The ones below open behind it, so going back has somewhere to go.
