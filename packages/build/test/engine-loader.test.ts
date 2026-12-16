@@ -17,3 +17,33 @@ test("writes what the engine cannot read in another way", () => {
 	);
 	expect(load("const same = 1;")).toBe("const same = 1;");
 });
+
+test("names the globals that a package takes out of globalThis", () => {
+	expect(load("const { crypto, b: c = 1 } = globalThis;")).toBe(
+		"const { crypto, b: c = 1 } = { crypto: globalThis.crypto, b: globalThis.b };",
+	);
+	expect(load("const { a, ...rest } = globalThis;")).toBe("const { a, ...rest } = globalThis;");
+	expect(load("const { [a]: b } = globalThis;")).toBe("const { [a]: b } = globalThis;");
+});
+
+test("adds the globals that a package looks up by name", () => {
+	const added = (name: string) =>
+		`Object.defineProperty(globalThis, "${name}", { value: globalThis.${name}, configurable: true, writable: true });`;
+	for (const source of [
+		'const a = getBrowserGlobal("WebSocket");',
+		'Reflect.get(globalThis, "WebSocket");',
+		'if ("WebSocket" in globalThis) b();',
+		'globalThis["WebSocket"];',
+	]) {
+		expect(load(source)).toBe(added("WebSocket") + source);
+	}
+	for (const source of [
+		'on("fetch", listener);',
+		'require("crypto");',
+		'getGlobal("document");',
+		'"URL" in options;',
+		'getGlobal("toString");',
+	]) {
+		expect(load(source)).toBe(source);
+	}
+});

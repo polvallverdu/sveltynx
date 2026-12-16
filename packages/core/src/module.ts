@@ -63,7 +63,7 @@ export interface NativeModule {
 
 interface Answer {
 	value?: unknown;
-	/** Whether there are bytes somewhere in the value. */
+	/** Whether something in the value has to be decoded, such as bytes. */
 	bytes?: boolean;
 	error?: { code: string; message: string };
 }
@@ -73,6 +73,8 @@ interface Engine {
 declare const lynx: Engine | undefined;
 
 const BYTES = "$bytes";
+/** The engine ends a text at its first zero character, so one that has some goes as what is between them. */
+const TEXT = "$text";
 
 const isPlain = (value: object) => {
 	const prototype = Object.getPrototypeOf(value);
@@ -81,6 +83,7 @@ const isPlain = (value: object) => {
 
 function encode(value: NativeValue): unknown {
 	if (value === undefined) return null;
+	if (typeof value === "string" && value.includes("\0")) return { [TEXT]: value.split("\0") };
 	if (typeof value !== "object" || value === null) return value;
 	if (value instanceof Uint8Array) return { [BYTES]: toBase64(value) };
 	if (value instanceof ArrayBuffer) return { [BYTES]: toBase64(new Uint8Array(value)) };
@@ -98,6 +101,7 @@ function decode(value: unknown): unknown {
 	if (Array.isArray(value)) return value.map(decode);
 	const items = value as Record<string, unknown>;
 	if (typeof items[BYTES] === "string") return fromBase64(items[BYTES]);
+	if (Array.isArray(items[TEXT])) return items[TEXT].join("\0");
 	for (const key of Object.keys(items)) items[key] = decode(items[key]);
 	return items;
 }

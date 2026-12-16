@@ -1,31 +1,20 @@
-function abortError(name: string, message: string): Error {
-	const error = new Error(message);
-	error.name = name;
-	return error;
-}
+import { DOMException } from "./dom-exception.js";
+import { addHandlers, Event, EventTarget } from "./event.js";
 
-export class AbortSignal {
+export class AbortSignal extends EventTarget {
 	aborted = false;
 	reason: unknown = undefined;
-	onabort: (() => void) | null = null;
-	#listeners = new Set<() => void>();
+	declare onabort: ((event: Event) => unknown) | null;
 
-	addEventListener(type: string, listener: () => void): void {
-		if (type === "abort") this.#listeners.add(listener);
-	}
-	removeEventListener(type: string, listener: () => void): void {
-		if (type === "abort") this.#listeners.delete(listener);
-	}
 	throwIfAborted(): void {
 		if (this.aborted) throw this.reason;
 	}
 	/** @internal */
-	abort(reason: unknown = abortError("AbortError", "The operation was aborted")): void {
+	abort(reason: unknown = new DOMException("The operation was aborted", "AbortError")): void {
 		if (this.aborted) return;
 		this.aborted = true;
 		this.reason = reason;
-		this.onabort?.();
-		for (const listener of this.#listeners) listener();
+		this.dispatchEvent(new Event("abort"));
 	}
 	static abort(reason?: unknown): AbortSignal {
 		const signal = new AbortSignal();
@@ -35,7 +24,7 @@ export class AbortSignal {
 	static timeout(milliseconds: number): AbortSignal {
 		const signal = new AbortSignal();
 		setTimeout(
-			() => signal.abort(abortError("TimeoutError", "The operation timed out")),
+			() => signal.abort(new DOMException("The operation timed out", "TimeoutError")),
 			milliseconds,
 		);
 		return signal;
@@ -49,6 +38,7 @@ export class AbortSignal {
 		return any;
 	}
 }
+addHandlers(AbortSignal.prototype, ["abort"]);
 
 export class AbortController {
 	readonly signal = new AbortSignal();

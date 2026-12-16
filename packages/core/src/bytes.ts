@@ -2,21 +2,32 @@ const LETTERS = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+
 const VALUES = new Uint8Array(128);
 for (let at = 0; at < LETTERS.length; at++) VALUES[LETTERS.charCodeAt(at)] = at;
 
+/** Two letters for each 12 bits, which takes half the time of one for each 6. */
+let pairs: string[] | undefined;
+
 /** Bytes as base64, which is how they get to the phone's side and back. */
 export function toBase64(bytes: Uint8Array): string {
+	pairs ??= Array.from(
+		{ length: 4096 },
+		(_, at) => LETTERS.charAt(at >> 6) + LETTERS.charAt(at & 63),
+	);
 	const parts: string[] = [];
+	const whole = bytes.length - (bytes.length % 3);
 	// In pieces, as the engine copies a string each time something is added to it.
-	for (let start = 0; start < bytes.length; start += 3072) {
-		const end = Math.min(start + 3072, bytes.length);
+	for (let start = 0; start < whole; start += 3072) {
+		const end = Math.min(start + 3072, whole);
 		let part = "";
 		for (let at = start; at < end; at += 3) {
-			const all =
-				((bytes[at] as number) << 16) | ((bytes[at + 1] ?? 0) << 8) | (bytes[at + 2] ?? 0);
-			part += LETTERS.charAt(all >> 18) + LETTERS.charAt((all >> 12) & 63);
-			part += at + 1 < end ? LETTERS.charAt((all >> 6) & 63) : "=";
-			part += at + 2 < end ? LETTERS.charAt(all & 63) : "=";
+			const high = ((bytes[at] as number) << 4) | ((bytes[at + 1] as number) >> 4);
+			const low = (((bytes[at + 1] as number) & 15) << 8) | (bytes[at + 2] as number);
+			part += (pairs[high] as string) + (pairs[low] as string);
 		}
 		parts.push(part);
+	}
+	if (whole < bytes.length) {
+		const all = ((bytes[whole] as number) << 16) | ((bytes[whole + 1] ?? 0) << 8);
+		const isLong = whole + 1 < bytes.length;
+		parts.push(`${pairs[all >> 12]}${isLong ? LETTERS.charAt((all >> 6) & 63) : "="}=`);
 	}
 	return parts.join("");
 }

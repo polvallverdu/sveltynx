@@ -138,6 +138,13 @@ export function sveltynx({ routes }: Options = {}): RsbuildPlugin {
 				});
 			});
 
+			// Rspeedy has a `WebSocket` for its own way of reloading, which is off. It would take the place
+			// of ours, and does not work on the main thread.
+			api.modifyBundlerChain({
+				order: "post",
+				handler: (chain) => void chain.plugins.delete("lynx.hmr.provide.websocket"),
+			});
+
 			api.modifyBundlerChain((chain, { environment, CHAIN_ID }) => {
 				const isWeb = environment.name === "web" || environment.name.startsWith("web-");
 

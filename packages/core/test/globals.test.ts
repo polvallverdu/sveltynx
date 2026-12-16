@@ -1,6 +1,8 @@
 import { expect, test } from "bun:test";
+import { AbortController, AbortSignal } from "../src/globals/abort.js";
 import { atob, btoa } from "../src/globals/base64.js";
-import { Headers, Request, Response } from "../src/globals/fetch.js";
+import { addHandlers, Event, EventTarget } from "../src/globals/event.js";
+import { Headers, Request, Response, setFetchBase } from "../src/globals/fetch.js";
 import { FormData } from "../src/globals/form-data.js";
 import { structuredClone } from "../src/globals/structured-clone.js";
 import { TextDecoder, TextEncoder } from "../src/globals/text.js";
@@ -109,6 +111,13 @@ test("text and base64 match the real ones", () => {
 	for (const text of ["", "hi", "ñandú", "日本語", "👩‍👩‍👧 ok", "\u0000\u007f\u0080߿ࠀ￿"]) {
 		const bytes = new Real.TextEncoder().encode(text);
 		expect([...new TextEncoder().encode(text)]).toEqual([...bytes]);
+		for (const room of [0, 1, 2, 3, 5, 7, 40]) {
+			const [mine, real] = [new Uint8Array(room), new Uint8Array(room)];
+			expect(new TextEncoder().encodeInto(text, mine)).toEqual(
+				new Real.TextEncoder().encodeInto(text, real),
+			);
+			expect(mine).toEqual(real);
+		}
 		expect(new TextDecoder().decode(bytes)).toBe(text);
 	}
 	for (const text of ["", "a", "ab", "abc", "abcd", "\xff\x00\x80"]) {
@@ -191,6 +200,16 @@ test("a file can be a whole body", () => {
 	expect(request.toCall().body).toBe('[{"file":"file:///a/b.pdf"}]');
 });
 
+test("what changes something says which app it comes from", () => {
+	setFetchBase("https://app.example/start");
+	const headers = (method: string, own = {}) =>
+		Object.fromEntries(new Request("/a", { method, headers: own }).toCall().headers);
+	expect(headers("POST").origin).toBe("https://app.example");
+	expect(headers("POST", { Origin: "https://b.example" }).origin).toBe("https://b.example");
+	expect(headers("GET").origin).toBeUndefined();
+	setFetchBase("");
+});
+
 test("a response is read once, and copied before that", async () => {
 	const response = Response.json({ a: 1 }, { status: 201 });
 	const copy = response.clone();
@@ -214,4 +233,82 @@ test("structuredClone copies loops and built-in types", () => {
 	expect(copy.map.get("a")).toEqual(new Set([1]));
 	expect(copy.date.getTime()).toBe(5);
 	expect(() => structuredClone(() => {})).toThrow();
+});
+
+test("TextDecoder reads broken and cut bytes as a browser does", () => {
+	const samples = [
+		[0xef, 0xbb, 0xbf, 0x61],
+		[0xc0, 0x80, 0x61],
+		[0xed, 0xa0, 0x80],
+		[0xe2, 0x82],
+		[0xf0, 0x9f, 0x94, 0x91, 0x80],
+		[0xf4, 0x90, 0x80, 0x80],
+		[0xe2, 0x28, 0xa1],
+	];
+	for (const sample of samples) {
+		const bytes = new Uint8Array(sample);
+		expect(new TextDecoder().decode(bytes)).toBe(new Real.TextDecoder().decode(bytes));
+		for (let cut = 0; cut <= bytes.length; cut++) {
+			const [ours, real] = [new TextDecoder(), new Real.TextDecoder()];
+			const pieces = [bytes.subarray(0, cut), bytes.subarray(cut)];
+			const read = (decoder: { decode(bytes?: Uint8Array, options?: object): string }) =>
+				pieces.map((piece) => decoder.decode(piece, { stream: true })).join("|") + decoder.decode();
+			expect([sample, cut, read(ours)]).toEqual([sample, cut, read(real)]);
+		}
+	}
+	expect(() => new TextDecoder("utf-8", { fatal: true }).decode(new Uint8Array([255]))).toThrow();
+	const long = "é🔑a".repeat(5000);
+	expect(new TextDecoder().decode(new TextEncoder().encode(long))).toBe(long);
+});
+
+test("EventTarget calls its listeners as a browser does", () => {
+	for (const scope of [Real, { EventTarget, Event }] as (typeof globalThis)[]) {
+		const heard: string[] = [];
+		const target = new scope.EventTarget();
+		const twice = () => heard.push("twice");
+		target.addEventListener("x", twice);
+		target.addEventListener("x", twice);
+		target.addEventListener("x", twice, true);
+		target.addEventListener("x", () => heard.push("once"), { once: true });
+		const object = {
+			handleEvent: (event: globalThis.Event) => heard.push(String(event.target === target)),
+		};
+		target.addEventListener("x", object);
+		const gone = () => heard.push("gone");
+		target.addEventListener("x", (event) => {
+			target.removeEventListener("x", gone);
+			event.preventDefault();
+		});
+		target.addEventListener("x", gone);
+		const event = new scope.Event("x", { cancelable: true });
+		expect(target.dispatchEvent(event)).toBe(false);
+		target.addEventListener("x", (event) => event.stopImmediatePropagation());
+		target.addEventListener("x", () => heard.push("stopped"));
+		expect(target.dispatchEvent(new scope.Event("x"))).toBe(true);
+		expect(heard.sort()).toEqual(["once", "true", "true", "twice", "twice", "twice", "twice"]);
+		expect([event.currentTarget, event.target === target]).toEqual([null, true]);
+	}
+});
+
+test("a handler such as onabort is one of the listeners", () => {
+	const { signal } = new AbortController();
+	const heard: string[] = [];
+	signal.addEventListener("abort", () => heard.push("a"));
+	signal.onabort = () => heard.push("wrong");
+	signal.addEventListener("abort", () => heard.push("c"));
+	signal.onabort = () => heard.push("b");
+	signal.abort();
+	expect(heard).toEqual(["a", "b", "c"]);
+	signal.onabort = null;
+	expect(signal.onabort).toBeNull();
+	expect(signal.reason).toMatchObject({ name: "AbortError", code: 20 });
+
+	const target = new EventTarget() as EventTarget & { onx: unknown };
+	addHandlers(target, ["x"]);
+	const controller = new AbortController();
+	target.addEventListener("x", () => heard.push("d"), { signal: controller.signal });
+	controller.abort();
+	target.addEventListener("x", () => heard.push("e"), { signal: AbortSignal.abort() });
+	target.dispatchEvent(new Event("x"));
+	expect(heard).toHaveLength(3);
 });
