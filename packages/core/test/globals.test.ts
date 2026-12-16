@@ -149,6 +149,48 @@ test("a form's fields become the body a server reads", async () => {
 	expect(await encoded.text()).toBe("name=a+%26+b&name=%C3%B1");
 });
 
+test("a file in a form stays on the disk until native code sends it", async () => {
+	const data = new FormData();
+	data.append("name", "Ana");
+	data.append("photo", { uri: "file:///a/my%20cat.jpg", type: "image/jpeg" });
+	data.append("photo", { uri: "content://b/2", name: 'say "hi"\n.bin' }, "c.bin");
+	data.append("photo", { uri: "content://b/3", name: 'say "hi"\n.bin' });
+	data.append("not a file", { uri: "https://example.com/a.png" });
+	expect(data.get("photo")).toEqual({ uri: "file:///a/my%20cat.jpg", type: "image/jpeg" });
+
+	const request = new Request(new Request("http://localhost/", { method: "post", body: data }));
+	await expect(request.text()).rejects.toThrow("not read");
+	const call = request.toCall();
+	expect(Object.fromEntries(call.headers)["x-sveltynx-parts"]).toBe("1");
+	const parts = JSON.parse(call.body as string) as (string | { file: string })[];
+	const body = parts.map((part) => (typeof part === "string" ? part : `<${part.file}>`)).join("");
+	const real = await new Real.Request("http://localhost/", {
+		method: "POST",
+		headers: { "content-type": request.headers.get("content-type") as string },
+		body,
+	}).formData();
+	expect(real.get("name")).toBe("Ana");
+	expect(real.get("not a file")).toBe("[object Object]");
+	const files = real.getAll("photo") as unknown as File[];
+	expect(files.map((file) => [file.name, file.type])).toEqual([
+		["my cat.jpg", "image/jpeg"],
+		["c.bin", "application/octet-stream"],
+		["say %22hi%22%0D%0A.bin", "application/octet-stream"],
+	]);
+	expect(await Promise.all(files.map((file) => file.text()))).toEqual([
+		"<file:///a/my%20cat.jpg>",
+		"<content://b/2>",
+		"<content://b/3>",
+	]);
+});
+
+test("a file can be a whole body", () => {
+	const file = { uri: "file:///a/b.pdf", type: "application/pdf" };
+	const request = new Request("http://localhost/", { method: "PUT", body: file });
+	expect(request.headers.get("content-type")).toBe("application/pdf");
+	expect(request.toCall().body).toBe('[{"file":"file:///a/b.pdf"}]');
+});
+
 test("a response is read once, and copied before that", async () => {
 	const response = Response.json({ a: 1 }, { status: 201 });
 	const copy = response.clone();

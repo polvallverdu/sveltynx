@@ -77,6 +77,9 @@ async function send(form: LynxNode, submitter: LynxNode | null): Promise<void> {
 	if (cancelled) return;
 
 	const isMultipart = option(form, submitter, "enctype") === "multipart/form-data";
+	if (!isMultipart && [...formData.values()].some((value) => typeof value !== "string")) {
+		throw new Error('A form with files needs enctype="multipart/form-data"');
+	}
 	let result: ActionResult;
 	try {
 		result = await runAction(

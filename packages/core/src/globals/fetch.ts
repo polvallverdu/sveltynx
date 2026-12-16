@@ -1,6 +1,6 @@
 import { call } from "../bridge.js";
 import type { AbortSignal } from "./abort.js";
-import { FormData } from "./form-data.js";
+import { FormData, type FormDataFile, isFile } from "./form-data.js";
 import { TextDecoder, TextEncoder } from "./text.js";
 import { URL, URLSearchParams } from "./url.js";
 
@@ -52,10 +52,35 @@ export class Headers {
 	}
 }
 
-type Body = string | URLSearchParams | FormData | Uint8Array | ArrayBuffer | null | undefined;
+type Body =
+	string | URLSearchParams | FormData | FormDataFile | Uint8Array | ArrayBuffer | null | undefined;
 
-/** The body as text, and the type a browser would send with it. */
-function read(body: Body): { text?: string; type?: string } {
+/** Text, and files that native code reads while it sends them. */
+class Parts {
+	constructor(readonly list: (string | { file: string })[]) {}
+}
+/** Marks a body that is a list of parts, for `Http.kt` and `Http.swift`. */
+const PARTS = "x-sveltynx-parts";
+
+/** As browsers write a name in a form's body. */
+const quote = (name: string) => `"${name.replace(/\r\n|\r|\n/g, "%0D%0A").replace(/"/g, "%22")}"`;
+
+function fileName({ uri, name }: FormDataFile): string {
+	if (name) return name;
+	const last =
+		uri
+			.replace(/[?#].*$/, "")
+			.split("/")
+			.pop() || "file";
+	try {
+		return decodeURIComponent(last);
+	} catch {
+		return last;
+	}
+}
+
+/** The body as text or as parts, and the type a browser would send with it. */
+function read(body: Body): { text?: string; parts?: Parts; type?: string } {
 	if (body === null || body === undefined) return {};
 	if (typeof body === "string") return { text: body, type: "text/plain;charset=UTF-8" };
 	if (body instanceof URLSearchParams) {
@@ -66,16 +91,25 @@ function read(body: Body): { text?: string; type?: string } {
 	}
 	if (body instanceof FormData) {
 		const boundary = `----sveltynx${Math.random().toString(36).slice(2)}`;
-		const text = [...body]
-			.map(
-				([name, value]) =>
-					`--${boundary}\r\nContent-Disposition: form-data; name="${name.replace(/"/g, "%22")}"\r\n\r\n${value}\r\n`,
-			)
-			.join("");
-		return {
-			text: `${text}--${boundary}--\r\n`,
-			type: `multipart/form-data; boundary=${boundary}`,
-		};
+		const type = `multipart/form-data; boundary=${boundary}`;
+		const parts: Parts["list"] = [];
+		let text = "";
+		for (const [name, value] of body) {
+			text += `--${boundary}\r\nContent-Disposition: form-data; name=${quote(name)}`;
+			if (typeof value === "string") text += `\r\n\r\n${value}`;
+			else {
+				const mime = (value.type || "application/octet-stream").replace(/[\r\n]/g, "");
+				text += `; filename=${quote(fileName(value))}\r\nContent-Type: ${mime}\r\n\r\n`;
+				parts.push(text, { file: value.uri });
+				text = "";
+			}
+			text += "\r\n";
+		}
+		text += `--${boundary}--\r\n`;
+		return parts.length ? { parts: new Parts([...parts, text]), type } : { text, type };
+	}
+	if (isFile(body)) {
+		return { parts: new Parts([{ file: body.uri }]), ...(body.type && { type: body.type }) };
 	}
 	if (body instanceof Uint8Array || body instanceof ArrayBuffer) {
 		return { text: new TextDecoder().decode(body) };
@@ -87,14 +121,17 @@ class WithBody {
 	bodyUsed = false;
 	readonly headers: Headers;
 	#text: string | undefined;
+	#parts: Parts | undefined;
 
-	constructor(body: Body, headers?: HeadersInit) {
+	constructor(body: Body | Parts, headers?: HeadersInit) {
 		this.headers = new Headers(headers);
-		const { text, type } = read(body);
+		const { text, parts, type } = body instanceof Parts ? { parts: body } : read(body);
 		this.#text = text;
+		this.#parts = parts;
 		if (type && !this.headers.has("content-type")) this.headers.set("content-type", type);
 	}
 	async text(): Promise<string> {
+		if (this.#parts) throw new TypeError("A body with files can be sent, but not read");
 		if (this.bodyUsed) throw new TypeError("The body was already read");
 		this.bodyUsed = this.#text !== undefined;
 		return this.#text ?? "";
@@ -113,10 +150,10 @@ class WithBody {
 		for (const [name, value] of new URLSearchParams(await this.text())) data.append(name, value);
 		return data;
 	}
-	/** The text, for copying. */
-	protected get source(): string | undefined {
+	/** The body, for copying. */
+	protected get source(): string | Parts | undefined {
 		if (this.bodyUsed) throw new TypeError("The body was already read");
-		return this.#text;
+		return this.#parts ?? this.#text;
 	}
 }
 
@@ -133,6 +170,7 @@ let base: string | undefined;
 export function setFetchBase(url: string): void {
 	base = url || undefined;
 }
+export const fetchBase = (): string | undefined => base;
 
 export class Request extends WithBody {
 	readonly url: string;
@@ -151,12 +189,11 @@ export class Request extends WithBody {
 	}
 	/** @internal */
 	toCall() {
-		return {
-			url: this.url,
-			method: this.method,
-			headers: [...this.headers],
-			...(this.source === undefined ? {} : { body: this.source }),
-		};
+		const headers = [...this.headers];
+		const { source } = this;
+		const body = source instanceof Parts ? JSON.stringify(source.list) : source;
+		if (source instanceof Parts) headers.push([PARTS, "1"]);
+		return { url: this.url, method: this.method, headers, ...(body === undefined ? {} : { body }) };
 	}
 }
 
@@ -170,7 +207,7 @@ export class Response extends WithBody {
 	readonly body = null;
 
 	constructor(
-		body?: Body,
+		body?: Body | Parts,
 		init: { status?: number; statusText?: string; headers?: HeadersInit } = {},
 		source: { url?: string; redirected?: boolean } = {},
 	) {
