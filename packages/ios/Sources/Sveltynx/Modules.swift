@@ -128,7 +128,15 @@ final class LynxModules: NSObject, LynxModule {
 	@objc func start(_ module: String, method: String, args: [Any], callback: @escaping LynxCallbackBlock) {
 		let body: (Args) async throws -> Any?
 		do {
-			guard let found = try host?.find(module).asyncFunctions[method] else { throw noMethod(module, method) }
+			let target = try host?.find(module)
+			if let queued = target?.queuedFunctions[method] {
+				let values = Args(args)
+				return try queued.on(values).async {
+					let result = answer { try queued.body(values) }
+					DispatchQueue.main.async { callback(result) }
+				}
+			}
+			guard let found = target?.asyncFunctions[method] else { throw noMethod(module, method) }
 			body = found
 		} catch {
 			// Not inside `start`: the engine would report it before JavaScript can catch it.

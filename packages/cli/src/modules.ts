@@ -9,6 +9,8 @@ export interface NativeManifest {
 	ios?: {
 		/** The folder with the Swift files. */
 		path: string;
+		/** A folder with C files, and the header in `include` that Swift gets by importing `<id>_c`. */
+		c?: string;
 		/** The module names that JavaScript uses, and the Swift class of each. */
 		modules?: Record<string, string>;
 		/** Apple's frameworks and libraries it links, such as `AVFoundation` or `sqlite3`. */
@@ -98,10 +100,11 @@ export function swiftPackage(modules: NativePackage[]): string {
 	);
 	// Swift names a package after the end of its address.
 	const packageName = (url: string) => path.posix.basename(url).replace(/\.git$/, "");
-	const targets = modules.map(({ id, manifest }) => {
+	const targets = modules.flatMap(({ id, manifest }) => {
 		const { frameworks = [], libraries = [], packages = [] } = manifest.ios ?? {};
 		const dependencies = [
 			`.product(name: "Sveltynx", package: "package")`,
+			...(manifest.ios?.c ? [quote(`${id}_c`)] : []),
 			...packages.flatMap(({ url, products }) =>
 				products.map(
 					(product) => `.product(name: ${quote(product)}, package: ${quote(packageName(url))})`,
@@ -112,7 +115,7 @@ export function swiftPackage(modules: NativePackage[]): string {
 			...frameworks.map((name) => `.linkedFramework(${quote(name)})`),
 			...libraries.map((name) => `.linkedLibrary(${quote(name)})`),
 		];
-		return `.target(
+		const swift = `.target(
 			name: ${quote(id)},
 			dependencies: [
 ${lines(dependencies, "\t\t\t\t")}			],
@@ -124,6 +127,8 @@ ${lines(settings, "\t\t\t\t")}			]`
 					: ""
 			}
 		)`;
+		const c = `.target(name: ${quote(`${id}_c`)}, path: ${quote(`Sources/${id}_c`)})`;
+		return manifest.ios?.c ? [c, swift] : [swift];
 	});
 	return `// swift-tools-version: 5.9
 // "sveltynx ios" writes this file from the packages the app uses.

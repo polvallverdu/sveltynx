@@ -29,6 +29,7 @@ public struct ModuleError: LocalizedError {
 open class NativeModule: NSObject {
 	var functions: [String: (Args) throws -> Any?] = [:]
 	var asyncFunctions: [String: (Args) async throws -> Any?] = [:]
+	var queuedFunctions: [String: (on: (Args) throws -> DispatchQueue, body: (Args) throws -> Any?)] = [:]
 	weak var host: ModuleHost?
 	var name = ""
 
@@ -56,6 +57,13 @@ open class NativeModule: NSObject {
 	/// it goes in `await MainActor.run { }`, or in a function marked `@MainActor`.
 	public func asyncFunction(_ name: String, _ body: @escaping (Args) async throws -> Any?) {
 		asyncFunctions[name] = body
+	}
+
+	/// `queue` chooses for each call. Those that get the same serial queue run in JavaScript's order.
+	public func asyncFunction(
+		_ name: String, on queue: @escaping (Args) throws -> DispatchQueue, _ body: @escaping (Args) throws -> Any?
+	) {
+		queuedFunctions[name] = (queue, body)
 	}
 
 	/// Tells whoever listens with `on`. Without a listener it does nothing.

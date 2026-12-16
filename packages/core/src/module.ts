@@ -6,6 +6,8 @@
 import { fromBase64, toBase64 } from "./bytes.js";
 import { reportError } from "./shell.js";
 
+export { fromBase64, toBase64 };
+
 /** What the phone's side can take and give. `undefined` gets there as `null`. */
 export type NativeValue =
 	| null

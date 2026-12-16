@@ -126,11 +126,13 @@ class LynxModules(context: Context, param: Any) : LynxModule(context, param) {
 
 	@LynxMethod
 	fun start(module: String, method: String, args: ReadableArray, done: Callback) {
+		val values = Args(args as List<*>)
 		val function = runCatching {
-			host.find(module).asyncFunctions[method] ?: throw noMethod(module, method)
+			val found = host.find(module).asyncFunctions[method] ?: throw noMethod(module, method)
+			found.on(values) to found.body
 		}
-		host.scope.launch(function.getOrNull()?.on ?: Dispatchers.Main) {
-			val answer = answer { function.getOrThrow().body(Args(args as List<*>)) }
+		host.scope.launch(function.getOrNull()?.first ?: Dispatchers.Main) {
+			val answer = answer { function.getOrThrow().second(values) }
 			// Not inside `start`: the engine would report an error before JavaScript can catch it.
 			withContext(Dispatchers.Main) { done.invoke(answer) }
 		}

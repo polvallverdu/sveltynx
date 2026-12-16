@@ -37,7 +37,7 @@ open class ModuleError(val code: String, message: String, cause: Throwable? = nu
  * A value can be null, a string, a number, a boolean, a `ByteArray`, or a list or map of them.
  */
 abstract class Module {
-	internal class AsyncFunction(val on: CoroutineDispatcher, val body: suspend (Args) -> Any?)
+	internal class AsyncFunction(val on: (Args) -> CoroutineDispatcher, val body: suspend (Args) -> Any?)
 
 	internal val functions = mutableMapOf<String, (Args) -> Any?>()
 	internal val asyncFunctions = mutableMapOf<String, AsyncFunction>()
@@ -63,6 +63,13 @@ abstract class Module {
 	protected fun asyncFunction(
 		name: String,
 		on: CoroutineDispatcher = Dispatchers.IO,
+		body: suspend (Args) -> Any?,
+	) = asyncFunction(name, { on }, body)
+
+	/** [on] chooses for each call. Those that get the same dispatcher start in JavaScript's order. */
+	protected fun asyncFunction(
+		name: String,
+		on: (Args) -> CoroutineDispatcher,
 		body: suspend (Args) -> Any?,
 	) {
 		asyncFunctions[name] = AsyncFunction(on, body)

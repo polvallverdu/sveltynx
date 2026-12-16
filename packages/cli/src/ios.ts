@@ -304,12 +304,13 @@ CURRENT_PROJECT_VERSION = ${config.build}
 
 	// The modules' Swift files, behind links that the generated package next to them names.
 	const sources = path.join(folder, "modules", "Sources");
-	const ids = new Set(["SveltynxModules", ...modules.map(({ id }) => id)]);
+	const ids = new Set(["SveltynxModules", ...modules.flatMap(({ id }) => [id, `${id}_c`])]);
 	for (const old of fs.existsSync(sources) ? fs.readdirSync(sources) : []) {
 		if (!ids.has(old)) fs.rmSync(path.join(sources, old), { recursive: true, force: true });
 	}
 	for (const { id, folder, manifest } of modules) {
 		link(path.join(folder, String(manifest.ios?.path)), path.join(sources, id));
+		if (manifest.ios?.c) link(path.join(folder, manifest.ios.c), path.join(sources, `${id}_c`));
 	}
 	w("modules/Sources/SveltynxModules/Modules.swift", "// Swift wants a file in every target.\n");
 	w("modules/Package.swift", swiftPackage(modules));

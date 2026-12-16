@@ -25,6 +25,7 @@ const camera = {
 	android: "android",
 	ios: {
 		path: "ios",
+		c: "native",
 		modules: { Camera: "CameraModule" },
 		frameworks: ["AVFoundation"],
 		packages: [{ url: "https://example.com/zip.git", version: "1.2.0", products: ["Zip"] }],
@@ -47,6 +48,7 @@ const files = {
 		sveltynx: camera,
 	},
 	"node_modules/@acme/camera/ios/Camera.swift": "",
+	"node_modules/@acme/camera/native/include/acme_camera_c.h": "",
 	"modules/own/package.json": { name: "own", sveltynx: { android: "android" } },
 };
 
@@ -90,8 +92,11 @@ test("hands them to Xcode", async () => {
 	expect(swift).toContain('.package(url: "https://example.com/zip.git", from: "1.2.0")');
 	expect(swift).toContain('.product(name: "Zip", package: "zip")');
 	expect(swift).toContain('.linkedFramework("AVFoundation")');
+	expect(swift).toContain('.target(name: "acme_camera_c", path: "Sources/acme_camera_c")');
+	expect(swift).toContain('\t\t\t\t"acme_camera_c",\n');
 	const sources = path.join(ios, "modules/Sources");
 	expect(fs.existsSync(path.join(sources, "acme_camera/Camera.swift"))).toBe(true);
+	expect(fs.existsSync(path.join(sources, "acme_camera_c/include/acme_camera_c.h"))).toBe(true);
 
 	// One that the app does not use any more goes away.
 	fs.writeFileSync(path.join(folder, "package.json"), "{}");
