@@ -7,15 +7,16 @@ import { Aside, FileTree, Steps } from '@astrojs/starlight/components';
 
 <Aside type="caution" title="Not on npm yet">
 - Nothing is published. `bun create sveltynx` works only after the first release.
-- iOS is not built. There is no `sveltynx ios` yet.
-- All phone testing so far was on an Android emulator.
+- iOS runs in the simulator only. `sveltynx ios` does not install on a real iPhone yet.
+- All phone testing so far was on an Android emulator and the iOS Simulator.
 </Aside>
 
 ## Requirements
 
 - Node 24.
 - Bun. The commands on this site use it, and `create-sveltynx` prints the commands of the package manager that ran it.
-- For the phone: [Android Studio](https://developer.android.com/studio), with an emulator or a phone that has USB debugging on.
+- For Android: [Android Studio](https://developer.android.com/studio), with an emulator or a phone that has USB debugging on.
+- For iOS: a Mac with [Xcode](https://developer.apple.com/xcode/) and an iOS Simulator. Run Xcode once, so that it finishes its setup.
 
 `sveltynx android` looks for the Android SDK in `ANDROID_HOME`, `ANDROID_SDK_ROOT` and the SDK's usual folders. It needs Java too, and uses the one in Android Studio if `JAVA_HOME` is not set.
 
@@ -42,6 +43,7 @@ Without `--id` the id is `com.example.` and the folder's name in lowercase lette
 
 <FileTree>
 - android/ An ordinary Gradle project. Open it in Android Studio
+- ios/ An ordinary Xcode project. Open it in Xcode, after the first `bun run ios`
 - src
   - app.css Colors, for light and for dark
   - app.d.ts
@@ -67,6 +69,7 @@ Without `--id` the id is `com.example.` and the folder's name in lowercase lette
 - `src/routes` is SvelteKit's. On the phone each page is a native screen.
 - `src/lib/components/ui` holds the four components a new app starts with. `bunx sveltynx add` lists the rest. See [`sveltynx add`](/components/sveltynx-add/).
 - `package.json` has an import called `#lib`, so `#lib/components/ui/Button.svelte` is `src/lib/components/ui/Button.svelte`. It works for the phone and the website.
+- The Xcode project in `ios/` is yours to change too. Its name, icon, colors and id come from `sveltynx.config.js`, through files that `sveltynx ios` writes to `.sveltynx/ios`.
 - The Android project in `android/` is yours to change. The name, icon and colors it uses come from `sveltynx.config.js`. See [Configuration](/reference/config/).
 
 ## Run it
@@ -85,7 +88,15 @@ Without `--id` the id is `com.example.` and the folder's name in lowercase lette
 
 3. Edit `src/routes/+page.svelte` and save. The website and the phone both reload. The app loads again from the start, because `$state` is not kept yet.
 
-4. Open the website. `sveltynx dev` uses port 5173, or the next free one, and Vite prints the address.
+4. On a Mac, run the same app in the iOS Simulator.
+
+   ```sh
+   bun run ios
+   ```
+
+   The first run downloads Lynx's libraries, a few gigabytes, and builds them. Later runs are quick. It opens the newest iPhone simulator, or the one that is running. Name another with `--device <name>`.
+
+5. Open the website. `sveltynx dev` uses port 5173, or the next free one, and Vite prints the address.
 
 </Steps>
 

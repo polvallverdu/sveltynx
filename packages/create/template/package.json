@@ -9,6 +9,7 @@
   "scripts": {
     "dev": "sveltynx dev",
     "android": "sveltynx android",
+    "ios": "sveltynx ios",
     "build": "sveltynx build",
     "check": "svelte-kit sync && svelte-check"
   },

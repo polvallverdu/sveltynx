@@ -13,7 +13,7 @@ const { catalog } = read("package.json").workspaces as { catalog: Record<string,
 fs.rmSync(target, { recursive: true, force: true });
 fs.cpSync(path.join(here, "template"), target, {
 	recursive: true,
-	filter: (file) => !/[\\/](?:build|\.gradle|\.kotlin|node_modules)$/.test(file),
+	filter: (file) => !/[\\/](?:build|\.gradle|\.kotlin|node_modules|xcuserdata)$/.test(file),
 });
 const components = path.join(target, "src/lib/components/ui");
 fs.mkdirSync(components, { recursive: true });

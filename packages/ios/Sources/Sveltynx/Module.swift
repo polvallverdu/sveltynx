@@ -1,0 +1,49 @@
+import Lynx
+import UIKit
+
+/// What JavaScript may ask the phone. Its other side is `shell.ts` in the `sveltynx` package.
+@objc(SveltynxModule)
+final class SveltynxModule: NSObject, LynxModule {
+	private weak var controller: SveltynxViewController?
+
+	@objc static var name: String { "Sveltynx" }
+
+	@objc static var methodLookup: [String: String] {
+		[
+			"setItem": "setItem:value:",
+			"removeItem": "removeItem:",
+			"keepHistory": "keepHistory:",
+			"setColorScheme": "setColorScheme:",
+			"openUrl": "openUrl:callback:",
+		]
+	}
+
+	@objc init(param: Any) {
+		controller = param as? SveltynxViewController
+		super.init()
+	}
+
+	@objc override init() { super.init() }
+
+	@objc func setItem(_ key: String, value: String) { Storage.set(key, value) }
+
+	@objc func removeItem(_ key: String) { Storage.remove(key) }
+
+	/// The screens that are open, so a reload or a restart by iOS comes back to them.
+	@objc func keepHistory(_ history: String) {
+		DispatchQueue.main.async { [weak controller] in controller?.history = history }
+	}
+
+	/// `light`, `dark` or `system`.
+	@objc func setColorScheme(_ scheme: String) {
+		Storage.colorScheme = scheme
+		DispatchQueue.main.async { [weak controller] in controller?.updateProps() }
+	}
+
+	@objc func openUrl(_ url: String, callback: @escaping LynxCallbackBlock) {
+		DispatchQueue.main.async {
+			guard let target = URL(string: url) else { return callback(false) }
+			UIApplication.shared.open(target, options: [:]) { callback($0) }
+		}
+	}
+}

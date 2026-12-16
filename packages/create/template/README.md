@@ -1,11 +1,12 @@
 # **NAME**
 
-One app for Android and the web, made with [Sveltynx](https://github.com/polvallverdu/sveltynx).
+One app for Android, iOS and the web, made with [Sveltynx](https://github.com/polvallverdu/sveltynx).
 
 ```sh
 bun install
 bun run dev        # the website, and the phone's bundle. Both reload when you save
 bun run android    # builds the app and opens it on your phone or emulator
+bun run ios        # the same, in the iOS Simulator. It needs a Mac with Xcode
 bun run check      # looks for mistakes in the types
 ```
 
@@ -14,6 +15,7 @@ bun run check      # looks for mistakes in the types
 - `src/app.css` has the colors, for light and for dark.
 - `sveltynx.config.js` has the app's name, id and icon.
 - `android` is an ordinary Gradle project. You can open it in Android Studio.
+- `ios` is an ordinary Xcode project. Run `bun run ios` once, which writes what it needs, and then you can open `ios/App.xcodeproj` in Xcode.
 
 Write `<view>` and `<text>` instead of `<div>` and `<p>`. Links, forms and fields are the usual
 `<a>`, `<form>`, `<input>` and `<textarea>`.

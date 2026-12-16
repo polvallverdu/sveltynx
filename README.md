@@ -13,7 +13,7 @@ Android, and a server-rendered page on your SvelteKit website.
 </view>
 ```
 
-**Early development.** Nothing is published yet. Android and the website work. iOS is not built yet.
+**Early development.** Nothing is published yet. Android, iOS and the website work. iOS runs in the simulator only: no real iPhone has been tried.
 
 ## Start an app
 

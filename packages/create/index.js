@@ -51,7 +51,7 @@ if (!/^[a-z]\w*(\.[a-z]\w*)+$/i.test(id)) {
 
 fs.cpSync(fileURLToPath(new URL("./dist/template", import.meta.url)), target, { recursive: true });
 // npm leaves files called `.gitignore` out of packages.
-for (const place of [".", "android"]) {
+for (const place of [".", "android", "ios"]) {
 	fs.renameSync(path.join(target, place, "gitignore"), path.join(target, place, ".gitignore"));
 }
 const edit = (file, change) => {
@@ -81,4 +81,5 @@ ${name} is ready. Next:
   ${manager} install
   ${manager} run dev        the website, and the phone's bundle
   ${manager} run android    builds the app and opens it on your phone or emulator
+  ${manager} run ios        builds the app and opens it in the iOS Simulator (a Mac, with Xcode)
 `);
