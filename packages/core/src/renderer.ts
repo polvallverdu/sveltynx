@@ -74,6 +74,38 @@ function createNative(tag: string): NativeElement {
 	}
 }
 
+/** A list draws only the rows in sight, and asks for them in the middle of a scroll. */
+function createList(): LynxNode {
+	let target: WeakRef<LynxNode>;
+	const items = new Map<number, LynxNode>();
+	const native = __CreateList(
+		pageId,
+		(list, listID, index, operationID, reuse) => {
+			const item = target.deref()?.rows?.draw(index);
+			if (!item) return -1;
+			const native = nativeOf(item);
+			const sign = __GetElementUniqueID(native);
+			items.set(sign, item);
+			const itemKey = item.attributes?.get("item-key");
+			__FlushElementTree(native, {
+				triggerLayout: true,
+				operationID,
+				elementID: sign,
+				listID,
+				...(reuse && { listReuseNotification: { listElement: list, itemKey } }),
+			});
+			return sign;
+		},
+		(_, __, sign) => {
+			const item = items.get(sign);
+			if (item) target.deref()?.rows?.release(item);
+		},
+	);
+	const node = new LynxNode("element", "list", native);
+	target = new WeakRef(node);
+	return node;
+}
+
 /** The engine's element. Svelte only sets attributes and events on elements, which have one. */
 function nativeOf(node: LynxNode): NativeElement {
 	if (!node.native) throw new Error(`A ${node.type} has no native element`);
@@ -182,6 +214,7 @@ function dispatch(node: LynxNode, source: string, event: LynxEventObject): void 
 }
 
 function createElement(name: string): LynxNode {
+	if (name === "list") return createList();
 	const node = new LynxNode("element", name, createNative(name));
 	if (isField(node)) {
 		newFields.add(node);

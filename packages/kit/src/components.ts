@@ -19,3 +19,31 @@ export declare const Tabs: Component<{
 	icon?: Snippet<[item: TabItem, active: boolean]>;
 	class?: string;
 }>;
+
+/**
+ * While it is on the page, the phone's back button and gesture call `onback` instead of leaving the
+ * screen. On the website the escape key does.
+ */
+export declare const BackHandler: Component<{ onback: () => void }>;
+
+export interface ListProps<Item> {
+	items: readonly Item[];
+	/** Draws a row. Its elements show other items while the user scrolls. */
+	row: Snippet<[item: Item, index: number]>;
+	/** What makes an item itself, for when the list changes. Its `id`, unless this says otherwise. */
+	key?: (item: Item, index: number) => string | number;
+	/** Scrolls with the rows, above them. */
+	header?: Snippet;
+	/** A row's usual height in pixels, for the rows that were not drawn yet. */
+	estimatedHeight?: number;
+	/** The user is near the end, so it is time to load more. */
+	onend?: () => void;
+	class?: string;
+	style?: string;
+}
+
+/** A long list. On the phone it only has elements for the rows in sight. It needs a height. */
+export declare const List: <Item>(
+	internals: Parameters<Component>[0],
+	props: ListProps<Item>,
+) => ReturnType<Component>;

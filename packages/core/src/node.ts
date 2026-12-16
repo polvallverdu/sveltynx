@@ -10,6 +10,14 @@ export interface LynxEventObject {
 	[key: string]: unknown;
 }
 
+/** What a `<list>` asks for while the user scrolls. `List.svelte` in `@sveltynx/kit` answers. */
+export interface ListRows {
+	/** Draws a row, and gives its `<list-item>`. */
+	draw(index: number): LynxNode;
+	/** The row went out of sight, so its elements can show another one. */
+	release(item: LynxNode): void;
+}
+
 export type NodeType = "fragment" | "element" | "text" | "comment";
 
 /**
@@ -29,6 +37,9 @@ export class LynxNode {
 	value = "";
 	/** What a form's reset brings back. */
 	initial: string | null = null;
+
+	/** Set on a `<list>` by the component that draws its rows. */
+	rows: ListRows | null = null;
 
 	constructor(
 		readonly type: NodeType,

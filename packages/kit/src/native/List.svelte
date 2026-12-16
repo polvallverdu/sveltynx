@@ -1,0 +1,114 @@
+<script>
+	import { flushSync, untrack } from 'svelte';
+	import { listChange } from './changes.js';
+	import { Row } from './row.svelte.js';
+
+	let {
+		items,
+		key = (item, index) => item?.id ?? index,
+		row,
+		header,
+		estimatedHeight = 64,
+		onend,
+		class: className = '',
+		style
+	} = $props();
+
+	let list;
+	let rows = $state.raw([]);
+	let change = $state.raw();
+	let shown = [];
+	let inUse = new Map();
+	let free = [];
+
+	// The header scrolls with the rows, so it is one of them.
+	const HEADER = 'sveltynx:header';
+	const all = $derived(header ? [HEADER, ...items] : items);
+	const keyOf = (item, index) => (item === HEADER ? HEADER : `${key(item, header ? index - 1 : index)}`);
+
+	const fill = (target, index) => {
+		target.item = all[index];
+		target.index = header ? index - 1 : index;
+		target.key = shown[index];
+	};
+
+	const attach = (node) => {
+		list = node;
+		node.rows = {
+			draw(index) {
+				const name = shown[index];
+				let found = inUse.get(name);
+				if (!found) {
+					// The header keeps its elements, since no other row looks like it.
+					found = name === HEADER ? undefined : free.pop();
+					if (!found) {
+						found = new Row();
+						rows = [...rows, found];
+					}
+					inUse.set(name, found);
+				}
+				fill(found, index);
+				flushSync();
+				return found.node;
+			},
+			release(item) {
+				const found = rows.find(({ node }) => node === item);
+				if (!found || found.key === HEADER) return;
+				if (inUse.get(found.key) === found) inUse.delete(found.key);
+				if (!free.includes(found)) free.push(found);
+			}
+		};
+	};
+
+	$effect.pre(() => {
+		const next = all.map(keyOf);
+		untrack(() => {
+			const { removeAction, insertAction } = listChange(shown, next);
+			shown = next;
+			next.forEach((name, index) => {
+				const found = inUse.get(name);
+				if (found) fill(found, index);
+			});
+			if (!removeAction.length && !insertAction.length) return;
+			change = {
+				removeAction,
+				insertAction: insertAction.map(({ position, key }) => ({
+					position,
+					type: 'list-item',
+					'item-key': key,
+					'estimated-main-axis-size-px': estimatedHeight,
+					'full-span': true
+				})),
+				updateAction: []
+			};
+		});
+	});
+</script>
+
+<list
+	class={className}
+	{style}
+	scroll-orientation="vertical"
+	list-type="single"
+	span-count={1}
+	lower-threshold-item-count={5}
+	onscrolltolower={() => onend?.()}
+	update-list-info={change}
+	{@attach attach}
+>
+	{#each rows as current (current)}
+		<list-item
+			item-key={current.key}
+			full-span
+			{@attach (node) => {
+				current.node = node;
+			}}
+		>
+			{#if current.key === HEADER}
+				{@render header()}
+			{:else if current.item !== undefined}
+				{@render row(current.item, current.index)}
+			{/if}
+		</list-item>
+	{/each}
+</list>
