@@ -60,14 +60,14 @@ The screens below the top one stay alive. Going back keeps their scroll and thei
 
 ## The back button
 
-On Android the back button and the back gesture leave the screen. [`BackHandler`](/components/back-handler/) calls a function of yours instead, while it is on the page. `Dialog` and `Sheet` use it to close themselves.
+On Android the back button and the back gesture leave the screen. On iOS a swipe from the left edge does. Each screen is a real `UINavigationController` page, so the swipe follows the finger. [`BackHandler`](/components/back-handler/) calls a function of yours instead, while it is on the page. `Dialog` and `Sheet` use it to close themselves. On iOS the edge swipe calls it. That part was written, and not tried.
 
 ## Links from outside
 
 - A link that starts with the app's `scheme`, such as `my-app://notes/4`, opens that screen, on the tab it belongs to. Set `scheme` in [`sveltynx.config.js`](/reference/config/). Without one, the app's `id` is the scheme.
-- Links to your `server` open the app too, once its website [says the app may](https://developer.android.com/training/app-links).
+- Links to your `server` open the app too, once its website [says the app may](https://developer.android.com/training/app-links). On iOS that is a `apple-app-site-association` file, and a signed app. Only the `scheme` link was tried, in the simulator.
 
-Screens also come back after Android closed the app.
+Screens also come back after Android closed the app. On iOS they come back through the system's state restoration, which was not tried.
 
 ## Errors
 

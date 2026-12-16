@@ -7,6 +7,7 @@ import { parseArgs } from "node:util";
 import { addComponents } from "./add.js";
 import { connectPhones, runAndroid, syncAndroid } from "./android.js";
 import { readConfig } from "./config.js";
+import { runIos, syncIos } from "./ios.js";
 import { type Ports, runningPorts, takePorts } from "./ports.js";
 
 const HELP = `sveltynx <command>
@@ -15,6 +16,9 @@ const HELP = `sveltynx <command>
   android             Builds the app, installs it on a phone or emulator, and starts dev
     --release         The app as users get it. It does not start dev
     --device <id>     Which one, if several are connected. "adb devices" lists them
+  ios                 Builds the app, installs it in the iOS Simulator, and starts dev
+    --release         The app as users get it. It does not start dev
+    --device <id>     Which simulator, by name or id. "xcrun simctl list devices" lists them
   build               Builds the website and the phone's bundle
   add <name...>       Copies components into src/lib/components/ui. Without a name it lists them
     --force           Writes over files that are there
@@ -89,9 +93,6 @@ async function main(): Promise<void> {
 	const [command, ...names] = positionals;
 	if (values.help || !command) return console.log(HELP);
 	if (command === "add") return addComponents(root, names, values.force);
-	if (command === "ios") {
-		throw new Error("iOS is not ready yet. The plan has its state: docs/PLAN.md in the repository");
-	}
 	const config = await readConfig(root);
 	if (command === "dev") return dev();
 	if (command === "build") {
@@ -110,6 +111,20 @@ async function main(): Promise<void> {
 		const ports = runningPorts(root);
 		if (release || ports) return runAndroid(root, config, { release, device, ports });
 		return dev((ports) => runAndroid(root, config, { release, device, ports }));
+	}
+	if (command === "ios") {
+		syncIos(root, config);
+		if (values.release && !config.server) {
+			console.warn(
+				'The app has no "server" in sveltynx.config.js, so it can only show what needs none.',
+			);
+		}
+		await finish(rspeedy("build"));
+		const { release, device } = values;
+		const ports = runningPorts(root);
+		if (release || ports)
+			return runIos(root, config, { release, device, ports: release ? undefined : ports });
+		return dev((ports) => runIos(root, config, { release, device, ports }));
 	}
 	throw new Error(`There is no command "${command}"\n\n${HELP}`);
 }

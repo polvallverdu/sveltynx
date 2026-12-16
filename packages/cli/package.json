@@ -33,6 +33,7 @@
   "dependencies": {
     "@lynx-js/rspeedy": "catalog:",
     "@sveltynx/android": "workspace:^",
+    "@sveltynx/ios": "workspace:^",
     "@sveltynx/build": "workspace:^"
   },
   "peerDependencies": {

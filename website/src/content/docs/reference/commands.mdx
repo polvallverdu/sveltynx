@@ -46,7 +46,14 @@ Copies components into `src/lib/components/ui`. See [`sveltynx add`](/components
 
 ## `sveltynx ios`
 
-There is no iOS build. The command stops with the message that iOS is not ready yet.
+1. Writes the app's name, id, scheme, icon and colors from [`sveltynx.config.js`](/reference/config/) into `.sveltynx/ios`, next to the Xcode project in `ios/`.
+2. Builds the phone's bundle.
+3. Builds the app with `xcodebuild`, installs it in an iOS Simulator, and opens it.
+4. Starts `dev`, unless it is running for this project already.
+
+It uses the simulator that runs, or else the newest iPhone one. `--device <name or id>` picks another; `xcrun simctl list devices` lists them. `--release` builds the app as users get it and does not start `dev`.
+
+It needs a Mac with Xcode. The first build downloads Lynx's libraries (a few gigabytes) into `~/Library/Caches/sveltynx/ios-packages`, once for all apps. Only simulators are supported. To try a real iPhone, open `ios/App.xcodeproj` in Xcode: that was not tested.
 
 ## `create-sveltynx`
 

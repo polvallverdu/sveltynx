@@ -39,7 +39,7 @@ and the web, and everything around it that an app needs.
 bun create sveltynx my-app
 bun run dev        # website and phone, both reload on save
 bun run android    # builds, installs and opens the app
-bun run ios        # not yet
+bun run ios        # the same, in the iOS Simulator (a Mac with Xcode)
 ```
 
 ```
@@ -52,7 +52,7 @@ sveltynx.config.js                name, icon, splash screen, app id
 
 ## Part one: a working app
 
-**Done on Android and the website. iOS is open**, because it needs a Mac with Xcode.
+**Done on Android, iOS (in the simulator) and the website.**
 
 1. **Foundations.** Done: elements, events, CSS, Tailwind, packages, SvelteKit with server rendering.
 2. **Writing an app is pleasant.** Done: fields with `bind:value`, the keyboard, scrolling, images,
@@ -69,7 +69,7 @@ sveltynx.config.js                name, icon, splash screen, app id
 
 Left from this part:
 
-- iOS: the Xcode project, the screens, tabs, network and icons in Swift, and `sveltynx ios`.
+- iOS on a real iPhone, signing, and universal links. The simulator is all that was tried.
 - A cheap Android phone. All measurements are from an emulator.
 - Dates and numbers: the phone's engine has no `Intl`.
 - `pushState`, remote functions and promises that a server `load` streams.
@@ -102,10 +102,11 @@ Left from this part:
 
 ## Risks, and when we will know
 
-- **Native screens inside one Lynx view (step 4).** Answered for Android: it works, tabs too. iOS is
-  still open.
+- **Native screens inside one Lynx view (step 4).** Answered for Android and iOS: it works, tabs too.
 - **Smoothness on a real phone.** The emulator draws without a graphics card, so it cannot tell.
-- **iOS.** It needs a Mac with Xcode, which this project has not been run on.
+- **iOS on a device.** Everything was run in the iOS Simulator (iOS 17.0 and 26.5). Signing,
+  universal links and a real iPhone are untried. Lynx 4.3.0 comes from Swift Package Manager, as
+  CocoaPods has only 4.0.3.
 - **Keeping state on reload.** Svelte's hot reload expects a browser. Until then the app loads again.
 - **Svelte's renderer API is experimental.** Its version stays pinned, and the tests run before each
   update.

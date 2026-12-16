@@ -1,0 +1,164 @@
+import Lynx
+import UIKit
+
+/// Sends an event to the element in Svelte's tree, which `onname` handles.
+private func emit(_ ui: LynxUI<UIView>, _ name: String) {
+	ui.context?.eventEmitter?.send(LynxDetailEvent(name: name, targetSign: ui.sign, detail: nil))
+}
+
+/// One screen. A [ScreenController] shows its view.
+final class Screen: LynxUI<UIView> {
+	let controller: ScreenController
+
+	override init(view: UIView?) {
+		controller = ScreenController()
+		super.init(view: view)
+		controller.screen = self
+	}
+
+	override func createView() -> UIView? { UIView() }
+
+	/// Tells Svelte that the user left, so it takes the screen out of its tree.
+	func reportPopped() { emit(self, "popped") }
+}
+
+/// What the navigation controller moves. Lynx draws a screen's background and border as layers
+/// next to its view, so the view needs a parent of its own that moves with them.
+final class ScreenController: UIViewController {
+	weak var screen: Screen?
+
+	override func loadView() { view = ScreenFrame() }
+
+	override func viewDidLoad() {
+		super.viewDidLoad()
+		guard let content = screen?.view() else { return }
+		content.removeFromSuperview()
+		view.addSubview(content)
+		screen?.backgroundManager?.applyEffect(true)
+	}
+}
+
+/// Neither lays out the screen inside: Lynx does, and sets its frame.
+private final class ScreenFrame: UIView {
+	override func layoutSubviews() {}
+}
+
+/// Holds the navigation controller, and tells the stack when it is in a window.
+final class StackView: UIView {
+	weak var stack: ScreenStack?
+
+	override func didMoveToWindow() {
+		super.didMoveToWindow()
+		stack?.windowChanged()
+	}
+}
+
+/**
+ The screens on top of each other. Svelte adds and removes `<native-screen>`s, and this makes a
+ `UINavigationController` the same, so the system moves between them and handles swiping back.
+ */
+final class ScreenStack: LynxUI<StackView>, UINavigationControllerDelegate, UIGestureRecognizerDelegate {
+	private let navigation = UINavigationController()
+	/// The screens the navigation controller has, as it was last told.
+	private var shown: [Screen] = []
+	private var syncing = false
+
+	override init(view: StackView?) {
+		super.init(view: view)
+		navigation.isNavigationBarHidden = true
+		navigation.delegate = self
+	}
+
+	override func createView() -> StackView? {
+		let stack = StackView()
+		stack.stack = self
+		navigation.view.frame = stack.bounds
+		navigation.view.autoresizingMask = [.flexibleWidth, .flexibleHeight]
+		navigation.view.backgroundColor = .clear
+		stack.addSubview(navigation.view)
+		return stack
+	}
+
+	/// The controller is a child of the one that shows the page, as soon as there is one.
+	fileprivate func windowChanged() {
+		let stack = view()
+		if stack.window != nil {
+			if navigation.parent == nil, let host = host(of: stack) {
+				host.addChild(navigation)
+				navigation.view.frame = stack.bounds
+				navigation.didMove(toParent: host)
+				navigation.interactivePopGestureRecognizer?.delegate = self
+			}
+			requestSync()
+		} else if navigation.parent != nil {
+			navigation.willMove(toParent: nil)
+			navigation.removeFromParent()
+		}
+	}
+
+	private func host(of view: UIView) -> UIViewController? {
+		var responder: UIResponder? = view
+		while let next = responder?.next {
+			if let controller = next as? UIViewController { return controller }
+			responder = next
+		}
+		return nil
+	}
+
+	// MARK: Svelte's side
+
+	override func insertChild(_ child: LynxUI<UIView>, at index: Int) {
+		// Not into the view: the navigation controller shows the screens.
+		didInsertChild(child, at: index)
+		requestSync()
+	}
+
+	override func willRemove(_ subComponent: LynxUI<UIView>) {
+		requestSync()
+	}
+
+	/// Waits for the rest of the update: a link from outside adds several screens at once.
+	private func requestSync() {
+		guard !syncing else { return }
+		syncing = true
+		DispatchQueue.main.async { [self] in
+			syncing = false
+			sync()
+		}
+	}
+
+	private func sync() {
+		let wanted = children.compactMap { $0 as? Screen }
+		guard view().window != nil, !wanted.isEmpty, !zip(wanted, shown).allSatisfy({ $0 === $1 }) || wanted.count != shown.count
+		else { return }
+		// A change is under way: UIKit takes one at a time.
+		if let transition = navigation.transitionCoordinator {
+			transition.animate(alongsideTransition: nil) { [self] _ in requestSync() }
+			return
+		}
+		// A screen that stays on top, when one below it goes, should not seem to move.
+		let animate = !shown.isEmpty && !shown.contains { $0 === wanted.last }
+		shown = wanted
+		navigation.setViewControllers(wanted.map(\.controller), animated: animate)
+	}
+
+	// MARK: The user's side
+
+	/// Runs when the user has left a screen for good, so a held back gesture does not count until
+	/// the user lets go. What Svelte took away itself is no longer in `shown` by now.
+	func navigationController(_ navigation: UINavigationController, didShow controller: UIViewController, animated: Bool) {
+		let now = navigation.viewControllers.compactMap { ($0 as? ScreenController)?.screen }
+		let gone = shown.filter { screen in !now.contains { $0 === screen } }
+		guard !gone.isEmpty, !now.isEmpty else { return }
+		shown = now
+		for screen in gone.reversed() { screen.reportPopped() }
+	}
+
+	func gestureRecognizerShouldBegin(_ gesture: UIGestureRecognizer) -> Bool {
+		navigation.viewControllers.count > 1 && !BackHandler.isActive
+	}
+
+	func gestureRecognizer(
+		_ gesture: UIGestureRecognizer, shouldRecognizeSimultaneouslyWith other: UIGestureRecognizer
+	) -> Bool { false }
+}

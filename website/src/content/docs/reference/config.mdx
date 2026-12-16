@@ -27,7 +27,7 @@ export default defineConfig({
 | `build` | `number` | `1` | Goes up by one with each upload to a store |
 | `scheme` | `string` | the `id` | Links that start with `scheme://` open the app |
 | `server` | `string` | none | The website's address. The released app sends `load`, `fetch` and form actions there. A `/` at the end is removed |
-| `icon` | `string` | none | A path to a square PNG of at least 432 pixels, from the app's folder. Android cuts off its outer third |
+| `icon` | `string` | none | A path to a square PNG of at least 432 pixels, from the app's folder. Android cuts off its outer third. iOS uses the whole picture, with rounded corners |
 | `iconBackground` | `string` | `"#ffffff"` | The color behind the icon |
 | `splash` | `{ background?: string; darkBackground?: string }` | `"#ffffff"` and `"#000000"` | The screen while the app starts. It shows the icon on these colors, for light and for dark |
 

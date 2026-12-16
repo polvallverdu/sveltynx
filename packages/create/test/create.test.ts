@@ -22,18 +22,20 @@ test("makes a project with the app's own name and real versions", () => {
 	expect(read("my-first_app/package.json")).not.toMatch(/catalog:|workspace:/);
 	expect(read("my-first_app/.gitignore")).toContain("node_modules");
 	expect(read("my-first_app/android/.gitignore")).toContain(".gradle");
+	expect(read("my-first_app/ios/.gitignore")).toContain("xcuserdata");
+	expect(read("my-first_app/ios/App.xcodeproj/project.pbxproj")).toContain("PRODUCT_NAME");
 	expect(create("my-first_app").status).toBe(1);
 	expect(create("other", "--id", "no").stderr).toContain("is not an app id");
 });
 
-test("the notes example has the template's Android project", () => {
-	const template = path.resolve(import.meta.dir, "../template/android");
-	const example = path.resolve(import.meta.dir, "../../../examples/notes/android");
+test.each(["android", "ios"])("the notes example has the template's %s project", (folder) => {
+	const template = path.resolve(import.meta.dir, "../template", folder);
+	const example = path.resolve(import.meta.dir, "../../../examples/notes", folder);
 	const files = fs
 		.readdirSync(template, { recursive: true, withFileTypes: true })
 		.filter((entry) => entry.isFile())
 		.map((entry) => path.relative(template, path.join(entry.parentPath, entry.name)));
-	expect(files.length).toBeGreaterThan(5);
+	expect(files.length).toBeGreaterThan(2);
 	for (const file of files) {
 		const copy = file === "gitignore" ? ".gitignore" : file;
 		expect(

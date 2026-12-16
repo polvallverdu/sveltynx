@@ -121,6 +121,7 @@
         "@lynx-js/rspeedy": "catalog:",
         "@sveltynx/android": "workspace:^",
         "@sveltynx/build": "workspace:^",
+        "@sveltynx/ios": "workspace:^",
       },
       "devDependencies": {
         "@types/node": "catalog:",
@@ -147,6 +148,10 @@
       "bin": {
         "create-sveltynx": "./index.js",
       },
+    },
+    "packages/ios": {
+      "name": "@sveltynx/ios",
+      "version": "0.0.0",
     },
     "packages/kit": {
       "name": "@sveltynx/kit",
@@ -661,6 +666,8 @@
     "@sveltynx/build": ["@sveltynx/build@workspace:packages/build"],
 
     "@sveltynx/cli": ["@sveltynx/cli@workspace:packages/cli"],
+
+    "@sveltynx/ios": ["@sveltynx/ios@workspace:packages/ios"],
 
     "@sveltynx/kit": ["@sveltynx/kit@workspace:packages/kit"],
 
