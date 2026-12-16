@@ -6,7 +6,9 @@
 	let { form }: PageProps = $props();
 </script>
 
-<scroll-view scroll-orientation="vertical" class="h-full">
+<view class="flex h-full flex-col">
 	<Header title="New note" back="/" />
-	<NoteForm {form} />
-</scroll-view>
+	<scroll-view scroll-orientation="vertical" class="flex-1">
+		<NoteForm {form} />
+	</scroll-view>
+</view>

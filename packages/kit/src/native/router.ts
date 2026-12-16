@@ -119,6 +119,8 @@ export interface GotoOptions {
 	noScroll?: boolean;
 	keepFocus?: boolean;
 }
+/** A link in the app opens on the tab it is on. One from outside opens on the tab it belongs to. */
+type OpenOptions = GotoOptions & { tab?: string };
 
 const target = ({ url, params, route }: PageData): Target => ({
 	url,
@@ -168,8 +170,13 @@ export class Router {
 	/** Opens the page a link or the last run asks for. */
 	async start(): Promise<void> {
 		await this.loader.manifest.hooks.init?.();
+		let lastOpened: string | undefined;
 		onShellProps(({ openedLink, openedAt }) => {
-			if (openedLink && openedAt) void this.goto(this.#fromLink(openedLink));
+			// The link comes again with any other news, such as the keyboard opening.
+			if (!openedLink || openedAt === lastOpened) return;
+			lastOpened = openedAt;
+			const address = this.#fromLink(openedLink);
+			void this.goto(address, { tab: this.#tabOf(address) });
 		});
 		const { link, history } = startProps();
 		const addresses: string[] = link
@@ -206,7 +213,7 @@ export class Router {
 
 	async goto(
 		address: string | URL,
-		options: GotoOptions = {},
+		options: OpenOptions = {},
 		type: NavigationType = "goto",
 		redirects = 0,
 	): Promise<void> {
@@ -280,9 +287,9 @@ export class Router {
 		if (all) await this.#refreshBelow();
 	}
 
-	#show(page: PageData, options: GotoOptions): void {
+	#show(page: PageData, options: OpenOptions): void {
 		const href = page.url.pathname + page.url.search;
-		const tab = this.#tabs.includes(href) ? href : this.active.peek();
+		const tab = this.#tabs.includes(href) ? href : (options.tab ?? this.active.peek());
 		const stack = this.stacks.peek().get(tab) ?? [];
 		const state = options.state ?? {};
 
@@ -303,6 +310,8 @@ export class Router {
 		this.stacks.value = new Map(this.stacks.peek()).set(tab, [...kept, new Entry(page, state)]);
 		this.active.value = tab;
 		this.#keepHistory();
+		// A link from outside went straight to a page inside a tab that was not open yet.
+		if (!stack.length && tab && tab !== href) void this.#addFirst(tab);
 	}
 
 	#setStack(tab: string, stack: readonly Entry[]): void {

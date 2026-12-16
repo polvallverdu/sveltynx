@@ -13,7 +13,8 @@ and the web, and everything around it that an app needs.
 - **One component for every platform.** Pages are ordinary `+page.svelte` files. There are no
   per-platform files.
 - **Svelte runs on Lynx's main thread.** Taps update the screen directly and the first screen needs
-  no hydration. Network calls and heavy work go to the background thread, through `background()`.
+  no hydration. Network calls leave it through a small bridge on the background thread. Moving an app's
+  own heavy work there, with a `background()`, is not built yet.
 - **Standard JavaScript APIs, as Expo has.** `URL`, `URLSearchParams`, `fetch`, `TextDecoder` and the
   like are filled in where Lynx lacks them. The DOM is not.
 - **Tailwind is the styling story.** Lynx reads CSS, so it needs no NativeWind: the classes come from
@@ -38,7 +39,7 @@ and the web, and everything around it that an app needs.
 bun create sveltynx my-app
 bun run dev        # website and phone, both reload on save
 bun run android    # builds, installs and opens the app
-bun run ios
+bun run ios        # not yet
 ```
 
 ```
@@ -51,28 +52,28 @@ sveltynx.config.js                name, icon, splash screen, app id
 
 ## Part one: a working app
 
-Each step ends with something to try on the emulator and on the website.
+**Done on Android and the website. iOS is open**, because it needs a Mac with Xcode.
 
 1. **Foundations.** Done: elements, events, CSS, Tailwind, packages, SvelteKit with server rendering.
-2. **Writing an app is pleasant.** `input` and `textarea` with `bind:value`, the keyboard, scrolling,
-   images, types for elements and events, reload on save, and errors shown on the screen.
-   _Done when_ a form can be built without leaving the editor or restarting anything.
-3. **It is an app.** `bun create sveltynx`, the commands above, iOS and Android projects, icon, splash
+2. **Writing an app is pleasant.** Done: fields with `bind:value`, the keyboard, scrolling, images,
+   types, reload on save, and errors on the phone's screen with the line they came from.
+3. **It is an app.** Done: `bun create sveltynx`, the commands, the Android project, icon, splash
    screen, safe area, dark mode.
-   _Done when_ a new project becomes an installed Android app with those commands alone.
-4. **It has screens.** Done on Android: a native stack with one shared `$state` and predictive back
-   (`packages/screens`, `examples/screens`). Left: the same on iOS and the website, native tabs, and
-   `src/routes` on top: layouts, params, `<a href>`, `goto`, `$app/state`, error pages, deep links.
-   _Done when_ the same routes work on the website and the phone, Android's predictive back works, and
-   going back keeps the scroll.
-5. **It has data.** `load`, `fetch` on the background thread, `+page.server.js`, form actions, login,
-   the missing standard globals, and what happens offline.
-   _Done when_ the phone app signs in to the project's own SvelteKit server.
-6. **It looks good.** Button, input, switch, checkbox, tabs, dialog, sheet, toast, select and a
-   recycled list, copied into the app as shadcn does, with dark mode and screen reader labels.
-7. **The test: a real app.** `examples/notes`: sign in, a long list, a detail screen, a form with
-   validation, settings with dark mode. Run on a cheap Android phone and an iPhone, and measured.
-   _Done when_ it needs no workaround. Then 0.1 goes out, with docs.
+4. **It has screens.** Done: `src/routes` on native screens, with layouts, params, error pages, tabs,
+   links from outside, predictive back, and screens that come back after Android closed the app.
+5. **It has data.** Done: `load`, `fetch`, `+page.server.js`, form actions, login, the missing standard
+   globals, and what the server said last when there is no connection.
+6. **It looks good.** Done: twelve components copied into the app, and a recycled list.
+7. **The test: a real app.** Done: `examples/notes`, with the measurements below. 0.1 is ready to go
+   out, and not published.
+
+Left from this part:
+
+- iOS: the Xcode project, the screens, tabs, network and icons in Swift, and `sveltynx ios`.
+- A cheap Android phone. All measurements are from an emulator.
+- Dates and numbers: the phone's engine has no `Intl`.
+- `pushState`, remote functions and promises that a server `load` streams.
+- Keeping `$state` on reload.
 
 ## Part two: native modules
 
@@ -89,7 +90,7 @@ Each step ends with something to try on the emulator and on the website.
 | -------------------------------- | ------------------------------------------------------- | ---- |
 | React Native's `View`, `Text`    | Lynx's elements                                         | 1    |
 | NativeWind                       | Tailwind with Lynx's preset                             | 1    |
-| Fast Refresh                     | Reload on save, then keeping state                      | 2    |
+| Fast Refresh                     | Reload on save. Keeping state is open                   | 2    |
 | `create-expo-app`, prebuild      | `create-sveltynx`, with the native projects in the repo | 3    |
 | Expo Router                      | `src/routes`, on native screens                         | 4    |
 | Standard globals                 | A small set of fills, loaded only when used             | 5    |
@@ -101,13 +102,11 @@ Each step ends with something to try on the emulator and on the website.
 
 ## Risks, and when we will know
 
-- **Native screens inside one Lynx view (step 4).** Answered for Android: it works, so the fallback of
-  one Lynx view per screen is not needed there. iOS is still open. Tabs need a fragment manager for
-  each stack, because Android keeps one back stack per manager.
+- **Native screens inside one Lynx view (step 4).** Answered for Android: it works, tabs too. iOS is
+  still open.
 - **Smoothness on a real phone.** The emulator draws without a graphics card, so it cannot tell.
-- **iOS.** It needs a Mac with Xcode, which this project has not been run on. Step 3 needs one.
-- **Keeping state on reload (step 2).** Svelte's hot reload expects a browser. A full reload is the
-  fallback.
+- **iOS.** It needs a Mac with Xcode, which this project has not been run on.
+- **Keeping state on reload.** Svelte's hot reload expects a browser. Until then the app loads again.
 - **Svelte's renderer API is experimental.** Its version stays pinned, and the tests run before each
   update.
 
@@ -120,9 +119,29 @@ Each step ends with something to try on the emulator and on the website.
 
 - On Android, an element that gets `display: none` after it was drawn leaves its text on the screen
   (Lynx Explorer 4.3.0). That includes Tailwind's `hidden`. `{#if}` works.
+- Lynx's own `<svg>` library has no build for x86_64 emulators, so it draws nothing there. `Icon` is
+  an element of ours and works everywhere.
+- Rules in `@media` do nothing on the phone.
+- Pictures that move, such as GIF, have not been tried.
 - Lynx's Tailwind preset is for Tailwind 3. Tailwind 4 is untested.
 
 ## Measurements
+
+`examples/notes`, release build, Pixel 8 emulator (Android 16, x86_64, no graphics card) on a server
+CPU, 16 December 2026. The list has 1,000 notes.
+
+| Test                                            | Result                                            |
+| ----------------------------------------------- | ------------------------------------------------- |
+| Cold start, as Android reports it, 6 times      | 723–871 ms                                        |
+| Memory at the start, after 20 flings, after 80  | 49, 66 and 69 MB                                  |
+| Main thread's work per frame during a fling     | half under 5.2 ms, 90% under 11.7, 99% under 24.1 |
+| One new row                                     | about 0.7 ms in Svelte and 1.4 ms in Lynx         |
+| The phone's bundle, for notes and for a new app | 273 and 239 kB                                    |
+| The release APK, for four kinds of processor    | 47.8 MB                                           |
+
+A 60 Hz screen gives each frame 16.7 ms, so a few frames in a fast fling come late. Android's own
+Settings app takes 0.3, 0.6 and 10.3 ms in the same test. A store sends a phone only its own kind of
+processor, which is smaller than the whole APK.
 
 `examples/stress`, release build, Lynx Explorer 4.3.0, Pixel 8 emulator (Android 16, x86_64) on a
 server CPU, 16 December 2026. A cheap phone will be slower.

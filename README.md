@@ -13,16 +13,32 @@ Android, and a server-rendered page on your SvelteKit website.
 </view>
 ```
 
-**Early development.** Nothing is published yet. Routes, `fetch` and recycled lists don't exist on
-native yet. iOS has not been tested.
+**Early development.** Nothing is published yet. Android and the website work. iOS is not built yet.
+
+## Start an app
+
+```sh
+bun create sveltynx my-app
+cd my-app
+bun install
+bun run dev        # the website, and the phone's bundle. Both reload when you save
+bun run android    # builds the app, installs it and opens it
+```
+
+You get SvelteKit's `src/routes` with each page as a native screen, tabs, dark mode, and `load`, form
+actions and cookies that talk to your own SvelteKit server. The [guide](docs/GUIDE.md) has the rest,
+and what is missing. [`examples/notes`](examples/notes) is a whole app.
 
 ## Packages
 
-| Package           | What it does                                                  |
-| ----------------- | ------------------------------------------------------------- |
-| `sveltynx`        | Runs Svelte on Lynx's main thread                             |
-| `@sveltynx/build` | Rspeedy plugin: builds the native bundle                      |
-| `@sveltynx/kit`   | Vite plugin: draws the same components on a SvelteKit website |
+| Package             | What it does                                                              |
+| ------------------- | ------------------------------------------------------------------------- |
+| `sveltynx`          | Runs Svelte on Lynx's main thread                                         |
+| `@sveltynx/kit`     | SvelteKit's router and data on the phone, and the elements on the website |
+| `@sveltynx/build`   | Rspeedy plugin: builds the phone's bundle                                 |
+| `@sveltynx/cli`     | The `sveltynx` command, and the components it copies into an app          |
+| `@sveltynx/android` | The Android app around it: screens, tabs, network, icons                  |
+| `create-sveltynx`   | Starts a new app                                                          |
 
 ## How it works
 
@@ -42,7 +58,7 @@ bun run test         # unit tests
 bun run test:e2e     # builds the examples and drives both in Chrome
 ```
 
-To see `examples/hello`: `bun run dev:web` for the website, `bun run dev:lynx` for
-[Lynx Explorer](https://lynxjs.org/guide/start/quick-start.html).
+To try the notes app, run `bun run android` in `examples/notes`. The [plan](docs/PLAN.md) says what
+comes next.
 
 Run `bun run changeset` in a pull request that changes a package.

@@ -13,7 +13,7 @@
 	let asking = $state(false);
 </script>
 
-<scroll-view scroll-orientation="vertical" class="h-full">
+<view class="flex h-full flex-col">
 	<Header title="Note" back="/">
 		{#snippet actions()}
 			<Button size="icon" variant="ghost" aria-label="Delete" ontap={() => (asking = true)}>
@@ -21,9 +21,11 @@
 			</Button>
 		{/snippet}
 	</Header>
-	<NoteForm note={data.note} {form} />
-	<text class="px-4 text-sm text-muted-foreground">Last change: {when(data.note.changed)}</text>
-</scroll-view>
+	<scroll-view scroll-orientation="vertical" class="flex-1">
+		<NoteForm note={data.note} {form} />
+		<text class="px-4 text-sm text-muted-foreground">Last change: {when(data.note.changed)}</text>
+	</scroll-view>
+</view>
 
 <Dialog bind:open={asking} title="Delete this note?" description="It cannot be brought back.">
 	{#snippet actions(close)}
