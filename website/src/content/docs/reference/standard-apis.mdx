@@ -1,0 +1,49 @@
+---
+title: Standard APIs on the phone
+description: Which standard JavaScript APIs work on the phone, and which do not.
+---
+
+import { Aside } from '@astrojs/starlight/components';
+
+Lynx's engine lacks some standard globals, so Sveltynx fills them in, as Expo does. The DOM is not one of them.
+
+The build adds a fill only when your app, or a package it uses, mentions the name. An app that does not use one does not carry it.
+
+| Global | Notes |
+| ------ | ----- |
+| `fetch`, `Headers`, `Request`, `Response` | A small `fetch`. Bodies it sends are text or `FormData`. Bodies arrive whole, so nothing streams |
+| `URL`, `URLSearchParams` | |
+| `AbortController`, `AbortSignal` | `fetch` takes a `signal` |
+| `FormData` | |
+| `TextEncoder`, `TextDecoder` | UTF-8 only. `TextDecoder` throws for another label |
+| `atob`, `btoa` | `btoa` takes characters up to 255 |
+| `structuredClone` | Copies objects, arrays, dates, regular expressions, maps, sets, bytes and errors, with loops. Functions and symbols throw |
+| `localStorage` | Read from memory, and written to the app's private storage behind it |
+
+`localStorage` stays when the app closes.
+
+## Newer JavaScript
+
+Methods that came after 2021 are filled in where the engine lacks them, because packages use them without a second thought. They include `at`, `findLast`, `toSorted`, `toReversed`, `toSpliced` and `with` on arrays, `replaceAll` and `normalize` on strings, `Object.hasOwn` and `Object.groupBy`, `Map.groupBy`, `Promise.withResolvers`, and `union`, `intersection` and `difference` on sets.
+
+## Not there
+
+- **`document` and `window`.** Packages that draw on a web page do not run on the phone.
+- **`Intl`.** The phone's engine does not have it. Format dates and numbers by hand, or with a library that does not use it. The notes example has a small function for dates in `src/lib/dates.ts`.
+- **Streaming responses and bodies other than text and `FormData`** in `fetch`.
+
+```ts title="src/lib/dates.ts"
+const MONTHS = 'Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec'.split(' ');
+const two = (number: number) => String(number).padStart(2, '0');
+
+/** The time for today, and the day for anything older. The phone's engine has no `Intl`. */
+export function when(date: Date, now = new Date()) {
+	if (date.toDateString() === now.toDateString()) {
+		return `${two(date.getHours())}:${two(date.getMinutes())}`;
+	}
+	const day = `${date.getDate()} ${MONTHS[date.getMonth()]}`;
+	return date.getFullYear() === now.getFullYear() ? day : `${day} ${date.getFullYear()}`;
+}
+```
+
+On the website the browser has all of them.

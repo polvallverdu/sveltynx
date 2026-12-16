@@ -1,0 +1,59 @@
+---
+title: Sheet
+description: A panel that slides up from the bottom edge.
+---
+
+import { Aside } from '@astrojs/starlight/components';
+import lightShot from '../../../assets/shots/sheet-light.png';
+import darkShot from '../../../assets/shots/sheet-dark.png';
+
+A panel that slides up from the bottom edge. The back button closes it.
+
+Copy it into your app with `bunx sveltynx add Sheet`. It is yours from then on. See [`sveltynx add`](/components/sveltynx-add/).
+
+```ts
+import Sheet from '#lib/components/ui/Sheet.svelte';
+```
+
+## Example
+
+```svelte title="src/routes/+page.svelte" check="shots/sheet"
+<script lang="ts">
+	import Button from '#lib/components/ui/Button.svelte';
+	import Sheet from '#lib/components/ui/Sheet.svelte';
+
+	let open = $state(false);
+</script>
+
+<view class="p-4">
+	<Button ontap={() => (open = true)}>Open the sheet</Button>
+</view>
+
+<Sheet bind:open title="Share">
+	{#snippet children(close)}
+		<view class="flex flex-col gap-2 pb-2">
+			<text class="text-base text-muted-foreground">Anything can go in here.</text>
+			<Button variant="outline" ontap={close}>Close</Button>
+		</view>
+	{/snippet}
+</Sheet>
+```
+
+<figure>
+	<img class="only-light" src={lightShot.src} width={lightShot.width / 2} height={lightShot.height / 2} alt="Sheet in light colors" />
+	<img class="only-dark" src={darkShot.src} width={darkShot.width / 2} height={darkShot.height / 2} alt="Sheet in dark colors" />
+	<figcaption>The website version, in Chrome. Not a phone.</figcaption>
+</figure>
+
+## Props
+
+| Prop | Type | Default | What it does |
+| ---- | ---- | ------- | ------------ |
+| `open` | `boolean` | `false` | Whether it is showing. Use `bind:open` |
+| `title` | `string` |  | A heading, and the `aria-label` |
+| `children` | `Snippet<[close: () => void]>` | required | What is in it. It gets a function that closes the sheet |
+
+## Good to know
+
+- A tap on the dimmed area closes it, and so does the back button or gesture, through [`BackHandler`](/components/back-handler/).
+- It is at most 85% of the screen high, at most 560 pixels wide, and keeps clear of `--screen-bottom`.

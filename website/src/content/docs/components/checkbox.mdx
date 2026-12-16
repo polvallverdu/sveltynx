@@ -1,0 +1,50 @@
+---
+title: Checkbox
+description: A box that is checked or not, with a label.
+---
+
+import { Aside } from '@astrojs/starlight/components';
+import lightShot from '../../../assets/shots/checkbox-light.png';
+import darkShot from '../../../assets/shots/checkbox-dark.png';
+
+A box that is checked or not, with a label. The phone has no checkbox of its own, so this one is a component.
+
+Copy it into your app with `bunx sveltynx add Checkbox`. It is yours from then on. See [`sveltynx add`](/components/sveltynx-add/).
+
+```ts
+import Checkbox from '#lib/components/ui/Checkbox.svelte';
+```
+
+## Example
+
+```svelte title="src/routes/+page.svelte" check="shots/checkbox"
+<script lang="ts">
+	import Checkbox from '#lib/components/ui/Checkbox.svelte';
+
+	let agreed = $state(true);
+	let news = $state(false);
+</script>
+
+<view class="flex flex-col gap-2 p-4">
+	<Checkbox label="I agree" bind:checked={agreed} />
+	<Checkbox label="Send me news" bind:checked={news} onchange={(checked) => console.log(checked)} />
+	<Checkbox label="Not available" disabled />
+</view>
+```
+
+<figure>
+	<img class="only-light" src={lightShot.src} width={lightShot.width / 2} height={lightShot.height / 2} alt="Checkbox in light colors" />
+	<img class="only-dark" src={darkShot.src} width={darkShot.width / 2} height={darkShot.height / 2} alt="Checkbox in dark colors" />
+	<figcaption>The website version, in Chrome. Not a phone.</figcaption>
+</figure>
+
+## Props
+
+| Prop | Type | Default | What it does |
+| ---- | ---- | ------- | ------------ |
+| `checked` | `boolean` | `false` | Whether it is checked. Use `bind:checked` |
+| `label` | `string` |  | The text next to it. It is also the `aria-label` |
+| `name` | `string` |  | Its name in a form. The form gets `on` when it is checked, and nothing when it is not |
+| `disabled` | `boolean` | `false` | Dims it and stops taps |
+| `onchange` | `(checked: boolean) => void` |  | Called after a tap, with the new value |
+| `class` | `string` | `""` | Added to its classes |

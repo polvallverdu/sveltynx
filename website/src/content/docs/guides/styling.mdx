@@ -1,0 +1,152 @@
+---
+title: Styling
+description: Tailwind, color variables, dark mode and the safe area.
+---
+
+import { Aside, Tabs, TabItem } from '@astrojs/starlight/components';
+
+Tailwind 3, plain classes and `<style>` all work, with the CSS that [Lynx has](https://lynxjs.org/api/css/properties.html).
+
+<Tabs>
+<TabItem label="Tailwind">
+
+```svelte title="src/routes/card/+page.svelte" check="styling-tailwind"
+<view class="m-4 flex flex-col gap-1 rounded-xl border border-border bg-card p-4">
+	<text class="text-lg font-bold text-foreground">Tailwind</text>
+	<text class="text-sm text-muted-foreground">The classes come from Lynx's preset.</text>
+</view>
+```
+
+</TabItem>
+<TabItem label="Style block">
+
+```svelte title="src/routes/box/+page.svelte" check="styling-style"
+<view class="box">
+	<text class="label">A plain class</text>
+</view>
+
+<style>
+	.box {
+		margin: 16px;
+		padding: 16px;
+		border-radius: 12px;
+		background-color: var(--card);
+	}
+	.label {
+		color: var(--foreground);
+		font-size: 18px;
+	}
+</style>
+```
+
+</TabItem>
+</Tabs>
+
+## Tailwind
+
+The classes come from Lynx's own Tailwind 3 preset, `@lynx-js/tailwind-preset`. A new app already has it in `tailwind.config.js`. Lynx reads CSS, so no layer like NativeWind is needed. Tailwind 4 is untested.
+
+<Aside type="caution">
+Rules in `@media` do nothing on the phone.
+</Aside>
+
+## Color variables
+
+Colors are variables in `src/app.css`, under `.light` and `.dark`. `tailwind.config.js` turns the names in its `colors` list into classes: `bg-card`, `text-muted-foreground`, `border-border` and so on. The template has these:
+
+| Variable | Used for |
+| -------- | -------- |
+| `--background`, `--foreground` | The page, and its text |
+| `--card` | Cards, dialogs and sheets |
+| `--primary`, `--primary-foreground` | The main color, and text on it. The template's `--primary` is `#c2410c` in light and `#f97316` in dark |
+| `--secondary` | A quiet background |
+| `--muted-foreground` | Less important text |
+| `--destructive`, `--destructive-foreground` | Danger, and text on it |
+| `--border` | Outlines |
+| `--input` | The off state of a `Switch`, and the handle of a `Sheet` |
+
+A few variables have a meaning of their own.
+
+| Variable | Colors or sizes |
+| -------- | --------------- |
+| `--screen-background`, `--screen-color` | Every screen, and its text |
+| `--tab-bar-background`, `--tab-bar-border`, `--tab-color`, `--tab-active-color` | The tabs |
+| `--safe-top`, `--safe-right`, `--safe-bottom`, `--safe-left` | The status bar, the notch and the home line |
+| `--screen-bottom` | The bottom edge, for what covers the tab bar |
+
+To add a color, give it a value for each scheme in `src/app.css`, and add its name to the `colors` list in `tailwind.config.js`.
+
+```css title="src/app.css"
+:root,
+.light {
+	--success: #15803d;
+}
+
+.dark {
+	--success: #4ade80;
+}
+```
+
+```js title="tailwind.config.js" ins={3}
+const colors = [
+	"background",
+	"success",
+	// ...
+];
+```
+
+```svelte title="src/routes/saved/+page.svelte" check="styling-color"
+<text class="p-4 text-base font-medium text-success">Saved</text>
+```
+
+## Dark mode
+
+The colors under `.dark` apply when the app is dark. `theme` from `sveltynx/device` says which scheme is in use and lets the user choose. The choice is remembered.
+
+```svelte title="src/routes/looks/+page.svelte" check="styling-dark"
+<script lang="ts">
+	import { theme } from 'sveltynx/device';
+	import Segments from '#lib/components/ui/Segments.svelte';
+
+	const looks = [
+		{ value: 'system', label: 'System' },
+		{ value: 'light', label: 'Light' },
+		{ value: 'dark', label: 'Dark' }
+	] as const;
+</script>
+
+<view class="flex flex-col gap-3 p-4">
+	<text class="text-foreground">Now: {theme.current}</text>
+	<Segments items={looks} value={theme.choice} onchange={(choice) => (theme.choice = choice)} />
+</view>
+```
+
+- `theme.current` is `"light"` or `"dark"`.
+- `theme.choice` is `"light"`, `"dark"` or `"system"`. `"system"` follows the phone.
+- On the website the template's `src/app.html` has a small script that adds the `dark` class before the first paint, so a dark page does not flash white.
+
+## Safe area
+
+The status bar, the notch and the home line cover part of the screen. `--safe-top` and the other variables say how far, so a style can stay clear of them.
+
+```svelte title="src/routes/login/+page.svelte" check="styling-safe"
+<view class="screen flex flex-col px-6">
+	<text class="text-3xl font-bold text-foreground">Welcome</text>
+</view>
+
+<style>
+	.screen {
+		padding-top: calc(var(--safe-top) + 72px);
+	}
+</style>
+```
+
+- `Header` already adds `--safe-top` as its top margin. A screen with a `Header` needs nothing more.
+- On the website the variables come from CSS's `env(safe-area-inset-*)`, and are `0px` where a browser keeps the page inside the edges.
+- In script, `device.safeArea` has the same four numbers, in pixels. See [`sveltynx/device`](/reference/device/).
+- A `Sheet` uses `--screen-bottom` for its bottom padding, falling back to `--safe-bottom`. A `Toaster` sits above `--safe-bottom`.
+
+## Known problems
+
+- `display: none` leaves an element's text on the screen on Android. Use `{#if}`.
+- Lynx's own `<svg>` has no build for x86_64 emulators, so it draws nothing there. `Icon` works everywhere.

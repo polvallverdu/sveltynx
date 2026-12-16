@@ -1,0 +1,78 @@
+---
+title: What is missing
+description: What does not work yet, what is open, what is planned, and what was measured.
+---
+
+import { Aside } from '@astrojs/starlight/components';
+
+<Aside type="caution" title="Where things stand">
+Nothing is published on npm. Android and the website work. **iOS is not built.** All measurements and all phone testing are from an Android emulator. No real phone has been tried.
+</Aside>
+
+## Missing now
+
+- **iOS.** It needs a Mac with Xcode, which the project has not been run on. Open: the Xcode project, the screens, tabs, network and icons in Swift, and `sveltynx ios`. The components and routes are the same, so an app should need no changes.
+- **A real phone.** All measurements are from an emulator, which draws without a graphics card. Smoothness on a real phone is not known.
+- **Camera, notifications and other native modules.** They are part two of the plan: a template for writing a module in Swift and Kotlin, then secure storage, camera and photos, notifications, location, files, share and biometrics.
+- **`Intl`.** The phone's engine does not have it. Format dates and numbers by hand, or with a library that does not use it.
+- **`pushState`, remote functions and promises that a server `load` streams.**
+- **Keeping `$state` when you save.** The app loads again from the start. Svelte's hot reload expects a browser.
+- **Moving an app's heavy work to the background thread**, with a `background()`.
+- **Store builds and updates.** Release apps are signed with a debug key. Signed store builds, updates without the store and a development app for phones are part of the plan, not built.
+
+## Known problems
+
+- On Android, an element that gets `display: none` after it was drawn leaves its text on the screen (Lynx Explorer 4.3.0). That includes Tailwind's `hidden`. `{#if}` works.
+- Lynx's own `<svg>` has no build for x86_64 emulators, so it draws nothing there. `Icon` works everywhere.
+- Rules in `@media` do nothing on the phone.
+- Pictures that move, such as GIF, have not been tried.
+- Lynx's Tailwind preset is for Tailwind 3. Tailwind 4 is untested.
+- Svelte's renderer API is experimental. Its version is pinned.
+
+## Left out on purpose
+
+- **A browser on the phone.** Sveltynx draws Lynx's elements and does not imitate a browser. Libraries that need `document`, such as bits-ui and the shadcn-svelte components built on it, do not run there.
+- **Per-platform files.** Pages are ordinary `+page.svelte` files.
+- **A hosted build service.** Builds are local and in CI. No service like EAS is planned.
+- **HTML elements on native** are parked on the `html-elements` branch. `<div>`, `<p>`, `<button onclick>` and loose text draw as Lynx elements there, on Android too. Inputs, links and tag selectors in CSS files are left.
+
+## Measurements
+
+These were measured on a server CPU, with an emulator that has no graphics card. They are not what a phone gives. A cheap phone will be slower.
+
+### Notes example
+
+`examples/notes`, release build, Pixel 8 emulator (Android 16, x86_64, no graphics card), 16 December 2026. The list has 1,000 notes.
+
+| Test | Result |
+| ---- | ------ |
+| Cold start, as Android reports it, 6 times | 723 to 871 ms |
+| Memory at the start, after 20 flings, after 80 | 49, 66 and 69 MB |
+| Main thread's work per frame during a fling | half under 5.2 ms, 90% under 11.7, 99% under 24.1 |
+| One new row | about 0.7 ms in Svelte and 1.4 ms in Lynx |
+| The phone's bundle, for notes and for a new app | 273 and 239 kB |
+| The release APK, for four kinds of processor | 47.8 MB |
+
+A 60 Hz screen gives each frame 16.7 ms, so a few frames in a fast fling come late. Android's own Settings app takes 0.3, 0.6 and 10.3 ms in the same test. A store sends a phone only its own kind of processor, which is smaller than the whole APK.
+
+### Stress example
+
+`examples/stress`, release build, Lynx Explorer 4.3.0, Pixel 8 emulator (Android 16, x86_64) on a server CPU, 16 December 2026. Times are the main thread's script time, without layout.
+
+| Test | Result |
+| ---- | ------ |
+| Draw 1,000 rows (3,000 elements and their text) | 140 to 152 ms |
+| Change the selected row, which all 1,000 rows read | 39 ms |
+| Reverse 1,000 keyed rows | 342 ms |
+| Memory while 160,000 rows are made and removed | 94 MB after the first 20,000, 101 MB at the end |
+
+### Screens example
+
+`examples/screens`, debug build, same emulator. A screen has about 50 elements.
+
+| Test | Result |
+| ---- | ------ |
+| Memory while a screen is opened and closed 180 times | 76 MB after 37 times, 82 MB at the end |
+| Main thread's work per frame while a screen slides in | 0.6 ms |
+
+The [plan](https://github.com/polvallverdu/sveltynx/blob/main/docs/PLAN.md) has the rest of the roadmap.

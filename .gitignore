@@ -11,3 +11,4 @@ test-results
 .sveltynx
 .data
 /examples/*/build
+.astro

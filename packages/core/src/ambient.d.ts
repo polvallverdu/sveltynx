@@ -38,7 +38,7 @@ declare module "svelte/elements" {
 	}
 
 	interface SvelteHTMLElements {
-		"scroll-view": HTMLAttributes<HTMLElement> & {
+		"scroll-view": Omit<HTMLAttributes<HTMLElement>, "onscroll"> & {
 			"scroll-orientation"?: "vertical" | "horizontal" | "both" | null | undefined;
 			"enable-scroll"?: boolean | null | undefined;
 			"scroll-bar-enable"?: boolean | null | undefined;

@@ -1,0 +1,51 @@
+---
+title: Textarea
+description: A text field of several lines, with a label and an error.
+---
+
+import { Aside } from '@astrojs/starlight/components';
+import lightShot from '../../../assets/shots/textarea-light.png';
+import darkShot from '../../../assets/shots/textarea-dark.png';
+
+A text field of several lines, with a label and an error. It takes any attribute of a `<textarea>`.
+
+Copy it into your app with `bunx sveltynx add Textarea`. It is yours from then on. See [`sveltynx add`](/components/sveltynx-add/).
+
+```ts
+import Textarea from '#lib/components/ui/Textarea.svelte';
+```
+
+## Example
+
+```svelte title="src/routes/+page.svelte" check="shots/textarea"
+<script lang="ts">
+	import Textarea from '#lib/components/ui/Textarea.svelte';
+
+	let body = $state('');
+</script>
+
+<view class="flex flex-col gap-4 p-4">
+	<Textarea name="body" label="Note" bind:value={body} placeholder="Write here" />
+	<Textarea label="Message" error="Write a message" />
+</view>
+```
+
+<figure>
+	<img class="only-light" src={lightShot.src} width={lightShot.width / 2} height={lightShot.height / 2} alt="Textarea in light colors" />
+	<img class="only-dark" src={darkShot.src} width={darkShot.width / 2} height={darkShot.height / 2} alt="Textarea in dark colors" />
+	<figcaption>The website version, in Chrome. Not a phone.</figcaption>
+</figure>
+
+## Props
+
+| Prop | Type | Default | What it does |
+| ---- | ---- | ------- | ------------ |
+| `value` | `string` | `""` | What is typed. Use `bind:value` |
+| `label` | `string` |  | Text above the field. It is also the `aria-label` |
+| `error` | `string` |  | What is wrong with the value. It turns the border red and shows the text under the field |
+| `class` | `string` | `""` | Added to the box around the label, the field and the error |
+| others | `HTMLTextareaAttributes` |  | Anything else a `<textarea>` takes goes to it |
+
+## Good to know
+
+- The field is `h-32` high.

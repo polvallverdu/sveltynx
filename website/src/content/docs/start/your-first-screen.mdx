@@ -1,0 +1,239 @@
+---
+title: Your first screen
+description: Build a small reading list. A screen, a form action, and a detail screen that opens from it.
+---
+
+import { Aside, Steps } from '@astrojs/starlight/components';
+
+You will build a reading list in an app made with `create-sveltynx`. The home screen lists books. A form adds one. A tap on a book opens a screen of its own.
+
+<Aside type="caution">
+`bun create sveltynx` works only after the first release. Everything below is checked against the template in the repository. A new app has the components `Button`, `Card`, `Header` and `Segments`. Other components come from `sveltynx add`.
+</Aside>
+
+<Steps>
+
+1. **Keep the books on the server.**
+
+   The books live in a file on your server. A real app has a database here.
+
+   ```ts title="src/lib/server/books.ts" stage="1"
+   export interface Book {
+   	id: number;
+   	title: string;
+   	note: string;
+   }
+
+   const books: Book[] = [
+   	{ id: 1, title: 'The Left Hand of Darkness', note: 'A friend lent it to me' },
+   	{ id: 2, title: 'Piranesi', note: 'For the train' }
+   ];
+
+   export const listBooks = () => books;
+
+   export const getBook = (id: number) => books.find((book) => book.id === id);
+
+   export function addBook(title: string, note: string) {
+   	books.push({ id: books.length + 1, title, note });
+   }
+   ```
+
+   A `+page.server.ts` runs on your server, for the website and for the phone. The phone asks the server for what `load` returns.
+
+   ```ts title="src/routes/+page.server.ts" stage="1"
+   import { listBooks } from '#lib/server/books.ts';
+   import type { PageServerLoad } from './$types';
+
+   export const load: PageServerLoad = () => ({ books: listBooks() });
+   ```
+
+2. **Draw the screen.**
+
+   Replace `src/routes/+page.svelte`. The screen is a column that fills the page: a `Header` on top and a `<scroll-view>` below it. A page does not scroll by itself on the phone, so what may not fit goes inside a `<scroll-view>`.
+
+   ```svelte title="src/routes/+page.svelte" stage="1"
+   <script lang="ts">
+   	import Header from '#lib/components/ui/Header.svelte';
+   	import type { PageProps } from './$types';
+
+   	let { data }: PageProps = $props();
+   </script>
+
+   <view class="flex h-full flex-col">
+   	<Header title="Reading list" />
+   	<scroll-view scroll-orientation="vertical" class="flex-1">
+   		{#each data.books as book (book.id)}
+   			<view class="flex flex-col border-b border-border px-4 py-3">
+   				<text class="text-base font-medium text-foreground">{book.title}</text>
+   				<text class="text-sm text-muted-foreground">{book.note}</text>
+   			</view>
+   		{/each}
+   	</scroll-view>
+   </view>
+   ```
+
+   All text goes in a `<text>`. Text outside of one does not show on the phone.
+
+3. **Add a form.**
+
+   The form needs an `Input`, which a new app does not have yet.
+
+   ```sh
+   bunx sveltynx add Input
+   ```
+
+   This copies `Input.svelte` into `src/lib/components/ui`. It is yours now.
+
+   An action receives the form on your server. `fail` sends the errors back to the page, and the page gets them as `form`.
+
+   ```ts title="src/routes/+page.server.ts" stage="2" ins={1-3,7-15}
+   import { fail } from '@sveltejs/kit';
+   import { addBook, listBooks } from '#lib/server/books.ts';
+   import type { Actions, PageServerLoad } from './$types';
+
+   export const load: PageServerLoad = () => ({ books: listBooks() });
+
+   export const actions = {
+   	default: async ({ request }) => {
+   		const form = await request.formData();
+   		const title = String(form.get('title') ?? '').trim();
+   		if (!title) return fail(400, { error: 'Write a title' });
+   		addBook(title, String(form.get('note') ?? '').trim());
+   		return { added: title };
+   	}
+   } satisfies Actions;
+   ```
+
+   The page sends the form with `use:enhance`, so nothing reloads. When the action works, `load` runs again and the list shows the new book.
+
+   ```svelte title="src/routes/+page.svelte" stage="2" ins={2-3,5,8-10,12-18,24-28}
+   <script lang="ts">
+   	import { enhance, type SubmitFunction } from '$app/forms';
+   	import Button from '#lib/components/ui/Button.svelte';
+   	import Header from '#lib/components/ui/Header.svelte';
+   	import Input from '#lib/components/ui/Input.svelte';
+   	import type { PageProps } from './$types';
+
+   	let { data, form }: PageProps = $props();
+   	let title = $state('');
+   	let note = $state('');
+
+   	const add: SubmitFunction = () => async ({ result, update }) => {
+   		await update({ reset: false });
+   		if (result.type === 'success') {
+   			title = '';
+   			note = '';
+   		}
+   	};
+   </script>
+
+   <view class="flex h-full flex-col">
+   	<Header title="Reading list" />
+   	<scroll-view scroll-orientation="vertical" class="flex-1">
+   		<form method="POST" use:enhance={add} class="flex flex-col gap-3 p-4">
+   			<Input name="title" label="Title" bind:value={title} error={form?.error} />
+   			<Input name="note" label="Why this one?" bind:value={note} />
+   			<Button type="submit">Add</Button>
+   		</form>
+   		{#each data.books as book (book.id)}
+   			<view class="flex flex-col border-b border-border px-4 py-3">
+   				<text class="text-base font-medium text-foreground">{book.title}</text>
+   				<text class="text-sm text-muted-foreground">{book.note}</text>
+   			</view>
+   		{/each}
+   	</scroll-view>
+   </view>
+   ```
+
+4. **Open a detail screen.**
+
+   Make each row a link. An `<a href>` opens a screen on top of this one.
+
+   ```svelte title="src/routes/+page.svelte" stage="3" ins={30,33}
+   <script lang="ts">
+   	import { enhance, type SubmitFunction } from '$app/forms';
+   	import Button from '#lib/components/ui/Button.svelte';
+   	import Header from '#lib/components/ui/Header.svelte';
+   	import Input from '#lib/components/ui/Input.svelte';
+   	import type { PageProps } from './$types';
+
+   	let { data, form }: PageProps = $props();
+   	let title = $state('');
+   	let note = $state('');
+
+   	const add: SubmitFunction = () => async ({ result, update }) => {
+   		await update({ reset: false });
+   		if (result.type === 'success') {
+   			title = '';
+   			note = '';
+   		}
+   	};
+   </script>
+
+   <view class="flex h-full flex-col">
+   	<Header title="Reading list" />
+   	<scroll-view scroll-orientation="vertical" class="flex-1">
+   		<form method="POST" use:enhance={add} class="flex flex-col gap-3 p-4">
+   			<Input name="title" label="Title" bind:value={title} error={form?.error} />
+   			<Input name="note" label="Why this one?" bind:value={note} />
+   			<Button type="submit">Add</Button>
+   		</form>
+   		{#each data.books as book (book.id)}
+   			<a href="/books/{book.id}" aria-label={book.title} class="flex flex-col border-b border-border px-4 py-3 active:bg-secondary">
+   				<text class="text-base font-medium text-foreground">{book.title}</text>
+   				<text class="text-sm text-muted-foreground">{book.note}</text>
+   			</a>
+   		{/each}
+   	</scroll-view>
+   </view>
+   ```
+
+   The folder name in brackets is a param, as in SvelteKit. A missing book is a 404, which shows `+error.svelte` inside the screen.
+
+   ```ts title="src/routes/books/[id]/+page.server.ts" stage="3"
+   import { error } from '@sveltejs/kit';
+   import { getBook } from '#lib/server/books.ts';
+   import type { PageServerLoad } from './$types';
+
+   export const load: PageServerLoad = ({ params }) => {
+   	const book = getBook(Number(params.id));
+   	if (!book) error(404, 'There is no such book');
+   	return { book };
+   };
+   ```
+
+   `Header` with a `back` prop shows an arrow. The arrow goes back to the screen under this one, which keeps its scroll and what was typed. Without a screen under it, a link opened from outside, for example, it goes to the address in `back`.
+
+   ```svelte title="src/routes/books/[id]/+page.svelte" stage="3"
+   <script lang="ts">
+   	import Header from '#lib/components/ui/Header.svelte';
+   	import type { PageProps } from './$types';
+
+   	let { data }: PageProps = $props();
+   </script>
+
+   <view class="flex h-full flex-col">
+   	<Header title={data.book.title} back="/" />
+   	<scroll-view scroll-orientation="vertical" class="flex-1">
+   		<text class="p-4 text-base text-foreground">{data.book.note}</text>
+   	</scroll-view>
+   </view>
+   ```
+
+5. **Run it.**
+
+   ```sh
+   bun run dev        # open the website
+   bun run android    # or the app on your emulator or phone
+   ```
+
+   Add a book, tap it, and press back. The list is where you left it.
+
+</Steps>
+
+## What you used
+
+- A screen is a `+page.svelte` with a `Header` and a `<scroll-view>`. See [Screens and navigation](/guides/screens-and-navigation/) and [Scrolling and long lists](/guides/scrolling-and-lists/).
+- `+page.server.ts` and its actions run on your server. See [Data and your server](/guides/data-and-your-server/) and [Forms](/guides/forms/).
+- `<a href>` opens a screen. A `Header` with `back` leads back.
+- Components that you copy are listed under [Components](/components/sveltynx-add/).

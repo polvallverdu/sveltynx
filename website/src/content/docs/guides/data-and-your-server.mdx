@@ -1,0 +1,176 @@
+---
+title: Data and your server
+description: load, actions, fetch, cookies, going offline, and apps that are older than your server.
+---
+
+import { Aside } from '@astrojs/starlight/components';
+
+Sveltynx sends the phone to your own SvelteKit server. These files run where SvelteKit says they do:
+
+| File | Runs on |
+| ---- | ------- |
+| `+page.js`, `+layout.js` | The phone. For the website, the server and then the browser, as always |
+| `+page.server.js`, `+layout.server.js` | Your server |
+| Form actions, `+server.js` | Your server |
+| `hooks.server.js` | Your server |
+
+The server files serve the website and the phone with no extra code. The same goes for `.ts` files.
+
+## The server's address
+
+A released app has to know where your server is. Set `server` in `sveltynx.config.js`.
+
+```js title="sveltynx.config.js" ins={5}
+import { defineConfig } from "@sveltynx/cli";
+
+export default defineConfig({
+	name: "My app",
+	id: "com.example.myapp",
+	server: "https://example.com",
+});
+```
+
+While you develop, the phone finds the server on your computer by itself. Without `server`, a released app can only show what needs none, and `sveltynx android --release` warns you.
+
+## `load`
+
+`load` in a `+page.server.ts` runs on your server, and its result goes to the phone.
+
+```ts title="src/routes/books/+page.server.ts"
+import type { PageServerLoad } from './$types';
+
+export const load: PageServerLoad = () => ({ books: ['Piranesi', 'Kindred'] });
+```
+
+A `load` in `+page.ts` runs on the phone. It can use `fetch`.
+
+```ts title="src/routes/news/+page.ts"
+import type { PageLoad } from './$types';
+
+export const load: PageLoad = async ({ fetch }) => {
+	const response = await fetch('/api/news');
+	return { news: (await response.json()) as { title: string }[] };
+};
+```
+
+```svelte title="src/routes/news/+page.svelte"
+<script lang="ts">
+	import Header from '#lib/components/ui/Header.svelte';
+	import type { PageProps } from './$types';
+
+	let { data }: PageProps = $props();
+</script>
+
+<view class="flex h-full flex-col">
+	<Header title="News" />
+	<scroll-view scroll-orientation="vertical" class="flex-1">
+		{#each data.news as item (item.title)}
+			<text class="px-4 py-3 text-foreground">{item.title}</text>
+		{/each}
+	</scroll-view>
+</view>
+```
+
+```ts title="src/routes/api/news/+server.ts"
+import { json } from '@sveltejs/kit';
+import type { RequestHandler } from './$types';
+
+export const GET: RequestHandler = () => json([{ title: 'It works' }]);
+```
+
+## `fetch`
+
+`fetch('/api/notes')` goes to your server. Any other address works as well. The phone's `fetch` is a small one: see [Standard APIs on the phone](/reference/standard-apis/) for what it takes and gives.
+
+### Load more while scrolling
+
+The notes example does this. `load` brings the first part, `onend` of `List` fires near its end, and `more()` asks for the next part.
+
+```svelte title="src/routes/more/+page.svelte" check="data-more"
+<script lang="ts">
+	import { List } from '@sveltynx/kit/components';
+	import Header from '#lib/components/ui/Header.svelte';
+	import type { PageProps } from './$types';
+
+	let { data }: PageProps = $props();
+	// What was loaded while scrolling goes away when the server sends the first part again.
+	let notes = $derived(data.notes);
+	let loading = false;
+
+	async function more() {
+		if (loading) return;
+		loading = true;
+		try {
+			const response = await fetch(`/api/notes?after=${notes.length}`);
+			const next = (await response.json()) as { notes: typeof notes };
+			notes = [...notes, ...next.notes];
+		} catch {
+			// Without a connection the list ends here. Scrolling again tries again.
+		} finally {
+			loading = false;
+		}
+	}
+</script>
+
+<view class="flex h-full flex-col">
+	<Header title="Notes" />
+	<List items={notes} class="flex-1" estimatedHeight={70} onend={more}>
+		{#snippet row(note)}
+			<text class="px-4 py-3 text-foreground">{note.title}</text>
+		{/snippet}
+	</List>
+</view>
+```
+
+## Login and cookies
+
+Cookies work, so a login as in the [SvelteKit docs](https://svelte.dev/docs/kit/auth) does too. They stay when the app closes. This is the shape the notes example uses: an action sets a session cookie, and `hooks.server.ts` sends visitors without one to `/login`.
+
+```ts title="src/hooks.server.ts"
+import { redirect } from '@sveltejs/kit';
+import type { Handle } from '@sveltejs/kit/hooks';
+import { userOf } from '#lib/server/store.ts';
+
+export const handle: Handle = ({ event, resolve }) => {
+	event.locals.user = userOf(event.cookies.get('session'));
+	const isPublic = event.route.id === null || event.route.id === '/login';
+	if (!event.locals.user && !isPublic) redirect(303, '/login');
+	return resolve(event);
+};
+```
+
+```ts title="src/routes/login/+page.server.ts"
+import { fail, redirect } from '@sveltejs/kit';
+import { signIn } from '#lib/server/store.ts';
+import type { Actions } from './$types';
+
+export const actions = {
+	default: async ({ cookies, request }) => {
+		const form = await request.formData();
+		const name = String(form.get('name') ?? '').trim();
+		const password = String(form.get('password') ?? '');
+		const session = name && signIn(name, password);
+		if (!session) return fail(400, { name, error: 'That is not the password' });
+		cookies.set('session', session, { path: '/', maxAge: 60 * 60 * 24 * 90 });
+		redirect(303, '/');
+	}
+} satisfies Actions;
+```
+
+`userOf` and `signIn` are your own code, which looks the session up in your database. `examples/notes/src/lib/server/store.ts` has a small one. The user's name reaches the screens through a `+layout.server.ts` that returns `locals.user`, and from there through `page.data`.
+
+## Without a connection
+
+- Pages that need no server open as usual.
+- Pages the user has seen show what the server said last.
+- The others show `+error.svelte` inside their screen, and the rest of the app stays.
+
+Handle a failing `fetch` yourself. The `try` and `catch` above are the whole of it.
+
+## Old installed apps
+
+The app in the store is older than your server. A user may not update for weeks. **Do not remove what an installed app still asks for**: keep old routes, form field names and the shape of JSON that earlier versions read.
+
+<Aside type="note">
+Remote functions, `pushState` and promises that a server `load` streams are not supported on the phone. See [What is missing](/reference/what-is-missing/).
+</Aside>

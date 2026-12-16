@@ -1,0 +1,67 @@
+---
+title: List
+description: A long list.
+---
+
+import { Aside } from '@astrojs/starlight/components';
+import lightShot from '../../../assets/shots/list-light.png';
+import darkShot from '../../../assets/shots/list-dark.png';
+
+A long list. On the phone it only has elements for the rows in sight, and it needs a height.
+
+It comes with `@sveltynx/kit`. You do not copy it.
+
+```ts
+import { List } from '@sveltynx/kit/components';
+```
+
+## Example
+
+```svelte title="src/routes/+page.svelte" check="shots/list"
+<script lang="ts">
+	import { List } from '@sveltynx/kit/components';
+	import Header from '#lib/components/ui/Header.svelte';
+
+	const items = Array.from({ length: 1000 }, (_, index) => ({
+		id: index + 1,
+		title: `Note ${index + 1}`,
+		preview: 'It has a few lines, so there is something to read.'
+	}));
+</script>
+
+<view class="flex h-full flex-col">
+	<Header title="Notes" />
+	<List {items} class="flex-1" estimatedHeight={70}>
+		{#snippet row(item)}
+			<view class="flex flex-col border-b border-border px-4 py-3">
+				<text class="text-base font-medium text-foreground">{item.title}</text>
+				<text class="text-sm text-muted-foreground">{item.preview}</text>
+			</view>
+		{/snippet}
+	</List>
+</view>
+```
+
+<figure>
+	<img class="only-light" src={lightShot.src} width={lightShot.width / 2} height={lightShot.height / 2} alt="List in light colors" />
+	<img class="only-dark" src={darkShot.src} width={darkShot.width / 2} height={darkShot.height / 2} alt="List in dark colors" />
+	<figcaption>The website version, in Chrome. Not a phone.</figcaption>
+</figure>
+
+## Props
+
+| Prop | Type | Default | What it does |
+| ---- | ---- | ------- | ------------ |
+| `items` | `readonly Item[]` | required | What to list |
+| `row` | `Snippet<[item: Item, index: number]>` | required | Draws a row. Its elements show other items while the user scrolls |
+| `key` | `(item: Item, index: number) => string \| number` | the item's `id`, or its index | What makes an item itself, for when the list changes |
+| `header` | `Snippet` |  | Scrolls with the rows, above them |
+| `estimatedHeight` | `number` | `64` | A row's usual height in pixels, for the rows that were not drawn yet |
+| `onend` | `() => void` |  | The user is near the end, so it is time to load more |
+| `class` | `string` |  | Added to the list. Give it a height, such as `flex-1` |
+| `style` | `string` |  | Inline style |
+
+## Good to know
+
+- On the phone the list is a Lynx `<list>`. On the website it is a plain list, and the browser skips rows that are out of sight.
+- See [Scrolling and long lists](/guides/scrolling-and-lists/).

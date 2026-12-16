@@ -1,0 +1,109 @@
+---
+title: Scrolling and long lists
+description: Use a scroll-view for what may not fit, and List for long lists.
+---
+
+import { Aside } from '@astrojs/starlight/components';
+
+On the phone a page does not scroll by itself. Put what may not fit in a `<scroll-view>`. Do this also when it fits on your own phone: other phones are smaller, or turned on their side.
+
+```svelte title="src/routes/settings/+page.svelte" check="scroll-basic"
+<script lang="ts">
+	import Header from '#lib/components/ui/Header.svelte';
+</script>
+
+<view class="flex h-full flex-col">
+	<Header title="Settings" />
+	<scroll-view scroll-orientation="vertical" class="flex-1">
+		<view class="flex flex-col gap-4 p-4">
+			<text class="text-foreground">Everything that may not fit goes in here.</text>
+		</view>
+	</scroll-view>
+</view>
+```
+
+This is the shape of every screen in a new app: a column that fills the page, a fixed `Header`, and a `<scroll-view>` that takes the rest with `flex-1`.
+
+## The scroll-view element
+
+A `<scroll-view>` needs a height and a `scroll-orientation`. In the column above the height comes from `flex-1`.
+
+| Attribute | Type | What it does |
+| --------- | ---- | ------------ |
+| `scroll-orientation` | `"vertical"`, `"horizontal"` or `"both"` | The direction it scrolls in |
+| `enable-scroll` | boolean | Turns scrolling on or off |
+| `scroll-bar-enable` | boolean | Shows the scroll bar |
+| `bounces` | boolean | Lets it bounce at the ends |
+| `upper-threshold` | number | How close to the start `onscrolltoupper` fires |
+| `lower-threshold` | number | How close to the end `onscrolltolower` fires |
+| `onscroll` | function | Called while it scrolls |
+| `onscrolltoupper` | function | Called near the start |
+| `onscrolltolower` | function | Called near the end |
+
+The scroll events get `event.detail` with `scrollTop`, `scrollLeft`, `scrollHeight` and `scrollWidth`.
+
+```svelte title="src/routes/position/+page.svelte" check="scroll-events"
+<script lang="ts">
+	let top = $state(0);
+</script>
+
+<view class="flex h-full flex-col">
+	<text class="p-4 text-foreground">Scrolled {Math.round(top)}</text>
+	<scroll-view
+		scroll-orientation="vertical"
+		class="flex-1"
+		onscroll={(event) => (top = event.detail.scrollTop)}
+	>
+		{#each Array.from({ length: 40 }, (_, index) => index) as index (index)}
+			<text class="px-4 py-3 text-foreground">Row {index + 1}</text>
+		{/each}
+	</scroll-view>
+</view>
+```
+
+## Long lists
+
+A `<scroll-view>` makes an element for every row. For a long list use [`List`](/components/list/) from `@sveltynx/kit/components`. On the phone it only has elements for the rows in sight, and reuses them while the user scrolls. On the website it is a plain list whose rows the browser skips while they are out of sight.
+
+```svelte title="src/routes/long/+page.svelte" check="scroll-list"
+<script lang="ts">
+	import { List } from '@sveltynx/kit/components';
+	import Header from '#lib/components/ui/Header.svelte';
+
+	interface Item {
+		id: number;
+		title: string;
+	}
+
+	const make = (from: number): Item[] =>
+		Array.from({ length: 50 }, (_, index) => ({ id: from + index, title: `Item ${from + index}` }));
+
+	let items = $state<Item[]>(make(1));
+
+	// Called when the user is near the end.
+	function more() {
+		if (items.length < 1000) items = [...items, ...make(items.length + 1)];
+	}
+</script>
+
+<view class="flex h-full flex-col">
+	<Header title="Items" />
+	<List {items} class="flex-1" estimatedHeight={56} onend={more}>
+		{#snippet row(item)}
+			<view class="flex h-14 items-center border-b border-border px-4">
+				<text class="text-base text-foreground">{item.title}</text>
+			</view>
+		{/snippet}
+	</List>
+</view>
+```
+
+- `List` needs a height. `class="flex-1"` in a column gives it one.
+- `row` draws one item. Its elements show other items while the user scrolls.
+- `estimatedHeight` is a row's usual height in pixels, for the rows that were not drawn yet.
+- `key` says what makes an item itself when the list changes. It is the item's `id` unless you say otherwise.
+- `onend` fires when the user is near the end, which is the time to load more. See [Data and your server](/guides/data-and-your-server/#load-more-while-scrolling).
+
+<Aside>
+The notes example keeps a thousand notes in a `List`. See [What is missing](/reference/what-is-missing/#measurements) for what was measured and how.
+</Aside>

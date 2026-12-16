@@ -1,0 +1,60 @@
+---
+title: Select
+description: A choice from a list.
+---
+
+import { Aside } from '@astrojs/starlight/components';
+import lightShot from '../../../assets/shots/select-light.png';
+import darkShot from '../../../assets/shots/select-dark.png';
+
+A choice from a list. Tapping it opens a [`Sheet`](/components/sheet/) with the options. `sveltynx add Select` copies the `Sheet` too.
+
+Copy it into your app with `bunx sveltynx add Select`. It is yours from then on. See [`sveltynx add`](/components/sveltynx-add/).
+
+```ts
+import Select from '#lib/components/ui/Select.svelte';
+```
+
+## Example
+
+```svelte title="src/routes/+page.svelte" check="shots/select"
+<script lang="ts">
+	import Select from '#lib/components/ui/Select.svelte';
+
+	const topics = [
+		{ value: 'bug', label: 'A bug' },
+		{ value: 'idea', label: 'An idea' },
+		{ value: 'other', label: 'Something else' }
+	] as const;
+
+	let topic = $state<'bug' | 'idea' | 'other'>('idea');
+</script>
+
+<view class="flex flex-col gap-4 p-4">
+	<Select name="topic" label="About" items={topics} bind:value={topic} />
+	<Select label="Pick one" placeholder="Choose a topic" items={topics} />
+</view>
+```
+
+<figure>
+	<img class="only-light" src={lightShot.src} width={lightShot.width / 2} height={lightShot.height / 2} alt="Select in light colors" />
+	<img class="only-dark" src={darkShot.src} width={darkShot.width / 2} height={darkShot.height / 2} alt="Select in dark colors" />
+	<figcaption>The website version, in Chrome. Not a phone.</figcaption>
+</figure>
+
+## Props
+
+| Prop | Type | Default | What it does |
+| ---- | ---- | ------- | ------------ |
+| `items` | `readonly { value: Value; label: string }[]` | required | The options |
+| `value` | `Value` |  | The chosen `value`. Use `bind:value` |
+| `label` | `string` |  | Text above the field, and the sheet's title |
+| `placeholder` | `string` | `"Choose"` | Shown while nothing is chosen |
+| `name` | `string` |  | Its name in a form, which gets the chosen `value` |
+| `disabled` | `boolean` | `false` | Dims it and stops taps |
+| `onchange` | `(value: Value) => void` |  | Called after a choice, with the new value |
+| `class` | `string` | `""` | Added to its classes |
+
+## Good to know
+
+- The options are in a `<scroll-view>` that is at most 400 pixels high.

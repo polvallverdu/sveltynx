@@ -1,0 +1,68 @@
+---
+title: Introduction
+description: What Sveltynx is, how it works, and how it relates to SvelteKit, Lynx and Expo.
+---
+
+import { Aside, LinkCard } from '@astrojs/starlight/components';
+
+Sveltynx runs one Svelte app in two places. On a phone it draws native views. On the web it is a server-rendered SvelteKit site.
+
+<Aside type="caution" title="Early development">
+- Nothing is on npm yet. `bun create sveltynx` works only after the first release.
+- iOS is not built. Android and the website work.
+- All phone testing so far was on an Android emulator, not on a real phone.
+</Aside>
+
+```svelte title="src/routes/+page.svelte" check="intro"
+<script lang="ts">
+	let count = $state(0);
+</script>
+
+<view class="card" ontap={() => count++}>
+	<text>Tapped {count} times</text>
+</view>
+```
+
+You write `<view>` and `<text>` instead of `<div>` and `<p>`. On the phone Svelte creates Lynx elements. On the website the same file becomes `<x-view>` and `ontap` becomes `onclick`, and after that it is an ordinary SvelteKit page.
+
+## How it works
+
+- **Svelte runs on Lynx's main thread.** Svelte's custom renderer calls Lynx's element functions directly. A tap updates the screen without a hop between threads, and the first screen needs no hydration. Network calls leave the main thread through a small bridge.
+- **SvelteKit names the screens. The phone moves between them.** `src/routes`, `load` and `goto()` say which screen to show. On the phone SvelteKit's own router never runs. Each page is a real native screen on top of the one before it: a `Fragment` on Android. Swipe back, predictive back and transitions are then the system's.
+- **The whole app is one Lynx view.** The native screens are elements inside it, so layouts and `$state` stay alive while you move between screens.
+- **Your server stays your server.** `+page.server.js`, form actions, `+server.js` and `hooks.server.js` run on your SvelteKit server, for the website and for the phone. `load` in `+page.js` runs on the phone.
+- **The website is not a second app.** Lynx has browser versions of its elements, and Sveltynx uses them. The page you get is the one the phone shows.
+
+## How it relates to other projects
+
+### SvelteKit
+
+You write a SvelteKit app: `src/routes`, layouts, params, `load`, form actions, cookies, `hooks.server.js`. The difference is what a page draws and how the phone moves between pages. The [Screens and navigation](/guides/screens-and-navigation/) and [Data and your server](/guides/data-and-your-server/) guides list what is different.
+
+### Lynx
+
+[Lynx](https://lynxjs.org) is the engine that draws native elements. Sveltynx puts Svelte on top of it. Sveltynx does not imitate a browser on the phone. There is no `document` or `window`, so libraries that need them, such as bits-ui and the shadcn-svelte components built on it, do not run there.
+
+### React Native and Expo
+
+Sveltynx wants to be what React Native and Expo are together, for Svelte. This is how the parts line up today.
+
+| Expo | Sveltynx | State |
+| ---- | -------- | ----- |
+| React Native's `View` and `Text` | Lynx's elements | Done |
+| NativeWind | Tailwind 3 with Lynx's preset | Done |
+| Fast Refresh | Reload on save. Keeping state is open | Reload only |
+| `create-expo-app` | `create-sveltynx`, with the Android project in your repo | Done for Android |
+| Expo Router | `src/routes`, on native screens | Done |
+| Standard globals | A small set of fills, loaded only when used | Done |
+| React Native Reusables | Components copied into your app | Done |
+| Expo Modules and the Expo SDK | Native modules such as camera and notifications | Not built |
+| Expo Go | Lynx Explorer for now, then a development app | Not built |
+| EAS Build and Submit | Local and CI builds. No hosted service planned | Not built |
+
+## Where to go next
+
+<LinkCard title="Create an app" description="Requirements, commands and the files you get." href="/start/create-an-app/" />
+<LinkCard title="What is missing" description="What does not work yet, and what is planned." href="/reference/what-is-missing/" />
+
+To try it before the first release, clone the repository and run `bun install` and `bun run build`. Then run `bun run android` in `examples/notes`, which is a whole app.

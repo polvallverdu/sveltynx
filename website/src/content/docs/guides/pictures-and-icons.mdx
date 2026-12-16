@@ -1,0 +1,72 @@
+---
+title: Pictures and icons
+description: The image element, line icons, and the app's own icon and splash screen.
+---
+
+import { Aside } from '@astrojs/starlight/components';
+
+## Pictures
+
+`<image>` draws a picture. `src` is an imported file, an address, or a path such as `/logo.png` for a file in `static`. Without `mode` the picture is stretched to fill its box.
+
+```svelte title="src/routes/logo/+page.svelte" check="pictures-image"
+<script lang="ts">
+	import logo from '#lib/assets/logo.png';
+</script>
+
+<view class="flex flex-col gap-4 p-4">
+	<image src={logo} class="h-16 w-16" mode="aspectFit" />
+	<image src="/favicon.png" class="h-16 w-16" mode="aspectFill" />
+</view>
+```
+
+`mode` is one of `scaleToFill`, `aspectFit`, `aspectFill` and `center`. It says how the picture fits its box.
+
+Pictures that move, such as GIF, have not been tried.
+
+## Icons
+
+[`Icon`](/components/icon/) draws a line icon on a 24 by 24 grid, in the color of the text around it. `path` takes what `d` has in icon sets such as [Lucide](https://lucide.dev). An icon of several lines takes an array. Keep the paths in one file, as the notes example does.
+
+```ts title="src/lib/icons.ts"
+/** Lines on a 24 by 24 grid, for `<Icon path={...} />`. */
+export const plus = ['M12 5v14', 'M5 12h14'];
+export const pin = ['M12 17v5', 'M8 3h8', 'M9 3v7l-3 4v3h12v-3l-3-4v-7'];
+```
+
+```svelte title="src/routes/icons/+page.svelte" check="pictures-icon"
+<script lang="ts">
+	import { Icon } from '@sveltynx/kit/components';
+	import { pin, plus } from '#lib/icons.ts';
+</script>
+
+<view class="flex flex-row items-center gap-4 p-4">
+	<Icon path={plus} class="text-foreground" />
+	<Icon path={pin} size={16} class="text-primary" />
+</view>
+```
+
+<Aside>
+Lynx's own `<svg>` has no build for x86_64 emulators, so it draws nothing there. `Icon` is an element of Sveltynx and works everywhere.
+</Aside>
+
+## The app's icon and splash screen
+
+They are set in [`sveltynx.config.js`](/reference/config/).
+
+```js title="sveltynx.config.js"
+import { defineConfig } from "@sveltynx/cli";
+
+export default defineConfig({
+	name: "My app",
+	id: "com.example.myapp",
+	icon: "icon.png",
+	iconBackground: "#ffffff",
+	splash: { background: "#ffffff", darkBackground: "#0a0a0a" },
+});
+```
+
+- `icon` is a square PNG of at least 432 pixels. Android cuts off its outer third, so keep what matters in the middle.
+- `iconBackground` is the color behind the icon.
+- `splash` is the screen while the app starts. It shows the icon on these colors, one for light and one for dark.
+- Colors look like `#ff3e00`.

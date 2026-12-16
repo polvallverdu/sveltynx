@@ -1,0 +1,73 @@
+---
+title: Sveltynx
+description: Svelte on Lynx. One app that becomes native views on a phone and a server-rendered SvelteKit website.
+template: splash
+hero:
+  tagline: One Svelte app that becomes native views on a phone and a server-rendered SvelteKit website.
+  actions:
+    - text: Start
+      link: /start/introduction/
+      icon: right-arrow
+    - text: Create an app
+      link: /start/create-an-app/
+      variant: minimal
+---
+
+import { Aside, Card, CardGrid, Tabs, TabItem } from '@astrojs/starlight/components';
+import { Image } from 'astro:assets';
+import notes from '../../assets/notes-android.png';
+
+<Aside type="caution" title="Early development">
+Nothing is on npm yet. Android and the website work. iOS is not built. All phone testing so far was on an Android emulator.
+</Aside>
+
+## A screen
+
+You write `<view>` and `<text>`. On the phone they are native views. On the website the same file is a page that SvelteKit renders on the server.
+
+```svelte title="src/routes/+page.svelte" check="home"
+<script lang="ts">
+	let count = $state(0);
+</script>
+
+<view class="card" ontap={() => count++}>
+	<text>Tapped {count} times</text>
+</view>
+```
+
+## Start an app
+
+After the first release:
+
+```sh
+bun create sveltynx my-app
+cd my-app
+bun install
+bun run dev        # the website, and the phone's bundle. Both reload when you save
+bun run android    # builds the app, installs it and opens it
+```
+
+## What you get
+
+<CardGrid>
+<Card title="Native views">
+Svelte's renderer calls Lynx's element functions on the main thread. There is no browser on the phone, and no `document`.
+</Card>
+<Card title="Your SvelteKit app">
+`src/routes` become native screens. `load`, form actions and cookies talk to your own SvelteKit server.
+</Card>
+<Card title="Components you own">
+`sveltynx add` copies twelve components into your app: buttons, fields, a dialog, a sheet and more. They are yours to change.
+</Card>
+<Card title="Android and the web">
+iOS is not built yet. The measurements so far are from an emulator.
+</Card>
+</CardGrid>
+
+## The notes example
+
+`examples/notes` is a whole app: login, tabs, a list of 1,000 notes, forms, dark mode. This is its list on an Android emulator.
+
+<Image src={notes} alt="The notes list on an Android emulator: a Notes title with a plus button, rows of note titles with the time and a line of text, and three tabs at the bottom: Notes, Search and Settings." width={270} class="phone" />
+
+Read [the introduction](/start/introduction/), or go straight to [Create an app](/start/create-an-app/).

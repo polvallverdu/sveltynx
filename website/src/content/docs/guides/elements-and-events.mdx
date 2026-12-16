@@ -1,0 +1,85 @@
+---
+title: Elements and events
+description: The elements you write instead of div and p, and the events they send.
+---
+
+import { Aside } from '@astrojs/starlight/components';
+
+Write Lynx's elements, and the HTML that the phone knows too.
+
+```svelte title="src/routes/hello/+page.svelte" check="elements-hello"
+<script lang="ts">
+	let name = $state('');
+</script>
+
+<view class="gap-4 p-4">
+	<text class="text-xl font-bold">Hello {name || 'you'}</text>
+	<input bind:value={name} placeholder="Your name" />
+	<button ontap={() => (name = '')}><text>Clear</text></button>
+</view>
+```
+
+| Write | For |
+| ----- | --- |
+| `<view>` | A box. Its children go from top to bottom unless it says `flex flex-row` |
+| `<text>` | All text. Text outside of one does not show |
+| `<image src mode>` | A picture: imported, an address, or `/logo.png` from `static` |
+| `<scroll-view>` | A part that scrolls. Needs a height and `scroll-orientation` |
+| `<a href>` | Opens a screen. Other sites open in the browser |
+| `<button>`, `<form>` | As on the web |
+| `<input>`, `<textarea>` | Text fields, with `bind:value`. `type` picks the keyboard |
+
+The [elements reference](/reference/elements/) has every attribute.
+
+<Aside type="note">
+For a checkbox or a switch use the [Checkbox](/components/checkbox/) and [Switch](/components/switch/) components. The phone has only text fields of its own.
+</Aside>
+
+## Text
+
+Put words in a `<text>`. Use `text-maxline` to cut a long text, which then ends in three dots.
+
+```svelte title="src/routes/text/+page.svelte" check="elements-text"
+<view class="flex flex-col gap-2 p-4">
+	<text class="text-lg font-bold text-foreground" text-maxline="1">
+		A title that is much too long to fit on one line of a small phone
+	</text>
+	<text class="text-sm text-muted-foreground" text-selection>The user can select this.</text>
+</view>
+```
+
+## Events
+
+- `ontap` is a tap on the phone and a click on the website.
+- `oncatchtap` is the same, and also keeps the tap from the elements around it.
+- `onlongpress` is a long press.
+- `onconfirm` is the keyboard's enter key in a field.
+- A `<scroll-view>` sends `onscroll`, `onscrolltoupper` and `onscrolltolower`. See [Scrolling and long lists](/guides/scrolling-and-lists/).
+
+```svelte title="src/routes/events/+page.svelte" check="elements-events"
+<script lang="ts">
+	let taps = $state(0);
+	let held = $state(false);
+	let query = $state('');
+	let sent = $state('');
+</script>
+
+<view class="flex flex-col gap-4 p-4">
+	<view class="rounded-lg bg-secondary p-4" ontap={() => taps++} onlongpress={() => (held = true)}>
+		<text class="text-foreground">Tapped {taps} times{held ? ', and held once' : ''}</text>
+	</view>
+	<input bind:value={query} placeholder="Search" onconfirm={() => (sent = query)} />
+	<text class="text-muted-foreground">Sent: {sent}</text>
+</view>
+```
+
+Handlers get an event whose `currentTarget` is the element.
+
+## Links and forms
+
+`<a href>` opens a screen. A link to another site opens in the browser. `<form>` works as in SvelteKit. See [Screens and navigation](/guides/screens-and-navigation/) and [Forms](/guides/forms/).
+
+## What is not there
+
+- `document` and `window` do not exist on the phone, so npm packages that draw on a web page do not run there.
+- An element that gets `display: none` after it was drawn leaves its text on the screen on Android. That includes Tailwind's `hidden`. Use `{#if}`.

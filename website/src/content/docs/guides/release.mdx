@@ -1,0 +1,38 @@
+---
+title: Release
+description: Build the website and the Android app for release.
+---
+
+import { Aside } from '@astrojs/starlight/components';
+
+<Aside type="caution">
+Nothing of Sveltynx itself is published yet, and iOS is not built. This page covers Android and the website. Signed store builds and updates without the store are still on the [plan](https://github.com/polvallverdu/sveltynx/blob/main/docs/PLAN.md).
+</Aside>
+
+```sh
+bun run build                      # the website and its server, in build/
+bunx sveltynx android --release    # the app, on your phone
+```
+
+## The website
+
+`bun run build` runs `sveltynx build`. It builds the website with Vite and the phone's bundle with Rspeedy. A new app uses `@sveltejs/adapter-node`, so the website and its server end up in `build/`. Run that server where the released app can reach it.
+
+## The app
+
+Before a release, set these in [`sveltynx.config.js`](/reference/config/):
+
+- `server`: the address of the website. The released app sends `load`, `fetch` and form actions there. Without it `sveltynx android --release` warns you, and the app can only show what needs no server.
+- `version`: what users see, such as `1.2.0`.
+- `build`: a number that goes up by one with each upload to a store.
+- `id`: the app's id in the stores. It cannot change after a release.
+
+`sveltynx android --release` builds the app as users get it, installs it on the phone or emulator and opens it. It does not start `dev`. Add `--device <id>` if several are connected.
+
+## The Play Store
+
+The release app is signed with a debug key, which is fine for trying it. For the Play Store, set a key of your own in `android/app/build.gradle.kts` and run `./gradlew bundleRelease` in `android/`.
+
+## After the release
+
+The app in the store is older than your server. Do not remove what an installed app still asks for. See [Data and your server](/guides/data-and-your-server/#old-installed-apps).

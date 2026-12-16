@@ -19,6 +19,7 @@ jobs:
       - run: bun install --frozen-lockfile
       - run: bun run build
       - run: bun run check
+      - run: bun run --filter @sveltynx-internal/website build
       - run: bun run test
       - run: bun run test:e2e
       - if: github.event_name == 'pull_request' && github.head_ref != 'changeset-release/main'

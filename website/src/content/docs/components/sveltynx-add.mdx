@@ -1,0 +1,57 @@
+---
+title: sveltynx add
+description: How components are copied into your app, and what is in the list.
+---
+
+import { Aside, LinkCard, CardGrid } from '@astrojs/starlight/components';
+
+`sveltynx add` copies components into your app. From then on they are part of the app, to change as you like.
+
+```sh
+bunx sveltynx add                 # lists the components
+bunx sveltynx add Dialog Select   # copies two
+bunx sveltynx add all             # copies every one
+```
+
+They land in `src/lib/components/ui`, and you import them with the `#lib` alias:
+
+```svelte
+<script lang="ts">
+	import Button from '#lib/components/ui/Button.svelte';
+</script>
+```
+
+- Names are not case sensitive.
+- A component that uses another brings it along. `Select` copies `Sheet` too.
+- A file that is there already is kept, and the command says `kept`. `--force` writes over it, so commit your own changes first.
+- A new app starts with `Button`, `Card`, `Header` and `Segments`.
+
+They are drawn with `<view>`, `<text>` and Tailwind classes that use [your color variables](/guides/styling/#color-variables), such as `bg-primary` and `text-foreground`. `Dialog` and `Sheet` import `BackHandler` from `@sveltynx/kit/components`.
+
+## The twelve
+
+<CardGrid>
+<LinkCard title="Button" description="A button or a link, in five looks." href="/components/button/" />
+<LinkCard title="Card" description="A box with a title." href="/components/card/" />
+<LinkCard title="Checkbox" description="A box that is checked or not." href="/components/checkbox/" />
+<LinkCard title="Dialog" description="A box over the screen, with buttons." href="/components/dialog/" />
+<LinkCard title="Header" description="The top of a screen." href="/components/header/" />
+<LinkCard title="Input" description="A text field with a label and an error." href="/components/input/" />
+<LinkCard title="Segments" description="A few choices side by side." href="/components/segments/" />
+<LinkCard title="Select" description="A choice from a list, in a sheet." href="/components/select/" />
+<LinkCard title="Sheet" description="Slides up from the bottom edge." href="/components/sheet/" />
+<LinkCard title="Switch" description="An on and off switch." href="/components/switch/" />
+<LinkCard title="Textarea" description="A text field of several lines." href="/components/textarea/" />
+<LinkCard title="Toaster" description="Short messages with toast()." href="/components/toaster/" />
+</CardGrid>
+
+## From `@sveltynx/kit/components`
+
+These are not copied. They stay in the package.
+
+<CardGrid>
+<LinkCard title="Tabs" description="The tabs at the bottom." href="/components/tabs/" />
+<LinkCard title="List" description="A long list." href="/components/list/" />
+<LinkCard title="Icon" description="A line icon." href="/components/icon/" />
+<LinkCard title="BackHandler" description="Takes over the back button." href="/components/back-handler/" />
+</CardGrid>

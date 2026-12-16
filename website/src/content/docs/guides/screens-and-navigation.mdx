@@ -1,0 +1,92 @@
+---
+title: Screens and navigation
+description: Routes as native screens, tabs, the back button, and links from outside the app.
+---
+
+import { Aside, FileTree } from '@astrojs/starlight/components';
+
+`src/routes` is SvelteKit's, with its layouts, params, groups and `+error.svelte`. On the phone each page is a native screen on top of the one before it.
+
+<FileTree>
+- src/routes
+  - +layout.svelte Around every screen. It is there once
+  - +page.svelte The first screen
+  - +error.svelte Shown inside the screen that failed
+  - settings/+page.svelte
+  - books/[id]/+page.svelte A param, as in SvelteKit
+</FileTree>
+
+The screens below the top one stay alive. Going back keeps their scroll and their `$state`. The outermost layout exists once, around all screens.
+
+## Open a screen
+
+`<a href>` and `goto()` open a screen. `history.back()` goes back.
+
+```svelte title="src/routes/menu/+page.svelte" check="nav-open"
+<script lang="ts">
+	import { goto } from '$app/navigation';
+	import Button from '#lib/components/ui/Button.svelte';
+</script>
+
+<view class="flex flex-col gap-3 p-4">
+	<a href="/about"><text class="text-primary">A link</text></a>
+	<Button ontap={() => goto('/settings')}>Open settings</Button>
+	<Button variant="outline" ontap={() => goto('/about', { replaceState: true })}>
+		Replace this screen
+	</Button>
+	<Button variant="ghost" ontap={() => history.back()}>Back</Button>
+</view>
+```
+
+- `goto(url, { replaceState: true })` takes the place of the screen that is open.
+- A link to another site opens in the browser.
+- [`Header`](/components/header/) with a `back` prop draws an arrow that calls `history.back()`. If no screen is under this one, for example after a link from outside opened it, the arrow goes to the address in `back`.
+
+## The current page
+
+`page` from `$app/state` is the screen a component is on. In a module or in the outermost layout it is the screen on top.
+
+```svelte title="src/routes/where/+page.svelte" check="nav-page"
+<script lang="ts">
+	import { page } from '$app/state';
+</script>
+
+<text class="p-4 text-foreground">{page.url.pathname}</text>
+```
+
+## Tabs
+
+[`Tabs`](/components/tabs/) draws the tab bar. Put it in the outermost layout, around its children. Each tab has its own screens. A tap on the tab that is open goes back to its first page.
+
+## The back button
+
+On Android the back button and the back gesture leave the screen. [`BackHandler`](/components/back-handler/) calls a function of yours instead, while it is on the page. `Dialog` and `Sheet` use it to close themselves.
+
+## Links from outside
+
+- A link that starts with the app's `scheme`, such as `my-app://notes/4`, opens that screen, on the tab it belongs to. Set `scheme` in [`sveltynx.config.js`](/reference/config/). Without one, the app's `id` is the scheme.
+- Links to your `server` open the app too, once its website [says the app may](https://developer.android.com/training/app-links).
+
+Screens also come back after Android closed the app.
+
+## Errors
+
+`+error.svelte` works as in SvelteKit. It is drawn inside the screen that failed, and the rest of the app stays. This is the one in a new app:
+
+```svelte title="src/routes/+error.svelte" check="nav-error"
+<script lang="ts">
+	import { page } from '$app/state';
+	import Button from '#lib/components/ui/Button.svelte';
+	import Header from '#lib/components/ui/Header.svelte';
+</script>
+
+<view class="flex h-full flex-col">
+	<Header title={page.status === 404 ? 'Not here' : 'It did not work'} back="/" />
+	<scroll-view scroll-orientation="vertical" class="flex-1">
+		<view class="flex flex-col gap-4 p-4">
+			<text class="text-base text-muted-foreground">{page.error?.message}</text>
+			<Button variant="outline" ontap={() => location.reload()}>Try again</Button>
+		</view>
+	</scroll-view>
+</view>
+```

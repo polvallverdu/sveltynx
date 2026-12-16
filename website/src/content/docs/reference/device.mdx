@@ -1,0 +1,40 @@
+---
+title: sveltynx/device
+description: The phone's screen, colors and edges, and a way to open other apps.
+---
+
+```ts
+import { device, openUrl, theme } from 'sveltynx/device';
+
+device.platform; // "android", "ios" or "web"
+device.safeArea.top; // pixels under the status bar
+device.keyboard; // whether the keyboard is open
+theme.current; // "light" or "dark"
+theme.choice = 'dark'; // or "light", or "system". It is remembered
+openUrl('mailto:hi@example.com');
+```
+
+The same import works on the phone and on the website. Reading `safeArea`, `keyboard`, `theme.current` and `theme.choice` in a component or an `$effect` updates it when they change.
+
+## `device`
+
+| Member | Type | What it is |
+| ------ | ---- | ---------- |
+| `platform` | `"android"`, `"ios"` or `"web"` | Where the app runs. It is `"web"` on the website |
+| `safeArea` | `{ top, right, bottom, left }` | How far the status bar, the notch and the home line reach into the page, in pixels. All `0` on the website, where a browser keeps its page inside these. Use CSS's `env()` there |
+| `keyboard` | `boolean` | Whether the on-screen keyboard is open. The page ends above it. Always `false` on the website |
+
+For styles, `--safe-top`, `--safe-right`, `--safe-bottom` and `--safe-left` have the same numbers. See [Styling](/guides/styling/#safe-area).
+
+## `theme`
+
+| Member | Type | What it is |
+| ------ | ---- | ---------- |
+| `current` | `"light"` or `"dark"` | The colors in use |
+| `choice` | `"light"`, `"dark"` or `"system"` | What the user chose. `"system"` follows the phone. Setting it is remembered |
+
+On the website `choice` is kept in `localStorage` under `sveltynx:color-scheme`, and the `dark` class on the root element follows `current`. A script in `src/app.html` adds the class before the first paint. See [Styling](/guides/styling/#dark-mode).
+
+## `openUrl(url)`
+
+Opens an address in the app that handles it, such as the browser or the mail app. It returns a promise of a `boolean`. On the website it opens a new tab.

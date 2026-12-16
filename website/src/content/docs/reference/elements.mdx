@@ -1,0 +1,83 @@
+---
+title: Elements
+description: Every element and attribute, and how the website draws them.
+---
+
+import { Aside } from '@astrojs/starlight/components';
+
+Svelte's types do not know Lynx's elements. `src/app.d.ts` in a new app brings them in:
+
+```ts title="src/app.d.ts"
+/// <reference types="sveltynx/ambient" />
+```
+
+## Elements
+
+| Write | For | On the website |
+| ----- | --- | -------------- |
+| `<view>` | A box | `<x-view>` |
+| `<text>` | All text. Text outside of one does not show on the phone | `<x-text>` |
+| `<image>` | A picture | `<x-image>` |
+| `<scroll-view>` | A part that scrolls | `<scroll-view>` |
+| `<a href>` | Opens a screen. Other sites open in the browser | `<a>` |
+| `<button>`, `<form>` | As on the web | The same |
+| `<input>`, `<textarea>` | Text fields, with `bind:value`. `type` picks the keyboard | The same |
+
+`list`, `list-item`, `svg`, `overlay`, `refresh` and `viewpager` have a browser version too, in `sveltynx`'s element table. [`List`](/components/list/) and [`Icon`](/components/icon/) are made from some of them. Lynx's own `<svg>` draws nothing on x86 emulators, and `Icon` works everywhere.
+
+Write `<view>` and `<text>` instead of `<div>` and `<p>`. Drawing HTML elements on the phone is parked, on the `html-elements` branch of the repository.
+
+## Attributes
+
+### `<image>`, `<view>` and `<text>`
+
+These three have the same types as SVG's elements of the same names.
+
+| Attribute | Type | What it does |
+| --------- | ---- | ------------ |
+| `src` | `string` | An imported picture, an address, or a path such as `/logo.png` for a file in `static` |
+| `mode` | `"scaleToFill"`, `"aspectFit"`, `"aspectFill"` or `"center"` | How an `<image>` fits its box. Without it the picture is stretched |
+| `text-maxline` | `string` or `number` | The most lines a `<text>` has. What is longer ends in three dots |
+| `text-selection` | `boolean` | Lets the user select a `<text>` |
+
+### `<scroll-view>`
+
+| Attribute | Type | What it does |
+| --------- | ---- | ------------ |
+| `scroll-orientation` | `"vertical"`, `"horizontal"` or `"both"` | The direction it scrolls in |
+| `enable-scroll` | `boolean` | Turns scrolling on or off |
+| `scroll-bar-enable` | `boolean` | Shows the scroll bar |
+| `bounces` | `boolean` | Lets it bounce at the ends |
+| `upper-threshold` | `number` | How close to the start `onscrolltoupper` fires |
+| `lower-threshold` | `number` | How close to the end `onscrolltolower` fires |
+
+It needs a height. See [Scrolling and long lists](/guides/scrolling-and-lists/).
+
+## Events
+
+These work on every element.
+
+| Event | When |
+| ----- | ---- |
+| `ontap` | A tap on the phone, and a click on the website |
+| `oncatchtap` | Like `ontap`, but the elements around this one do not hear it |
+| `onlongpress` | A long press |
+| `onconfirm` | The keyboard's enter key in a field |
+
+`oncapture-bindtap` and `oncapture-catchtap` are typed too, for the capture phase of a tap.
+
+A `<scroll-view>` also sends these. Each gets an event with `detail.scrollTop`, `detail.scrollLeft`, `detail.scrollHeight` and `detail.scrollWidth`.
+
+| Event | When |
+| ----- | ---- |
+| `onscroll` | It scrolls |
+| `onscrolltoupper` | It is near the start |
+| `onscrolltolower` | It is near the end |
+
+A handler gets an event whose `currentTarget` is the element.
+
+## How the website draws them
+
+The Vite plugin `sveltynx()` in `vite.config.js` turns a component that uses Lynx's elements into one a browser draws: `<view>` becomes `<x-view>`, `ontap` becomes `onclick`, and selectors in `<style>` follow. Svelte then compiles it as any component, so it renders on the server and hydrates. Components without Lynx's elements are left alone. The elements themselves come from `@lynx-js/web-elements`, so a page looks the same whether Lynx or a browser draws it.
+
+`<a>`, `<button>` and `<form>` look like a `<view>` on the website: a column that stretches its children. `<input>` and `<textarea>` lose the browser's own border and background.

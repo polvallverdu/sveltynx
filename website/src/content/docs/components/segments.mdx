@@ -1,0 +1,52 @@
+---
+title: Segments
+description: A few choices side by side, such as the parts of a page.
+---
+
+import { Aside } from '@astrojs/starlight/components';
+import lightShot from '../../../assets/shots/segments-light.png';
+import darkShot from '../../../assets/shots/segments-dark.png';
+
+A few choices side by side, such as the parts of a page.
+
+Copy it into your app with `bunx sveltynx add Segments`. It is yours from then on. See [`sveltynx add`](/components/sveltynx-add/).
+
+```ts
+import Segments from '#lib/components/ui/Segments.svelte';
+```
+
+## Example
+
+```svelte title="src/routes/+page.svelte" check="shots/segments"
+<script lang="ts">
+	import Segments from '#lib/components/ui/Segments.svelte';
+
+	const looks = [
+		{ value: 'system', label: 'System' },
+		{ value: 'light', label: 'Light' },
+		{ value: 'dark', label: 'Dark' }
+	] as const;
+
+	let look = $state<'system' | 'light' | 'dark'>('system');
+</script>
+
+<view class="flex flex-col gap-3 p-4">
+	<Segments items={looks} bind:value={look} />
+	<text class="text-muted-foreground">Chosen: {look}</text>
+</view>
+```
+
+<figure>
+	<img class="only-light" src={lightShot.src} width={lightShot.width / 2} height={lightShot.height / 2} alt="Segments in light colors" />
+	<img class="only-dark" src={darkShot.src} width={darkShot.width / 2} height={darkShot.height / 2} alt="Segments in dark colors" />
+	<figcaption>The website version, in Chrome. Not a phone.</figcaption>
+</figure>
+
+## Props
+
+| Prop | Type | Default | What it does |
+| ---- | ---- | ------- | ------------ |
+| `items` | `readonly { value: Value; label: string }[]` | required | The choices. `Value` is a string type, so the editor knows what `value` can be |
+| `value` | `Value` |  | The chosen `value`. Use `bind:value` |
+| `onchange` | `(value: Value) => void` |  | Called after a tap, with the new value |
+| `class` | `string` | `""` | Added to its classes |

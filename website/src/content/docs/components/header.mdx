@@ -1,0 +1,59 @@
+---
+title: Header
+description: The top of a screen.
+---
+
+import { Aside } from '@astrojs/starlight/components';
+import lightShot from '../../../assets/shots/header-light.png';
+import darkShot from '../../../assets/shots/header-dark.png';
+
+The top of a screen. Put it above a `<scroll-view>`, so it stays where it is.
+
+Copy it into your app with `bunx sveltynx add Header`. It is yours from then on. See [`sveltynx add`](/components/sveltynx-add/).
+
+```ts
+import Header from '#lib/components/ui/Header.svelte';
+```
+
+## Example
+
+```svelte title="src/routes/+page.svelte" check="shots/header"
+<script lang="ts">
+	import { Icon } from '@sveltynx/kit/components';
+	import Button from '#lib/components/ui/Button.svelte';
+	import Header from '#lib/components/ui/Header.svelte';
+
+	const plus = ['M12 5v14', 'M5 12h14'];
+</script>
+
+<view class="flex flex-col">
+	<Header title="Notes">
+		{#snippet actions()}
+			<Button size="icon" variant="ghost" href="/notes/new" aria-label="New note">
+				{#snippet icon()}<Icon path={plus} class="text-foreground" />{/snippet}
+			</Button>
+		{/snippet}
+	</Header>
+	<Header title="Note" back="/" />
+</view>
+```
+
+<figure>
+	<img class="only-light" src={lightShot.src} width={lightShot.width / 2} height={lightShot.height / 2} alt="Header in light colors" />
+	<img class="only-dark" src={darkShot.src} width={darkShot.width / 2} height={darkShot.height / 2} alt="Header in dark colors" />
+	<figcaption>The website version, in Chrome. Not a phone.</figcaption>
+</figure>
+
+## Props
+
+| Prop | Type | Default | What it does |
+| ---- | ---- | ------- | ------------ |
+| `title` | `string` | required | The heading. Large without `back`, smaller with it |
+| `back` | `string` |  | Shows an arrow that leads back. This is where it goes if no screen is under this one |
+| `actions` | `Snippet` |  | Drawn at the end, such as a button |
+| `class` | `string` | `""` | Added to its classes |
+
+## Good to know
+
+- Its top margin is `--safe-top`, so it clears the status bar and the notch.
+- The arrow calls `history.back()` when `history.length` is more than 1. The screen under keeps its scroll and what was typed. Otherwise it follows the link in `back`.

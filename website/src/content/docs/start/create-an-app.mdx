@@ -1,0 +1,96 @@
+---
+title: Create an app
+description: Requirements, the commands, the files you get, and running the app on an emulator or a phone.
+---
+
+import { Aside, FileTree, Steps } from '@astrojs/starlight/components';
+
+<Aside type="caution" title="Not on npm yet">
+- Nothing is published. `bun create sveltynx` works only after the first release.
+- iOS is not built. There is no `sveltynx ios` yet.
+- All phone testing so far was on an Android emulator.
+</Aside>
+
+## Requirements
+
+- Node 24.
+- Bun. The commands on this site use it, and `create-sveltynx` prints the commands of the package manager that ran it.
+- For the phone: [Android Studio](https://developer.android.com/studio), with an emulator or a phone that has USB debugging on.
+
+`sveltynx android` looks for the Android SDK in `ANDROID_HOME`, `ANDROID_SDK_ROOT` and the SDK's usual folders. It needs Java too, and uses the one in Android Studio if `JAVA_HOME` is not set.
+
+## Commands
+
+```sh
+bun create sveltynx my-app
+cd my-app
+bun install
+bun run dev        # the website, and the phone's bundle. Both reload when you save
+bun run android    # builds the app, installs it and opens it
+bun run check      # looks for mistakes in the types
+```
+
+The app's name is the folder's name, written as words. Set it, and the id the stores use, with flags:
+
+```sh
+bun create sveltynx my-app --name "My App" --id com.example.myapp
+```
+
+Without `--id` the id is `com.example.` and the folder's name in lowercase letters and digits. The id cannot change after a release.
+
+## The files
+
+<FileTree>
+- android/ An ordinary Gradle project. Open it in Android Studio
+- src
+  - app.css Colors, for light and for dark
+  - app.d.ts
+  - app.html
+  - lib/components/ui/ Button, Card, Header and Segments. They are yours to change
+  - routes
+    - +layout.svelte Tabs, around every screen
+    - +page.svelte The home screen
+    - +page.server.ts Runs on your server
+    - +error.svelte
+    - about/+page.svelte
+    - settings/+page.svelte
+- static/favicon.png
+- icon.png The app icon
+- package.json
+- postcss.config.cjs
+- sveltynx.config.js The app's name, id and icon
+- tailwind.config.js
+- tsconfig.json
+- vite.config.js
+</FileTree>
+
+- `src/routes` is SvelteKit's. On the phone each page is a native screen.
+- `src/lib/components/ui` holds the four components a new app starts with. `bunx sveltynx add` lists the rest. See [`sveltynx add`](/components/sveltynx-add/).
+- `package.json` has an import called `#lib`, so `#lib/components/ui/Button.svelte` is `src/lib/components/ui/Button.svelte`. It works for the phone and the website.
+- The Android project in `android/` is yours to change. The name, icon and colors it uses come from `sveltynx.config.js`. See [Configuration](/reference/config/).
+
+## Run it
+
+<Steps>
+
+1. Start an emulator in Android Studio's Device Manager, or connect a phone with USB debugging on.
+
+2. Run the app.
+
+   ```sh
+   bun run android
+   ```
+
+   This builds the phone's bundle, installs the app on the phone or emulator and opens it. It starts `sveltynx dev` too, unless that is already running for this project. If several devices are connected, name one with `--device <id>`. `adb devices` lists the ids.
+
+3. Edit `src/routes/+page.svelte` and save. The website and the phone both reload. The app loads again from the start, because `$state` is not kept yet.
+
+4. Open the website. `sveltynx dev` uses port 5173, or the next free one, and Vite prints the address.
+
+</Steps>
+
+<Aside>
+Run `bun run dev` alone to work on the website and the phone's bundle without installing the app.
+</Aside>
+
+Next: [Your first screen](/start/your-first-screen/).

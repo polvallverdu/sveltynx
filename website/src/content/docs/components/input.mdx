@@ -1,0 +1,58 @@
+---
+title: Input
+description: A text field with a label and an error under it.
+---
+
+import { Aside } from '@astrojs/starlight/components';
+import lightShot from '../../../assets/shots/input-light.png';
+import darkShot from '../../../assets/shots/input-dark.png';
+
+A text field with a label and an error under it. It takes any attribute of an `<input>`.
+
+Copy it into your app with `bunx sveltynx add Input`. It is yours from then on. See [`sveltynx add`](/components/sveltynx-add/).
+
+```ts
+import Input from '#lib/components/ui/Input.svelte';
+```
+
+## Example
+
+```svelte title="src/routes/+page.svelte" check="shots/input"
+<script lang="ts">
+	import Input from '#lib/components/ui/Input.svelte';
+
+	let name = $state('');
+	let password = $state('');
+</script>
+
+<view class="flex flex-col gap-4 p-4">
+	<Input name="name" label="Name" bind:value={name} autocapitalize="none" autocomplete="username" />
+	<Input
+		name="password"
+		type="password"
+		label="Password"
+		bind:value={password}
+		error="Use at least 8 letters or numbers"
+	/>
+</view>
+```
+
+<figure>
+	<img class="only-light" src={lightShot.src} width={lightShot.width / 2} height={lightShot.height / 2} alt="Input in light colors" />
+	<img class="only-dark" src={darkShot.src} width={darkShot.width / 2} height={darkShot.height / 2} alt="Input in dark colors" />
+	<figcaption>The website version, in Chrome. Not a phone.</figcaption>
+</figure>
+
+## Props
+
+| Prop | Type | Default | What it does |
+| ---- | ---- | ------- | ------------ |
+| `value` | `string` | `""` | What is typed. Use `bind:value` |
+| `label` | `string` |  | Text above the field. It is also the `aria-label` |
+| `error` | `string` |  | What is wrong with the value. It turns the border red and shows the text under the field |
+| `class` | `string` | `""` | Added to the box around the label, the field and the error |
+| others | `HTMLInputAttributes` |  | Anything else an `<input>` takes goes to it: `name`, `type`, `placeholder`, `autocomplete` and so on |
+
+## Good to know
+
+- `type` picks the keyboard.

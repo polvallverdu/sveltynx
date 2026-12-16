@@ -1,0 +1,60 @@
+---
+title: Commands
+description: The sveltynx command.
+---
+
+import { Aside } from '@astrojs/starlight/components';
+
+```
+sveltynx <command>
+
+  dev                 Starts the website and the phone's bundle. Both reload on save
+  android             Builds the app, installs it on a phone or emulator, and starts dev
+    --release         The app as users get it. It does not start dev
+    --device <id>     Which one, if several are connected. "adb devices" lists them
+  build               Builds the website and the phone's bundle
+  add <name...>       Copies components into src/lib/components/ui. Without a name it lists them
+    --force           Writes over files that are there
+```
+
+A new app has them as scripts: `bun run dev`, `bun run android` and `bun run build`. `bun run check` is `svelte-kit sync && svelte-check`, and is not part of `sveltynx`. Run `sveltynx` from the app's folder. `-h` or `--help` prints the list above.
+
+## `sveltynx dev`
+
+Starts the website with Vite and the phone's bundle with Rspeedy. Both reload when you save. The ports are 5173 for the website and 8090 for the bundle, or the next free ones. Only one `sveltynx dev` runs for a project. A second one stops with an error.
+
+While it runs, it connects to phones and emulators that `adb` lists, now and every five seconds, so one that starts later is found.
+
+## `sveltynx android`
+
+1. Writes the app's name, id, icon and colors from [`sveltynx.config.js`](/reference/config/) into the Android project in `android/`.
+2. Builds the phone's bundle.
+3. Builds the app with Gradle, installs it on the phone or emulator, and opens it.
+4. Starts `dev`, unless it is running for this project already.
+
+`--release` builds the app as users get it and does not start `dev`. If the config has no `server`, it warns that the app can only show what needs none. `--device <id>` picks one of several connected devices.
+
+It needs the Android SDK and Java. See [Create an app](/start/create-an-app/#requirements).
+
+## `sveltynx build`
+
+Builds the website with Vite, then the phone's bundle with Rspeedy. If the first fails, the second does not run. See [Release](/guides/release/).
+
+## `sveltynx add`
+
+Copies components into `src/lib/components/ui`. See [`sveltynx add`](/components/sveltynx-add/).
+
+## `sveltynx ios`
+
+There is no iOS build. The command stops with the message that iOS is not ready yet.
+
+## `create-sveltynx`
+
+```
+bun create sveltynx <folder>
+
+  --name <name>   What the app is called. The folder's name, unless you say otherwise
+  --id <id>       Its id in the stores, such as com.example.app
+```
+
+It stops if the folder has files in it. An id must look like `com.example.app`. Not published yet: see [Create an app](/start/create-an-app/).

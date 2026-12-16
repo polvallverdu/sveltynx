@@ -1,0 +1,62 @@
+---
+title: sveltynx.config.js
+description: Every option of the app's config file.
+---
+
+`sveltynx.config.js` is at the root of the app. It can also be `sveltynx.config.ts`. It exports what `defineConfig` returns, which gives the editor the types.
+
+```js title="sveltynx.config.js"
+import { defineConfig } from "@sveltynx/cli";
+
+export default defineConfig({
+	name: "My app",
+	id: "com.example.myapp",
+	scheme: "my-app",
+	icon: "icon.png",
+	splash: { background: "#ffffff", darkBackground: "#0a0a0a" },
+	// The released app asks your website for its data.
+	// server: "https://example.com",
+});
+```
+
+| Option | Type | Default | What it does |
+| ------ | ---- | ------- | ------------ |
+| `name` | `string` | required | The name under the icon |
+| `id` | `string` | required | The app's id in the stores, such as `com.example.app`. It cannot change after a release |
+| `version` | `string` | `"1.0.0"` | What users see, such as `1.2.0` |
+| `build` | `number` | `1` | Goes up by one with each upload to a store |
+| `scheme` | `string` | the `id` | Links that start with `scheme://` open the app |
+| `server` | `string` | none | The website's address. The released app sends `load`, `fetch` and form actions there. A `/` at the end is removed |
+| `icon` | `string` | none | A path to a square PNG of at least 432 pixels, from the app's folder. Android cuts off its outer third |
+| `iconBackground` | `string` | `"#ffffff"` | The color behind the icon |
+| `splash` | `{ background?: string; darkBackground?: string }` | `"#ffffff"` and `"#000000"` | The screen while the app starts. It shows the icon on these colors, for light and for dark |
+
+## Checks
+
+The command stops with a message when:
+
+- there is no `sveltynx.config.js` or `sveltynx.config.ts`;
+- `name` or `id` is missing;
+- `id` is not like `com.example.app`: letters, digits and underscores, in at least two parts separated by dots, and each part starting with a letter;
+- `icon` names a file that is not there;
+- a color is not six hexadecimal digits after a `#`, such as `#ff3e00`.
+
+## Links from outside
+
+A link that starts with `scheme://`, such as `my-app://notes/4`, opens that screen. Links to `server` open the app too, once its website [says the app may](https://developer.android.com/training/app-links). See [Screens and navigation](/guides/screens-and-navigation/#links-from-outside).
+
+## In the notes example
+
+The `server` can come from the environment, because the file is JavaScript:
+
+```js title="examples/notes/sveltynx.config.js"
+export default defineConfig({
+	name: "Notes",
+	id: "dev.sveltynx.notes",
+	scheme: "sveltynx-notes",
+	// Where the released app finds its server. While developing it is this computer.
+	server: process.env.NOTES_SERVER,
+	icon: "icon.png",
+	splash: { background: "#ffffff", darkBackground: "#0a0a0a" },
+});
+```

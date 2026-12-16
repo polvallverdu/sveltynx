@@ -26,7 +26,7 @@ bun run android    # builds the app, installs it and opens it
 ```
 
 You get SvelteKit's `src/routes` with each page as a native screen, tabs, dark mode, and `load`, form
-actions and cookies that talk to your own SvelteKit server. The [guide](docs/GUIDE.md) has the rest,
+actions and cookies that talk to your own SvelteKit server. The [guide](https://github.com/polvallverdu/sveltynx/tree/main/website/src/content/docs) has the rest,
 and what is missing. [`examples/notes`](examples/notes) is a whole app.
 
 ## Packages
@@ -57,6 +57,8 @@ bun run check        # format, lint, types
 bun run test         # unit tests
 bun run test:e2e     # builds the examples and drives both in Chrome
 ```
+
+The docs site is in `website/`: `bun run dev` in there opens it.
 
 To try the notes app, run `bun run android` in `examples/notes`. The [plan](docs/PLAN.md) says what
 comes next.
