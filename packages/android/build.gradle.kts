@@ -34,4 +34,6 @@ dependencies {
 		}
 	}
 	implementation("androidx.core:core-splashscreen:1.2.0")
+	// `WebSocket`'s other half.
+	implementation("com.squareup.okhttp3:okhttp:5.5.1")
 }

@@ -13,9 +13,7 @@ import java.io.IOException
 import java.net.CookieManager
 import java.net.CookiePolicy
 import java.net.HttpCookie
-import java.net.HttpURLConnection
 import java.net.URI
-import java.net.URL
 import java.security.MessageDigest
 import java.util.concurrent.Executors
 import org.json.JSONArray
@@ -23,15 +21,34 @@ import org.json.JSONObject
 
 /** Marks a request whose last answer may be used without a connection, and such an answer. */
 private const val OFFLINE = "x-sveltynx-offline"
+/** Marks a body that is a list of texts and files. */
+private const val PARTS = "x-sveltynx-parts"
 
 /**
  * `fetch`'s other half. It keeps cookies, as a browser does, so a login on the app's own server
  * works and outlives a restart.
  */
-internal class Http(context: Context) : ILynxHttpService {
+internal class Http private constructor(private val context: Context) : ILynxHttpService {
 	private val threads = Executors.newCachedThreadPool()
 	private val cookies = Cookies(context)
 	private val answers = File(context.cacheDir, "sveltynx-answers")
+
+	companion object {
+		private var shared: Http? = null
+
+		/** The app's only one, as a `WebSocket` sends the same cookies. */
+		@Synchronized
+		fun of(context: Context) = shared ?: Http(context.applicationContext).also { shared = it }
+	}
+
+	/** The `cookie` header for an address. */
+	fun cookies(uri: URI): String? = cookies.header(uri)
+
+	/** Keeps the cookies of an answer. */
+	fun keepCookies(uri: URI, headers: Map<out String?, List<String>>) {
+		// The answers may hold what only the one who was signed in should see.
+		if (cookies.store(uri, headers)) answers.deleteRecursively()
+	}
 
 	override fun request(request: HttpRequest, callback: LynxHttpRequestCallback) =
 		threads.execute { callback.invoke(answer(request)) }
@@ -67,52 +84,22 @@ internal class Http(context: Context) : ILynxHttpService {
 	}
 
 	private fun send(request: HttpRequest, headers: Map<String, String>): HttpResponse {
-		var url = URL(request.url)
-		var method = request.httpMethod ?: "GET"
-		var body = request.httpBody
-		// Followed here, because each step may set a cookie and the last one's address is needed.
-		repeat(20) {
-			val connection = url.openConnection() as HttpURLConnection
-			try {
-				connection.connectTimeout = 15_000
-				connection.readTimeout = 60_000
-				connection.instanceFollowRedirects = false
-				connection.requestMethod = method
-				for ((name, value) in headers) connection.setRequestProperty(name, value)
-				cookies.header(url.toURI())?.let { connection.setRequestProperty("cookie", it) }
-				if (body != null && body!!.isNotEmpty() && method != "GET" && method != "HEAD") {
-					connection.doOutput = true
-					connection.outputStream.use { it.write(body) }
-				}
-				val status = connection.responseCode
-				// The answers may hold what only the one who was signed in should see.
-				if (cookies.store(url.toURI(), connection.headerFields)) answers.deleteRecursively()
-				val location = connection.getHeaderField("location")
-				if (status in 300..399 && status != 304 && location != null) {
-					url = URL(url, location)
-					if (status == 303 || (status < 303 && method == "POST")) {
-						method = "GET"
-						body = null
-					}
-					return@repeat
-				}
-				val stream = if (status >= 400) connection.errorStream else connection.inputStream
-				val answered = JavaOnlyMap()
-				for ((name, values) in connection.headerFields) {
-					if (name != null) answered.putString(name.lowercase(), values.joinToString(", "))
-				}
-				return response(
-					status,
-					connection.responseMessage ?: "",
-					url.toString(),
-					stream?.use { it.readBytes() } ?: ByteArray(0),
-					answered,
-				)
-			} finally {
-				connection.disconnect()
-			}
+		val bytes = request.httpBody ?: ByteArray(0)
+		val hasFiles = headers.keys.any { it.equals(PARTS, ignoreCase = true) }
+		return context.request(
+			request.url,
+			request.httpMethod ?: "GET",
+			headers.filterKeys { !it.equals(PARTS, ignoreCase = true) },
+			if (hasFiles) Body.of(context, String(bytes)) else Body(context, listOf(bytes)),
+		) { connection ->
+			response(
+				connection.responseCode,
+				connection.responseMessage ?: "",
+				connection.url.toString(),
+				connection.answerStream?.use { it.readBytes() } ?: ByteArray(0),
+				JavaOnlyMap().apply { for ((name, value) in connection.answerHeaders) putString(name, value) },
+			)
 		}
-		throw IOException("Too many redirects")
 	}
 
 	private fun response(
@@ -164,7 +151,7 @@ private class Cookies(context: Context) {
 
 	/** Returns whether a cookie changed, which is what signing in or out does. */
 	@Synchronized
-	fun store(uri: URI, headers: Map<String?, List<String>>): Boolean {
+	fun store(uri: URI, headers: Map<out String?, List<String>>): Boolean {
 		val fresh = headers.filterKeys { it.equals("set-cookie", ignoreCase = true) }
 		if (fresh.isEmpty()) return false
 		val before = header(uri)

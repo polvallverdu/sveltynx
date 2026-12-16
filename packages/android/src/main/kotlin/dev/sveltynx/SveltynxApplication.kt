@@ -20,7 +20,7 @@ open class SveltynxApplication : Application() {
 		LynxServiceCenter.inst().apply {
 			registerService(LynxLogService)
 			registerService(LynxImageService.getInstance())
-			registerService(Http(this@SveltynxApplication))
+			registerService(Http.of(this@SveltynxApplication))
 		}
 		LynxEnv.inst().init(this, null, null, null)
 	}

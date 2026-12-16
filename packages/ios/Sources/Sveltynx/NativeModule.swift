@@ -101,6 +101,8 @@ open class NativeModule: NSObject {
 }
 
 private let bytesKey = "$bytes"
+/// The engine ends a text at its first zero character, so one that has some goes as what is between them.
+private let textKey = "$text"
 
 /// Values from JavaScript. A wrong one throws, and JavaScript gets the error.
 public protocol Values {
@@ -146,6 +148,7 @@ private func wrap(_ value: Any?) -> Any? {
 	case nil, is NSNull: return nil
 	case let items as [String: Any]:
 		if let text = items[bytesKey] as? String { return Data(base64Encoded: text) ?? Data() }
+		if let parts = items[textKey] as? [String] { return parts.joined(separator: "\0") }
 		return Options(items)
 	case let items as [Any]: return Args(items)
 	default: return value
@@ -177,6 +180,10 @@ struct Encoder {
 	mutating func encode(_ value: Any?) throws -> Any {
 		guard let value else { return NSNull() }
 		switch value {
+		case let text as String where text.utf8.contains(0):
+			hasBytes = true
+			let parts = text.unicodeScalars.split(separator: "\0", omittingEmptySubsequences: false)
+			return [textKey: parts.map { String($0) }]
 		case is NSNull, is String, is NSNumber: return value
 		case is Void: return NSNull()
 		case let data as Data:

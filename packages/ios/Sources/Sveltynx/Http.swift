@@ -12,7 +12,8 @@ private let parts = "x-sveltynx-parts"
 /// works and outlives a restart.
 @objc(SveltynxHttp)
 final class Http: NSObject, LynxServiceHttpProtocol {
-	private static let shared = Http()
+	/// The app's only one, as a `WebSocket` sends the same cookies.
+	static let shared = Http()
 	private let cookies = Cookies()
 	private let answers: URL = {
 		let caches = FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask)[0]
@@ -49,6 +50,23 @@ final class Http: NSObject, LynxServiceHttpProtocol {
 		else { return LynxServices.registerService(withProtocol: Http.self, protocol: proto) }
 		classes[protocolName] = Http.self
 		instances[protocolName] = shared
+	}
+
+	// MARK: Cookies
+
+	/// The `cookie` header for an address that starts with http: or https:.
+	func cookies(for url: URL) -> String? { cookies.header(for: url) }
+
+	/// Keeps the cookies of an answer.
+	func keepCookies(_ response: HTTPURLResponse, for url: URL) {
+		// The answers may hold what only the one who was signed in should see.
+		if cookies.store(Self.fields(response), for: url) { try? FileManager.default.removeItem(at: answers) }
+	}
+
+	private static func fields(_ response: HTTPURLResponse) -> [String: String] {
+		response.allHeaderFields.reduce(into: [:]) { fields, pair in
+			if let name = pair.key as? String, let value = pair.value as? String { fields[name] = value }
+		}
 	}
 
 	// MARK: LynxServiceHttpProtocol
@@ -107,16 +125,12 @@ final class Http: NSObject, LynxServiceHttpProtocol {
 			var message = URLRequest(url: url, timeoutInterval: 60)
 			message.httpMethod = method
 			for (name, value) in headers { message.setValue(value, forHTTPHeaderField: name) }
-			if let cookie = cookies.header(for: url) { message.setValue(cookie, forHTTPHeaderField: "cookie") }
+			if let cookie = cookies(for: url) { message.setValue(cookie, forHTTPHeaderField: "cookie") }
 			let hasBody = !(body ?? Data()).isEmpty && method != "GET" && method != "HEAD"
 			if hasBody, file == nil { message.httpBody = body }
 			let (data, reply) = try load(message, from: hasBody ? file : nil)
 			guard let http = reply as? HTTPURLResponse else { throw URLError(.badServerResponse) }
-			let fields = http.allHeaderFields.reduce(into: [String: String]()) { fields, pair in
-				if let name = pair.key as? String, let value = pair.value as? String { fields[name] = value }
-			}
-			// The answers may hold what only the one who was signed in should see.
-			if cookies.store(fields, for: url) { try? FileManager.default.removeItem(at: answers) }
+			keepCookies(http, for: url)
 			let status = http.statusCode
 			if (300...399).contains(status), status != 304, let location = http.value(forHTTPHeaderField: "location"),
 				let next = URL(string: location, relativeTo: url)?.absoluteURL
@@ -129,7 +143,7 @@ final class Http: NSObject, LynxServiceHttpProtocol {
 				continue
 			}
 			var answered: [String: String] = [:]
-			for (name, value) in fields { answered[name.lowercased()] = value }
+			for (name, value) in Self.fields(http) { answered[name.lowercased()] = value }
 			return response(
 				status, HTTPURLResponse.localizedString(forStatusCode: status), url.absoluteString, data, answered)
 		}

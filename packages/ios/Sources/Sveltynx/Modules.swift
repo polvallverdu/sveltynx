@@ -8,6 +8,13 @@ final class ModuleHost {
 	private var observed: Set<String> = []
 	private var events: [[String: Any]] = []
 	private var listener: LynxCallbackBlock?
+	private var isDelivering = false
+
+	/// The modules behind the globals of `packages/core`, which every app has.
+	private static let builtIn: [String: NativeModule.Type] = [
+		"WebCrypto": WebCryptoModule.self,
+		"WebSocket": WebSocketModule.self,
+	]
 
 	/// The class of each module, which `sveltynx ios` wrote from the packages' manifests.
 	private static let classes =
@@ -19,10 +26,19 @@ final class ModuleHost {
 		for name in classes.values { (NSClassFromString(name) as? NativeModule.Type)?.onLaunch() }
 	}
 
-	func has(_ name: String) -> Bool { Self.classes[name] != nil }
+	func has(_ name: String) -> Bool { Self.builtIn[name] != nil || Self.classes[name] != nil }
 
 	func find(_ name: String) throws -> NativeModule {
 		if let module = modules[name] { return module }
+		let module = try find(class: name).init()
+		module.host = self
+		module.name = name
+		modules[name] = module
+		return module
+	}
+
+	private func find(class name: String) throws -> NativeModule.Type {
+		if let type = Self.builtIn[name] { return type }
 		guard let className = Self.classes[name] else {
 			throw ModuleError(
 				"ERR_MODULE_MISSING",
@@ -32,11 +48,7 @@ final class ModuleHost {
 			throw ModuleError(
 				"ERR_MODULE_MISSING", "\(className), the class of the native module \(name), is not a NativeModule")
 		}
-		let module = type.init()
-		module.host = self
-		module.name = name
-		modules[name] = module
-		return module
+		return type
 	}
 
 	func observe(_ name: String, _ event: String, _ on: Bool) throws {
@@ -55,16 +67,20 @@ final class ModuleHost {
 
 	func wait(_ callback: @escaping LynxCallbackBlock) {
 		listener = callback
-		// What came while JavaScript was busy with the last batch, once it is done with it.
-		if !events.isEmpty { DispatchQueue.main.async { self.deliver() } }
+		if !isDelivering, !events.isEmpty { DispatchQueue.main.async { self.deliver() } }
 	}
 
+	/// One event in each call, though JavaScript takes a list. After a call the engine runs the
+	/// promises that it settled, so whoever awaited an event listens for the next one in time.
 	private func deliver() {
-		guard let callback = listener, !events.isEmpty else { return }
-		listener = nil
-		let batch = events
-		events = []
-		callback(batch)
+		guard !isDelivering else { return }
+		isDelivering = true
+		defer { isDelivering = false }
+		// JavaScript gives a new listener before it looks at the event.
+		while !events.isEmpty, let callback = listener {
+			listener = nil
+			callback([events.removeFirst()])
+		}
 	}
 
 	func each(_ visit: (NativeModule) -> Void) { modules.values.forEach(visit) }

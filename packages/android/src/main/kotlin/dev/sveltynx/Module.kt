@@ -151,6 +151,9 @@ private fun Context.askedPermissions() =
 
 private const val BYTES = "\$bytes"
 
+/** The engine ends a text at its first zero character, so one that has some goes as what is between them. */
+private const val TEXT = "\$text"
+
 /** Values from JavaScript, by place or by name. A wrong one throws, and JavaScript gets the error. */
 sealed class Values<Key> {
 	/** The value as it came: null, String, Number, Boolean, ByteArray, [Args] or [Options]. */
@@ -186,8 +189,11 @@ sealed class Values<Key> {
 	protected fun wrap(value: Any?): Any? = when (value) {
 		is Map<*, *> -> {
 			val bytes = value[BYTES]
+			val text = value[TEXT]
 			@Suppress("UNCHECKED_CAST")
-			if (bytes is String) Base64.decode(bytes, Base64.NO_WRAP) else Options(value as Map<String, Any?>)
+			if (bytes is String) Base64.decode(bytes, Base64.NO_WRAP)
+			else if (text is List<*>) text.joinToString("\u0000")
+			else Options(value as Map<String, Any?>)
 		}
 		is List<*> -> Args(value)
 		else -> value
@@ -212,7 +218,11 @@ internal class Encoder {
 		private set
 
 	fun encode(value: Any?): Any? = when (value) {
-		null, is String, is Boolean, is Int, is Long, is Double -> value
+		null, is Boolean, is Int, is Long, is Double -> value
+		is String -> if ('\u0000' !in value) value else {
+			hasBytes = true
+			JavaOnlyMap().apply { put(TEXT, JavaOnlyArray.from(value.split('\u0000'))) }
+		}
 		is Number -> value.toDouble()
 		is ByteArray -> {
 			hasBytes = true

@@ -22,13 +22,20 @@ import kotlinx.coroutines.withContext
 
 private const val PREFIX = "dev.sveltynx.module."
 
+/** The modules behind the globals of `packages/core`, which every app has. */
+private val BUILT_IN: Map<String, () -> Module> = mapOf(
+	"WebCrypto" to ::WebCryptoModule,
+	"WebSocket" to ::WebSocketModule,
+)
+
 /** The modules of one page. Each is made when JavaScript first asks for it. */
 class ModuleHost internal constructor(internal val activity: FragmentActivity) {
 	internal val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
 	private val modules = mutableMapOf<String, Module?>()
 	private var launches = 0
-	private val events = mutableListOf<Any>()
+	private val events = ArrayDeque<Any>()
 	private var listener: Callback? = null
+	private var isDelivering = false
 
 	private val classes: Map<String, String> = activity.packageManager
 		.getApplicationInfo(activity.packageName, PackageManager.GET_META_DATA)
@@ -37,14 +44,14 @@ class ModuleHost internal constructor(internal val activity: FragmentActivity) {
 				.associate { it.removePrefix(PREFIX) to getString(it).orEmpty() }
 		}.orEmpty()
 
-	internal fun has(name: String) = name in classes
+	internal fun has(name: String) = name in BUILT_IN || name in classes
 
 	internal fun find(name: String): Module = modules.getOrPut(name) {
-		classes[name]?.let { className ->
-			(Class.forName(className).getDeclaredConstructor().newInstance() as Module).also {
-				it.host = this
-				it.name = name
-			}
+		val module = BUILT_IN[name]?.invoke()
+			?: classes[name]?.let { Class.forName(it).getDeclaredConstructor().newInstance() as Module }
+		module?.also {
+			it.host = this
+			it.name = name
 		}
 	} ?: throw ModuleError(
 		"ERR_MODULE_MISSING",
@@ -67,17 +74,26 @@ class ModuleHost internal constructor(internal val activity: FragmentActivity) {
 
 	internal fun wait(callback: Callback) {
 		listener = callback
-		// What came while JavaScript was busy with the last batch, once it is done with it.
-		if (events.isNotEmpty()) activity.window.decorView.post(::deliver)
+		if (!isDelivering && events.isNotEmpty()) activity.window.decorView.post(::deliver)
 	}
 
+	/**
+	 * One event in each call, though JavaScript takes a list. After a call the engine runs the promises
+	 * that it settled, so whoever awaited an event listens for the next one in time.
+	 */
 	private fun deliver() {
-		val callback = listener ?: return
-		if (events.isEmpty()) return
-		listener = null
-		val batch = JavaOnlyArray.from(events.toList())
-		events.clear()
-		callback.invoke(batch)
+		if (isDelivering) return
+		isDelivering = true
+		try {
+			while (events.isNotEmpty()) {
+				// JavaScript gives a new one before it looks at the event.
+				val callback = listener ?: break
+				listener = null
+				callback.invoke(JavaOnlyArray.of(events.removeFirst()))
+			}
+		} finally {
+			isDelivering = false
+		}
 	}
 
 	internal fun each(visit: (Module) -> Unit) = modules.values.filterNotNull().forEach(visit)
