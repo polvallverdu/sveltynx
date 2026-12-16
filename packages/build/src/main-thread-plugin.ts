@@ -28,6 +28,10 @@ export class MainThreadPlugin {
 				NAME,
 				(args) => {
 					Object.assign(args.encodeData.sourceContent.config, { enableCSSInlineVariables: true });
+					// Without this an error has a place in the bytecode instead of a line.
+					if (compiler.options.mode === "development") {
+						Object.assign(args.encodeData.compilerOptions, { debugInfoOutside: false });
+					}
 					return args;
 				},
 			);

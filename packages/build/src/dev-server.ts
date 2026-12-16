@@ -1,7 +1,6 @@
-import fs from "node:fs";
 import type { IncomingMessage, ServerResponse } from "node:http";
 import path from "node:path";
-import { originalPositionFor, TraceMap } from "@jridgewell/trace-mapping";
+import { originalPositionFor, type SourceMapInput, TraceMap } from "@jridgewell/trace-mapping";
 
 type Event = { type: "built" } | { type: "error"; message: string };
 
@@ -15,7 +14,8 @@ export class DevServer {
 
 	constructor(
 		private readonly root: string,
-		private readonly output: () => string,
+		/** Reads a file of the last build, which exists only in memory. */
+		private readonly read: (file: string) => string | undefined,
 	) {}
 
 	send(event: Event): void {
@@ -50,17 +50,29 @@ export class DevServer {
 		next();
 	};
 
+	/** Rspeedy moves the maps into a file of its own. */
+	#map(): TraceMap {
+		const { artifacts } = JSON.parse(this.read(".rspeedy/main/debug-metadata.json") ?? "") as {
+			artifacts: { debugSources?: { path: string; map: SourceMapInput }[] }[];
+		};
+		const found = artifacts
+			.flatMap(({ debugSources = [] }) => debugSources)
+			.find(({ path }) => path.endsWith("main-thread.js.map"));
+		if (!found) throw new Error("The build has no source map");
+		return new TraceMap(found.map);
+	}
+
 	/** Puts source positions in a stack, and leaves out the lines of Svelte and Sveltynx. */
 	#locate(stack: string): string {
 		let map: TraceMap;
 		try {
-			map = new TraceMap(
-				fs.readFileSync(path.join(this.output(), ".rspeedy/main/main-thread.js.map"), "utf8"),
-			);
+			map = this.#map();
 		} catch {
 			return stack;
 		}
 		return stack
+			.replace(/^main-thread\.js exception: /, "")
+			.replace(/ backtrace:$/m, "")
 			.split("\n")
 			.flatMap((line) => {
 				const [, before, row, column] = /^(\s*at .*?)\(?[^\s(]*?:(\d+):(\d+)\)?$/.exec(line) ?? [];
@@ -70,7 +82,7 @@ export class DevServer {
 					column: Math.max(0, Number(column) - 1),
 				});
 				if (!found.source) return line;
-				const file = found.source.replace(/^(?:webpack|file|rspack):\/\/\/?(?:[^/]*\/)?/, "");
+				const file = found.source.replace(/^file:\/\//, "").replace(/^\w+:\/\/[^/]*\//, "");
 				if (/node_modules|^webpack\/|packages\/core\/dist/.test(file)) return [];
 				return `${before}(${path.relative(this.root, path.resolve(this.root, file))}:${found.line}:${(found.column ?? 0) + 1})`;
 			})

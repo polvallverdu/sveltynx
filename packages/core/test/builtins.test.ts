@@ -1,6 +1,10 @@
 import { expect, test } from "bun:test";
 import vm from "node:vm";
-import { addBuiltins } from "../src/globals/builtins.js";
+
+/** The file itself runs among the missing methods, so none of them can lean on Bun's own. */
+const source = new Bun.Transpiler({ loader: "ts" })
+	.transformSync(await Bun.file(new URL("../src/globals/builtins.ts", import.meta.url)).text())
+	.replaceAll("export ", "");
 
 const SAMPLES: [owner: string, name: string, ...calls: string[]][] = [
 	["Array.prototype", "at", "[1, 2].at(-1)", "[1, 2].at(5)", "[1].at(0)"],
@@ -35,6 +39,6 @@ test("the added methods do what the engine's own do", () => {
 	const expected = run();
 	for (const [owner, name] of SAMPLES) vm.runInContext(`delete ${owner}.${name}`, realm);
 	expect(run).toThrow();
-	addBuiltins(vm.runInContext("({ Array, Object, Uint8Array, String, Map, Set, Promise })", realm));
+	vm.runInContext(`${source}\naddBuiltins(globalThis)`, realm);
 	expect(run()).toEqual(expected);
 });

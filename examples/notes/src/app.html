@@ -2,8 +2,16 @@
 <html lang="en">
 	<head>
 		<meta charset="utf-8" />
-		<meta name="viewport" content="width=device-width, initial-scale=1" />
-		<style>body { margin: 0 }</style>
+		<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+		<link rel="icon" href="%sveltekit.assets%/favicon.png" />
+		<script>
+			// Before the first paint, so a dark page does not flash white. `theme` does the rest.
+			const choice = localStorage.getItem("sveltynx:color-scheme") ?? "system";
+			const isDark = matchMedia("(prefers-color-scheme: dark)").matches;
+			if (choice === "dark" || (choice === "system" && isDark)) {
+				document.documentElement.classList.add("dark");
+			}
+		</script>
 		%sveltekit.head%
 	</head>
 	<body>%sveltekit.body%</body>

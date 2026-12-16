@@ -61,11 +61,16 @@ export function sveltynx({ routes }: Options = {}): RsbuildPlugin {
 				fs.writeFileSync(publicEnv, await writePublicEnv(source));
 			}
 
-			const devServer = new DevServer(root, () => api.context.distPath);
+			const devServer = new DevServer(root, (file) => {
+				const asset = compilation?.getAsset(file);
+				return asset && String(asset.source.source());
+			});
+			let compilation: Rspack.Compilation | undefined;
 			api.onBeforeStartDevServer(({ server }) => {
 				server.middlewares.use(devServer.middleware);
 			});
 			api.onAfterDevCompile(({ stats }) => {
+				compilation = "stats" in stats ? stats.stats[0]?.compilation : stats.compilation;
 				if (!stats.hasErrors()) return devServer.send({ type: "built" });
 				const { errors = [] } = stats.toJson({ all: false, errors: true });
 				// biome-ignore lint/suspicious/noControlCharactersInRegex: the colors for a terminal.
@@ -84,7 +89,13 @@ export function sveltynx({ routes }: Options = {}): RsbuildPlugin {
 			api.modifyRsbuildConfig((config, { mergeRsbuildConfig }) =>
 				mergeRsbuildConfig(config, {
 					// Styles go into the bundle as a stylesheet: there is no document to add them to.
-					output: { injectStyles: false },
+					output: {
+						injectStyles: false,
+						// `dev-server.ts` finds the line of an error with it.
+						...(api.context.action === "dev" && {
+							sourceMap: { js: "cheap-module-source-map" as const },
+						}),
+					},
 					splitChunks: false,
 					...(routes && { source: { entry: { main: entry } } }),
 					// The phone loads the whole app again, which `dev-server.ts` tells it to.

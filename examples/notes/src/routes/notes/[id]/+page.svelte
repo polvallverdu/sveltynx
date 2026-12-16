@@ -1,0 +1,34 @@
+<script>
+	import { enhance } from '$app/forms';
+	import { Icon } from '@sveltynx/kit/components';
+	import Button from '#lib/components/ui/Button.svelte';
+	import Dialog from '#lib/components/ui/Dialog.svelte';
+	import Header from '#lib/components/ui/Header.svelte';
+	import { trash } from '#lib/icons.js';
+	import { when } from '#lib/dates.js';
+	import NoteForm from '#lib/NoteForm.svelte';
+
+	let { data, form } = $props();
+	let asking = $state(false);
+</script>
+
+<scroll-view scroll-orientation="vertical" class="h-full">
+	<Header title="Note" back="/">
+		{#snippet actions()}
+			<Button size="icon" variant="ghost" aria-label="Delete" ontap={() => (asking = true)}>
+				{#snippet icon()}<Icon path={trash} class="text-destructive" />{/snippet}
+			</Button>
+		{/snippet}
+	</Header>
+	<NoteForm note={data.note} {form} />
+	<text class="px-4 text-sm text-muted-foreground">Last change: {when(data.note.changed)}</text>
+</scroll-view>
+
+<Dialog bind:open={asking} title="Delete this note?" description="It cannot be brought back.">
+	{#snippet actions(close)}
+		<Button variant="ghost" ontap={close}>Keep it</Button>
+		<form method="POST" action="?/remove" use:enhance>
+			<Button type="submit" variant="destructive">Delete</Button>
+		</form>
+	{/snippet}
+</Dialog>

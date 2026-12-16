@@ -86,7 +86,8 @@ export function addBuiltins(scope: typeof globalThis = globalThis): void {
 		},
 	});
 	add(scope.Object, {
-		hasOwn: (target: object, key: PropertyKey) => Object.hasOwn(target, key),
+		hasOwn: (target: object, key: PropertyKey) =>
+			Object.getOwnPropertyDescriptor(target, key) !== undefined,
 		groupBy(items: Iterable<unknown>, keyOf: (item: unknown, index: number) => PropertyKey) {
 			return Object.assign(Object.create(null), Object.fromEntries(group(items, keyOf)));
 		},

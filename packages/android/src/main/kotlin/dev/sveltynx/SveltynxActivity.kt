@@ -6,6 +6,7 @@ import android.content.pm.ApplicationInfo
 import android.content.pm.PackageManager
 import android.content.res.Configuration
 import android.graphics.Color
+import android.os.Build
 import android.os.Bundle
 import android.widget.FrameLayout
 import androidx.activity.SystemBarStyle
@@ -46,6 +47,8 @@ open class SveltynxActivity : FragmentActivity() {
 			// Otherwise Android gives the focus to the first field of the page.
 			isFocusable = true
 			isFocusableInTouchMode = true
+			// With a hardware keyboard it would turn the whole page gray.
+			if (Build.VERSION.SDK_INT >= 26) defaultFocusHighlightEnabled = false
 		}
 		setContentView(root)
 

@@ -33,7 +33,10 @@ const calls: {
 	async fetch({ url, method, headers, body }: FetchRequest): Promise<FetchResponse> {
 		const response = await lynx.fetch(url, {
 			method,
-			headers: Object.fromEntries(headers),
+			// Lynx looks for this name in this case only, and adds one for plain text if it finds none.
+			headers: Object.fromEntries(
+				headers.map(([name, value]) => [name === "content-type" ? "Content-Type" : name, value]),
+			),
 			...(body === undefined ? {} : { body }),
 		});
 		// The phone's side reports a lost connection this way.

@@ -118,6 +118,8 @@ const ACCESSIBILITY: Record<string, string> = {
 	"aria-roledescription": "accessibility-role-description",
 	"aria-valuetext": "accessibility-value",
 };
+/** What the keyboard's enter key says. Without one it would not send the form. */
+const ENTER = "confirm-type";
 /** Attributes for which an empty text is a value. For the rest it means the attribute is there. */
 const TEXT = new Set(["src", "placeholder", "default-value", "value", "content", "name", "href"]);
 
@@ -139,6 +141,8 @@ function setAttribute(element: LynxNode, name: string, value: unknown): void {
 		__SetAttribute(native, "accessibility-element", value != null);
 	} else if (name === "aria-checked" || name === "aria-selected") {
 		__SetAttribute(native, "accessibility-value", String(value) === "true" ? "on" : "off");
+	} else if (name === "enterkeyhint") {
+		__SetAttribute(native, ENTER, value == null || value === "enter" ? "done" : value);
 	} else if (name in ACCESSIBILITY) {
 		__SetAttribute(native, ACCESSIBILITY[name] as string, value ?? null);
 		__SetAttribute(native, "accessibility-element", true);
@@ -221,6 +225,7 @@ function createElement(name: string): LynxNode {
 		newFields.add(node);
 		// Lynx's own is black, which cannot be read on a dark page.
 		__SetAttribute(nativeOf(node), "placeholder-color", "#808080");
+		if (name === "input") __SetAttribute(nativeOf(node), ENTER, "done");
 		// The value is needed for `FormData`, whether or not the page listens.
 		updateListener(node, "input");
 	}

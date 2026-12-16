@@ -169,6 +169,9 @@ private class Cookies(context: Context) {
 		if (fresh.isEmpty()) return false
 		val before = header(uri)
 		manager.put(uri, fresh.entries.associate { "Set-Cookie" to it.value })
+		// With `Max-Age` Java takes it for an old kind of cookie, which it sends back in a form that no
+		// server reads today.
+		for (cookie in manager.cookieStore.cookies) cookie.version = 0
 		saved.edit {
 			clear()
 			for (origin in manager.cookieStore.urIs) {
