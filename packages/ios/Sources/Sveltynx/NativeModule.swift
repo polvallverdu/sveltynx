@@ -47,7 +47,7 @@ open class NativeModule: NSObject {
 
 	/// The app starts, and there is no page yet. It is for what iOS wants to know that early, such as
 	/// the delegate of the notifications. It must be quick.
-	open class func onLaunch() {}
+	@MainActor open class func onLaunch() {}
 
 	/// Says what the module has, with `function` and `asyncFunction`.
 	open func define() {}

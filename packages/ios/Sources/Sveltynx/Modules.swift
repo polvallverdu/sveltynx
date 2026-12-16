@@ -15,7 +15,7 @@ final class ModuleHost {
 
 	init(controller: SveltynxViewController) { self.controller = controller }
 
-	static func launch() {
+	@MainActor static func launch() {
 		for name in classes.values { (NSClassFromString(name) as? NativeModule.Type)?.onLaunch() }
 	}
 
