@@ -60,9 +60,9 @@ Each step ends with something to try on the emulator and on the website.
 3. **It is an app.** `bun create sveltynx`, the commands above, iOS and Android projects, icon, splash
    screen, safe area, dark mode.
    _Done when_ a new project becomes an installed Android app with those commands alone.
-4. **It has screens.** First a native stack alone: two screens, one shared `$state`, swipe back.
-   Then native tabs, and `src/routes` on top: layouts, params, `<a href>`, `goto`, `$app/state`, error
-   pages, deep links.
+4. **It has screens.** Done on Android: a native stack with one shared `$state` and predictive back
+   (`packages/screens`, `examples/screens`). Left: the same on iOS and the website, native tabs, and
+   `src/routes` on top: layouts, params, `<a href>`, `goto`, `$app/state`, error pages, deep links.
    _Done when_ the same routes work on the website and the phone, Android's predictive back works, and
    going back keeps the scroll.
 5. **It has data.** `load`, `fetch` on the background thread, `+page.server.js`, form actions, login,
@@ -101,10 +101,10 @@ Each step ends with something to try on the emulator and on the website.
 
 ## Risks, and when we will know
 
-- **Native screens inside one Lynx view (step 4).** Lynx's own overlay and view pager already hold
-  Lynx elements in native containers, but nobody is known to have built a navigation stack this way.
-  That is why it is tried alone, before the router. The fallback is one Lynx view per screen, with
-  state passed between them.
+- **Native screens inside one Lynx view (step 4).** Answered for Android: it works, so the fallback of
+  one Lynx view per screen is not needed there. iOS is still open. Tabs need a fragment manager for
+  each stack, because Android keeps one back stack per manager.
+- **Smoothness on a real phone.** The emulator draws without a graphics card, so it cannot tell.
 - **iOS.** It needs a Mac with Xcode, which this project has not been run on. Step 3 needs one.
 - **Keeping state on reload (step 2).** Svelte's hot reload expects a browser. A full reload is the
   fallback.
@@ -135,3 +135,10 @@ server CPU, 16 December 2026. A cheap phone will be slower.
 | Memory while 160,000 rows are made and removed     | 94 MB after the first 20,000, 101 MB at the end |
 
 Times are the main thread's script time, without layout.
+
+`examples/screens`, debug build, same emulator. A screen has about 50 elements.
+
+| Test                                                  | Result                                 |
+| ----------------------------------------------------- | -------------------------------------- |
+| Memory while a screen is opened and closed 180 times  | 76 MB after 37 times, 82 MB at the end |
+| Main thread's work per frame while a screen slides in | 0.6 ms                                 |

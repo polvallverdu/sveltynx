@@ -1,0 +1,15 @@
+{
+  "name": "@sveltynx-internal/example-screens",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "rspeedy build",
+    "android": "rspeedy build && cd android && ./gradlew installDebug"
+  },
+  "devDependencies": {
+    "@lynx-js/rspeedy": "catalog:",
+    "@sveltynx/build": "workspace:^",
+    "svelte": "catalog:",
+    "sveltynx": "workspace:^"
+  }
+}

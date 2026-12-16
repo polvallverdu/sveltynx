@@ -17,6 +17,12 @@ const THIS_FILE = fileURLToPath(import.meta.url);
 const RENDERER = fileURLToPath(import.meta.resolve("sveltynx/renderer"));
 const CSS_QUERY = "?sveltynx-css";
 
+/**
+ * Svelte writes `.a .b` as `.a.svelte-x .b:where(.svelte-x)`, and Lynx drops a rule that has
+ * `:where`. Without it the rule matches the same elements, with one more class of weight.
+ */
+const unwrapWhere = (css: string) => css.replace(/:where\((\.svelte-[\w-]+)\)/g, "$1");
+
 /** Compiles a component for Lynx. Its `<style>` comes back through this loader as a CSS module. */
 export default function svelteLoader(this: LoaderContext, source: string): void {
 	try {
@@ -28,7 +34,7 @@ export default function svelteLoader(this: LoaderContext, source: string): void 
 			experimental: { customRenderer: RENDERER },
 		});
 		if (this.resourceQuery === CSS_QUERY) {
-			this.callback(null, result.css?.code ?? "", result.css?.map);
+			this.callback(null, unwrapWhere(result.css?.code ?? ""), result.css?.map);
 			return;
 		}
 		for (const warning of result.warnings) this.emitWarning(new Error(warning.message));

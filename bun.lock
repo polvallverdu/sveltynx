@@ -25,6 +25,15 @@
         "vite": "catalog:",
       },
     },
+    "examples/screens": {
+      "name": "@sveltynx-internal/example-screens",
+      "devDependencies": {
+        "@lynx-js/rspeedy": "catalog:",
+        "@sveltynx/build": "workspace:^",
+        "svelte": "catalog:",
+        "sveltynx": "workspace:^",
+      },
+    },
     "examples/stress": {
       "name": "@sveltynx-internal/example-stress",
       "devDependencies": {
@@ -360,6 +369,8 @@
     "@sveltejs/vite-plugin-svelte": ["@sveltejs/vite-plugin-svelte@7.3.3", "", { "dependencies": { "obug": "^3.0.0", "vitefu": "^1.1.2" }, "peerDependencies": { "svelte": "^5.46.4", "vite": "^8.0.0-beta.7 || ^8.0.0" } }, "sha512-DRlbdAR4JPByiz+9MIUCS101Mx5xLHRAdj85qc0QJurwjsaS+0wt+pyDPqi7iN957mo+LqVqgKeN/F9iv7vqeQ=="],
 
     "@sveltynx-internal/example-hello": ["@sveltynx-internal/example-hello@workspace:examples/hello"],
+
+    "@sveltynx-internal/example-screens": ["@sveltynx-internal/example-screens@workspace:examples/screens"],
 
     "@sveltynx-internal/example-stress": ["@sveltynx-internal/example-stress@workspace:examples/stress"],
 

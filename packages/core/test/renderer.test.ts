@@ -6,12 +6,12 @@ import { compile } from "svelte/compiler";
 import { type FakeElement, find, flushes, log, print, resetLog } from "./engine.js";
 
 const { default: renderer, setPage } = await import("../src/renderer.js");
-const { LynxNode } = await import("../src/node.js");
 
 let page: FakeElement;
+let root: ReturnType<typeof setPage>;
 beforeEach(() => {
 	page = __CreatePage("0", 0) as unknown as FakeElement;
-	setPage(page as never);
+	root = setPage(page as never);
 	resetLog();
 });
 
@@ -27,7 +27,7 @@ async function render(source: string, props: Record<string, unknown> = {}) {
 			default: Component;
 		};
 		const app = mount(Test, {
-			target: new LynxNode("element", "page", page as never),
+			target: root,
 			renderer,
 			props,
 		});
@@ -105,4 +105,22 @@ test("calls both handlers of a spread and an attribute, and drops them", async (
 
 test("explains text outside <text>", async () => {
 	await expect(render(`<view>loose</view>`)).rejects.toThrow("<text>loose</text>");
+});
+
+test("lets go of removed elements whose listeners the engine still holds", async () => {
+	await render(`<script>let rows = $state(Array.from({ length: 100 }, (_, i) => i)), taps = $state(0)</script>
+		<view id="clear" ontap={() => (rows = [])} />
+		{#each rows as row (row)}<view class="row" ontap={() => (taps += row)} />{/each}`);
+	const rows = page.children.filter((element) => element.attributes.class === "row");
+	const listeners = rows.map((element) => element.events["bindEvent:tap"]);
+	const elements = rows.map((element) => new WeakRef(element));
+	expect(elements).toHaveLength(100);
+	rows.length = 0;
+	tap("clear");
+	resetLog();
+	await Bun.sleep(0);
+	Bun.gc(true);
+	// A few may stay: Bun also keeps what it happens to find on the stack.
+	expect(elements.filter((element) => element.deref()).length).toBeLessThan(10);
+	expect(listeners).toHaveLength(100);
 });

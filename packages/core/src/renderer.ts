@@ -6,8 +6,13 @@ import type { NativeElement } from "./papi.js";
 /** The page's unique id, which Lynx's create functions take to know where an element belongs. */
 let pageId = 0;
 
-export function setPage(page: NativeElement): void {
+/** Keeps every element on the page alive, since the engine only has weak references to them. */
+let root: LynxNode;
+
+export function setPage(page: NativeElement): LynxNode {
 	pageId = __GetElementUniqueID(page);
+	root = new LynxNode("element", "page", page);
+	return root;
 }
 
 let flushQueued = false;
@@ -88,16 +93,18 @@ function insert(parent: LynxNode, node: LynxNode, anchor: LynxNode | null): void
 
 function updateListener(element: LynxNode, source: string): void {
 	const { type, name } = parseEvent(source);
-	const handlers = element.listeners?.get(source);
+	// The engine never frees an element whose listener leads back to it, and handlers usually do.
+	const target = new WeakRef(element);
 	// Lynx keeps one listener per event, where Svelte may add several (a spread and an attribute).
 	__AddEvent(
 		nativeOf(element),
 		type,
 		name,
-		handlers?.size
+		element.listeners?.get(source)?.size
 			? {
 					type: "worklet",
 					value: (event) => {
+						const handlers = target.deref()?.listeners?.get(source) ?? [];
 						for (const handler of [...handlers]) handler(event);
 					},
 				}
