@@ -44,6 +44,8 @@
 
 <style>
 	.sveltynx-tabs {
+		/* For what covers the bar too, such as a sheet. */
+		--screen-bottom: var(--safe-bottom);
 		position: absolute;
 		top: 0;
 		left: 0;
@@ -72,7 +74,7 @@
 		display: flex;
 		flex-direction: row;
 		padding-bottom: var(--safe-bottom);
-		background-color: var(--tab-bar-background, var(--screen-background, #ffffff));
+		background-color: var(--tab-bar-background, var(--screen-background, var(--sveltynx-background)));
 		border-top: 1px solid var(--tab-bar-border, #80808040);
 	}
 	.sveltynx-tab {

@@ -33,6 +33,6 @@
 	}
 	/* One screen slides over another, so it must not be see-through. */
 	.screen {
-		background-color: var(--screen-background, #ffffff);
+		background-color: var(--screen-background, var(--sveltynx-background));
 	}
 </style>

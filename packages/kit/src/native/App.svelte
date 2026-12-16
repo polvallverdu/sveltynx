@@ -24,13 +24,14 @@
 {/if}
 
 <style>
-	/* What a page looks like before it has colors of its own. `web.css` has the same. */
+	/* What a page looks like before the app names its own colors: `--screen-background`
+	   and `--screen-color`. `web.css` has the same. */
 	:global(.light) {
-		--screen-background: #ffffff;
-		color: #000000;
+		--sveltynx-background: #ffffff;
+		color: var(--screen-color, #000000);
 	}
 	:global(.dark) {
-		--screen-background: #000000;
-		color: #ffffff;
+		--sveltynx-background: #000000;
+		color: var(--screen-color, #ffffff);
 	}
 </style>

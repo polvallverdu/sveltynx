@@ -23,6 +23,13 @@ export function setRouter(next: Router): void {
 
 const attribute = (node: LynxNode, name: string) => node.attributes?.get(name);
 
+/** As on the web, a disabled button hears no taps. */
+export function isDisabled(node: LynxNode): boolean {
+	if (node.data !== "button" && node.data !== "input" && node.data !== "textarea") return false;
+	const disabled = attribute(node, "disabled");
+	return disabled !== undefined && disabled !== false;
+}
+
 export function hasDefault(node: LynxNode, source: string): boolean {
 	if (source === "tap") return node.data === "a" || node.data === "button";
 	if (source === "confirm") return node.data === "input";
@@ -35,8 +42,6 @@ export function runDefault(node: LynxNode, source: string): void {
 		return;
 	}
 	if (source === "input") return;
-	const disabled = attribute(node, "disabled");
-	if (disabled !== undefined && disabled !== false) return;
 	const form = node.closest("form");
 	if (form && (source === "confirm" || (attribute(node, "type") ?? "submit") === "submit")) {
 		submit(form, source === "tap" ? node : null);
@@ -65,8 +70,7 @@ export function* fields(
 ): Generator<[string, string]> {
 	for (let node = form.first; node; node = node.next) {
 		const name = attribute(node, "name");
-		const off = attribute(node, "disabled");
-		if (typeof name === "string" && (off === undefined || off === false)) {
+		if (typeof name === "string" && !isDisabled(node)) {
 			if (node.data === "input" || node.data === "textarea") yield [name, node.value];
 			else if (node === submitter) yield [name, String(attribute(node, "value") ?? "")];
 		}

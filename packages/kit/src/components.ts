@@ -47,3 +47,14 @@ export declare const List: <Item>(
 	internals: Parameters<Component>[0],
 	props: ListProps<Item>,
 ) => ReturnType<Component>;
+
+/**
+ * A line icon on a 24 by 24 grid, in the color of the text around it. `path` is what `d` has in
+ * sets such as Lucide's. Icons of several lines take an array.
+ */
+export declare const Icon: Component<{
+	path: string | string[];
+	size?: number;
+	class?: string;
+	style?: string;
+}>;

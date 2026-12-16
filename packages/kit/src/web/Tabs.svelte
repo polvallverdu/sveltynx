@@ -26,6 +26,8 @@
 
 <style>
 	.sveltynx-tab-screens {
+		/* For what covers the bar too, such as a sheet. */
+		--screen-bottom: var(--safe-bottom);
 		padding-bottom: calc(61px + var(--safe-bottom));
 	}
 	.sveltynx-tab-screens > :global(*) {
@@ -39,7 +41,7 @@
 		z-index: 10;
 		display: flex;
 		padding-bottom: var(--safe-bottom);
-		background-color: var(--tab-bar-background, var(--screen-background, #ffffff));
+		background-color: var(--tab-bar-background, var(--screen-background, var(--sveltynx-background)));
 		border-top: 1px solid var(--tab-bar-border, #80808040);
 	}
 	.sveltynx-tab {

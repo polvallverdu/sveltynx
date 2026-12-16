@@ -7,17 +7,19 @@
 	--safe-right: env(safe-area-inset-right, 0px);
 	--safe-bottom: env(safe-area-inset-bottom, 0px);
 	--safe-left: env(safe-area-inset-left, 0px);
-	--screen-background: #ffffff;
+	--sveltynx-background: #ffffff;
+	color: var(--screen-color, #000000);
 	color-scheme: light;
 }
 :where(:root.dark) {
-	--screen-background: #000000;
+	--sveltynx-background: #000000;
+	color: var(--screen-color, #ffffff);
 	color-scheme: dark;
 }
 :where(:root, body) {
 	min-height: 100%;
 	margin: 0;
-	background-color: var(--screen-background);
+	background-color: var(--screen-background, var(--sveltynx-background));
 }
 
 /* Text takes the color of what it is in, as on the phone. */

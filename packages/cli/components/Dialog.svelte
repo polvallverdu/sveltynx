@@ -1,0 +1,56 @@
+<script>
+	import { BackHandler } from '@sveltynx/kit/components';
+
+	let { open = $bindable(false), title, description, children, actions } = $props();
+
+	const close = () => (open = false);
+</script>
+
+{#if open}
+	<view class="dim fixed inset-0 z-50 flex items-center justify-center p-6" ontap={close}>
+		<!-- A tap inside it must not reach the dark part, which closes it. -->
+		<view
+			class="box flex w-full flex-col rounded-2xl bg-card p-6"
+			role="dialog"
+			aria-label={title}
+			catchtap={() => {}}
+		>
+			<BackHandler onback={close} />
+			<text class="text-lg font-bold text-foreground">{title}</text>
+			{#if description}
+				<text class="mt-2 text-base text-muted-foreground">{description}</text>
+			{/if}
+			{@render children?.()}
+			{#if actions}
+				<view class="mt-6 flex flex-row justify-end gap-2">{@render actions(close)}</view>
+			{/if}
+		</view>
+	</view>
+{/if}
+
+<style>
+	.dim {
+		background-color: rgba(0, 0, 0, 0.5);
+		animation: appear 150ms ease-out;
+	}
+	.box {
+		max-width: 420px;
+		animation: grow 150ms ease-out;
+	}
+	@keyframes appear {
+		from {
+			opacity: 0;
+		}
+		to {
+			opacity: 1;
+		}
+	}
+	@keyframes grow {
+		from {
+			transform: scale(0.95);
+		}
+		to {
+			transform: scale(1);
+		}
+	}
+</style>

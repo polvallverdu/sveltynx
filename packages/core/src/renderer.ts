@@ -1,5 +1,5 @@
 import { createRenderer } from "svelte/renderer";
-import { hasDefault, runDefault } from "./defaults.js";
+import { hasDefault, isDisabled, runDefault } from "./defaults.js";
 import { parseEvent } from "./events.js";
 import { type LynxEventObject, LynxNode } from "./node.js";
 import type { NativeElement } from "./papi.js";
@@ -199,6 +199,7 @@ function updateListener(element: LynxNode, source: string): void {
 }
 
 function dispatch(node: LynxNode, source: string, event: LynxEventObject): void {
+	if (isDisabled(node)) return;
 	event.preventDefault = () => {
 		event.defaultPrevented = true;
 	};
