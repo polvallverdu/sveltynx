@@ -1,0 +1,2 @@
+<view class="page"><text class="title">Search</text><scroll-view class="list" scroll-orientation="vertical">{#each {length: 50} as _, i}<a class="row" href="/search/{i}"><text>Result {i}</text></a>{/each}</scroll-view></view>
+<style>.page { height: 100%; padding: calc(var(--safe-top) + 16px) 16px 0; display:flex; flex-direction: column } .title { font-size: 28px; font-weight: bold; } .list { flex: 1; height: 0 } .row { padding: 14px 0 }</style>

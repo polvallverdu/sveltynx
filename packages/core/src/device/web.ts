@@ -1,0 +1,74 @@
+import { createSubscriber } from "svelte/reactivity";
+import type { ColorScheme, ColorSchemeChoice } from "./native.js";
+
+export type { ColorScheme, ColorSchemeChoice } from "./native.js";
+
+/** The parts of a browser this file uses. None of it exists while a page renders on the server. */
+interface Browser {
+	matchMedia(query: string): {
+		matches: boolean;
+		addEventListener(type: "change", listener: () => void): void;
+		removeEventListener(type: "change", listener: () => void): void;
+	};
+	document: {
+		documentElement: {
+			classList: { toggle(name: string, on: boolean): void };
+		};
+	};
+	localStorage: { getItem(key: string): string | null; setItem(key: string, value: string): void };
+	open(url: string, target: string): unknown;
+}
+const browser = (globalThis as { document?: unknown }).document
+	? (globalThis as unknown as Browser)
+	: undefined;
+const KEY = "sveltynx:color-scheme";
+
+const dark = browser?.matchMedia("(prefers-color-scheme: dark)");
+let choice = (browser?.localStorage.getItem(KEY) ?? "system") as ColorSchemeChoice;
+let update: (() => void) | undefined;
+
+function apply(): void {
+	browser?.document.documentElement.classList.toggle("dark", current() === "dark");
+	update?.();
+}
+const current = (): ColorScheme =>
+	choice === "system" ? (dark?.matches ? "dark" : "light") : choice;
+
+dark?.addEventListener("change", apply);
+apply();
+
+const subscribe = createSubscriber((changed) => {
+	update = changed;
+	return () => {
+		update = undefined;
+	};
+});
+
+export const device = {
+	platform: "web" as "android" | "ios" | "web",
+	/** A browser keeps its page inside these, so CSS's `env()` is the one to use where it does not. */
+	get safeArea() {
+		return { top: 0, right: 0, bottom: 0, left: 0 };
+	},
+	keyboard: false as boolean,
+};
+
+export const theme = {
+	get current(): ColorScheme {
+		subscribe();
+		return current();
+	},
+	get choice(): ColorSchemeChoice {
+		subscribe();
+		return choice;
+	},
+	set choice(next: ColorSchemeChoice) {
+		choice = next;
+		browser?.localStorage.setItem(KEY, next);
+		apply();
+	},
+};
+
+export async function openUrl(url: string): Promise<boolean> {
+	return browser?.open(url, "_blank") != null;
+}

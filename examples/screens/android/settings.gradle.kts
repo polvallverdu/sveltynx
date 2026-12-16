@@ -14,5 +14,5 @@ dependencyResolutionManagement {
 }
 
 rootProject.name = "screens"
-include(":app", ":sveltynx-screens")
-project(":sveltynx-screens").projectDir = file("../../../packages/screens/android")
+include(":app", ":sveltynx")
+project(":sveltynx").projectDir = file("../../../packages/android")

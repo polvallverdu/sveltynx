@@ -30,15 +30,25 @@
     "@lynx-js/css-extract-webpack-plugin": "catalog:",
     "@lynx-js/runtime-wrapper-webpack-plugin": "catalog:",
     "@lynx-js/template-webpack-plugin": "catalog:",
-    "acorn": "^8.15.0"
+    "@jridgewell/trace-mapping": "^0.3.31",
+    "acorn": "^8.15.0",
+    "magic-string": "catalog:"
   },
   "peerDependencies": {
     "@lynx-js/rspeedy": "catalog:",
+    "@sveltynx/kit": "workspace:^",
     "svelte": "~5.61.1",
     "sveltynx": "workspace:^"
   },
+  "peerDependenciesMeta": {
+    "@sveltynx/kit": {
+      "optional": true
+    }
+  },
   "devDependencies": {
     "@lynx-js/rspeedy": "catalog:",
+    "@sveltejs/kit": "catalog:",
+    "@sveltynx/kit": "workspace:^",
     "@types/node": "catalog:",
     "svelte": "catalog:",
     "sveltynx": "workspace:^",

@@ -49,3 +49,16 @@ test("leaves HTML and SVG components as they are", () => {
 	expect(toWeb(`<div><input bind:value={a} /></div>`)).toBeNull();
 	expect(toWeb(`<svg viewBox="0 0 1 1"><text>a</text></svg>`)).toBeNull();
 });
+
+test("keeps links, buttons, forms and fields HTML", () => {
+	const code = convert(
+		`<script>let a = $state("")</script><form><input bind:value={a} onconfirm={go} /><button ontap={go}><text>Go</text></button></form>`,
+	);
+	expect(code).toContain("<form data-sveltynx-box><input data-sveltynx-field bind:value={a}");
+	expect(code).toContain(`if (event.key === "Enter"`);
+	expect(code).toContain("<button data-sveltynx-box onclick={go}>");
+	expect(code).not.toContain("tabindex");
+	expect(convert("<button ontap={go}>{@render children()}</button>")).toContain(
+		"data-sveltynx-box",
+	);
+});

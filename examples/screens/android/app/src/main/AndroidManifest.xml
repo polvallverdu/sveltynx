@@ -1,12 +1,12 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 	<application
-		android:name=".ExampleApplication"
+		android:name="dev.sveltynx.SveltynxApplication"
 		android:label="Sveltynx screens"
 		android:enableOnBackInvokedCallback="true"
 		android:theme="@style/AppTheme">
 		<activity
-			android:name=".MainActivity"
-			android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboardHidden|uiMode|density"
+			android:name="dev.sveltynx.SveltynxActivity"
+			android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboard|keyboardHidden|uiMode|density"
 			android:exported="true">
 			<intent-filter>
 				<action android:name="android.intent.action.MAIN" />

@@ -38,6 +38,38 @@
       "types": "./dist/background.d.ts",
       "default": "./dist/background.js"
     },
+    "./device": {
+      "svelte-custom-renderer": {
+        "types": "./dist/device/native.d.ts",
+        "default": "./dist/device/native.js"
+      },
+      "types": "./dist/device/native.d.ts",
+      "default": "./dist/device/web.js"
+    },
+    "./globals": {
+      "types": "./dist/globals/index.d.ts",
+      "default": "./dist/globals/index.js"
+    },
+    "./globals/*": {
+      "types": "./dist/globals/*.d.ts",
+      "default": "./dist/globals/*.js"
+    },
+    "./internal/defaults": {
+      "types": "./dist/defaults.d.ts",
+      "default": "./dist/defaults.js"
+    },
+    "./internal/shell": {
+      "types": "./dist/shell.d.ts",
+      "default": "./dist/shell.js"
+    },
+    "./internal/bridge": {
+      "types": "./dist/bridge.d.ts",
+      "default": "./dist/bridge.js"
+    },
+    "./internal/node": {
+      "types": "./dist/node.d.ts",
+      "default": "./dist/node.js"
+    },
     "./package.json": "./package.json"
   },
   "scripts": {

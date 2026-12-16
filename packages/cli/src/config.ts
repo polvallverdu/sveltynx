@@ -1,0 +1,67 @@
+import fs from "node:fs";
+import path from "node:path";
+import { pathToFileURL } from "node:url";
+
+/** What `sveltynx.config.js` exports. */
+export interface Config {
+	/** The name under the icon. */
+	name: string;
+	/** The app's id in the stores, such as `com.example.app`. It cannot change after a release. */
+	id: string;
+	/** What users see, such as `1.2.0`. */
+	version?: string;
+	/** Goes up by one with each upload to a store. */
+	build?: number;
+	/** Links that start with `scheme://` open the app. */
+	scheme?: string;
+	/** The website's address. The released app sends `load`, `fetch` and form actions there. */
+	server?: string;
+	/** A square PNG of at least 432 pixels. Android cuts off its outer third. */
+	icon?: string;
+	/** The color behind the icon. */
+	iconBackground?: string;
+	/** The screen while the app starts. It shows the icon on these colors. */
+	splash?: { background?: string; darkBackground?: string };
+}
+
+export interface ResolvedConfig extends Required<Omit<Config, "icon" | "splash">> {
+	icon: string | undefined;
+	splash: { background: string; darkBackground: string };
+}
+
+/** Gives the editor the types of `sveltynx.config.js`. */
+export const defineConfig = (config: Config): Config => config;
+
+export async function readConfig(root: string): Promise<ResolvedConfig> {
+	const file = ["sveltynx.config.js", "sveltynx.config.ts"]
+		.map((name) => path.join(root, name))
+		.find((file) => fs.existsSync(file));
+	if (!file) throw new Error(`There is no sveltynx.config.js in ${root}`);
+	const { default: config } = (await import(pathToFileURL(file).href)) as { default?: Config };
+	if (!config?.name || !config.id) throw new Error(`${file} needs a name and an id`);
+	if (!/^[a-z]\w*(\.[a-z]\w*)+$/i.test(config.id)) {
+		throw new Error(`"${config.id}" in ${file} is not an app id. Use one like com.example.app`);
+	}
+	const icon = config.icon && path.resolve(root, config.icon);
+	if (icon && !fs.existsSync(icon))
+		throw new Error(`${file} names the icon ${icon}, which is not there`);
+	const colors = {
+		iconBackground: config.iconBackground ?? "#ffffff",
+		background: config.splash?.background ?? "#ffffff",
+		darkBackground: config.splash?.darkBackground ?? "#000000",
+	};
+	for (const [name, color] of Object.entries(colors)) {
+		if (!/^#[\da-f]{6}$/i.test(color)) throw new Error(`${name} in ${file} must look like #ff3e00`);
+	}
+	return {
+		name: config.name,
+		id: config.id,
+		version: config.version ?? "1.0.0",
+		build: config.build ?? 1,
+		scheme: config.scheme ?? config.id,
+		server: (config.server ?? "").replace(/\/$/, ""),
+		icon,
+		iconBackground: colors.iconBackground,
+		splash: { background: colors.background, darkBackground: colors.darkBackground },
+	};
+}

@@ -9,8 +9,6 @@ export const WEB_ELEMENTS = {
 	"scroll-view": "scroll-view",
 	list: "x-list",
 	"list-item": "list-item",
-	input: "x-input",
-	textarea: "x-textarea",
 	svg: "x-svg",
 	overlay: "x-overlay-ng",
 	refresh: "x-refresh-view",

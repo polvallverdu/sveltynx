@@ -1,0 +1,57 @@
+import { createSubscriber } from "svelte/reactivity";
+import { call } from "../bridge.js";
+import { onShellProps, type ShellProps, startProps } from "../shell.js";
+
+/** The screen, the colors and the edges of the device the app runs on. */
+export type ColorScheme = "light" | "dark";
+export type ColorSchemeChoice = ColorScheme | "system";
+
+const props: Partial<ShellProps> = { ...startProps() };
+let update: (() => void) | undefined;
+const subscribe = createSubscriber((changed) => {
+	update = changed;
+	return () => {
+		update = undefined;
+	};
+});
+onShellProps((fresh) => {
+	Object.assign(props, fresh);
+	update?.();
+});
+
+export const device = {
+	/** `android`, `ios` or `web`. */
+	platform: (startProps().platform ?? "android") as "android" | "ios" | "web",
+	/** How far the status bar, the notch and the home line reach into the page, in pixels. */
+	get safeArea() {
+		subscribe();
+		return props.safeArea ?? { top: 0, right: 0, bottom: 0, left: 0 };
+	},
+	/** Whether the on-screen keyboard is open. The page ends above it. */
+	get keyboard(): boolean {
+		subscribe();
+		return props.keyboard ?? false;
+	},
+};
+
+export const theme = {
+	/** The colors in use. */
+	get current(): ColorScheme {
+		subscribe();
+		return props.colorScheme ?? "light";
+	},
+	/** What the user chose. `system` follows the phone. Setting it is remembered. */
+	get choice(): ColorSchemeChoice {
+		subscribe();
+		return props.colorSchemeChoice ?? "system";
+	},
+	set choice(choice: ColorSchemeChoice) {
+		props.colorSchemeChoice = choice;
+		void call("phone", "setColorScheme", choice);
+		update?.();
+	},
+};
+
+/** Opens an address in the app that handles it, such as the browser or the mail app. */
+export const openUrl = (url: string): Promise<boolean> =>
+	call("phone", "openUrl", url) as Promise<boolean>;

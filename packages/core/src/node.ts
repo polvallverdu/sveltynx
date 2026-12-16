@@ -1,5 +1,15 @@
 import type { NativeElement } from "./papi.js";
 
+/** Lynx's own event, with what the DOM has on it and handlers for both platforms use. */
+export interface LynxEventObject {
+	type: string;
+	detail?: Record<string, unknown>;
+	currentTarget?: unknown;
+	defaultPrevented?: boolean;
+	preventDefault?(): void;
+	[key: string]: unknown;
+}
+
 export type NodeType = "fragment" | "element" | "text" | "comment";
 
 /**
@@ -14,14 +24,45 @@ export class LynxNode {
 	first: LynxNode | null = null;
 	last: LynxNode | null = null;
 	attributes: Map<string, unknown> | null = null;
-	listeners: Map<string, Set<(event: unknown) => void>> | null = null;
+	listeners: Map<string, Set<(event: LynxEventObject) => void>> | null = null;
+	/** What an `<input>` or `<textarea>` holds, which the user changes too. */
+	value = "";
+	/** What a form's reset brings back. */
+	initial: string | null = null;
 
 	constructor(
 		readonly type: NodeType,
 		/** An element's tag, or the data of a text or a comment. */
-		public value: string,
+		public data: string,
 		readonly native: NativeElement | null = null,
 	) {}
+
+	/** Calls one of Lynx's methods for this element, such as `scrollTo` on a `<scroll-view>`. */
+	invoke(method: string, params: Record<string, unknown> = {}): Promise<unknown> {
+		return new Promise((resolve, reject) => {
+			if (!this.native) return reject(new Error(`A ${this.type} has no methods`));
+			__InvokeUIMethod(this.native, method, params, ({ code, data }) => {
+				if (code === 0) resolve(data);
+				else reject(new Error(`${method} failed on <${this.data}>: ${JSON.stringify(data)}`));
+			});
+			__FlushElementTree();
+		});
+	}
+
+	focus(): void {
+		void this.invoke("focus").catch(() => {});
+	}
+
+	blur(): void {
+		void this.invoke("blur").catch(() => {});
+	}
+
+	/** The nearest element with this tag that this node is in. */
+	closest(tag: string): LynxNode | null {
+		let node: LynxNode | null = this;
+		while (node && node.data !== tag) node = node.parent;
+		return node;
+	}
 
 	unlink(): void {
 		const { parent, previous, next } = this;

@@ -25,6 +25,21 @@
         "vite": "catalog:",
       },
     },
+    "examples/notes": {
+      "name": "@sveltynx-internal/example-notes",
+      "devDependencies": {
+        "@lynx-js/tailwind-preset": "^0.6.0",
+        "@sveltejs/kit": "catalog:",
+        "@sveltejs/vite-plugin-svelte": "catalog:",
+        "@sveltynx/cli": "workspace:^",
+        "@sveltynx/kit": "workspace:^",
+        "postcss": "^8.5.0",
+        "svelte": "catalog:",
+        "sveltynx": "workspace:^",
+        "tailwindcss": "^3.4.19",
+        "vite": "catalog:",
+      },
+    },
     "examples/screens": {
       "name": "@sveltynx-internal/example-screens",
       "devDependencies": {
@@ -59,17 +74,25 @@
         "vite": "catalog:",
       },
     },
+    "packages/android": {
+      "name": "@sveltynx/android",
+      "version": "0.0.0",
+    },
     "packages/build": {
       "name": "@sveltynx/build",
       "version": "0.0.0",
       "dependencies": {
+        "@jridgewell/trace-mapping": "^0.3.31",
         "@lynx-js/css-extract-webpack-plugin": "catalog:",
         "@lynx-js/runtime-wrapper-webpack-plugin": "catalog:",
         "@lynx-js/template-webpack-plugin": "catalog:",
         "acorn": "^8.15.0",
+        "magic-string": "catalog:",
       },
       "devDependencies": {
         "@lynx-js/rspeedy": "catalog:",
+        "@sveltejs/kit": "catalog:",
+        "@sveltynx/kit": "workspace:^",
         "@types/node": "catalog:",
         "svelte": "catalog:",
         "sveltynx": "workspace:^",
@@ -77,8 +100,31 @@
       },
       "peerDependencies": {
         "@lynx-js/rspeedy": "catalog:",
+        "@sveltynx/kit": "workspace:^",
         "svelte": "~5.61.1",
         "sveltynx": "workspace:^",
+      },
+      "optionalPeers": [
+        "@sveltynx/kit",
+      ],
+    },
+    "packages/cli": {
+      "name": "@sveltynx/cli",
+      "version": "0.0.0",
+      "bin": {
+        "sveltynx": "./bin.js",
+      },
+      "dependencies": {
+        "@lynx-js/rspeedy": "catalog:",
+        "@sveltynx/android": "workspace:^",
+        "@sveltynx/build": "workspace:^",
+      },
+      "devDependencies": {
+        "@types/node": "catalog:",
+        "typescript": "catalog:",
+      },
+      "peerDependencies": {
+        "vite": "catalog:",
       },
     },
     "packages/core": {
@@ -97,15 +143,18 @@
       "version": "0.0.0",
       "dependencies": {
         "@lynx-js/web-elements": "catalog:",
+        "devalue": "^6.0.4",
         "magic-string": "catalog:",
         "sveltynx": "workspace:^",
       },
       "devDependencies": {
+        "@sveltejs/kit": "catalog:",
         "@types/node": "catalog:",
         "svelte": "catalog:",
         "typescript": "catalog:",
       },
       "peerDependencies": {
+        "@sveltejs/kit": "~3.5.3",
         "svelte": "~5.61.1",
       },
     },
@@ -370,6 +419,8 @@
 
     "@sveltynx-internal/example-hello": ["@sveltynx-internal/example-hello@workspace:examples/hello"],
 
+    "@sveltynx-internal/example-notes": ["@sveltynx-internal/example-notes@workspace:examples/notes"],
+
     "@sveltynx-internal/example-screens": ["@sveltynx-internal/example-screens@workspace:examples/screens"],
 
     "@sveltynx-internal/example-stress": ["@sveltynx-internal/example-stress@workspace:examples/stress"],
@@ -378,7 +429,11 @@
 
     "@sveltynx-internal/tests": ["@sveltynx-internal/tests@workspace:tests"],
 
+    "@sveltynx/android": ["@sveltynx/android@workspace:packages/android"],
+
     "@sveltynx/build": ["@sveltynx/build@workspace:packages/build"],
+
+    "@sveltynx/cli": ["@sveltynx/cli@workspace:packages/cli"],
 
     "@sveltynx/kit": ["@sveltynx/kit@workspace:packages/kit"],
 

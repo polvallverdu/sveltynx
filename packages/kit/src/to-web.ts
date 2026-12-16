@@ -3,7 +3,16 @@ import { type AST, parse } from "svelte/compiler";
 import { isLynxElement, WEB_ELEMENTS, WEB_EVENTS } from "sveltynx/elements";
 
 /** Tags that mean the same component could be plain HTML or SVG, so they don't make it a Lynx one. */
-const SHARED_WITH_HTML = new Set(["input", "textarea", "svg", "image"]);
+const SHARED_WITH_HTML = new Set(["svg", "image"]);
+
+/** HTML the phone knows too. It stays HTML here, so links, forms and fields work as anywhere. */
+const HTML: Readonly<Record<string, string>> = {
+	a: "data-sveltynx-box",
+	button: "data-sveltynx-box",
+	form: "data-sveltynx-box",
+	input: "data-sveltynx-field",
+	textarea: "data-sveltynx-field",
+};
 
 interface Visited {
 	type?: string;
@@ -45,9 +54,11 @@ export function toWeb(source: string, filename?: string): { code: string; map: S
 	walk(ast.fragment, (node, parents) => {
 		if (node.type !== "RegularElement" || insideSvg(parents)) return;
 		const element = node as unknown as AST.RegularElement;
-		if (!isLynxElement(element.name)) return;
+		if (!isLynxElement(element.name) && !Object.hasOwn(HTML, element.name)) return;
 		elements.push(element);
-		isLynx ||= !SHARED_WITH_HTML.has(element.name);
+		isLynx ||=
+			(isLynxElement(element.name) && !SHARED_WITH_HTML.has(element.name)) ||
+			element.attributes.some((attribute) => "name" in attribute && attribute.name === "ontap");
 	});
 	if (!isLynx) return null;
 
@@ -56,6 +67,16 @@ export function toWeb(source: string, filename?: string): { code: string; map: S
 
 	for (const element of elements) {
 		const open = element.start + 1;
+		const mark = HTML[element.name];
+		if (mark) {
+			code.appendLeft(open + element.name.length, ` ${mark}`);
+			for (const attribute of element.attributes) {
+				if (attribute.type === "Attribute" && attribute.name.startsWith("on")) {
+					updateEvent(code, source, attribute);
+				}
+			}
+			continue;
+		}
 		code.update(open, open + element.name.length, webName(element.name));
 		const close = source.lastIndexOf("</", element.end - 1);
 		if (
@@ -93,7 +114,7 @@ export function toWeb(source: string, filename?: string): { code: string; map: S
 	// Each component brings the browser elements it needs, so an app has nothing to import.
 	const modules = new Set(["styles"]);
 	if (hasTaps) modules.add("keyboard");
-	for (const { name } of elements) modules.add(`elements/${name}`);
+	for (const { name } of elements) if (!HTML[name]) modules.add(`elements/${name}`);
 	const setup = `\n${[...modules].map((name) => `\timport "@sveltynx/kit/${name}";\n`).join("")}`;
 	const script = ast.instance;
 	if (script) {
@@ -120,7 +141,14 @@ function updateEvent(code: MagicString, source: string, attribute: AST.Attribute
 	const webEvent = `on${WEB_EVENTS[name] ?? name}${scope ? "capture" : ""}`;
 	const isShorthand = source[attribute.start] === "{";
 
-	if (kind === "catch") {
+	if (name === "confirm") {
+		// The phone's keyboard has a key for it, and a computer's has enter.
+		code.update(
+			attribute.start,
+			attribute.end,
+			`onkeydown={(event) => { if (event.key === "Enter" && !event.isComposing) (${handler})?.(event); }}`,
+		);
+	} else if (kind === "catch") {
 		code.update(
 			attribute.start,
 			attribute.end,

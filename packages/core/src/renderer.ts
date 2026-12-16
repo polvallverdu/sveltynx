@@ -1,6 +1,7 @@
 import { createRenderer } from "svelte/renderer";
+import { hasDefault, runDefault } from "./defaults.js";
 import { parseEvent } from "./events.js";
-import { LynxNode } from "./node.js";
+import { type LynxEventObject, LynxNode } from "./node.js";
 import type { NativeElement } from "./papi.js";
 
 /** The page's unique id, which Lynx's create functions take to know where an element belongs. */
@@ -23,12 +24,43 @@ function scheduleFlush(): void {
 	flushQueued = true;
 	queueMicrotask(() => {
 		flushQueued = false;
-		__FlushElementTree();
+		flush();
 	});
+}
+
+/** Fields made since the last flush. The phone has no view for them yet to set a value on. */
+const newFields = new Set<LynxNode>();
+/** Fields whose view holds something else than what Svelte set. */
+const staleFields = new Set<LynxNode>();
+
+export function flush(): void {
+	__FlushElementTree();
+	for (const field of staleFields) {
+		if (field.parent) void field.invoke("setValue", { value: field.value }).catch(() => {});
+	}
+	staleFields.clear();
+	for (const field of newFields) if (field.attributes?.has("autofocus")) field.focus();
+	newFields.clear();
+}
+
+const isField = (node: LynxNode) => node.data === "input" || node.data === "textarea";
+
+export function setValue(field: LynxNode, value: string): void {
+	field.initial ??= value;
+	// The user typed it, so the view has it already. Setting it again would move the cursor.
+	if (field.value === value) return;
+	field.value = value;
+	if (newFields.has(field)) __SetAttribute(nativeOf(field), "default-value", value);
+	else staleFields.add(field);
+	scheduleFlush();
 }
 
 function createNative(tag: string): NativeElement {
 	switch (tag) {
+		// These look like a view, and `defaults.ts` has what else they do.
+		case "a":
+		case "button":
+		case "form":
 		case "view":
 			return __CreateView(pageId);
 		case "text":
@@ -48,17 +80,37 @@ function nativeOf(node: LynxNode): NativeElement {
 	return node.native;
 }
 
+/** The names a screen reader's attributes have on the web, and Lynx's. */
+const ACCESSIBILITY: Record<string, string> = {
+	"aria-label": "accessibility-label",
+	"aria-roledescription": "accessibility-role-description",
+	"aria-valuetext": "accessibility-value",
+};
+/** Attributes for which an empty text is a value. For the rest it means the attribute is there. */
+const TEXT = new Set(["src", "placeholder", "default-value", "value", "content", "name", "href"]);
+
 function setAttribute(element: LynxNode, name: string, value: unknown): void {
 	const native = nativeOf(element);
 	element.attributes ??= new Map();
 	if (value == null) element.attributes.delete(name);
 	else element.attributes.set(name, value);
 
-	if (name === "class") __SetClasses(native, value == null ? "" : String(value));
+	if (name === "value" && isField(element)) setValue(element, value == null ? "" : String(value));
+	else if (name === "type" && element.data === "input" && value === "hidden") {
+		__SetInlineStyles(native, "display: none");
+	} else if (name === "class") __SetClasses(native, value == null ? "" : String(value));
 	else if (name === "style") __SetInlineStyles(native, value == null ? "" : String(value));
 	else if (name === "id") __SetID(native, value == null ? null : String(value));
 	else if (name.startsWith("data-")) __AddDataset(native, name.slice(5), value ?? null);
-	else __SetAttribute(native, name, value ?? null);
+	else if (name === "role") {
+		__SetAttribute(native, "accessibility-traits", value ?? null);
+		__SetAttribute(native, "accessibility-element", value != null);
+	} else if (name === "aria-checked" || name === "aria-selected") {
+		__SetAttribute(native, "accessibility-value", String(value) === "true" ? "on" : "off");
+	} else if (name in ACCESSIBILITY) {
+		__SetAttribute(native, ACCESSIBILITY[name] as string, value ?? null);
+		__SetAttribute(native, "accessibility-element", true);
+	} else __SetAttribute(native, name, value === "" && !TEXT.has(name) ? true : (value ?? null));
 	scheduleFlush();
 }
 
@@ -76,11 +128,11 @@ function insert(parent: LynxNode, node: LynxNode, anchor: LynxNode | null): void
 	if (
 		node.type === "text" &&
 		parent.type === "element" &&
-		parent.value !== "text" &&
-		node.value.trim()
+		parent.data !== "text" &&
+		node.data.trim()
 	) {
 		throw new Error(
-			`Lynx draws text only inside <text>, but <${parent.value}> has the text "${node.value.trim()}". Wrap it: <text>${node.value.trim()}</text>`,
+			`Lynx draws text only inside <text>, but <${parent.data}> has the text "${node.data.trim()}". Wrap it: <text>${node.data.trim()}</text>`,
 		);
 	}
 	detach(node);
@@ -92,6 +144,8 @@ function insert(parent: LynxNode, node: LynxNode, anchor: LynxNode | null): void
 }
 
 function updateListener(element: LynxNode, source: string): void {
+	// A form has no such event on the phone. `submit()` calls its handlers.
+	if (source === "submit") return;
 	const { type, name } = parseEvent(source);
 	// The engine never frees an element whose listener leads back to it, and handlers usually do.
 	const target = new WeakRef(element);
@@ -100,31 +154,60 @@ function updateListener(element: LynxNode, source: string): void {
 		nativeOf(element),
 		type,
 		name,
-		element.listeners?.get(source)?.size
+		element.listeners?.get(source)?.size || hasDefault(element, source)
 			? {
 					type: "worklet",
 					value: (event) => {
-						const handlers = target.deref()?.listeners?.get(source) ?? [];
-						for (const handler of [...handlers]) handler(event);
+						const node = target.deref();
+						if (node) dispatch(node, source, event);
 					},
 				}
 			: undefined,
 	);
 }
 
+function dispatch(node: LynxNode, source: string, event: LynxEventObject): void {
+	event.preventDefault = () => {
+		event.defaultPrevented = true;
+	};
+	if (isField(node)) {
+		if (typeof event.detail?.value === "string" && event.type !== "selection") {
+			node.value = event.detail.value;
+		}
+		// As on the web: `event.currentTarget.value`.
+		event.currentTarget = node;
+	}
+	for (const handler of [...(node.listeners?.get(source) ?? [])]) handler(event);
+	if (!event.defaultPrevented && hasDefault(node, source)) runDefault(node, source);
+}
+
+function createElement(name: string): LynxNode {
+	const node = new LynxNode("element", name, createNative(name));
+	if (isField(node)) {
+		newFields.add(node);
+		// Lynx's own is black, which cannot be read on a dark page.
+		__SetAttribute(nativeOf(node), "placeholder-color", "#808080");
+		// The value is needed for `FormData`, whether or not the page listens.
+		updateListener(node, "input");
+	}
+	for (const source of ["tap", "confirm"])
+		if (hasDefault(node, source)) updateListener(node, source);
+	return node;
+}
+
 type Nodes = Record<"fragment" | "element" | "text" | "comment", LynxNode>;
 
 const renderer = createRenderer<Nodes>({
 	createFragment: () => new LynxNode("fragment", ""),
-	createElement: (name) => new LynxNode("element", name, createNative(name)),
+	createElement,
 	createText: (data) => new LynxNode("text", data, __CreateRawText(data)),
 	createComment: (data) => new LynxNode("comment", data),
 
 	getNodeType: (node) => node.type,
-	getText: (node) => node.value,
+	getText: (node) => node.data,
 	setText(node, text) {
-		if (node.value === text) return;
-		node.value = text;
+		if (node.data === text) return;
+		node.data = text;
 		if (node.native) {
 			__SetAttribute(node.native, "text", text);
 			scheduleFlush();
@@ -151,11 +234,11 @@ const renderer = createRenderer<Nodes>({
 		element.listeners ??= new Map();
 		const handlers = element.listeners.get(source) ?? new Set();
 		element.listeners.set(source, handlers);
-		handlers.add(handler as (event: unknown) => void);
+		handlers.add(handler as (event: LynxEventObject) => void);
 		updateListener(element, source);
 	},
 	removeEventListener(element, source, handler) {
-		element.listeners?.get(source)?.delete(handler as (event: unknown) => void);
+		element.listeners?.get(source)?.delete(handler as (event: LynxEventObject) => void);
 		updateListener(element, source);
 	},
 });

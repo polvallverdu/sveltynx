@@ -1,0 +1,457 @@
+import { createSubscriber } from "svelte/reactivity";
+import { openUrl } from "sveltynx/device";
+import { setFetchBase } from "sveltynx/globals/fetch";
+import { call } from "sveltynx/internal/bridge";
+import { onShellProps, startProps } from "sveltynx/internal/shell";
+import { Loader, type LoadResult, type PageData } from "./load.js";
+import type { ActionResult } from "./server-data.js";
+import type { Manifest } from "./types.js";
+
+/** A value whose readers run again when it changes. */
+class Signal<T> {
+	#update: (() => void) | undefined;
+	#subscribe = createSubscriber((update) => {
+		this.#update = update;
+		return () => {
+			this.#update = undefined;
+		};
+	});
+	constructor(private current: T) {}
+	get value(): T {
+		this.#subscribe();
+		return this.current;
+	}
+	set value(value: T) {
+		this.current = value;
+		this.#update?.();
+	}
+	/** Reads it without running again. */
+	peek(): T {
+		return this.current;
+	}
+}
+
+export type Page = {
+	readonly url: URL;
+	readonly params: Record<string, unknown>;
+	readonly route: { id: string | null };
+	readonly status: number;
+	readonly error: unknown;
+	readonly data: Record<string, unknown>;
+	readonly form: unknown;
+	readonly state: Record<string, unknown>;
+	readonly shallow: null;
+};
+
+let lastKey = 0;
+
+/** One open screen. It keeps its own `page`, since the screens under the top one stay alive. */
+export class Entry {
+	readonly key = ++lastKey;
+	readonly content: Signal<PageData>;
+	readonly form = new Signal<unknown>(null);
+	readonly state = new Signal<Record<string, unknown>>({});
+	readonly page: Page;
+
+	constructor(content: PageData, state: Record<string, unknown> = {}) {
+		this.content = new Signal(content);
+		this.state = new Signal(state);
+		const entry = this;
+		this.page = {
+			get url() {
+				return entry.content.value.url;
+			},
+			get params() {
+				return entry.content.value.params;
+			},
+			get route() {
+				return { id: entry.content.value.route?.id ?? null };
+			},
+			get status() {
+				return entry.content.value.status;
+			},
+			get error() {
+				return entry.content.value.error;
+			},
+			get data() {
+				return Object.assign({}, ...entry.content.value.branch.map((node) => node?.data));
+			},
+			get form() {
+				return entry.form.value;
+			},
+			get state() {
+				return entry.state.value;
+			},
+			shallow: null,
+		};
+	}
+
+	get href(): string {
+		const { url } = this.content.peek();
+		return url.pathname + url.search;
+	}
+}
+
+type NavigationType = "enter" | "form" | "link" | "goto" | "popstate" | "leave";
+export interface Navigation {
+	from: Target | null;
+	to: Target | null;
+	type: NavigationType;
+	willUnload: boolean;
+	delta?: number;
+	complete: Promise<void>;
+}
+export interface Target {
+	url: URL;
+	params: Record<string, unknown>;
+	route: { id: string | null };
+}
+type BeforeNavigate = Navigation & { cancel(): void };
+
+export interface GotoOptions {
+	replaceState?: boolean;
+	replace?: boolean;
+	state?: Record<string, unknown>;
+	invalidateAll?: boolean;
+	refreshAll?: boolean;
+	invalidate?: (string | URL | ((url: URL) => boolean))[];
+	noScroll?: boolean;
+	keepFocus?: boolean;
+}
+
+const target = ({ url, params, route }: PageData): Target => ({
+	url,
+	params,
+	route: { id: route?.id ?? null },
+});
+
+/**
+ * SvelteKit's router for a phone. `src/routes` says what an address shows, and instead of one page
+ * that changes there is a stack of screens, or one for each tab. The phone moves between them.
+ */
+export class Router {
+	/** The open screens of each tab, by the tab's address. Without tabs there is one, named "". */
+	readonly stacks = new Signal<ReadonlyMap<string, readonly Entry[]>>(new Map([["", []]]));
+	readonly active = new Signal("");
+	readonly navigating = new Signal<Navigation | null>(null);
+	readonly loader: Loader;
+	readonly #origin: string;
+	#tabs: readonly string[] = [];
+	#current = 0;
+
+	readonly before = new Set<(navigation: BeforeNavigate) => void>();
+	readonly on = new Set<(navigation: Navigation) => unknown>();
+	readonly after = new Set<(navigation: Navigation) => void>();
+
+	constructor(manifest: Manifest) {
+		this.loader = new Loader(manifest);
+		this.#origin = startProps().server || manifest.server || "http://app.invalid";
+		setFetchBase(this.#origin);
+	}
+
+	stack(tab: string): readonly Entry[] {
+		return this.stacks.value.get(tab) ?? [];
+	}
+	get top(): Entry | undefined {
+		return this.stacks.value.get(this.active.value)?.at(-1);
+	}
+	get #top(): Entry | undefined {
+		return this.stacks.peek().get(this.active.peek())?.at(-1);
+	}
+
+	resolve(address: string | URL): URL {
+		return new URL(address, this.#top?.content.peek().url ?? this.#origin);
+	}
+
+	/** Opens the page a link or the last run asks for. */
+	async start(): Promise<void> {
+		await this.loader.manifest.hooks.init?.();
+		onShellProps(({ openedLink, openedAt }) => {
+			if (openedLink && openedAt) void this.goto(this.#fromLink(openedLink));
+		});
+		const { link, history } = startProps();
+		const addresses: string[] = link
+			? [...new Set(["/", this.#fromLink(link)])]
+			: history
+				? JSON.parse(history)
+				: ["/"];
+		const last = addresses.at(-1) ?? "/";
+		await this.goto(last, {}, "enter");
+		// The ones below open behind it, so going back has somewhere to go.
+		const below: Entry[] = [];
+		for (const address of addresses.slice(0, -1)) {
+			const result = await this.loader.load(this.resolve(address));
+			if ("page" in result && !result.page.error) below.push(new Entry(result.page));
+		}
+		const tab = this.active.peek();
+		const hrefs = new Set(
+			this.stacks
+				.peek()
+				.get(tab)
+				?.map(({ href }) => href),
+		);
+		const missing = below.filter(({ href }) => !hrefs.has(href) && this.#tabOf(href) === tab);
+		if (missing.length) this.#setStack(tab, [...missing, ...(this.stacks.peek().get(tab) ?? [])]);
+	}
+
+	/** `my-app://posts/1` and `https://example.com/posts/1` are both the page `/posts/1`. */
+	#fromLink(link: string): string {
+		const url = new URL(link);
+		const isWeb = url.protocol === "https:" || url.protocol === "http:";
+		const path = isWeb ? url.pathname : `/${url.hostname}${url.pathname}`.replace(/\/+/g, "/");
+		return (path.length > 1 ? path.replace(/\/$/, "") : path) + url.search + url.hash;
+	}
+
+	async goto(
+		address: string | URL,
+		options: GotoOptions = {},
+		type: NavigationType = "goto",
+		redirects = 0,
+	): Promise<void> {
+		const url = this.resolve(address);
+		if (url.origin !== this.#origin) {
+			await openUrl(url.href);
+			return;
+		}
+		const from = this.#top;
+		const attempt = ++this.#current;
+		let done = () => {};
+		const match = await this.loader.match(url);
+		const navigation: Navigation = {
+			from: from ? target(from.content.peek()) : null,
+			to: { url, params: match?.params ?? {}, route: { id: match?.route.id ?? null } },
+			type,
+			willUnload: false,
+			complete: new Promise((resolve) => {
+				done = resolve;
+			}),
+		};
+		if (!redirects && type !== "enter") {
+			let cancelled = false;
+			for (const listener of this.before) {
+				listener({
+					...navigation,
+					cancel: () => {
+						cancelled = true;
+					},
+				});
+			}
+			if (cancelled) return done();
+		}
+		this.navigating.value = navigation;
+
+		const all = options.invalidateAll || options.refreshAll || false;
+		const invalidated = (options.invalidate ?? []).map((item) =>
+			typeof item === "function"
+				? item
+				: (url: URL) => url.href === new URL(item, this.#origin).href,
+		);
+		let result: LoadResult;
+		try {
+			result = await this.loader.load(
+				url,
+				from && {
+					page: from.content.peek(),
+					all,
+					invalidated: (url) => invalidated.some((is) => is(url)),
+				},
+			);
+		} catch (error) {
+			if (attempt === this.#current) this.navigating.value = null;
+			done();
+			throw error;
+		}
+		// Another one started meanwhile, and the user wants that one.
+		if (attempt !== this.#current) return done();
+		if ("redirect" in result) {
+			if (redirects >= 20)
+				throw new Error(`Too many redirects, the last one to ${result.redirect}`);
+			await this.goto(new URL(result.redirect, url), options, type, redirects + 1);
+			return done();
+		}
+
+		for (const listener of this.on) await listener(navigation);
+		this.#show(result.page, options);
+		this.navigating.value = null;
+		done();
+		for (const listener of this.after) listener(navigation);
+		if (all) await this.#refreshBelow();
+	}
+
+	#show(page: PageData, options: GotoOptions): void {
+		const href = page.url.pathname + page.url.search;
+		const tab = this.#tabs.includes(href) ? href : this.active.peek();
+		const stack = this.stacks.peek().get(tab) ?? [];
+		const state = options.state ?? {};
+
+		// Going to a screen that is open goes back to it, as after adding something to a list.
+		const open = stack.findIndex((entry) => entry.href === href);
+		if (open >= 0) {
+			const entry = stack[open] as Entry;
+			entry.content.value = page;
+			entry.state.value = state;
+			entry.form.value = null;
+			this.stacks.value = new Map(this.stacks.peek()).set(tab, stack.slice(0, open + 1));
+			this.active.value = tab;
+			this.#keepHistory();
+			return;
+		}
+		const replace = (options.replaceState || options.replace) && stack.length > 0;
+		const kept = replace ? stack.slice(0, -1) : stack;
+		this.stacks.value = new Map(this.stacks.peek()).set(tab, [...kept, new Entry(page, state)]);
+		this.active.value = tab;
+		this.#keepHistory();
+	}
+
+	#setStack(tab: string, stack: readonly Entry[]): void {
+		this.stacks.value = new Map(this.stacks.peek()).set(tab, stack);
+		this.#keepHistory();
+	}
+
+	#keepHistory(): void {
+		const open = this.stacks.peek().get(this.active.peek()) ?? [];
+		void call("phone", "keepHistory", JSON.stringify(open.map(({ href }) => href)));
+	}
+
+	/** The user left a screen with the phone's own gesture or button, or the app asks for it. */
+	back(entry = this.#top): void {
+		const tab = this.active.peek();
+		const stack = this.stacks.peek().get(tab) ?? [];
+		const index = entry ? stack.indexOf(entry) : -1;
+		if (index < 1) return;
+		const from = stack.at(-1) as Entry;
+		const to = stack[index - 1] as Entry;
+		this.#setStack(tab, stack.slice(0, index));
+		const navigation: Navigation = {
+			from: target(from.content.peek()),
+			to: target(to.content.peek()),
+			type: "popstate",
+			willUnload: false,
+			delta: index - stack.length,
+			complete: Promise.resolve(),
+		};
+		for (const listener of this.after) listener(navigation);
+	}
+
+	/** Runs the `load` functions of the current screen again. */
+	async refresh(invalidated: (url: URL) => boolean, all: boolean): Promise<void> {
+		const entry = this.#top;
+		if (!entry) return;
+		const page = entry.content.peek();
+		const result = await this.loader.load(page.url, { page, invalidated, all });
+		if ("redirect" in result) return this.goto(result.redirect, { replaceState: true });
+		entry.content.value = result.page;
+		if (all) await this.#refreshBelow();
+	}
+
+	/**
+	 * After signing in or out, the other open screens show someone else's data, or should not be
+	 * there. This loads them again, and closes the ones whose `load` now sends the user elsewhere.
+	 */
+	async #refreshBelow(): Promise<void> {
+		const top = this.#top;
+		for (const [tab, stack] of this.stacks.peek()) {
+			const closed = new Set<Entry>();
+			await Promise.all(
+				stack.map(async (entry) => {
+					if (entry === top) return;
+					const page = entry.content.peek();
+					const result = await this.loader.load(page.url, {
+						page,
+						invalidated: () => true,
+						all: true,
+					});
+					if ("redirect" in result) closed.add(entry);
+					else if (!result.page.error) entry.content.value = result.page;
+				}),
+			);
+			const now = this.stacks.peek().get(tab);
+			if (closed.size && now)
+				this.#setStack(
+					tab,
+					now.filter((entry) => !closed.has(entry)),
+				);
+		}
+	}
+
+	async applyAction(result: ActionResult, from = this.#top): Promise<void> {
+		if (result.type === "redirect") {
+			// The form is done, so its screen gives its place to the one that follows.
+			return this.goto(result.location, { replaceState: true, refreshAll: true }, "form");
+		}
+		if (!from) return;
+		if (result.type === "error") {
+			const page = from.content.peek();
+			const errors = page.route?.errors ?? [];
+			let at = errors.length - 1;
+			while (at >= 0 && errors[at] === undefined) at--;
+			from.content.value = {
+				...page,
+				error: result.error,
+				status: result.status ?? 500,
+				branch: page.branch.slice(0, Math.max(at + 1, 1)),
+				errorAt: { page: errors[at], layouts: Math.max(at + 1, 1) },
+			};
+			return;
+		}
+		from.form.value = result.data ?? null;
+		from.content.value = { ...from.content.peek(), status: result.status };
+	}
+
+	/** The tab an address belongs to: the one whose own address it starts with. */
+	#tabOf(href: string): string {
+		const path = href.replace(/[?#].*/, "");
+		const inside = this.#tabs.filter(
+			(tab) => path === tab || path.startsWith(tab === "/" ? "/" : `${tab}/`),
+		);
+		return inside.sort((a, b) => b.length - a.length)[0] ?? this.#tabs[0] ?? "";
+	}
+
+	/** `<Tabs>` came onto the page: the open screens move into the tab they belong to. */
+	addTabs(tabs: readonly string[]): () => void {
+		const top = this.#top;
+		const before = this.stacks.peek().get(this.active.peek()) ?? [];
+		this.#tabs = tabs;
+		const tab = this.#tabOf(top?.href ?? "/");
+		this.active.value = tab;
+		this.stacks.value = new Map([
+			...tabs.map((name) => [name, [] as readonly Entry[]] as const),
+			[tab, before.filter(({ href }) => this.#tabOf(href) === tab)],
+		]);
+		// A link went straight to a page inside the tab. Its first page goes under it.
+		if (top && this.stacks.peek().get(tab)?.[0]?.href !== tab) void this.#addFirst(tab);
+		return () => {
+			this.#tabs = [];
+			const top = this.#top;
+			this.active.value = "";
+			this.stacks.value = new Map([["", top ? [top] : []]]);
+		};
+	}
+
+	async #addFirst(tab: string): Promise<void> {
+		const result = await this.loader.load(this.resolve(tab));
+		const stack = this.stacks.peek().get(tab);
+		if (!stack || "redirect" in result || stack[0]?.href === tab) return;
+		this.#setStack(tab, [new Entry(result.page), ...stack]);
+	}
+
+	/** Opens a tab where the user left it. A second tap goes back to its first screen. */
+	async openTab(tab: string): Promise<void> {
+		const stack = this.stacks.peek().get(tab) ?? [];
+		if (!stack.length) return this.goto(tab, {}, "link");
+		if (this.active.peek() === tab) this.#setStack(tab, stack.slice(0, 1));
+		else this.active.value = tab;
+	}
+}
+
+let current: Router | undefined;
+
+export function createRouter(manifest: Manifest): Router {
+	current = new Router(manifest);
+	return current;
+}
+
+export function getRouter(): Router {
+	if (!current) throw new Error("The app has not started, so there is no page to leave yet");
+	return current;
+}

@@ -1,5 +1,6 @@
 import { fileURLToPath } from "node:url";
 import { compile } from "svelte/compiler";
+import { toNative } from "./to-native.js";
 
 /** The part of Rspack's loader context this loader uses. */
 interface LoaderContext {
@@ -26,8 +27,10 @@ const unwrapWhere = (css: string) => css.replace(/:where\((\.svelte-[\w-]+)\)/g,
 /** Compiles a component for Lynx. Its `<style>` comes back through this loader as a CSS module. */
 export default function svelteLoader(this: LoaderContext, source: string): void {
 	try {
-		const result = compile(source, {
+		const native = toNative(source, this.resourcePath);
+		const result = compile(native.code, {
 			filename: this.resourcePath,
+			sourcemap: native.map,
 			generate: "client",
 			css: "external",
 			dev: this.mode === "development",

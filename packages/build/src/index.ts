@@ -1,28 +1,78 @@
+import fs from "node:fs";
+import { createRequire } from "node:module";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { CssExtractRspackPlugin } from "@lynx-js/css-extract-webpack-plugin";
-import type { RsbuildPlugin } from "@lynx-js/rspeedy";
+import type { RsbuildPlugin, Rspack } from "@lynx-js/rspeedy";
 import { RuntimeWrapperWebpackPlugin } from "@lynx-js/runtime-wrapper-webpack-plugin";
 import {
 	LynxEncodePlugin,
 	LynxTemplatePlugin,
 	WebEncodePlugin,
 } from "@lynx-js/template-webpack-plugin";
+import { GLOBALS } from "sveltynx/globals";
+import { DevServer } from "./dev-server.js";
+import { writePublicEnv } from "./env.js";
 import { MainThreadPlugin } from "./main-thread-plugin.js";
+import { writeEntry } from "./routes.js";
 
 const MAIN_THREAD = "sveltynx:main-thread";
 const BACKGROUND = "sveltynx:background";
 
 const resolve = (specifier: string) => fileURLToPath(import.meta.resolve(specifier));
 
+export interface Options {
+	/**
+	 * Makes the app from SvelteKit's `src/routes` instead of an entry file. It needs `@sveltynx/kit`.
+	 * `server` is the website's address, where the released app sends its requests.
+	 */
+	routes?: boolean | { source?: string; server?: string };
+}
+
+/** SvelteKit's modules, and the files that stand in for them on the phone. */
+const APP_MODULES = ["state", "navigation", "forms", "paths", "env"];
+
 /**
  * The Rspeedy plugin. The app and Svelte run on Lynx's main thread, so that half of the bundle
  * holds them, and the background half holds only Sveltynx's bridges.
  */
-export function sveltynx(): RsbuildPlugin {
+export function sveltynx({ routes }: Options = {}): RsbuildPlugin {
 	return {
 		name: "sveltynx",
-		setup(api) {
+		async setup(api) {
+			const root = api.context.rootPath;
+			const source = path.resolve(root, (typeof routes === "object" && routes.source) || "src");
+			// The app's own copy, since this package does not bring one.
+			const fromApp = createRequire(path.join(root, "package.json"));
+			const generated = path.join(root, ".sveltynx");
+			const entry = path.join(generated, "entry.js");
+			const publicEnv = path.join(generated, "env.js");
+			let folders: string[] = [];
+			const writeRoutes = () => {
+				const server = (typeof routes === "object" && routes.server) || "";
+				const fresh = writeEntry(source, server);
+				folders = fresh.folders;
+				fs.mkdirSync(generated, { recursive: true });
+				const old = fs.existsSync(entry) ? fs.readFileSync(entry, "utf8") : "";
+				if (old !== fresh.code) fs.writeFileSync(entry, fresh.code);
+			};
+			if (routes) {
+				writeRoutes();
+				fs.writeFileSync(publicEnv, await writePublicEnv(source));
+			}
+
+			const devServer = new DevServer(root, () => api.context.distPath);
+			api.onBeforeStartDevServer(({ server }) => {
+				server.middlewares.use(devServer.middleware);
+			});
+			api.onAfterDevCompile(({ stats }) => {
+				if (!stats.hasErrors()) return devServer.send({ type: "built" });
+				const { errors = [] } = stats.toJson({ all: false, errors: true });
+				// biome-ignore lint/suspicious/noControlCharactersInRegex: the colors for a terminal.
+				const message = errors.map((error) => error.message.replace(/\u001b\[\d+m/g, ""));
+				devServer.send({ type: "error", message: message.join("\n\n") });
+			});
+
 			// Rspeedy's own plugins look the template hooks up here.
 			api.expose(Symbol.for("LynxTemplatePlugin"), {
 				LynxTemplatePlugin: {
@@ -36,8 +86,33 @@ export function sveltynx(): RsbuildPlugin {
 					// Styles go into the bundle as a stylesheet: there is no document to add them to.
 					output: { injectStyles: false },
 					splitChunks: false,
+					...(routes && { source: { entry: { main: entry } } }),
+					// The phone loads the whole app again, which `dev-server.ts` tells it to.
+					dev: { hmr: false, liveReload: false },
 				}),
 			);
+
+			api.modifyRspackConfig((_, { appendPlugins, rspack }) => {
+				const provided: Record<string, [string, string]> = {};
+				for (const [name, file] of Object.entries(GLOBALS)) {
+					provided[name] = [resolve(`sveltynx/globals/${file}`), name];
+				}
+				if (routes) {
+					const file = fromApp.resolve("@sveltynx/kit/native/browser");
+					for (const name of ["history", "location"]) provided[name] = [file, name];
+				}
+				for (const [name, from] of Object.entries(provided)) provided[`globalThis.${name}`] = from;
+				appendPlugins(new rspack.ProvidePlugin(provided));
+				if (!routes) return;
+				appendPlugins({
+					apply(compiler: Rspack.Compiler) {
+						compiler.hooks.watchRun.tap("sveltynx:routes", writeRoutes);
+						compiler.hooks.afterCompile.tap("sveltynx:routes", (compilation) => {
+							for (const folder of folders) compilation.contextDependencies.add(folder);
+						});
+					},
+				});
+			});
 
 			api.modifyBundlerChain((chain, { environment, CHAIN_ID }) => {
 				const isWeb = environment.name === "web" || environment.name.startsWith("web-");
@@ -46,6 +121,16 @@ export function sveltynx(): RsbuildPlugin {
 				chain.resolve.conditionNames
 					.clear()
 					.merge(["svelte-custom-renderer", "svelte", "browser", "import", "module", "default"]);
+
+				if (routes) {
+					for (const name of APP_MODULES) {
+						chain.resolve.alias.set(
+							`$app/${name}$`,
+							fromApp.resolve(`@sveltynx/kit/native/${name}`),
+						);
+					}
+					chain.resolve.alias.set("$app/env/public$", publicEnv);
+				}
 
 				// The main thread's engine reads ES2019, so packages have to be compiled too. Rspeedy does
 				// that only for the app's own files.
@@ -80,7 +165,7 @@ export function sveltynx(): RsbuildPlugin {
 				// Below ES2022 private fields become WeakMaps, which PrimJS never frees in a cycle
 				// (lynx-family/primjs#406). Svelte has such cycles, so its fields become properties. That
 				// breaks `#field in object`, which other packages may use, so they keep the WeakMaps.
-				const svelte = /[\\/]node_modules[\\/](?:svelte|sveltynx)[\\/]/;
+				const svelte = /[\\/]node_modules[\\/](?:svelte|sveltynx|@sveltynx)[\\/]/;
 				chain.module
 					.rule("sveltynx:svelte-packages")
 					.test(/\.m?js$/)
@@ -101,11 +186,11 @@ export function sveltynx(): RsbuildPlugin {
 					.options(swc(false));
 
 				chain.module
-					.rule("sveltynx:bigint")
+					.rule("sveltynx:engine")
 					.test(/\.m?js$/)
 					.enforce("pre")
-					.use("bigint")
-					.loader(fileURLToPath(new URL("./bigint-loader.js", import.meta.url)));
+					.use("engine")
+					.loader(fileURLToPath(new URL("./engine-loader.js", import.meta.url)));
 
 				const css = chain.module.rule(CHAIN_ID.RULE.CSS);
 				for (const rule of [css, ...Object.values(css.oneOfs.entries() ?? {})]) {

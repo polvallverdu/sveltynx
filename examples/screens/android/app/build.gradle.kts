@@ -17,14 +17,4 @@ android {
 	androidResources.ignoreAssetsPattern = "*.web.bundle:.rspeedy"
 }
 
-dependencies {
-	implementation(project(":sveltynx-screens"))
-	val lynx = "4.3.0"
-	implementation("org.lynxsdk.lynx:lynx:$lynx")
-	implementation("org.lynxsdk.lynx:lynx-jssdk:$lynx")
-	implementation("org.lynxsdk.lynx:lynx-trace:$lynx")
-	implementation("org.lynxsdk.lynx:primjs:$lynx")
-	implementation("org.lynxsdk.lynx:lynx-service-log:$lynx")
-	implementation("androidx.fragment:fragment-ktx:1.9.1")
-	implementation("androidx.activity:activity-ktx:1.13.0")
-}
+dependencies { implementation(project(":sveltynx")) }

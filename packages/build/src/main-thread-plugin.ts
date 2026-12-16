@@ -1,5 +1,6 @@
 // Adapted from Vue Lynx (Copyright 2026 Xuan Huang, Apache-2.0). See NOTICE.
 import type { Rspack } from "@lynx-js/rspeedy";
+import { LynxTemplatePlugin } from "@lynx-js/template-webpack-plugin";
 
 const NAME = "sveltynx:main-thread";
 
@@ -22,6 +23,14 @@ export class MainThreadPlugin {
 				globals.add(RuntimeGlobals.startup);
 				globals.add(RuntimeGlobals.require);
 			});
+			// `style="--color: red"` sets a variable, as on the web. The plugin has no option for it.
+			LynxTemplatePlugin.getLynxTemplatePluginHooks(compilation as never).beforeEncode.tap(
+				NAME,
+				(args) => {
+					Object.assign(args.encodeData.sourceContent.config, { enableCSSInlineVariables: true });
+					return args;
+				},
+			);
 			compilation.hooks.processAssets.tap(
 				{ name: NAME, stage: Compilation.PROCESS_ASSETS_STAGE_ADDITIONAL },
 				() => {

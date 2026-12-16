@@ -1,3 +1,5 @@
+import type { LynxEventObject } from "./node.js";
+
 /**
  * Lynx's Element PAPI: the functions the engine puts on the main thread's global object.
  * https://lynxjs.org/api/engine/element-api.html
@@ -9,12 +11,13 @@ export type EventType =
 
 export interface WorkletListener {
 	type: "worklet";
-	value: (event: unknown) => void;
+	value: (event: LynxEventObject) => void;
 }
 
 declare global {
 	// The engine has it, or the prelude adds it.
 	function queueMicrotask(callback: () => void): void;
+	function setTimeout(callback: () => void, milliseconds?: number): number;
 
 	function __CreatePage(componentId: string, cssId: number): NativeElement;
 	function __CreateView(page: number): NativeElement;
@@ -41,6 +44,29 @@ declare global {
 		name: string,
 		listener: WorkletListener | undefined,
 	): void;
+	function __InvokeUIMethod(
+		element: NativeElement,
+		method: string,
+		params: Record<string, unknown>,
+		callback: (result: { code: number; data: unknown }) => void,
+	): void;
+	function __CreateList(
+		page: number,
+		componentAtIndex: (
+			list: NativeElement,
+			listId: number,
+			index: number,
+			operationId: number,
+			reuse: boolean,
+		) => number,
+		enqueueComponent: (list: NativeElement, listId: number, sign: number) => void,
+	): NativeElement;
+	function __UpdateListCallbacks(
+		list: NativeElement,
+		componentAtIndex: unknown,
+		enqueueComponent: unknown,
+	): void;
+	function __AppendElement(parent: NativeElement, child: NativeElement): void;
 	function __GetElementUniqueID(element: NativeElement): number;
-	function __FlushElementTree(element?: NativeElement): void;
+	function __FlushElementTree(element?: NativeElement, options?: Record<string, unknown>): void;
 }

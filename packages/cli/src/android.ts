@@ -1,0 +1,196 @@
+import { spawnSync } from "node:child_process";
+import fs from "node:fs";
+import { createRequire } from "node:module";
+import os from "node:os";
+import path from "node:path";
+import type { ResolvedConfig } from "./config.js";
+import { PHONE_PORTS, type Ports } from "./ports.js";
+
+const ACTIVITY = "dev.sveltynx.SveltynxActivity";
+
+const escapeXml = (text: string) =>
+	text.replace(/[&<>"']/g, (character) => `&#${character.charCodeAt(0)};`);
+
+/**
+ * Writes what the Gradle project in `android/` takes from `sveltynx.config.js`, next to the project
+ * instead of in it, so that the project stays the app's own to change.
+ */
+export function syncAndroid(root: string, config: ResolvedConfig): void {
+	const folder = path.join(root, ".sveltynx", "android");
+	const write = (name: string, content: string) => {
+		const file = path.join(folder, name);
+		fs.mkdirSync(path.dirname(file), { recursive: true });
+		// Gradle does its work again for a file with a new date.
+		if (!fs.existsSync(file) || fs.readFileSync(file, "utf8") !== content) {
+			fs.writeFileSync(file, content);
+		}
+	};
+	const library = createRequire(import.meta.url).resolve("@sveltynx/android/package.json");
+	const properties = {
+		name: config.name,
+		id: config.id,
+		version: config.version,
+		build: config.build,
+		scheme: config.scheme,
+		server: config.server,
+		host: config.server ? new URL(config.server).hostname : "app.invalid",
+		devBundle: `http://localhost:${PHONE_PORTS.native}`,
+		devServer: `http://localhost:${PHONE_PORTS.web}`,
+		library: path.dirname(library),
+	};
+	write(
+		"app.properties",
+		Object.entries(properties)
+			.map(([key, value]) => `${key}=${escapeProperty(String(value))}\n`)
+			.join(""),
+	);
+
+	const colors = (background: string) => `<resources>
+	<color name="sveltynx_splash">${background}</color>
+	<color name="sveltynx_icon">${config.iconBackground}</color>
+</resources>
+`;
+	write("res/values/sveltynx.xml", colors(config.splash.background));
+	write("res/values-night/sveltynx.xml", colors(config.splash.darkBackground));
+	write(
+		"res/values/sveltynx_name.xml",
+		`<resources>\n\t<string name="app_name">${escapeXml(config.name)}</string>\n</resources>\n`,
+	);
+	const icon = `<adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
+	<background android:drawable="@color/sveltynx_icon" />
+	<foreground android:drawable="@drawable/sveltynx_icon" />
+</adaptive-icon>
+`;
+	write("res/mipmap-anydpi-v26/ic_launcher.xml", icon);
+	const image = path.join(folder, "res/drawable-nodpi/sveltynx_icon.png");
+	const letter = path.join(folder, "res/drawable/sveltynx_icon.xml");
+	fs.rmSync(config.icon ? letter : image, { force: true });
+	if (config.icon) {
+		fs.mkdirSync(path.dirname(image), { recursive: true });
+		const bytes = fs.readFileSync(config.icon);
+		if (!fs.existsSync(image) || !fs.readFileSync(image).equals(bytes))
+			fs.writeFileSync(image, bytes);
+	} else {
+		write(
+			"res/drawable/sveltynx_icon.xml",
+			`<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="108dp" android:height="108dp" android:viewportWidth="108" android:viewportHeight="108">
+	<path android:fillColor="#ff3e00" android:pathData="M54,34a20,20 0,1 0,0 40a20,20 0,1 0,0 -40z" />
+</vector>
+`,
+		);
+	}
+}
+
+/** In a .properties file `\`, `:` and letters outside Latin 1 need a backslash. */
+const escapeProperty = (text: string) =>
+	text
+		.replace(/\\/g, "\\\\")
+		.replace(/[^\x20-\x7e]/g, (c) => `\\u${c.charCodeAt(0).toString(16).padStart(4, "0")}`);
+
+/** The tools' usual places, for a terminal that was not set up for Android. */
+function environment(): NodeJS.ProcessEnv {
+	const exists = (candidates: (string | undefined)[]) =>
+		candidates.find((candidate) => candidate && fs.existsSync(candidate));
+	const home = os.homedir();
+	const sdk = exists([
+		process.env.ANDROID_HOME,
+		process.env.ANDROID_SDK_ROOT,
+		path.join(home, "Android/Sdk"),
+		path.join(home, "Library/Android/sdk"),
+		process.env.LOCALAPPDATA && path.join(process.env.LOCALAPPDATA, "Android/Sdk"),
+	]);
+	if (!sdk) {
+		throw new Error("The Android SDK was not found. Install Android Studio, or set ANDROID_HOME");
+	}
+	const hasJava = process.env.JAVA_HOME || spawnSync("java", ["-version"]).status === 0;
+	const java = hasJava
+		? process.env.JAVA_HOME
+		: exists([
+				path.join(home, "android-studio/jbr"),
+				"/opt/android-studio/jbr",
+				"/Applications/Android Studio.app/Contents/jbr/Contents/Home",
+				"C:/Program Files/Android/Android Studio/jbr",
+			]);
+	if (!hasJava && !java)
+		throw new Error("Java was not found. Install Android Studio, or set JAVA_HOME");
+	return { ...process.env, ANDROID_HOME: sdk, ...(java && { JAVA_HOME: java }) };
+}
+
+function run(command: string, args: string[], options: { cwd?: string; env: NodeJS.ProcessEnv }) {
+	const { status, error } = spawnSync(command, args, {
+		...options,
+		stdio: "inherit",
+		shell: process.platform === "win32",
+	});
+	if (error) throw error;
+	if (status !== 0) throw new Error(`${path.basename(command)} ${args.join(" ")} failed`);
+}
+
+const adbOf = (env: NodeJS.ProcessEnv) =>
+	path.join(String(env.ANDROID_HOME), "platform-tools", "adb");
+
+function devices(env: NodeJS.ProcessEnv): string[] {
+	const { stdout } = spawnSync(adbOf(env), ["devices"], { encoding: "utf8" });
+	return [...(stdout ?? "").matchAll(/^(\S+)\tdevice$/gm)].map(([, serial]) => serial as string);
+}
+
+/** Lets phones on a cable and emulators reach this computer's servers as their own localhost. */
+export function connectPhones(ports: Ports): void {
+	let env: NodeJS.ProcessEnv;
+	try {
+		env = environment();
+	} catch {
+		// Only the website is being worked on.
+		return;
+	}
+	for (const serial of devices(env)) {
+		for (const name of ["web", "native"] as const) {
+			spawnSync(adbOf(env), [
+				"-s",
+				serial,
+				"reverse",
+				`tcp:${PHONE_PORTS[name]}`,
+				`tcp:${ports[name]}`,
+			]);
+		}
+	}
+}
+
+/** Builds the app, and installs and opens it on the connected phone or emulator. */
+export function runAndroid(
+	root: string,
+	{ id }: ResolvedConfig,
+	{
+		release,
+		device,
+		ports,
+	}: { release: boolean; device?: string | undefined; ports?: Ports | undefined },
+): void {
+	const project = path.join(root, "android");
+	if (!fs.existsSync(project)) throw new Error(`There is no Android project in ${project}`);
+	const env = environment();
+	const found = devices(env);
+	const serial = device ?? found[0];
+	if (!serial || !found.includes(serial)) {
+		throw new Error(
+			`${device ? `The device ${device} is not connected` : "No phone or emulator is connected"}. Start an emulator in Android Studio, or connect a phone with USB debugging on`,
+		);
+	}
+	const type = release ? "release" : "debug";
+	const gradle = path.join(project, process.platform === "win32" ? "gradlew.bat" : "gradlew");
+	run(gradle, ["-q", release ? "assembleRelease" : "assembleDebug"], { cwd: project, env });
+	const adb = adbOf(env);
+	run(
+		adb,
+		[
+			"-s",
+			serial,
+			"install",
+			"-r",
+			path.join(project, `app/build/outputs/apk/${type}/app-${type}.apk`),
+		],
+		{ env },
+	);
+	if (ports) connectPhones(ports);
+	run(adb, ["-s", serial, "shell", "am", "start", "-n", `${id}/${ACTIVITY}`], { env });
+}

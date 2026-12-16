@@ -1,0 +1,120 @@
+import { type ChildProcess, spawn } from "node:child_process";
+import fs from "node:fs";
+import { createRequire } from "node:module";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+import { parseArgs } from "node:util";
+import { addComponents } from "./add.js";
+import { connectPhones, runAndroid, syncAndroid } from "./android.js";
+import { readConfig } from "./config.js";
+import { type Ports, runningPorts, takePorts } from "./ports.js";
+
+const HELP = `sveltynx <command>
+
+  dev                 Starts the website and the phone's bundle. Both reload on save
+  android             Builds the app, installs it on a phone or emulator, and starts dev
+    --release         The app as users get it. It does not start dev
+    --device <id>     Which one, if several are connected. "adb devices" lists them
+  build               Builds the website and the phone's bundle
+  add <name...>       Copies components into src/lib/components/ui. Without a name it lists them
+    --force           Writes over files that are there
+`;
+
+const root = process.cwd();
+const fromApp = createRequire(path.join(root, "package.json"));
+
+/** The file behind a package's command. Its folder is found first, as `exports` may hide the file. */
+function bin(require: NodeJS.Require, name: string, command = name): string {
+	const manifest = findManifest(require, name);
+	const { bin } = JSON.parse(fs.readFileSync(manifest, "utf8"));
+	return path.join(path.dirname(manifest), typeof bin === "string" ? bin : bin[command]);
+}
+
+function findManifest(require: NodeJS.Require, name: string): string {
+	for (const folder of require.resolve.paths(name) ?? []) {
+		const manifest = path.join(folder, name, "package.json");
+		if (fs.existsSync(manifest)) return manifest;
+	}
+	throw new Error(`${name} is not installed`);
+}
+
+const start = (file: string, args: string[]): ChildProcess =>
+	spawn(process.execPath, [file, ...args], { cwd: root, stdio: "inherit" });
+
+const finish = (child: ChildProcess) =>
+	new Promise<void>((resolve, reject) => {
+		child.on("exit", (code) => {
+			if (code === 0) resolve();
+			else reject(new Error("The build failed"));
+		});
+	});
+
+const vite = (...args: string[]) => start(bin(fromApp, "vite"), args);
+const rspeedy = (command: string) =>
+	start(bin(createRequire(import.meta.url), "@lynx-js/rspeedy", "rspeedy"), [
+		command,
+		"--config",
+		fileURLToPath(new URL("./rspeedy.config.js", import.meta.url)),
+	]);
+
+/** Starts both servers. `then` runs once they have their ports. */
+async function dev(then?: (ports: Ports) => void): Promise<void> {
+	if (runningPorts(root)) throw new Error('"sveltynx dev" is running for this project already');
+	const ports = await takePorts(root);
+	then?.(ports);
+	const children = [vite("dev", "--port", String(ports.web), "--strictPort"), rspeedy("dev")];
+	// A phone may be connected later, or its cable pulled out.
+	const connect = () => connectPhones(ports);
+	connect();
+	const timer = setInterval(connect, 5000);
+	const stop = () => {
+		clearInterval(timer);
+		for (const child of children) child.kill();
+	};
+	for (const signal of ["SIGINT", "SIGTERM"] as const) process.on(signal, stop);
+	for (const child of children) child.on("exit", stop);
+	await Promise.all(children.map((child) => new Promise((resolve) => child.on("exit", resolve))));
+}
+
+async function main(): Promise<void> {
+	const { values, positionals } = parseArgs({
+		allowPositionals: true,
+		options: {
+			release: { type: "boolean", default: false },
+			device: { type: "string" },
+			force: { type: "boolean", default: false },
+			help: { type: "boolean", short: "h", default: false },
+		},
+	});
+	const [command, ...names] = positionals;
+	if (values.help || !command) return console.log(HELP);
+	if (command === "add") return addComponents(root, names, values.force);
+	if (command === "ios") {
+		throw new Error("iOS is not ready yet. The plan has its state: docs/PLAN.md in the repository");
+	}
+	const config = await readConfig(root);
+	if (command === "dev") return dev();
+	if (command === "build") {
+		await finish(vite("build"));
+		return finish(rspeedy("build"));
+	}
+	if (command === "android") {
+		syncAndroid(root, config);
+		if (values.release && !config.server) {
+			console.warn(
+				'The app has no "server" in sveltynx.config.js, so it can only show what needs none.',
+			);
+		}
+		await finish(rspeedy("build"));
+		const { release, device } = values;
+		const ports = runningPorts(root);
+		if (release || ports) return runAndroid(root, config, { release, device, ports });
+		return dev((ports) => runAndroid(root, config, { release, device, ports }));
+	}
+	throw new Error(`There is no command "${command}"\n\n${HELP}`);
+}
+
+main().catch((error: Error) => {
+	console.error(`\n${error.message}\n`);
+	process.exitCode = 1;
+});

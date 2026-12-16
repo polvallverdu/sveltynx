@@ -1,0 +1,36 @@
+<script>
+	import { page, setPage } from './state.js';
+	import DefaultError from './DefaultError.svelte';
+	import Outlet from './Outlet.svelte';
+
+	let { router } = $props();
+
+	setPage(page);
+	// svelte-ignore state_referenced_locally
+	const { nodes } = router.loader.manifest;
+	const content = $derived(router.top?.content.value);
+	// The outermost layout is around all screens, so it and what it holds stay between them.
+	const Layout = $derived(content?.branch[0] && nodes[content.branch[0].node].component);
+</script>
+
+{#if content}
+	{#if Layout}
+		<Layout data={content.branch[0].data} params={content.params}><Outlet {router} /></Layout>
+	{:else if content.branch.length || !content.error}
+		<Outlet {router} />
+	{:else}
+		<DefaultError />
+	{/if}
+{/if}
+
+<style>
+	/* What a page looks like before it has colors of its own. `web.css` has the same. */
+	:global(.light) {
+		--screen-background: #ffffff;
+		color: #000000;
+	}
+	:global(.dark) {
+		--screen-background: #000000;
+		color: #ffffff;
+	}
+</style>

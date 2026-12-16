@@ -6,7 +6,13 @@
     "useIgnoreFile": true
   },
   "files": {
-    "includes": ["**", "!**/*.svelte", "!**/CHANGELOG.md", "!.changeset/*.md"]
+    "includes": [
+      "**",
+      "!**/*.svelte",
+      "!**/CHANGELOG.md",
+      "!packages/kit/src/native/routing.js",
+      "!.changeset/*.md"
+    ]
   },
   "formatter": {
     "indentStyle": "tab",

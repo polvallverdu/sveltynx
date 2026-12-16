@@ -1,0 +1,64 @@
+/*
+ * Makes a browser lay out what Sveltynx draws the way the phone does. `:where` gives these rules no
+ * weight, so any class of the app's wins.
+ */
+:where(:root) {
+	--safe-top: env(safe-area-inset-top, 0px);
+	--safe-right: env(safe-area-inset-right, 0px);
+	--safe-bottom: env(safe-area-inset-bottom, 0px);
+	--safe-left: env(safe-area-inset-left, 0px);
+	--screen-background: #ffffff;
+	color-scheme: light;
+}
+:where(:root.dark) {
+	--screen-background: #000000;
+	color-scheme: dark;
+}
+:where(:root, body) {
+	min-height: 100%;
+	margin: 0;
+	background-color: var(--screen-background);
+}
+
+/* Text takes the color of what it is in, as on the phone. */
+x-text {
+	color: inherit;
+}
+
+/* `<a>`, `<button>` and `<form>` look like a `<view>`. */
+:where([data-sveltynx-box]) {
+	box-sizing: border-box;
+	position: relative;
+	display: flex;
+	flex-direction: column;
+	align-items: stretch;
+	min-width: 0;
+	margin: 0;
+	padding: 0;
+	border: 0 solid;
+	background: none;
+	color: inherit;
+	font: inherit;
+	text-align: inherit;
+	text-decoration: none;
+	appearance: none;
+}
+:where(a[data-sveltynx-box], button[data-sveltynx-box], [data-sveltynx-tap]) {
+	cursor: pointer;
+	-webkit-tap-highlight-color: transparent;
+}
+:where(button[data-sveltynx-box]:disabled) {
+	cursor: default;
+}
+:where([data-sveltynx-field]) {
+	box-sizing: border-box;
+	min-width: 0;
+	margin: 0;
+	padding: 0;
+	border: 0 solid;
+	background: none;
+	color: inherit;
+	font: inherit;
+	appearance: none;
+	resize: none;
+}
