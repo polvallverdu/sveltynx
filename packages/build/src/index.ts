@@ -65,6 +65,18 @@ export function sveltynx(): RsbuildPlugin {
 					.end()
 					.use("svelte")
 					.loader(fileURLToPath(new URL("./svelte-loader.js", import.meta.url)));
+				const modules = chain.module
+					.rule("sveltynx:modules")
+					.test(/\.svelte\.[jt]s$/)
+					.enforce("pre")
+					.use("svelte")
+					.loader(fileURLToPath(new URL("./svelte-module-loader.js", import.meta.url)))
+					.end();
+				// Svelte reads only JavaScript here. The last loader runs first.
+				modules
+					.use("types")
+					.loader("builtin:swc-loader")
+					.options({ jsc: { target: "esnext", parser: { syntax: "typescript" } } });
 				// Below ES2022 private fields become WeakMaps, which PrimJS never frees in a cycle
 				// (lynx-family/primjs#406). Svelte has such cycles, so its fields become properties. That
 				// breaks `#field in object`, which other packages may use, so they keep the WeakMaps.
@@ -87,6 +99,13 @@ export function sveltynx(): RsbuildPlugin {
 					.use("swc")
 					.loader("builtin:swc-loader")
 					.options(swc(false));
+
+				chain.module
+					.rule("sveltynx:bigint")
+					.test(/\.m?js$/)
+					.enforce("pre")
+					.use("bigint")
+					.loader(fileURLToPath(new URL("./bigint-loader.js", import.meta.url)));
 
 				const css = chain.module.rule(CHAIN_ID.RULE.CSS);
 				for (const rule of [css, ...Object.values(css.oneOfs.entries() ?? {})]) {

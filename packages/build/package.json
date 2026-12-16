@@ -28,7 +28,8 @@
   "dependencies": {
     "@lynx-js/css-extract-webpack-plugin": "catalog:",
     "@lynx-js/runtime-wrapper-webpack-plugin": "catalog:",
-    "@lynx-js/template-webpack-plugin": "catalog:"
+    "@lynx-js/template-webpack-plugin": "catalog:",
+    "acorn": "^8.15.0"
   },
   "peerDependencies": {
     "@lynx-js/rspeedy": "catalog:",

@@ -13,6 +13,8 @@ interface LoaderContext {
 }
 
 const THIS_FILE = fileURLToPath(import.meta.url);
+/** By path, since a component may come from a package that does not depend on Sveltynx. */
+const RENDERER = fileURLToPath(import.meta.resolve("sveltynx/renderer"));
 const CSS_QUERY = "?sveltynx-css";
 
 /** Compiles a component for Lynx. Its `<style>` comes back through this loader as a CSS module. */
@@ -23,7 +25,7 @@ export default function svelteLoader(this: LoaderContext, source: string): void 
 			generate: "client",
 			css: "external",
 			dev: this.mode === "development",
-			experimental: { customRenderer: "sveltynx/renderer" },
+			experimental: { customRenderer: RENDERER },
 		});
 		if (this.resourceQuery === CSS_QUERY) {
 			this.callback(null, result.css?.code ?? "", result.css?.map);
