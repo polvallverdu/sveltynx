@@ -1,0 +1,6 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+	<uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+	<application>
+		<meta-data android:name="dev.sveltynx.module.Network" android:value="dev.sveltynx.network.NetworkModule" />
+	</application>
+</manifest>
