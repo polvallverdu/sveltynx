@@ -60,7 +60,7 @@ The screens below the top one stay alive. Going back keeps their scroll and thei
 
 ## The back button
 
-On Android the back button and the back gesture leave the screen. On iOS a swipe from the left edge does. Each screen is a real `UINavigationController` page, so the swipe follows the finger. [`BackHandler`](/components/back-handler/) calls a function of yours instead, while it is on the page. `Dialog` and `Sheet` use it to close themselves. On iOS the edge swipe calls it. That part was written, and not tried.
+On Android the back button and the back gesture leave the screen. The gesture is Material's: the screen gets smaller under the finger, with the one below behind it, and comes back if the user changes their mind. On iOS a swipe from the left edge does. Each screen is a real `UINavigationController` page, so the swipe follows the finger. [`BackHandler`](/components/back-handler/) calls a function of yours instead, while it is on the page. `Dialog` and `Sheet` use it to close themselves. On iOS the edge swipe calls it. That part was written, and not tried.
 
 ## Links from outside
 

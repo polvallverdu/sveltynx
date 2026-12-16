@@ -3,13 +3,21 @@ package dev.sveltynx
 import android.animation.Animator
 import android.animation.AnimatorSet
 import android.animation.ObjectAnimator
+import android.animation.TimeInterpolator
+import android.animation.ValueAnimator
 import android.content.Context
+import android.graphics.Outline
+import android.graphics.Path
+import android.graphics.drawable.ColorDrawable
 import android.os.Bundle
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
+import android.view.ViewOutlineProvider
 import android.view.animation.PathInterpolator
+import androidx.activity.BackEventCompat
 import androidx.activity.OnBackPressedCallback
+import androidx.core.animation.addListener
 import androidx.fragment.app.Fragment
 import androidx.fragment.app.FragmentActivity
 import androidx.fragment.app.FragmentManager
@@ -66,9 +74,35 @@ class ScreenStack(context: LynxContext) : UIGroup<AndroidView>(context) {
 		}
 	}
 
+	/** The back gesture that is under way, and the two screens it moves. */
+	private var gesture: BackGesture? = null
+
+	/**
+	 * Goes back, for this whole stack. The fragments could do it themselves, but they can only play
+	 * a transition along with the finger, and Material's gesture is not a part of its transition.
+	 */
 	private val onBack = object : OnBackPressedCallback(false) {
+		override fun handleOnBackStarted(backEvent: BackEventCompat) {
+			val top = shown.lastOrNull()?.fragment?.view as? ScreenFrame ?: return
+			val below = shown.getOrNull(shown.size - 2)?.fragment?.view as? ScreenFrame ?: return
+			gesture?.stop()
+			gesture = BackGesture(top, below, backEvent)
+		}
+
+		override fun handleOnBackProgressed(backEvent: BackEventCompat) {
+			gesture?.move(backEvent)
+		}
+
+		override fun handleOnBackCancelled() {
+			gesture?.cancel()
+			gesture = null
+		}
+
 		override fun handleOnBackPressed() {
-			lynxContext.eventEmitter.sendCustomEvent(LynxDetailEvent(sign, "back"))
+			gesture?.finish()
+			gesture = null
+			if (shown.size > 1) host?.childFragmentManager?.popBackStack()
+			else lynxContext.eventEmitter.sendCustomEvent(LynxDetailEvent(sign, "back"))
 		}
 	}
 
@@ -87,11 +121,7 @@ class ScreenStack(context: LynxContext) : UIGroup<AndroidView>(context) {
 	}
 
 	private fun updateBack() {
-		onBack.isEnabled = active && catchesBack && shown.size <= 1
-		val stacks = activity.supportFragmentManager
-		if (active && host?.isAdded == true && stacks.primaryNavigationFragment !== host && !stacks.isStateSaved) {
-			stacks.beginTransaction().setPrimaryNavigationFragment(host).commit()
-		}
+		onBack.isEnabled = active && (catchesBack || shown.size > 1)
 	}
 
 	override fun createView(context: Context): AndroidView =
@@ -104,6 +134,8 @@ class ScreenStack(context: LynxContext) : UIGroup<AndroidView>(context) {
 
 			override fun onDetachedFromWindow() {
 				onBack.remove()
+				gesture?.stop()
+				gesture = null
 				host?.let {
 					// When Android ends the activity, the fragment is gone before this view.
 					if (it.isAdded) it.childFragmentManager.removeOnBackStackChangedListener(onStackChange)
@@ -153,6 +185,9 @@ class ScreenStack(context: LynxContext) : UIGroup<AndroidView>(context) {
 
 	private fun sync() {
 		if (wanted.isEmpty() || wanted == shown) return
+		// The screens under the finger may be the ones that go.
+		gesture?.stop()
+		gesture = null
 		val host = host ?: StackHost().also {
 			host = it
 			activity.supportFragmentManager.beginTransaction().add(mView.id, it).commitNow()
@@ -217,6 +252,28 @@ class StackHost : Fragment() {
  * while the old one is still leaving, which then takes only its empty frame away.
  */
 internal class ScreenFrame(context: Context) : ViewGroup(context) {
+	/** How round the corners are, in pixels. */
+	var corners = 0f
+		set(value) {
+			field = value
+			clipToOutline = value > 0
+			invalidateOutline()
+		}
+
+	/** How dark the screen is, from 0 to 1, while another one is over it. */
+	var shade = 0f
+		set(value) {
+			field = value
+			foreground = if (value > 0) ColorDrawable((value * 255).toInt() shl 24) else null
+		}
+
+	init {
+		outlineProvider = object : ViewOutlineProvider() {
+			override fun getOutline(view: View, outline: Outline) =
+				outline.setRoundRect(0, 0, view.width, view.height, corners)
+		}
+	}
+
 	fun fill(parent: View) {
 		measure(
 			MeasureSpec.makeMeasureSpec(parent.width, MeasureSpec.EXACTLY),
@@ -248,24 +305,130 @@ class ScreenFragment(val screen: Screen) : Fragment() {
 		return ScreenFrame(requireContext()).apply { addView(screen.view) }
 	}
 
-	/** An Animator, not an Animation, is what Android can drag along with the back gesture. */
+	/**
+	 * Android's own move between screens, which Material calls the shared axis: the new screen comes
+	 * a short way from the side and fades in, and going back is the reverse.
+	 */
 	override fun onCreateAnimator(transit: Int, enter: Boolean, nextAnim: Int): Animator? {
-		val width = resources.displayMetrics.widthPixels.toFloat()
-		val (property, from, to) = when (transit) {
+		val frame = requireView() as ScreenFrame
+		val far = SLIDE * resources.displayMetrics.density
+		fun slide(from: Float, to: Float) = ObjectAnimator.ofFloat(frame, View.TRANSLATION_X, from, to).apply {
+			duration = DURATION
+			interpolator = EMPHASIZED
+		}
+		fun fade(from: Float, to: Float, delay: Long) = ObjectAnimator.ofFloat(frame, View.ALPHA, from, to).apply {
+			// Not `startDelay`, with which the screen is there at once and only then starts to fade.
+			duration = delay + FADE
+			interpolator = TimeInterpolator { ((it * duration - delay) / FADE).coerceIn(0f, 1f) }
+		}
+		val parts: List<Animator> = when (transit) {
 			FragmentTransaction.TRANSIT_FRAGMENT_OPEN ->
-				if (enter) Triple(View.TRANSLATION_X, width, 0f)
-				else Triple(View.TRANSLATION_X, 0f, -width / 4)
+				if (enter) listOf(slide(far, 0f), fade(0f, 1f, 50)) else listOf(slide(0f, -far))
+			// A screen that the finger already moved goes on from where it is.
 			FragmentTransaction.TRANSIT_FRAGMENT_CLOSE ->
-				if (enter) Triple(View.TRANSLATION_X, -width / 4, 0f)
-				else Triple(View.TRANSLATION_X, 0f, width)
+				if (enter) listOf(slide(-far, 0f))
+				else {
+					val away = if (frame.translationX < 0) -far else far
+					listOf(slide(frame.translationX, frame.translationX + away), fade(1f, 0f, 35))
+				}
 			FragmentTransaction.TRANSIT_FRAGMENT_FADE ->
-				if (enter) Triple(View.ALPHA, 0f, 1f) else Triple(View.ALPHA, 1f, 0f)
+				listOf(if (enter) fade(0f, 1f, 0) else fade(1f, 0f, 0))
 			else -> return null
 		}
-		return AnimatorSet().apply {
-			play(ObjectAnimator.ofFloat(requireView(), property, from, to))
-			duration = 350
-			interpolator = PathInterpolator(0.2f, 0f, 0f, 1f)
+		return AnimatorSet().apply { playTogether(parts) }
+	}
+}
+
+/** How far a screen comes from the side, in dp, and how long that and its fade take. */
+private const val SLIDE = 96
+private const val DURATION = 450L
+private const val FADE = 83L
+
+/** Material's "emphasized" curve. */
+private val EMPHASIZED = PathInterpolator(
+	Path().apply {
+		cubicTo(0.05f, 0f, 0.133333f, 0.06f, 0.166666f, 0.4f)
+		cubicTo(0.208333f, 0.82f, 0.25f, 1f, 1f, 1f)
+	},
+)
+
+/**
+ * The back gesture as Material draws it: the screen gets a tenth smaller and round, and leans away
+ * from the edge the finger came from. The one below is already there, a little dark.
+ */
+private class BackGesture(
+	private val top: ScreenFrame,
+	private val below: ScreenFrame,
+	private val start: BackEventCompat,
+) {
+	private val density = top.resources.displayMetrics.density
+	private var animator: ValueAnimator? = null
+
+	init {
+		below.translationX = 0f
+		below.visibility = View.VISIBLE
+		move(start)
+	}
+
+	fun move(event: BackEventCompat) {
+		val progress = EASE.getInterpolation(event.progress)
+		val side = if (event.swipeEdge == BackEventCompat.EDGE_RIGHT) -1 else 1
+		val up = (event.touchY - start.touchY) / top.height.coerceAtLeast(1)
+		draw(
+			scale = 1 - SHRINK * progress,
+			x = side * progress * (top.width * SHRINK / 2 - 8 * density),
+			y = up * progress * (top.height * SHRINK / 2 - 8 * density),
+			round = (progress * 4).coerceAtMost(1f),
+			shade = SHADE,
+		)
+	}
+
+	private fun draw(scale: Float, x: Float, y: Float, round: Float, shade: Float) {
+		top.scaleX = scale
+		top.scaleY = scale
+		top.translationX = x
+		top.translationY = y
+		top.corners = round * CORNERS * density
+		below.shade = shade
+	}
+
+	/** The finger went back: the screen does too. */
+	fun cancel() {
+		val (scale, x, y) = Triple(top.scaleX, top.translationX, top.translationY)
+		val round = top.corners / (CORNERS * density)
+		animator = ValueAnimator.ofFloat(1f, 0f).apply {
+			duration = 200
+			interpolator = EASE
+			addUpdateListener {
+				val left = it.animatedValue as Float
+				draw(1 - (1 - scale) * left, x * left, y * left, round * left, SHADE * left)
+			}
+			addListener(onEnd = { stop() })
+			start()
 		}
+	}
+
+	/** The user went back. The fragments take the top screen away, from where it is now. */
+	fun finish() {
+		ValueAnimator.ofFloat(below.shade, 0f).apply {
+			duration = FADE + 35
+			addUpdateListener { below.shade = it.animatedValue as Float }
+			start()
+		}
+	}
+
+	/** Puts both screens back as they were. */
+	fun stop() {
+		animator?.removeAllListeners()
+		animator?.cancel()
+		draw(1f, 0f, 0f, 0f, 0f)
+		below.visibility = View.GONE
+	}
+
+	private companion object {
+		const val SHRINK = 0.1f
+		const val SHADE = 0.2f
+		const val CORNERS = 28
+		val EASE = PathInterpolator(0.1f, 0.1f, 0f, 1f)
 	}
 }
