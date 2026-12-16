@@ -10,6 +10,8 @@ export function sveltynx() {
 		config: () => ({
 			// Vite has to read it to find the elements' stylesheet when it renders on the server.
 			ssr: { noExternal: ["@sveltynx/kit"] },
+			// Vite would move its code away from the worker and the WebAssembly next to it.
+			optimizeDeps: { exclude: ["@sveltynx/sqlite", "@sqlite.org/sqlite-wasm"] },
 		}),
 		transform: {
 			filter: { id: /\.svelte$/ },
