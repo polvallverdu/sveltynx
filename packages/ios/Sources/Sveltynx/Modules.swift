@@ -34,7 +34,8 @@ final class ModuleHost {
 
 	/// Lynx keeps a removed element for a while, and finds it by its number.
 	func element(_ id: Int) -> AnyObject? {
-		guard let element = page?.findUI(by: Int32(id)), element.view()?.superview != nil else { return nil }
+		guard let sign = Int32(exactly: id), let element = page?.findUI(by: sign), element.view().superview != nil
+		else { return nil }
 		return element
 	}
 

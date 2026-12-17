@@ -85,6 +85,11 @@ struct Sightings {
 /// The codes in a picture, with their corners in its pixels from the top left.
 func readCodes(in image: CGImage, _ names: Set<String>) throws -> [Code] {
 	let request = VNDetectBarcodesRequest()
+	#if targetEnvironment(simulator)
+		// The simulator can run Vision's revision 2 on the CPU.
+		request.revision = 2
+		request.usesCPUOnly = true
+	#endif
 	request.symbologies = symbologies(names)
 	try VNImageRequestHandler(cgImage: image, options: [:]).perform([request])
 	let width = CGFloat(image.width)

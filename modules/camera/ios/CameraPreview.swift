@@ -50,8 +50,9 @@ final class CameraPreview: UIView, AVCaptureMetadataOutputObjectsDelegate {
 			})
 		watchers.append(
 			center.addObserver(forName: .AVCaptureSessionRuntimeError, object: session, queue: .main) { [weak self] note in
+				guard let self, self.running != nil else { return }
 				let error = note.userInfo?[AVCaptureSessionErrorKey] as? Error
-				self?.fail(error?.localizedDescription ?? "The camera failed")
+				self.fail(error?.localizedDescription ?? "The camera failed")
 			})
 		watchers.append(
 			center.addObserver(forName: .AVCaptureSessionWasInterrupted, object: session, queue: .main) { [weak self] note in
@@ -71,7 +72,7 @@ final class CameraPreview: UIView, AVCaptureMetadataOutputObjectsDelegate {
 
 	override func didMoveToWindow() {
 		super.didMoveToWindow()
-		update()
+		if window == nil { update() } else { needsUpdate() }
 	}
 
 	override func layoutSubviews() {
@@ -96,19 +97,24 @@ final class CameraPreview: UIView, AVCaptureMetadataOutputObjectsDelegate {
 		guard wanted != running else { return light() }
 		stop()
 		guard let wanted else { return }
-		guard AVCaptureDevice.authorizationStatus(for: .video) == .authorized else {
+		let permission = AVCaptureDevice.authorizationStatus(for: .video)
+		guard permission == .authorized else {
 			// Once, and not each time the app comes back.
-			if !saidNo { fail("The app may not use the camera. Ask with requestCameraPermissionsAsync") }
+			if !saidNo {
+				fail(permission == .notDetermined
+					? "The app may not use the camera. Ask with requestCameraPermissionsAsync"
+					: "The app may not use the camera. Check its camera permission in Settings")
+			}
 			saidNo = true
 			return
 		}
 		saidNo = false
-		guard
-			let device = AVCaptureDevice.default(.builtInWideAngleCamera, for: .video, position: wanted.isFront ? .front : .back)
-		else { return fail("This phone has no \(wanted.isFront ? "front" : "back") camera") }
 		if wanted.types != nil, Bundle.main.object(forInfoDictionaryKey: "SveltynxScanner") as? Bool == false {
 			return fail(noScanner)
 		}
+		guard
+			let device = AVCaptureDevice.default(.builtInWideAngleCamera, for: .video, position: wanted.isFront ? .front : .back)
+		else { return fail("This phone has no \(wanted.isFront ? "front" : "back") camera") }
 		running = wanted
 		self.device = device
 		sightings = Sightings()
