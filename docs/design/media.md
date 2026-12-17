@@ -619,8 +619,8 @@ The settings swap source folders and manifests, as `firebase` does for notificat
   nothing in the background is rejected.
 - Apple 2.5.14: recording needs consent and a clear sign that it happens.
 
-**Licences.** Media3, CameraX, Oboe, zxing-cpp and hls.js are Apache-2.0. Expo, VisionCamera,
-react-native-video, react-native-audio-api and `barcode-detector` are MIT. All are fine to use, with
+**Licences.** Media3, CameraX, Oboe, zxing-cpp, Video.js and hls.js are Apache-2.0.
+Expo, VisionCamera, react-native-video, react-native-audio-api and `barcode-detector` are MIT. All are fine to use, with
 their notices. **Do not copy from react-native-track-player 5**: it is commercial and forbids
 competing use **[source]**. Version 4 is Apache-2.0. Take react-native-audio-api without its
 optional FFmpeg.
@@ -709,8 +709,12 @@ not compiled. Where the plan above and the code differ, the code is right:
 - **Video.** `VideoPlayer` is a shared object, and `<VideoView>` takes its key: a number that the
   module looks up, so no change to Lynx or to the core was needed. Full screen and picture in picture
   move the picture to a second `PlayerView` over the activity, without stopping it. The pool of a
-  list takes the player of the row claimed longest ago. On the web hls.js plays every HLS stream,
-  as Chrome's own HLS shows no subtitles. Subtitles in files of their own are drawn by the app on
+  list takes the player of the row claimed longest ago. On the web the controls are Video.js 10's, around the
+  player's own `<video>`, and its engine, which is hls.js, plays every HLS stream, as Chrome's own HLS
+  shows no subtitles. The element lends the engine's qualities and sound tracks to the controls.
+  The controls offer speed, subtitles and sound track on Android and the web, and the quality only on the
+  web: Media3's menu has none, and the player's API cannot choose it yet, as expo-video's `videoTrack` does.
+  Subtitles in files of their own are drawn by the app on
   iOS. DRM is Widevine, PlayReady and ClearKey on Android, checked with Google's test film; FairPlay
   on iOS uses `AVContentKeySession` and has never run.
 - **Camera.** Photos are drawn again upright, as an orientation flag is not read everywhere. A frame

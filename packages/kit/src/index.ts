@@ -32,6 +32,19 @@ interface PluginContext {
 	emitFile(file: { type: "asset"; fileName: string; source: Uint8Array }): void;
 }
 
+/** The elements of Lynx that `src/elements` takes from its package for the web. */
+const ELEMENTS = [
+	"ScrollView",
+	"XImage",
+	"XList",
+	"XOverlayNg",
+	"XRefreshView",
+	"XSvg",
+	"XText",
+	"XView",
+	"XViewpagerNg",
+];
+
 /** The Vite plugin for the website. Put it before `sveltekit()`, so Svelte compiles its output. */
 export function sveltynx() {
 	return {
@@ -61,6 +74,16 @@ export function sveltynx() {
 						"@sveltynx/camera",
 						"barcode-detector",
 						"zxing-wasm",
+					],
+					// These it has to prepare. Found later, by the first page that has them, they would make it
+					// load that page again.
+					include: [
+						...ELEMENTS.map((name) => `@sveltynx/kit > @lynx-js/web-elements/${name}`),
+						...(ours.includes("video")
+							? ["hlsjs-video", "html/video/player", "html/video/skin", "html/i18n"].map(
+									(name) => `@sveltynx/video > @videojs/${name}`,
+								)
+							: []),
 					],
 				},
 			};

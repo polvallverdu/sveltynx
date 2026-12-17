@@ -5,7 +5,7 @@ description: Play films and streams in a page with the API of expo-video, on And
 
 import { Aside } from '@astrojs/starlight/components';
 
-`@sveltynx/video` has the players and the `<VideoView>` of [`expo-video`](https://docs.expo.dev/versions/latest/sdk/video/). The phone's own players do the work: Media3 on Android, AVFoundation on iOS, and `<video>` on the website, with [hls.js](https://github.com/video-dev/hls.js) for HLS.
+`@sveltynx/video` has the players and the `<VideoView>` of [`expo-video`](https://docs.expo.dev/versions/latest/sdk/video/). The phone's own players do the work: Media3 on Android, AVFoundation on iOS, and [Video.js](https://videojs.org) on the website, with hls.js for HLS.
 
 ```sh
 bun add @sveltynx/video
@@ -130,10 +130,26 @@ A system the platform does not have fails at once, with the code `ERR_DRM_UNSUPP
 
 | Property | Default | What it does |
 | --- | --- | --- |
-| `nativeControls` | `true` | The phone's own buttons to play, pause and seek |
+| `nativeControls` | `true` | The controls: those of the phone, and those of Video.js on the website |
 | `contentFit` | `"contain"` | `"cover"` fills the view and cuts the rest, `"fill"` stretches |
 | `surfaceType` | `"textureView"` | Android only, below |
 | `onfirstframerender` | | When the first picture is on the screen |
+
+The controls have what the film offers: the speed and the subtitles on all three, and on the website the quality of a stream too. What somebody chooses there changes the player, so `player.playbackRate` and `player.subtitleTrack` tell it. With `nativeControls={false}` you draw your own, with the same values:
+
+```svelte
+<VideoView {player} nativeControls={false} class="aspect-video w-full" />
+<view class="flex flex-row gap-3">
+	{#each [1, 1.5, 2] as speed (speed)}
+		<text ontap={() => (player.playbackRate = speed)}>{speed}×</text>
+	{/each}
+	{#each player.availableSubtitleTracks as track (track.id)}
+		<text ontap={() => (player.subtitleTrack = track)}>{track.label}</text>
+	{/each}
+</view>
+```
+
+On the website the controls speak the language of the page, and take your colours from [Video.js's CSS variables](https://videojs.org/docs/framework/html/guides/skins), set on any element around the view, such as `--media-accent-color`. They load only for a view that shows them.
 
 Give it a size, as a `<video>` would get on the website: `aspect-video w-full`, or a height. Rounded corners clip the picture.
 

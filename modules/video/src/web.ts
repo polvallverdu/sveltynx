@@ -49,7 +49,21 @@ const isHls = (source: { uri: string; contentType?: string }) =>
 	source.contentType === "hls" ||
 	(source.contentType !== "progressive" && /\.m3u8($|\?)/i.test(source.uri));
 
-type Hls = { destroy(): void };
+/** The engine of Video.js for HLS, which drives hls.js. */
+type HlsAdapter = InstanceType<typeof import("@videojs/hlsjs-video").HlsJsAdapter>;
+
+/**
+ * What the engine knows and a browser's element does not. The controls of Video.js look for these on
+ * the element: the qualities and the sound tracks for their menus, and the error for its message.
+ */
+const ENGINE_VALUES = [
+	"videoRenditions",
+	"audioTracks",
+	"error",
+	"streamType",
+	"liveEdgeStart",
+	"targetLiveWindow",
+] as const;
 
 const trackOf = (
 	track: { id: string; language?: string | null; label?: string | null },
@@ -64,9 +78,10 @@ const trackOf = (
 class WebVideoPlayer implements VideoPlayer {
 	/** Undefined while the page is made on the server. */
 	readonly video: HTMLVideoElement | undefined;
-	#hls: Hls | undefined;
+	#hls: HlsAdapter | undefined;
 	#source: Exclude<VideoSource, string> = null;
 	#waiting = false;
+	#tellsError = false;
 	#released = false;
 	#interval = 0;
 	#timer: ReturnType<typeof setInterval> | undefined;
@@ -95,6 +110,12 @@ class WebVideoPlayer implements VideoPlayer {
 		video.style.height = "100%";
 		video.style.display = "block";
 		this.video = video;
+		for (const name of ENGINE_VALUES) {
+			Object.defineProperty(video, name, {
+				configurable: true,
+				get: () => this.#hls?.[name] ?? Reflect.get(HTMLVideoElement.prototype, name, video),
+			});
+		}
 		this.#watch(video);
 		this.replace(source);
 	}
@@ -306,7 +327,7 @@ class WebVideoPlayer implements VideoPlayer {
 		});
 	}
 	get availableAudioTracks(): AudioTrack[] {
-		// Only Safari lists them.
+		// Safari lists them for every film, and the engine for HLS.
 		const tracks = (this.#read() as { audioTracks?: ArrayLike<AudioTrack> } | undefined)
 			?.audioTracks;
 		return tracks ? Array.from(tracks, trackOf) : [];
@@ -379,44 +400,50 @@ class WebVideoPlayer implements VideoPlayer {
 		this.#emit("sourceChange", { source: next, oldSource: old });
 	}
 	/**
-	 * HLS plays with hls.js, loaded only for it, where the browser has Media Source Extensions. Chrome
-	 * plays HLS itself too now, but without its subtitles.
+	 * HLS plays with the engine of Video.js, loaded only for it. It is hls.js where the browser has
+	 * Media Source Extensions, as Chrome's own HLS has no subtitles, and the browser's elsewhere.
 	 */
 	async #playHls(
 		video: HTMLVideoElement,
 		source: { uri: string; headers?: Record<string, string>; drm?: DRMOptions },
 	) {
-		const { default: Hls } = await import("hls.js");
-		if (this.#source?.uri !== source.uri || this.#released) return;
-		if (!Hls.isSupported()) {
-			video.src = source.uri;
-			return;
-		}
-		const headers = source.headers ?? {};
-		const { drm } = source;
-		const system = drm && KEY_SYSTEMS[drm.type];
-		const hls = new Hls({
-			xhrSetup: (request) => {
-				for (const [name, value] of Object.entries(headers)) request.setRequestHeader(name, value);
-			},
-			// Protected film, with the browser's Encrypted Media Extensions.
-			...(drm && system
+		const { HlsJsAdapter } = await import("@videojs/hlsjs-video");
+		if (this.#source !== source || this.#released) return;
+		const { headers, drm } = source;
+		const withHeaders = (wanted: Record<string, string>) => (request: XMLHttpRequest) => {
+			for (const [name, value] of Object.entries(wanted)) request.setRequestHeader(name, value);
+		};
+		const hls = new HlsJsAdapter();
+		hls.preload = "auto";
+		hls.attach(video);
+		// Its errors, such as a missing playlist, do not come from the element.
+		hls.addEventListener("error", () => {
+			if (this.#tellsError || this.#hls !== hls || !hls.error) return;
+			this.#tellsError = true;
+			video.dispatchEvent(new Event("error"));
+			this.#tellsError = false;
+		});
+		this.#hls = hls;
+		hls.source = {
+			src: source.uri,
+			type: "application/vnd.apple.mpegurl",
+			...(drm
 				? {
-						emeEnabled: true,
-						drmSystems: {
-							[system]: { licenseUrl: drm.licenseServer, serverCertificateUrl: drm.certificateUrl },
-						},
-						licenseXhrSetup: (request: XMLHttpRequest) => {
-							for (const [name, value] of Object.entries(drm.headers ?? {})) {
-								request.setRequestHeader(name, value);
-							}
+						drm: {
+							[KEY_SYSTEMS[drm.type]]: {
+								licenseUrl: drm.licenseServer,
+								...(drm.certificateUrl ? { serverCertificateUrl: drm.certificateUrl } : {}),
+							},
 						},
 					}
 				: {}),
-		});
-		hls.loadSource(source.uri);
-		hls.attachMedia(video);
-		this.#hls = hls;
+			engine: {
+				hlsJs: {
+					...(headers ? { xhrSetup: withHeaders(headers) } : {}),
+					...(drm?.headers ? { licenseXhrSetup: withHeaders(drm.headers) } : {}),
+				},
+			},
+		};
 	}
 	async replaceAsync(source: VideoSource): Promise<void> {
 		this.replace(source);

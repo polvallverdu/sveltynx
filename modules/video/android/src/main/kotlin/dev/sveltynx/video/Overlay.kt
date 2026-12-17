@@ -113,6 +113,7 @@ internal class Overlay(private val activity: FragmentActivity) {
 			LayoutInflater.from(activity).inflate(R.layout.sveltynx_video_surface, null) as PlayerView
 			).also {
 			it.setBackgroundColor(Color.BLACK)
+			it.setShowSubtitleButton(true)
 			it.setFullscreenButtonClickListener { _ -> exitFullscreen() }
 			(activity.findViewById<ViewGroup>(android.R.id.content)).addView(
 				it,

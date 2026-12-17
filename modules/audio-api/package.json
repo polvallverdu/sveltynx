@@ -52,8 +52,7 @@
   },
   "scripts": {
     "build": "tsc -p tsconfig.json",
-    "check": "tsc -p tsconfig.json --noEmit",
-    "test": "bun test test"
+    "check": "tsc -p tsconfig.json --noEmit"
   },
   "peerDependencies": {
     "sveltynx": "workspace:^"

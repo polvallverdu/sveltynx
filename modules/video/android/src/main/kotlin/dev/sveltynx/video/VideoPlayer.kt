@@ -120,11 +120,8 @@ class VideoPlayer internal constructor(
 	var playbackRate: Float
 		get() = exo.playbackParameters.speed
 		set(value) {
-			val old = playbackRate
 			val rate = value.coerceIn(0.1f, 16f)
 			exo.playbackParameters = PlaybackParameters(rate, if (preservesPitch) 1f else rate)
-			if (old != rate) emit("playbackRateChange", mapOf("playbackRate" to rate.toDouble(), "oldPlaybackRate" to old.toDouble()))
-			changed()
 		}
 	var preservesPitch = true
 		set(value) {
@@ -350,6 +347,18 @@ class VideoPlayer internal constructor(
 	override fun onIsPlayingChanged(isPlaying: Boolean) {
 		emit("playingChange", mapOf("isPlaying" to isPlaying, "oldIsPlaying" to !isPlaying))
 		tick()
+		changed()
+	}
+
+	private var oldRate = 1f
+
+	/** Also when somebody chooses the speed in the controls, which leave the pitch as it was. */
+	override fun onPlaybackParametersChanged(parameters: PlaybackParameters) {
+		val rate = parameters.speed
+		val old = oldRate
+		oldRate = rate
+		if (old != rate) emit("playbackRateChange", mapOf("playbackRate" to rate.toDouble(), "oldPlaybackRate" to old.toDouble()))
+		if (!preservesPitch && parameters.pitch != rate) playbackRate = rate
 		changed()
 	}
 

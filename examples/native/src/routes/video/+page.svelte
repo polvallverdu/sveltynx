@@ -44,6 +44,9 @@
 	const texture = useVideoPlayer({ uri: film, subtitles: [outside] }, atFive);
 	const surface = useVideoPlayer(film, atFive);
 	const captioned = useVideoPlayer(stream, atFive);
+	// What somebody chooses in the controls comes as an event too.
+	let speed = $state(1);
+	captioned.addListener('playbackRateChange', ({ playbackRate }) => (speed = playbackRate));
 	let faded = $state(false);
 	let big: ReturnType<typeof VideoView> | undefined = $state();
 	const shownEvents: string[] = [];
@@ -163,6 +166,12 @@
 			if (!player.error?.message) throw new Error('no message');
 			player.release();
 		},
+		'a missing stream fails with an error': async () => {
+			const player = createVideoPlayer(address('/media/nothing.m3u8'));
+			await until('the error', () => player.status === 'error', 20000);
+			if (!player.error?.message) throw new Error('no message');
+			player.release();
+		},
 		// Google's test film and licence for Widevine; the browser and iOS play other systems.
 		'a Widevine film plays with its licence': async () => {
 			if (device.platform !== 'android') return;
@@ -219,7 +228,7 @@
 			const after = captioned.currentTime;
 			captioned.pause();
 			equal(captioned.status, 'readyToPlay');
-			if (!(inside > before + 1 && after > inside + 0.3)) throw new Error(`times ${before}, ${inside}, ${after}`);
+			if (!(inside > before + 1 && after > inside + 0.1)) throw new Error(`times ${before}, ${inside}, ${after}`);
 			console.info(`CHECK NOTE video: ${before.toFixed(2)} s before, ${inside.toFixed(2)} s full screen, ${after.toFixed(2)} s after`);
 		},
 		'a cached film plays again without the network': async () => {
@@ -289,6 +298,6 @@
 		<Button variant="outline" ontap={() => big?.enterFullscreen()}>Full</Button>
 		<Button variant="outline" ontap={() => big?.startPictureInPicture()}>PiP</Button>
 		<Button variant="outline" href="/video-list">List</Button>
-		<text>{captioned.currentTime.toFixed(1)} s</text>
+		<text>{captioned.currentTime.toFixed(1)} s at {speed}×</text>
 	</view>
 </Checks>

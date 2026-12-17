@@ -106,6 +106,15 @@ final class VideoPlayer: SharedObject {
 			player.observe(\.timeControlStatus) { [weak self] player, _ in
 				DispatchQueue.main.async { self?.playingChanged() }
 			})
+		observations.append(
+			player.observe(\.rate) { [weak self] _, _ in
+				DispatchQueue.main.async { self?.takeChosenRate() }
+			})
+	}
+
+	/// The controls of the system keep the speed somebody chooses there in the player's defaultRate.
+	private func takeChosenRate() {
+		if #available(iOS 16, *), player.defaultRate != playbackRate { playbackRate = player.defaultRate }
 	}
 
 	var isPlaying: Bool { player.timeControlStatus == .playing }
@@ -183,6 +192,7 @@ final class VideoPlayer: SharedObject {
 		if let item = player.currentItem, item.currentTime() >= item.duration, item.duration.isNumeric {
 			player.seek(to: .zero)
 		}
+		takeChosenRate()
 		player.playImmediately(atRate: playbackRate)
 	}
 
