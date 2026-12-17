@@ -4,6 +4,7 @@ import { createRequire } from "node:module";
 import os from "node:os";
 import path from "node:path";
 import zlib from "node:zlib";
+import { readColors } from "./colors.js";
 import type { ResolvedConfig } from "./config.js";
 import { findModules, swiftPackage } from "./modules.js";
 import { PHONE_PORTS, type Ports } from "./ports.js";
@@ -258,6 +259,13 @@ export function syncIos(root: string, config: ResolvedConfig): void {
 		merge(entitlements, manifest.ios?.entitlements);
 	}
 
+	const classes = (kind: "modules" | "elements") =>
+		Object.fromEntries(
+			modules.flatMap(({ id, manifest }) =>
+				Object.entries(manifest.ios?.[kind] ?? {}).map(([name, type]) => [name, `${id}.${type}`]),
+			),
+		);
+
 	w(
 		"app.xcconfig",
 		`PRODUCT_BUNDLE_IDENTIFIER = ${bundleId(config.id)}
@@ -267,6 +275,12 @@ CURRENT_PROJECT_VERSION = ${config.build}
 	);
 	merge(info, {
 		CFBundleDisplayName: config.name,
+		// The App Store lists these, and the app's page in Settings offers them.
+		...(config.languages.length && {
+			CFBundleDevelopmentRegion: config.languages[0],
+			CFBundleLocalizations: config.languages,
+			UIPrefersShowingLanguageSettings: true,
+		}),
 		// Links that start with the scheme open the app.
 		CFBundleURLTypes: [
 			{ CFBundleURLName: bundleId(config.id), CFBundleURLSchemes: [config.scheme] },
@@ -293,12 +307,10 @@ CURRENT_PROJECT_VERSION = ${config.build}
 			NSAllowsLocalNetworking: true,
 			...(server?.protocol === "http:" && !isLocal(server) && { NSAllowsArbitraryLoads: true }),
 		},
-		// The Swift class of each native module, which `Modules.swift` looks up by name.
-		SveltynxModules: Object.fromEntries(
-			modules.flatMap(({ id, manifest }) =>
-				Object.entries(manifest.ios?.modules ?? {}).map(([name, type]) => [name, `${id}.${type}`]),
-			),
-		),
+		// The Swift class of each native module and element, which the app looks up by name.
+		SveltynxModules: classes("modules"),
+		SveltynxElements: classes("elements"),
+		...(config.media.scanner.ios === false && { SveltynxScanner: false }),
 		SveltynxServer: config.server,
 		SveltynxDevBundle: `http://localhost:${PHONE_PORTS.native}`,
 		SveltynxDevServer: `http://localhost:${PHONE_PORTS.web}`,
@@ -355,11 +367,8 @@ CURRENT_PROJECT_VERSION = ${config.build}
 		);
 	};
 	colorset("SveltynxSplash", config.splash.background, config.splash.darkBackground);
-	// Xcode asks for one, and the app draws its own controls.
-	w(
-		`${catalog}/AccentColor.colorset/Contents.json`,
-		json({ colors: [{ idiom: "universal" }], info: author }),
-	);
+	const { light, dark } = readColors(root);
+	colorset("AccentColor", light.primary ?? "#007aff", dark.primary ?? "#0a84ff");
 
 	// The icon: the file, at the size Xcode wants, or the same orange circle as on Android.
 	const icon = path.join(folder, catalog, "AppIcon.appiconset/icon.png");

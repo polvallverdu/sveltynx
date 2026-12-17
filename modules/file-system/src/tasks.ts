@@ -72,8 +72,10 @@ abstract class Task<Progress, State extends string> {
 			signal?.removeEventListener("abort", abort);
 		}
 	}
-	/** Expo's, for its shared objects. There is nothing to let go of here. */
-	release(): void {}
+	/** Stops it, if it runs, and lets its native object go. */
+	release(): void {
+		this.transfer.release();
+	}
 }
 
 /** Sends a file, read from the disk while it is sent. `File.createUploadTask` makes it. */

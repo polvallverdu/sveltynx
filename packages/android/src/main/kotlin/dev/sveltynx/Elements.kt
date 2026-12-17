@@ -83,5 +83,6 @@ internal val ELEMENTS: List<Behavior> = listOf(
 	element("native-checkbox", ::CheckboxSize) { NativeCheckbox(it) },
 	element("native-progress", ::BarSize) { NativeProgress(it) },
 	element("native-spinner", ::RingSize) { NativeSpinner(it) },
+	element("native-slider") { Slider(it).run { describedBy(Delegate()) } },
 	element("svg") { if (Build.SUPPORTED_ABIS.first() == "x86_64") NoSvg(it) else LynxUISVG(it) },
 )

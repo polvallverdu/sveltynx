@@ -32,7 +32,7 @@ final class ScreenHeader: LynxUI<UIView> {
 		return nil
 	}
 
-	private func send(_ name: String, _ detail: [String: Any] = [:]) {
+	private func emit(_ name: String, _ detail: [String: Any] = [:]) {
 		context?.eventEmitter?.send(LynxDetailEvent(name: name, targetSign: sign, detail: detail))
 	}
 
@@ -55,7 +55,7 @@ final class ScreenHeader: LynxUI<UIView> {
 		if options["back"] as? Bool == true, isFirst {
 			let back = UIBarButtonItem(
 				image: UIImage(systemName: "chevron.backward"),
-				primaryAction: UIAction { [weak self] _ in self?.send("back") }
+				primaryAction: UIAction { [weak self] _ in self?.emit("back") }
 			)
 			back.accessibilityLabel = "Back"
 			leading.insert(back, at: 0)
@@ -74,7 +74,7 @@ final class ScreenHeader: LynxUI<UIView> {
 			if let entries = spec["menu"] as? [[String: Any]] {
 				button = UIBarButtonItem(title: image == nil ? title : nil, image: image, menu: menu(entries))
 			} else {
-				let action = UIAction { [weak self] _ in self?.send("press", ["id": id]) }
+				let action = UIAction { [weak self] _ in self?.emit("press", ["id": id]) }
 				button = UIBarButtonItem(title: image == nil ? title : nil, image: image, primaryAction: action)
 			}
 			button.accessibilityLabel = title
@@ -95,7 +95,7 @@ final class ScreenHeader: LynxUI<UIView> {
 			if entry["destructive"] as? Bool == true { attributes.insert(.destructive) }
 			if entry["disabled"] as? Bool == true { attributes.insert(.disabled) }
 			return UIAction(title: entry["label"] as? String ?? "", image: image, attributes: attributes) { [weak self] _ in
-				self?.send("press", ["id": id])
+				self?.emit("press", ["id": id])
 			}
 		})
 	}

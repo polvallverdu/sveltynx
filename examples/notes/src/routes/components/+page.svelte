@@ -8,8 +8,8 @@
 	import { alert } from '@sveltynx/dialogs';
 	import * as ui from '@sveltynx/kit/ui';
 	import { Column, Host, NavigationBar, Row, Spacer, Text } from '@sveltynx/kit/ui';
-	import PlatformSearch from '#lib/components/ui/PlatformSearch.svelte';
-	import PlatformTabBar from '#lib/components/ui/PlatformTabBar.svelte';
+	import PlatformSearch from '#lib/components/PlatformSearch.svelte';
+	import PlatformTabBar from '#lib/components/PlatformTabBar.svelte';
 	import logo from '#lib/assets/logo.png';
 	import Accordion from '#lib/components/ui/Accordion.svelte';
 	import Alert from '#lib/components/ui/Alert.svelte';

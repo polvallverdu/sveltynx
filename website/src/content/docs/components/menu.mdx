@@ -1,0 +1,78 @@
+---
+title: Menu
+description: A button that opens the phone's own menu.
+---
+
+import lightShot from '../../../assets/shots/menu-light.png';
+import darkShot from '../../../assets/shots/menu-dark.png';
+
+A button that opens the phone's own menu next to it. It is made with [`@sveltynx/dialogs`](/guides/dialogs/).
+
+Copy it into your app with `bunx sveltynx add Menu`. It is yours from then on. See [`sveltynx add`](/components/sveltynx-add/). It brings `Button`, and needs the package too:
+
+```sh
+bun add @sveltynx/dialogs
+bun run android
+```
+
+```ts
+import Menu from '#lib/components/ui/Menu.svelte';
+```
+
+## Example
+
+```svelte title="src/routes/+page.svelte" check="shots/menu"
+<script lang="ts">
+	import Menu from '#lib/components/ui/Menu.svelte';
+
+	const pencil = 'M4 20h4L19 9l-4-4L4 16z';
+	const trash = 'M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13';
+
+	let pinned = $state(true);
+</script>
+
+<view class="flex flex-row p-4">
+	<Menu
+		items={[
+			{ text: 'Rename', icon: pencil },
+			{ text: 'Pinned', checked: pinned, onselect: () => (pinned = !pinned) },
+			{ text: 'Move', disabled: true },
+			{ text: 'Delete', icon: trash, style: 'destructive' }
+		]}
+	>
+		Note
+	</Menu>
+</view>
+```
+
+<figure>
+	<img class="only-light" src={lightShot.src} width={lightShot.width / 2} height={lightShot.height / 2} alt="Menu in light colors" />
+	<img class="only-dark" src={darkShot.src} width={darkShot.width / 2} height={darkShot.height / 2} alt="Menu in dark colors" />
+	<figcaption>The website version, in Chrome. Not a phone.</figcaption>
+</figure>
+
+## Props
+
+| Prop | Type | Default | What it does |
+| ---- | ---- | ------- | ------------ |
+| `items` | `readonly Item[]` | required | What is in the menu |
+| `onselect` | `(index: number) => void` |  | Called after any choice, with its place in the list |
+| `variant` |  | `"outline"` | The look of the [`Button`](/components/button/) |
+
+Everything else goes to the `Button`, such as `icon`, `disabled` and `aria-label`.
+
+An item has:
+
+| Name | Type | What it does |
+| ---- | ---- | ------------ |
+| `text` | `string` | What it says |
+| `icon` | `string \| string[]` | A line icon: the `path` that [`Icon`](/components/icon/) takes |
+| `checked` | `boolean` | With `true` or `false` the item can be on or off, and shows which |
+| `disabled` | `boolean` | Dims it and stops taps |
+| `style` | `"destructive"` | Makes it red |
+| `onselect` | `() => void` | Called when this item is chosen |
+
+## Good to know
+
+- A choice closes the menu. Going back or tapping next to it closes it too, and calls nothing.
+- To open a menu from something else than a button, use [`showMenu`](/guides/dialogs/#a-menu).

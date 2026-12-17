@@ -8,6 +8,8 @@ export default defineConfig({
 	server: process.env.MODULES_SERVER,
 	icon: "icon.png",
 	updates: true,
+	// "google" or "google-bundled", to try the other readers of codes.
+	media: { scanner: { android: process.env.MODULES_SCANNER } },
 	// The google-services.json of your own Firebase project, to try notifications from a server.
 	android: { googleServicesFile: process.env.MODULES_FIREBASE },
 });

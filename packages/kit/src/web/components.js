@@ -7,4 +7,5 @@ export { default as BackHandler } from "./BackHandler.svelte";
 export { default as DrawerHost } from "./DrawerHost.svelte";
 export { default as Icon } from "./Icon.svelte";
 export { default as List } from "./List.svelte";
+export { default as Slider } from "./Slider.svelte";
 export { default as TabHost } from "./TabHost.svelte";

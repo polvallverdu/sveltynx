@@ -3,7 +3,7 @@
 	import * as swiftUI from '@sveltynx/kit/swift-ui';
 	import { foregroundStyle, glassEffect, padding } from '@sveltynx/kit/swift-ui/modifiers';
 	import { theme } from 'sveltynx/device';
-	import Search from './Search.svelte';
+	import Search from './ui/Search.svelte';
 
 	let { value = $bindable(''), placeholder = 'Search' } = $props();
 

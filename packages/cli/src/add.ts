@@ -11,6 +11,26 @@ const uses = (file: string) =>
 		([, name]) => name as string,
 	);
 
+/** The packages with native code that a file imports. A new app does not have them. */
+const modules = (file: string) =>
+	[...fs.readFileSync(file, "utf8").matchAll(/from ["'](@sveltynx\/(?!kit\b)[\w-]+)["']/g)].map(
+		([, name]) => name as string,
+	);
+
+/** Says what to install, if the app does not have it yet. */
+function sayMissing(root: string, files: Iterable<string>): void {
+	const manifest = path.join(root, "package.json");
+	const { dependencies, devDependencies } = fs.existsSync(manifest)
+		? JSON.parse(fs.readFileSync(manifest, "utf8"))
+		: {};
+	const needed = new Set([...files].flatMap((file) => modules(path.join(SOURCE, file))));
+	const missing = [...needed].filter((name) => !{ ...dependencies, ...devDependencies }[name]);
+	if (!missing.length) return;
+	console.log(
+		`\nThey need native code that the app does not have yet. Install it, and build the app again:\n\n  bun add ${missing.join(" ")}\n  bun run android   or   bun run ios`,
+	);
+}
+
 /** Copies components into the app, with those they are made of. From then on they are the app's. */
 export function addComponents(root: string, names: string[], force: boolean): void {
 	const all = fs
@@ -43,6 +63,7 @@ export function addComponents(root: string, names: string[], force: boolean): vo
 		fs.copyFileSync(path.join(SOURCE, file), to);
 		console.log(`copied  ${path.relative(root, to)}`);
 	}
+	sayMissing(root, wanted);
 	const problems = checkTheme(root);
 	if (problems.length) {
 		console.log(

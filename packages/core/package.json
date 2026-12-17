@@ -82,7 +82,7 @@
   "scripts": {
     "build": "tsc -p tsconfig.json && cp src/ambient.d.ts dist/",
     "check": "tsc -p tsconfig.json --noEmit",
-    "test": "bun test --conditions=svelte-custom-renderer test"
+    "test": "bun test --isolate --conditions=svelte-custom-renderer test"
   },
   "peerDependencies": {
     "svelte": "~5.61.1"

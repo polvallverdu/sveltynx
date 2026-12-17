@@ -113,3 +113,30 @@ export declare const Icon: Component<{
 export declare const controls: {
 	native: boolean;
 };
+
+export interface SliderProps {
+	/** Use `bind:value`. It changes while the user drags. Without one it starts in the middle. */
+	value?: number;
+	/** 0, unless you say otherwise. */
+	min?: number;
+	/** 100, unless you say otherwise. */
+	max?: number;
+	/** How far apart two values are. 1, unless you say otherwise. */
+	step?: number;
+	disabled?: boolean;
+	/** The user let go, or moved it with a key or a screen reader. */
+	onchange?: (value: number) => void;
+	/** What the slider is for. A screen reader says it. */
+	"aria-label"?: string;
+	/** What a screen reader says of the value, such as "20 degrees". Without it, how many percent it is. */
+	"aria-valuetext"?: string;
+	class?: string;
+	style?: string;
+}
+
+/**
+ * A value between two others, chosen with a drag. It takes the whole width.
+ *
+ * Colors: `--slider-color`, or else `--primary`, and `--slider-track-color`, or else `--input`.
+ */
+export declare const Slider: Component<SliderProps, object, "value">;

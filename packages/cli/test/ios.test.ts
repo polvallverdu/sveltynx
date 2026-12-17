@@ -55,6 +55,17 @@ test("an app with no server has no associated domains, and syncing twice changes
 	expect(fs.statSync(file).mtimeMs).toBe(before);
 });
 
+test("tells iOS the app's languages", async () => {
+	const without = configure(`{ name: "A", id: "a.b" }`);
+	syncIos(without, await readConfig(without));
+	expect(read(without, "Info.plist")).not.toContain("CFBundleLocalizations");
+	const folder = configure(`{ name: "A", id: "a.b", languages: ["en", "ar"] }`);
+	syncIos(folder, await readConfig(folder));
+	expect(read(folder, "Info.plist")).toMatch(
+		/<key>CFBundleLocalizations<\/key>\s*<array>\s*<string>en<\/string>\s*<string>ar<\/string>/,
+	);
+});
+
 test("the privacy manifest joins the reasons of the library, the modules and the app", async () => {
 	const type = "NSPrivacyAccessedAPICategoryFileTimestamp";
 	const reasons = (...why: string[]) =>
@@ -113,4 +124,16 @@ test("puts an icon that can be seen through on its background", async () => {
 	const middle = bytes.readUInt32LE(10) + 512 * 1024 * (bytes.readUInt16LE(28) / 8);
 	const [blue = 0, green = 0, red = 0] = bytes.subarray(middle);
 	expect([red, green, blue].map((value) => Math.round(value / 10))).toEqual([13, 0, 13]);
+});
+
+test("tells the app when it has no scanner", async () => {
+	const info = async (media: string) => {
+		const folder = configure(`{ name: "A", id: "a.b"${media} }`);
+		syncIos(folder, await readConfig(folder));
+		return read(folder, "Info.plist");
+	};
+	expect(await info("")).not.toContain("SveltynxScanner");
+	expect(await info(`, media: { scanner: { ios: false } }`)).toMatch(
+		/<key>SveltynxScanner<\/key>\s*<false\/>/,
+	);
 });

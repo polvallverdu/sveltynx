@@ -3,16 +3,22 @@ title: Native modules
 description: Add what the phone has, such as secure storage and haptics, and write a module of your own in Kotlin and Swift.
 ---
 
-A native module is a package with Kotlin and Swift in it. Its functions have the names, arguments and results of the [Expo](https://docs.expo.dev/versions/latest/) module with the same name, so Expo's documentation is true here too.
+A native module is a package with Kotlin and Swift in it. Its functions have the names, arguments and results of the [Expo](https://docs.expo.dev/versions/latest/) module with the same name, so Expo's documentation is true here too. Expo has none like `@sveltynx/dialogs`.
 
 | Package | Expo's | What it does |
 | ------- | ------ | ------------ |
+| `@sveltynx/apple-authentication` | `expo-apple-authentication` | [Sign in with Apple](/guides/sign-in/#apple) on iOS |
+| `@sveltynx/auth-session` | `expo-auth-session` | [Sign in](/guides/sign-in/) with OAuth and OpenID Connect on Android, iOS and the web |
+| `@sveltynx/camera` | `expo-camera` | [The camera, and QR codes and barcodes](/guides/camera/) |
 | `@sveltynx/clipboard` | `expo-clipboard` | Copy and paste texts, links and pictures |
 | `@sveltynx/crypto` | `expo-crypto` | Hashes, random values and AES |
+| `@sveltynx/dialogs` | | [Alerts, menus and pickers](/guides/dialogs/) for a day or a time |
 | `@sveltynx/file-system` | `expo-file-system` | Read, write, download and upload files |
+| `@sveltynx/google-sign-in` | None. It follows `@react-native-google-signin/google-signin` | [Sign in with the Google accounts](/guides/sign-in/#google-on-android) of an Android phone |
 | `@sveltynx/haptics` | `expo-haptics` | Short vibrations that answer a touch |
 | `@sveltynx/image-picker` | `expo-image-picker` | Pick photos and videos, or take new ones |
 | `@sveltynx/local-authentication` | `expo-local-authentication` | Ask for the fingerprint, the face or the phone's code |
+| `@sveltynx/localization` | `expo-localization` | The phone's [languages and region](/guides/languages/) |
 | `@sveltynx/location` | `expo-location` | Where the phone is, and where it points |
 | `@sveltynx/network` | `expo-network` | The state of the network |
 | `@sveltynx/updates` | `expo-updates` | [New versions](/guides/updates/) of the app's pages, without the store |
@@ -20,6 +26,7 @@ A native module is a package with Kotlin and Swift in it. Its functions have the
 | `@sveltynx/secure-store` | `expo-secure-store` | Secrets in the Keychain and the Android Keystore |
 | `@sveltynx/sharing` | `expo-sharing` | The phone's share sheet |
 | `@sveltynx/sqlite` | `expo-sqlite` | [SQLite databases](/guides/sqlite/) |
+| `@sveltynx/web-browser` | `expo-web-browser` | Web pages over the app on Android and iOS, and popups on the web |
 
 ## Use one
 
@@ -177,6 +184,80 @@ export const levelAfter = (time: number) => battery.callAsync<number>('levelAfte
 }
 ```
 
+### Elements
+
+A module can bring elements too, such as a map or the camera. Its tag needs a hyphen. This one is a box in one color:
+
+```svelte
+<echo-box bind:this={box} fill="#ff3e00" onpainted={(event) => console.log(event.detail.color)} />
+```
+
+```kotlin title="BoxElement.kt"
+class BoxElement(context: LynxContext) : Element<View>(context) {
+	override fun createView(context: Context) = View(context)
+
+	@LynxProp(name = "fill")
+	fun setFill(color: String?) = view.setBackgroundColor(color?.let(Color::parseColor) ?: Color.TRANSPARENT)
+
+	fun paint(color: String) {
+		setFill(color)
+		send("painted", mapOf("color" to color))
+	}
+}
+```
+
+```xml title="AndroidManifest.xml"
+<meta-data android:name="dev.sveltynx.element.echo-box" android:value="com.example.echo.BoxElement" />
+```
+
+```swift title="BoxElement.swift"
+import Lynx
+import Sveltynx
+import UIKit
+
+final class BoxElement: LynxUI<UIView> {
+	override func createView() -> UIView? { UIView() }
+
+	@objc(__lynx_prop_config__echo_box_fill)
+	class func fillConfig() -> [String] { ["fill", "setFill", "NSString*"] }
+
+	@objc(setFill:requestReset:)
+	func setFill(_ color: String?, requestReset: Bool) { view().backgroundColor = /* … */ }
+
+	func paint(_ color: String) {
+		/* … */
+		send("painted", ["color": color])
+	}
+}
+```
+
+```json title="package.json"
+"ios": { "path": "ios", "modules": { "Echo": "EchoModule" }, "elements": { "echo-box": "BoxElement" } }
+```
+
+A prop is an attribute, and `send` calls the element's `on<event>` with `detail`. For a method, the page gives a function of the module the element's number, and the module finds the element by it:
+
+```ts
+import { elementId, nativeModule } from 'sveltynx/module';
+
+await nativeModule('Echo').callAsync('paint', elementId(box), '#2244cc');
+```
+
+```kotlin
+asyncFunction("paint", Dispatchers.Main) { args -> element<BoxElement>(args.int(0)).paint(args.string(1)) }
+```
+
+```swift
+asyncFunction("paint") { [weak self] args in try await self?.paint(args.int(0), args.string(1)) }
+
+@MainActor private func paint(_ id: Int, _ color: String) throws {
+	let box: BoxElement = try element(id)
+	box.paint(color)
+}
+```
+
+An element that is no longer on the page fails with `ERR_ELEMENT_MISSING`. Lynx makes the Android view before the class has its fields, so keep the state in the view. An element has its module with `module("Echo")`.
+
 ## What to know
 
 - **`call` returns at once.** The app's JavaScript and the phone's `function` run on the same thread, which also draws. It is right for something short. Use `asyncFunction` and `callAsync` for files, the network or a question to the user.
@@ -184,6 +265,7 @@ export const levelAfter = (time: number) => battery.callAsync<number>('levelAfte
 - **Errors** are a `NativeError` with a `code`. Throw `ModuleError("ERR_NO_BATTERY", "The phone has no battery")` in Kotlin or Swift to choose it.
 - **Events.** `emit("change", value)` in the module reaches each `battery.on('change', listener)`. Override `onObserve` to start work with the first listener, and to stop it after the last.
 - **A module ends with the page.** A reload makes a new one. Close what it opened in `onDestroy`.
+- **What the user sees.** In Kotlin, `isDark` says whether the app is dark, which can be another choice than the phone's. `frameOf(element)` says where an element is in the window, in pixels. `elementId(event)` from `sveltynx/module` gives the number to send for it, from a tap or an element of `bind:this`. This is how a menu opens next to a button. Both are only on Android for now.
 - **`isAvailable`** says whether the installed app has the module.
 
 [`examples/native`](https://github.com/polvallverdu/sveltynx/tree/main/examples/native) has a module of its own, and checks of each package that run on the phone.

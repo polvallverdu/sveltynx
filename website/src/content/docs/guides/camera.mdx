@@ -1,0 +1,102 @@
+---
+title: Camera and codes
+description: Show the camera in a page and read QR codes and barcodes, on the phone and on the website.
+---
+
+import { Aside } from '@astrojs/starlight/components';
+
+`@sveltynx/camera` has the names of [`expo-camera`](https://docs.expo.dev/versions/latest/sdk/camera/). This first version shows the camera and reads codes. It takes no photos and no videos yet.
+
+```sh
+bun add @sveltynx/camera
+bun run android
+```
+
+```svelte
+<script lang="ts">
+	import { CameraView, requestCameraPermissionsAsync } from '@sveltynx/camera';
+
+	let allowed = $state(false);
+	let address = $state('');
+
+	requestCameraPermissionsAsync().then((answer) => (allowed = answer.granted));
+</script>
+
+{#if allowed}
+	<CameraView
+		class="h-80 w-full"
+		active={!address}
+		barcodeScannerSettings={{ barcodeTypes: ['qr'] }}
+		onbarcodescanned={(code) => (address = code.data)}
+	/>
+{/if}
+```
+
+Give the view a size. It shows the middle of the picture, as large as it fits.
+
+## Props
+
+| Prop | What it does |
+| ---- | ------------ |
+| `facing` | `"back"` (the default) or `"front"` |
+| `active` | `false` turns the camera off and keeps the view |
+| `enableTorch` | The light of the back camera |
+| `barcodeScannerSettings` | `{ barcodeTypes: ['qr', 'ean13'] }`. Without it, every type |
+| `onbarcodescanned` | A code came into sight. Without it the pictures are not looked at |
+| `oncameraready` | The first picture is there |
+| `onmounterror` | The camera did not start, such as without the permission. It has `message` |
+
+`onbarcodescanned` gets `type`, `data`, `cornerPoints` and `bounds`. The points are in the view, from its top left corner. It is called once for each code, and again when the code was out of sight for a second. A code in the part of the picture that the view cuts off does not count.
+
+The types are `aztec`, `codabar`, `code39`, `code93`, `code128`, `datamatrix`, `ean8`, `ean13`, `itf14`, `pdf417`, `qr`, `upc_a` and `upc_e`. Fewer types are faster.
+
+The camera is off when `active` is `false`, when the page is gone or covered by another, and when the app is in the background. It comes back by itself.
+
+## Permission
+
+`requestCameraPermissionsAsync()` asks the user and `getCameraPermissionsAsync()` only looks. Both give `granted`, `status` and `canAskAgain`. After a second "no" on Android, and after the first on iOS, the phone does not ask again: `canAskAgain` is `false`, and only the phone's settings can change it. The view notices when the user comes back from them.
+
+The question on iOS says "uses the camera for what you point it at". Your own text goes in `sveltynx.config.js`:
+
+```js title="sveltynx.config.js"
+ios: { infoPlist: { NSCameraUsageDescription: 'Scan the code on your ticket' } },
+```
+
+## Codes in a picture
+
+```ts
+import { scanFromURLAsync } from '@sveltynx/camera';
+
+const codes = await scanFromURLAsync(photo.uri, ['qr']);
+```
+
+It takes a file, an address on the web or an imported picture, and gives every code in it, with the points in the picture's own pixels.
+
+## The scanner
+
+Each phone reads codes with its own scanner, which `sveltynx.config.js` chooses:
+
+```js title="sveltynx.config.js"
+media: { scanner: { android: 'zxing', ios: 'apple' } },
+```
+
+| Android | What it is | Adds to the download |
+| ------- | ---------- | -------------------- |
+| `"zxing"` (default) | [zxing-cpp](https://github.com/zxing-cpp/zxing-cpp), open source, in the app | 0.74 MB |
+| `"google"` | Google's ML Kit, which Google Play services loads when the app is installed | 0.32 MB |
+| `"google-bundled"` | Google's ML Kit, in the app | 3.40 MB |
+| `false` | None | 0 |
+
+On iOS, `"apple"` (the default) is the system's own, which adds nothing. `scanner: false` turns it off on both.
+
+<Aside type="caution">
+ML Kit sends Google numbers about how it is used, and the app's privacy answers in the stores must say so. `"google"` needs a phone with Google Play services, and reads nothing until they have loaded it. Until then `onmounterror` says so and `scanFromURLAsync` fails with `ERR_SCANNER_NOT_READY`.
+</Aside>
+
+## On the website
+
+The same import works there. The browser asks for the camera, which it gives only on `https` or `localhost`. The browser's own `BarcodeDetector` reads the codes where it knows the types, as in Chrome on Android. Elsewhere zxing-cpp in WebAssembly does, loaded only then, from the website itself. The torch works only where the browser has it.
+
+## What is missing
+
+Photos, videos, zoom, focus on a point and choosing one of several lenses. A page that needs one of them can use [`@sveltynx/image-picker`](/guides/native-modules/) to take a photo.

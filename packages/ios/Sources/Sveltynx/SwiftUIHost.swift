@@ -400,9 +400,9 @@ struct NodeView: View {
 		)
 		return Group {
 			if let step = node.number("step"), step > 0 {
-				Slider(value: value, in: low...high, step: Double(step))
+				SwiftUI.Slider(value: value, in: low...high, step: Double(step))
 			} else {
-				Slider(value: value, in: low...high)
+				SwiftUI.Slider(value: value, in: low...high)
 			}
 		}
 	}

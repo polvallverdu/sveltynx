@@ -2,7 +2,7 @@ import { NativeError } from "sveltynx/module";
 import { change, type Place } from "./address.js";
 import { Directory } from "./directory.js";
 import { Entry } from "./entry.js";
-import { FileHandle } from "./handle.js";
+import type { FileHandle } from "./handle.js";
 import { call, callAsync } from "./native.js";
 import * as path from "./path.js";
 import { DownloadTask, UploadTask } from "./tasks.js";
@@ -21,7 +21,11 @@ import type {
 	PickSingleFileResult,
 	UploadOptions,
 	UploadResult,
+	WatchEvent,
+	WatchOptions,
+	WatchSubscription,
 } from "./types.js";
+import { watch } from "./watch.js";
 
 type Content = string | Uint8Array | ArrayBuffer;
 
@@ -131,7 +135,15 @@ export class File extends Entry {
 	}
 	/** For reading and writing a large file in pieces. Close it when done. */
 	open(mode?: FileMode): FileHandle {
-		return new FileHandle(this.uri, mode ?? (this.uri.startsWith("content:") ? "r" : "rw"));
+		return call("open", this.uri, mode ?? (this.uri.startsWith("content:") ? "r" : "rw"));
+	}
+
+	/** Tells each change to the file until `remove`, or until it is deleted or moved. */
+	watch(
+		callback: (event: WatchEvent<File>) => void,
+		options: WatchOptions = {},
+	): WatchSubscription {
+		return watch(this.uri, callback, options, (uri) => new File(uri));
 	}
 
 	upload(url: string, options?: UploadOptions): Promise<UploadResult> {

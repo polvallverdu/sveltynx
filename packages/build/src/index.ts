@@ -13,6 +13,7 @@ import {
 import { GLOBALS } from "sveltynx/globals";
 import { DevServer } from "./dev-server.js";
 import { writePublicEnv } from "./env.js";
+import { INSTALL } from "./locale-loader.js";
 import { MainThreadPlugin } from "./main-thread-plugin.js";
 import { writeEntry } from "./routes.js";
 
@@ -111,6 +112,7 @@ export function sveltynx({ routes }: Options = {}): RsbuildPlugin {
 				for (const [name, file] of Object.entries(GLOBALS)) {
 					provided[name] = [resolve(`sveltynx/globals/${file}`), name];
 				}
+				provided[INSTALL] = [resolve("sveltynx/globals/locale-methods"), "install"];
 				if (routes) {
 					const file = fromApp.resolve("@sveltynx/kit/native/browser");
 					for (const name of ["history", "location"]) provided[name] = [file, name];
@@ -222,6 +224,15 @@ export function sveltynx({ routes }: Options = {}): RsbuildPlugin {
 					.enforce("pre")
 					.use("engine")
 					.loader(fileURLToPath(new URL("./engine-loader.js", import.meta.url)));
+
+				chain.module
+					.rule("sveltynx:locale-methods")
+					.test(/\.(m?[jt]s|svelte)$/)
+					.exclude.add(/[\\/]locale-methods\.js$/)
+					.end()
+					.enforce("post")
+					.use("locale-methods")
+					.loader(fileURLToPath(new URL("./locale-loader.js", import.meta.url)));
 
 				const css = chain.module.rule(CHAIN_ID.RULE.CSS);
 				for (const rule of [css, ...Object.values(css.oneOfs.entries() ?? {})]) {

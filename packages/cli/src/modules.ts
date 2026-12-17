@@ -13,6 +13,8 @@ export interface NativeManifest {
 		c?: string;
 		/** The module names that JavaScript uses, and the Swift class of each. */
 		modules?: Record<string, string>;
+		/** The tags of its own elements, and the Swift class of each. */
+		elements?: Record<string, string>;
 		/** Apple's frameworks and libraries it links, such as `AVFoundation` or `sqlite3`. */
 		frameworks?: string[];
 		libraries?: string[];
@@ -93,21 +95,30 @@ export function findModules(root: string): NativePackage[] {
 
 const quote = (text: string) => JSON.stringify(text);
 
+/** An element extends one of Lynx's classes. The package of `@sveltynx/ios` says which 4 it is. */
+const LYNX = {
+	url: "https://github.com/lynx-family/lynx-spm.git",
+	version: "4.0.0",
+	products: ["Lynx"],
+};
+
 /** The Swift package that holds every module's files, in a target of its own for each. */
 export function swiftPackage(modules: NativePackage[]): string {
 	const lines = (items: string[], indent: string) =>
 		items.map((item) => `${indent}${item},\n`).join("");
-	const packages = new Map(
-		modules.flatMap(({ manifest }) => manifest.ios?.packages ?? []).map((one) => [one.url, one]),
-	);
+	const used = modules.flatMap(({ manifest }) => [
+		...(manifest.ios?.packages ?? []),
+		...(manifest.ios?.elements ? [LYNX] : []),
+	]);
+	const packages = new Map(used.map((one) => [one.url, one]));
 	// Swift names a package after the end of its address.
 	const packageName = (url: string) => path.posix.basename(url).replace(/\.git$/, "");
 	const targets = modules.flatMap(({ id, manifest }) => {
-		const { frameworks = [], libraries = [], packages = [] } = manifest.ios ?? {};
+		const { frameworks = [], libraries = [], packages = [], elements } = manifest.ios ?? {};
 		const dependencies = [
 			`.product(name: "Sveltynx", package: "package")`,
 			...(manifest.ios?.c ? [quote(`${id}_c`)] : []),
-			...packages.flatMap(({ url, products }) =>
+			...(elements ? [...packages, LYNX] : packages).flatMap(({ url, products }) =>
 				products.map(
 					(product) => `.product(name: ${quote(product)}, package: ${quote(packageName(url))})`,
 				),

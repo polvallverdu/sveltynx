@@ -17,6 +17,48 @@ enum Elements {
 		config.registerShadowNode(SwiftHostShadow.self, withName: "native-swift-host")
 		config.registerUI(SwiftNode.self, withName: "native-swift-node")
 		config.registerUI(TabBar.self, withName: "native-tab-bar")
+		config.registerUI(Slider.self, withName: "native-slider")
+		for (tag, name) in classes {
+			guard let type = NSClassFromString(name) else {
+				NSLog("sveltynx: the app has no class %@ for <%@>", name, tag)
+				continue
+			}
+			config.registerUI(type, withName: tag)
+		}
 		ScreenReader.followRows
+	}
+
+	/// The class of each element that a module brings, which `sveltynx ios` wrote from the packages'
+	/// manifests.
+	private static let classes =
+		Bundle.main.object(forInfoDictionaryKey: "SveltynxElements") as? [String: String] ?? [:]
+}
+
+/// What the element of a module has. Its package's manifest has its class, under the tag, which
+/// needs a hyphen:
+///
+/// ```swift
+/// final class Chart: LynxUI<ChartView> {
+/// 	override func createView() -> ChartView? { ChartView() }
+///
+/// 	@objc(__lynx_prop_config__chart_values)
+/// 	class func valuesConfig() -> [String] { ["values", "setValues", "NSArray*"] }
+///
+/// 	@objc(setValues:requestReset:)
+/// 	func setValues(_ values: NSArray?, requestReset: Bool) { view().values = requestReset ? nil : values }
+/// }
+/// ```
+extension LynxUI {
+	/// Calls `on<event>` of the element. The handler finds `detail` in `event.detail`.
+	@objc(sveltynx_send:detail:)
+	public func send(_ event: String, _ detail: [String: Any] = [:]) {
+		context?.eventEmitter?.send(LynxDetailEvent(name: event, targetSign: sign, detail: detail))
+	}
+
+	/// The module with this name, which is the same one that JavaScript talks to.
+	@objc(sveltynx_module:)
+	public func module(_ name: String) -> NativeModule? {
+		guard let page = context?.rootView else { return nil }
+		return try? ModuleHost.hosts.object(forKey: page)?.find(name)
 	}
 }

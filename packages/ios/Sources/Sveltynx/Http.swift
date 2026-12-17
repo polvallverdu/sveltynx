@@ -69,6 +69,15 @@ final class Http: NSObject, LynxServiceHttpProtocol {
 		}
 	}
 
+	/// For the app's own requests, not on the main thread.
+	func get(_ address: String, headers: [String: String] = [:]) throws -> (status: Int, body: Data) {
+		let request = LynxHttpRequest()
+		request.url = address
+		request.httpMethod = "GET"
+		let response = try send(request, headers: headers)
+		return (Int(response.statusCode), response.httpBody ?? Data())
+	}
+
 	// MARK: LynxServiceHttpProtocol
 
 	func invoke(with request: LynxHttpRequest, callback: @escaping LynxHttpCallback) {

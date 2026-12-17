@@ -66,7 +66,7 @@ open class SveltynxActivity : FragmentActivity() {
 		// The fragments belong to Svelte's tree, which starts again, so Android must not restore them.
 		super.onCreate(null)
 		history = savedInstanceState?.getString("history")
-		if (savedInstanceState == null) link = intent.dataString
+		if (savedInstanceState == null && !handleLink(intent)) link = intent.dataString
 		root = FrameLayout(this).apply {
 			// Otherwise Android gives the focus to the first field of the page.
 			isFocusable = true
@@ -134,7 +134,7 @@ open class SveltynxActivity : FragmentActivity() {
 		updates?.launch()
 		val opened = link
 		val fresh = LynxViewBuilder()
-			.addBehaviors(ELEMENTS)
+			.addBehaviors(ELEMENTS + freshModules.elements())
 			.setTemplateProvider(BundleProvider(applicationContext, server, updates))
 			.setResourceProvider(LynxProviderRegistry.LYNX_PROVIDER_TYPE_FONT, FontProvider(applicationContext))
 			.setEnableMTSModule(true)
@@ -144,6 +144,7 @@ open class SveltynxActivity : FragmentActivity() {
 			}
 			.setFontScale(resources.configuration.fontScale)
 			.build(this)
+			.also(freshModules::attach)
 		fresh.addLynxViewClient(object : LynxViewClient() {
 			private var error = ""
 			private var isShown = false
@@ -220,6 +221,7 @@ open class SveltynxActivity : FragmentActivity() {
 
 	private fun props(): Map<String, Any?> = mapOf(
 		"platform" to "android",
+		"locale" to resources.configuration.locales[0].toLanguageTag(),
 		"safeArea" to insets,
 		"keyboard" to keyboardOpen,
 		"colorSchemeChoice" to colorSchemeChoice,
@@ -251,9 +253,13 @@ open class SveltynxActivity : FragmentActivity() {
 
 	override fun onNewIntent(intent: Intent) {
 		super.onNewIntent(intent)
+		if (handleLink(intent)) return
 		setIntent(intent)
 		modules?.newIntent(intent)
-		intent.dataString?.let { view?.updateGlobalProps(mapOf("openedLink" to it, "openedAt" to System.nanoTime().toString())) }
+		val link = intent.dataString ?: return
+		// Android closed the app and starts it for this link, so there is no page yet.
+		if (view == null) this.link = link
+		else view?.updateGlobalProps(mapOf("openedLink" to link, "openedAt" to System.nanoTime().toString()))
 	}
 
 	override fun onSaveInstanceState(state: Bundle) {

@@ -3,6 +3,7 @@ package dev.sveltynx
 import android.content.ContentResolver
 import android.content.Context
 import android.net.Uri
+import android.os.LocaleList
 import androidx.core.content.FileProvider
 import java.io.File
 import java.io.FileNotFoundException
@@ -103,6 +104,14 @@ class Body(private val context: Context, private val parts: List<Any>) {
 	}
 }
 
+/** The languages of the settings, each wanted less than the one before: `de-DE,en-US;q=0.9`. */
+private fun acceptLanguage(): String = LocaleList.getDefault().run {
+	(0 until size()).joinToString(",") {
+		val tag = get(it).toLanguageTag()
+		if (it == 0) tag else "$tag;q=0.${maxOf(1, 10 - it)}"
+	}
+}
+
 /**
  * Sends a request with the cookies of `fetch`, follows where it leads, and lets [read] have the
  * answer. [onOpen] gets each connection, so that another thread can end it with `disconnect`.
@@ -130,6 +139,8 @@ fun <Answer> Context.request(
 			connection.readTimeout = 60_000
 			connection.instanceFollowRedirects = false
 			connection.requestMethod = verb
+			// As a browser and iOS do, so that a server can answer in the user's language.
+			connection.setRequestProperty("accept-language", acceptLanguage())
 			for ((name, value) in sent) connection.setRequestProperty(name, value)
 			http.cookies(url.toURI())?.let { connection.setRequestProperty("cookie", it) }
 			content?.takeIf { verb != "GET" && verb != "HEAD" && it.size != 0L }?.let {

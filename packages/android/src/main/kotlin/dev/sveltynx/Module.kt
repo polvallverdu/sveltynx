@@ -35,13 +35,15 @@ open class ModuleError(val code: String, message: String, cause: Throwable? = nu
  * }
  * ```
  *
- * A value can be null, a string, a number, a boolean, a `ByteArray`, or a list or map of them.
+ * A value can be null, a string, a number, a boolean, a `ByteArray`, a [SharedObject], or a list or
+ * map of them.
  */
 abstract class Module {
 	internal class AsyncFunction(val on: (Args) -> CoroutineDispatcher, val body: suspend (Args) -> Any?)
 
 	internal val functions = mutableMapOf<String, (Args) -> Any?>()
 	internal val asyncFunctions = mutableMapOf<String, AsyncFunction>()
+	internal val classes = mutableMapOf<String, SharedClass<*>>()
 	internal lateinit var host: ModuleHost
 	internal lateinit var name: String
 	private val observed = mutableSetOf<String>()
@@ -85,6 +87,18 @@ abstract class Module {
 		asyncFunctions[name] = AsyncFunction(on, body)
 	}
 
+	/** Declares a class of objects that JavaScript can make and hold. See [SharedClass]. */
+	protected inline fun <reified Type : SharedObject> sharedClass(
+		name: String,
+		define: SharedClass<Type>.() -> Unit,
+	) = addClass(SharedClass(name, Type::class.java).apply(define))
+
+	@PublishedApi
+	internal fun addClass(definition: SharedClass<*>) {
+		definition.module = this
+		classes[definition.name] = definition
+	}
+
 	/** Tells whoever listens with `on`. Without a listener it does nothing. */
 	fun emit(event: String, data: Any? = null) = host.emit(this, event, data)
 
@@ -100,6 +114,14 @@ abstract class Module {
 
 	/** The page is gone. What the module opened has to be closed here. */
 	open fun onDestroy() {}
+
+	/**
+	 * An element on the page, by the number that `elementId` gives JavaScript. Only on the main thread,
+	 * so its function needs `on = Dispatchers.Main`.
+	 */
+	@Suppress("UNCHECKED_CAST")
+	fun <E : Element<*>> element(id: Int): E = (host.element(id) as? E)?.takeIf { !it.isGone && it.parent != null }
+		?: throw ModuleError("ERR_ELEMENT_MISSING", "The element is not on the page")
 
 	internal fun observe(event: String, on: Boolean) {
 		synchronized(observed) { if (on) observed.add(event) else observed.remove(event) }
@@ -160,6 +182,7 @@ private fun Context.askedPermissions() =
 	getSharedPreferences("sveltynx-permissions", Context.MODE_PRIVATE)
 
 private const val BYTES = "\$bytes"
+private const val OBJECT = "\$object"
 
 /** The engine ends a text at its first zero character, so one that has some goes as what is between them. */
 private const val TEXT = "\$text"
@@ -192,38 +215,63 @@ sealed class Values<Key> {
 	fun bytes(key: Key): ByteArray = bytesOrNull(key) ?: missing(key)
 	fun listOrNull(key: Key): Args? = read(key, "a list")
 	fun list(key: Key): Args = listOrNull(key) ?: missing(key)
+	fun <Type : SharedObject> sharedObjectOrNull(key: Key, type: Class<Type>): Type? {
+		val value = get(key) ?: return null
+		if (!type.isInstance(value)) {
+			throw ModuleError("ERR_INVALID_ARGUMENT", "\"$key\" has to be a ${type.simpleName}, and is $value")
+		}
+		return type.cast(value)
+	}
+	inline fun <reified Type : SharedObject> sharedObjectOrNull(key: Key): Type? =
+		sharedObjectOrNull(key, Type::class.java)
+	inline fun <reified Type : SharedObject> sharedObject(key: Key): Type =
+		sharedObjectOrNull(key, Type::class.java) ?: throw ModuleError("ERR_INVALID_ARGUMENT", "\"$key\" is missing")
 
 	/** The options of a call. Without them it is an empty one. */
 	fun options(key: Key): Options = read(key, "an object") ?: Options(emptyMap<String, Any?>())
+
+	internal abstract val objects: SharedObjects?
 
 	protected fun wrap(value: Any?): Any? = when (value) {
 		is Map<*, *> -> {
 			val bytes = value[BYTES]
 			val text = value[TEXT]
+			val id = value[OBJECT]
 			@Suppress("UNCHECKED_CAST")
 			if (bytes is String) Base64.decode(bytes, Base64.NO_WRAP)
 			else if (text is List<*>) text.joinToString("\u0000")
-			else Options(value as Map<String, Any?>)
+			else if (id is Number && objects != null) objects!!.find(id.toInt())
+			else Options(value as Map<String, Any?>, objects)
 		}
-		is List<*> -> Args(value)
+		is List<*> -> Args(value, objects)
 		else -> value
 	}
 }
 
-class Args(private val values: List<*>) : Values<Int>() {
+class Args internal constructor(private val values: List<*>, override val objects: SharedObjects?) : Values<Int>() {
+	constructor(values: List<*>) : this(values, null)
+
 	val size get() = values.size
 
 	override fun get(key: Int) = wrap(values.getOrNull(key))
 }
 
-class Options(private val values: Map<String, *>) : Values<String>() {
+class Options internal constructor(
+	private val values: Map<String, *>,
+	override val objects: SharedObjects?,
+) : Values<String>() {
+	constructor(values: Map<String, *>) : this(values, null)
+
 	val keys get() = values.keys
 
 	override fun get(key: String) = wrap(values[key])
 }
 
-/** Makes a value what Lynx can carry. `hasBytes` tells JavaScript whether to look for some. */
-internal class Encoder {
+/**
+ * Makes a value what Lynx can carry. `hasBytes` tells JavaScript whether to look for some, or for
+ * objects, which [objects] gives numbers.
+ */
+internal class Encoder(private val objects: SharedObjects? = null) {
 	var hasBytes = false
 		private set
 
@@ -242,6 +290,14 @@ internal class Encoder {
 		is Iterable<*> -> JavaOnlyArray().apply { for (item in value) add(encode(item)) }
 		is Array<*> -> JavaOnlyArray().apply { for (item in value) add(encode(item)) }
 		is Unit -> null
+		is SharedObject -> {
+			val shared = objects ?: throw ModuleError("ERR_INVALID_VALUE", "Only a module can give an object")
+			hasBytes = true
+			JavaOnlyMap().apply {
+				put(OBJECT, shared.share(value))
+				put("\$class", value.definition!!.let { "${it.module.name}.${it.name}" })
+			}
+		}
 		else -> throw ModuleError("ERR_INVALID_VALUE", "JavaScript cannot get a ${value::class.java.name}")
 	}
 }

@@ -28,6 +28,21 @@ test("hands the config to the Android project", async () => {
 	expect(read(folder, "res/values-night/sveltynx.xml")).toContain("#101010");
 });
 
+test("tells Android the app's languages", async () => {
+	const folder = configure(`{ name: "A", id: "a.b", languages: ["en", "pt-br"] }`);
+	const config = await readConfig(folder);
+	syncAndroid(folder, config);
+	const file = "res/xml/sveltynx_languages.xml";
+	expect(read(folder, file)).toContain(
+		`\t<locale android:name="en" />\n\t<locale android:name="pt-BR" />`,
+	);
+	syncAndroid(folder, { ...config, languages: [] });
+	expect(() => read(folder, file)).toThrow();
+	expect(readConfig(configure(`{ name: "A", id: "a.b", languages: ["en_US"] }`))).rejects.toThrow(
+		'"en_US"',
+	);
+});
+
 test("says what is wrong with a config", async () => {
 	expect(readConfig(configure(`{ name: "A", id: "cafe" }`))).rejects.toThrow("is not an app id");
 	expect(readConfig(configure(`{ name: "A", id: "a.b", icon: "x.png" }`))).rejects.toThrow("x.png");
@@ -60,4 +75,40 @@ test("gives Firebase its project, if it is of this app", async () => {
 
 	write(folder, app("dev.other", "1:other"));
 	expect(() => syncAndroid(folder, config)).toThrow('for dev.other, not for "dev.cafe"');
+});
+
+test("tells the camera's package which scanner to build", async () => {
+	const scanner = async (media: string) => {
+		const folder = configure(`{ name: "A", id: "a.b"${media} }`);
+		syncAndroid(folder, await readConfig(folder));
+		return read(folder, "app.properties").match(/^scanner=(.*)$/m)?.[1];
+	};
+	expect(await scanner("")).toBe("zxing");
+	expect(await scanner(`, media: { scanner: { android: "google" } }`)).toBe("google");
+	expect(await scanner(`, media: { scanner: { android: false } }`)).toBe("none");
+	expect(await scanner(`, media: { scanner: false }`)).toBe("none");
+	expect(
+		readConfig(configure(`{ name: "A", id: "a.b", media: { scanner: { ios: "zxing" } } }`)),
+	).rejects.toThrow(/media.scanner.ios in .* has to be one of "apple", false/);
+});
+
+test("adds what Android takes only from the app's manifest, once", async () => {
+	const folder = configure(`{ name: "A", id: "a.b" }`);
+	const file = path.join(folder, "android/app/src/main/AndroidManifest.xml");
+	const old = fs
+		.readFileSync(
+			path.join(import.meta.dir, "../../create/template/android/app/src/main/AndroidManifest.xml"),
+			"utf8",
+		)
+		.replace(/\n\t\tandroid:localeConfig="[^"]*"/, "")
+		.replace("|locale|layoutDirection", "");
+	expect(old).not.toContain("localeConfig");
+	fs.mkdirSync(path.dirname(file), { recursive: true });
+	fs.writeFileSync(file, old);
+	syncAndroid(folder, await readConfig(folder));
+	const now = fs.readFileSync(file, "utf8");
+	expect(now).toContain(`<application\n\t\tandroid:localeConfig="@xml/sveltynx_languages"\n`);
+	expect(now).toContain('|density|locale|layoutDirection"');
+	syncAndroid(folder, await readConfig(folder));
+	expect(fs.readFileSync(file, "utf8")).toBe(now);
 });

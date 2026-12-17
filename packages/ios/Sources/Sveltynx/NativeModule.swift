@@ -25,11 +25,13 @@ public struct ModuleError: LocalizedError {
 /// }
 /// ```
 ///
-/// A value can be nil, a string, a number, a boolean, `Data`, or an array or dictionary of them.
+/// A value can be nil, a string, a number, a boolean, `Data`, a `SharedObject`, or an array or
+/// dictionary of them.
 open class NativeModule: NSObject {
 	var functions: [String: (Args) throws -> Any?] = [:]
 	var asyncFunctions: [String: (Args) async throws -> Any?] = [:]
 	var queuedFunctions: [String: (on: (Args) throws -> DispatchQueue, body: (Args) throws -> Any?)] = [:]
+	var classes: [String: AnySharedClass] = [:]
 	weak var host: ModuleHost?
 	var name = ""
 
@@ -80,6 +82,16 @@ open class NativeModule: NSObject {
 		queuedFunctions[name] = (queue, body)
 	}
 
+	/// Declares a class of objects that JavaScript can make and hold. See `SharedClass`.
+	public func sharedClass<Type: SharedObject>(
+		_ name: String, _ type: Type.Type, _ define: (SharedClass<Type>) -> Void
+	) {
+		let definition = SharedClass<Type>(name)
+		definition.module = self
+		define(definition)
+		classes[name] = definition
+	}
+
 	/// Tells whoever listens with `on`. Without a listener it does nothing.
 	public func emit(_ event: String, _ data: Any? = nil) {
 		DispatchQueue.main.async { [weak self] in
@@ -98,6 +110,15 @@ open class NativeModule: NSObject {
 	/// The page is gone. What the module opened has to be closed here.
 	open func onDestroy() {}
 
+	/// An element on the page, by the number that `elementId` gives JavaScript. Only on the main thread,
+	/// so its function needs `@MainActor`.
+	public func element<Element: AnyObject>(_ id: Int) throws -> Element {
+		guard let element = host?.element(id) as? Element else {
+			throw ModuleError("ERR_ELEMENT_MISSING", "The element is not on the page")
+		}
+		return element
+	}
+
 	/// What the user said to a question such as "may the app use the camera?", as JavaScript's
 	/// `PermissionResponse`. `status` is `granted`, `denied` or `undetermined`. iOS asks only once.
 	public static func permissionResponse(_ status: String) -> [String: Any] {
@@ -111,6 +132,7 @@ open class NativeModule: NSObject {
 }
 
 private let bytesKey = "$bytes"
+private let objectKey = "$object"
 /// The engine ends a text at its first zero character, so one that has some goes as what is between them.
 private let textKey = "$text"
 
@@ -148,48 +170,80 @@ extension Values {
 	public func data(_ key: Key) throws -> Data { try need(key, dataOrNil(key)) }
 	public func listOrNil(_ key: Key) throws -> Args? { try read(key, "a list") }
 	public func list(_ key: Key) throws -> Args { try need(key, listOrNil(key)) }
+	public func sharedObjectOrNil<Type: SharedObject>(_ key: Key, _ type: Type.Type = Type.self) throws -> Type? {
+		try read(key, "a \(Type.self)")
+	}
+	public func sharedObject<Type: SharedObject>(_ key: Key, _ type: Type.Type = Type.self) throws -> Type {
+		try need(key, sharedObjectOrNil(key, type))
+	}
 
 	/// The options of a call. Without them it is an empty one.
 	public func options(_ key: Key) throws -> Options { try read(key, "an object") ?? Options([:]) }
 }
 
-private func wrap(_ value: Any?) -> Any? {
+/// What an argument is when JavaScript gave an object that was released since.
+private struct ReleasedObject: CustomStringConvertible {
+	var description: String { "a released object" }
+}
+
+private func wrap(_ value: Any?, _ objects: SharedObjects?) -> Any? {
 	switch value {
 	case nil, is NSNull: return nil
 	case let items as [String: Any]:
 		if let text = items[bytesKey] as? String { return Data(base64Encoded: text) ?? Data() }
 		if let parts = items[textKey] as? [String] { return parts.joined(separator: "\0") }
-		return Options(items)
-	case let items as [Any]: return Args(items)
+		if let id = items[objectKey] as? NSNumber, let objects {
+			return objects.find(id.intValue) ?? ReleasedObject()
+		}
+		return Options(items, objects)
+	case let items as [Any]: return Args(items, objects)
 	default: return value
 	}
 }
 
 public struct Args: Values {
 	private let values: [Any]
+	private let objects: SharedObjects?
 	public var count: Int { values.count }
 
-	init(_ values: [Any]) { self.values = values }
+	init(_ values: [Any], _ objects: SharedObjects? = nil) {
+		self.values = values
+		self.objects = objects
+	}
 
-	public subscript(key: Int) -> Any? { values.indices.contains(key) ? wrap(values[key]) : nil }
+	public subscript(key: Int) -> Any? { values.indices.contains(key) ? wrap(values[key], objects) : nil }
 }
 
 public struct Options: Values {
 	private let values: [String: Any]
+	private let objects: SharedObjects?
 	public var keys: [String] { Array(values.keys) }
 
-	init(_ values: [String: Any]) { self.values = values }
+	init(_ values: [String: Any], _ objects: SharedObjects? = nil) {
+		self.values = values
+		self.objects = objects
+	}
 
-	public subscript(key: String) -> Any? { wrap(values[key]) }
+	public subscript(key: String) -> Any? { wrap(values[key], objects) }
 }
 
-/// Makes a value what Lynx can carry. `hasBytes` tells JavaScript whether to look for some.
+/// Makes a value what Lynx can carry. `hasBytes` tells JavaScript whether to look for some, or for
+/// objects, which `objects` gives numbers.
 struct Encoder {
 	private(set) var hasBytes = false
+	let objects: SharedObjects?
+
+	init(objects: SharedObjects? = nil) { self.objects = objects }
 
 	mutating func encode(_ value: Any?) throws -> Any {
 		guard let value else { return NSNull() }
 		switch value {
+		case let object as SharedObject:
+			guard let objects else { throw ModuleError("ERR_INVALID_VALUE", "Only a module can give an object") }
+			let id = try objects.share(object)
+			hasBytes = true
+			let definition = object.definition
+			return [objectKey: id, "$class": "\(definition?.module?.name ?? "").\(definition?.name ?? "")"]
 		case let text as String where text.utf8.contains(0):
 			hasBytes = true
 			let parts = text.unicodeScalars.split(separator: "\0", omittingEmptySubsequences: false)

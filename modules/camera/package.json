@@ -1,0 +1,64 @@
+{
+  "name": "@sveltynx/camera",
+  "version": "0.0.0",
+  "description": "Shows the camera in a page and reads QR codes and barcodes, with the names of expo-camera",
+  "license": "MIT",
+  "type": "module",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/polvallverdu/sveltynx.git",
+    "directory": "modules/camera"
+  },
+  "files": [
+    "dist",
+    "!dist/**/*.map",
+    "android",
+    "!android/build",
+    "ios"
+  ],
+  "sveltynx": {
+    "android": "android",
+    "ios": {
+      "path": "ios",
+      "modules": {
+        "Camera": "CameraModule"
+      },
+      "elements": {
+        "native-camera": "CameraElement"
+      },
+      "frameworks": [
+        "AVFoundation",
+        "Vision"
+      ],
+      "infoPlist": {
+        "NSCameraUsageDescription": "$(PRODUCT_NAME) uses the camera for what you point it at."
+      }
+    }
+  },
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "svelte-custom-renderer": "./dist/index.js",
+      "default": "./dist/web.js"
+    },
+    "./package.json": "./package.json"
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.json && mkdir -p dist/native dist/web && cp src/native/*.svelte dist/native/ && cp src/web/*.svelte dist/web/",
+    "check": "tsc -p tsconfig.json --noEmit",
+    "test": "bun test"
+  },
+  "dependencies": {
+    "barcode-detector": "^3.2.6",
+    "zxing-wasm": "3.1.9"
+  },
+  "peerDependencies": {
+    "svelte": "~5.61.1",
+    "sveltynx": "workspace:^"
+  },
+  "devDependencies": {
+    "svelte": "catalog:",
+    "sveltynx": "workspace:^",
+    "typescript": "catalog:"
+  }
+}
