@@ -203,15 +203,21 @@ final class SQLiteModule: NativeModule {
 		isDestroyed = true
 		opening.unlock()
 		lock.lock()
-		let left = databases.values
+		var left = Array(databases.values)
 		databases = [:]
 		lock.unlock()
-		for database in left {
-			// The page is gone, and so is whoever waits for a long query.
-			try? database.interrupt()
-			database.lock.lock()
-			try? database.close(finalize: true)
-			database.lock.unlock()
+		// The screen waits here, so it does not wait for one database while that one waits for another.
+		while !left.isEmpty {
+			left.removeAll { database in
+				// The page is gone, and so is whoever waits for a long query. One that was about to start
+				// does not see the first interrupt.
+				try? database.interrupt()
+				guard database.lock.try() else { return false }
+				defer { database.lock.unlock() }
+				try? database.close(finalize: true)
+				return true
+			}
+			if !left.isEmpty { Thread.sleep(forTimeInterval: 0.001) }
 		}
 	}
 }
