@@ -65,7 +65,7 @@ open class SveltynxActivity : FragmentActivity() {
 		// The fragments belong to Svelte's tree, which starts again, so Android must not restore them.
 		super.onCreate(null)
 		history = savedInstanceState?.getString("history")
-		if (savedInstanceState == null) link = intent.dataString
+		if (savedInstanceState == null && !handleLink(intent)) link = intent.dataString
 		root = FrameLayout(this).apply {
 			// Otherwise Android gives the focus to the first field of the page.
 			isFocusable = true
@@ -239,9 +239,13 @@ open class SveltynxActivity : FragmentActivity() {
 
 	override fun onNewIntent(intent: Intent) {
 		super.onNewIntent(intent)
+		if (handleLink(intent)) return
 		setIntent(intent)
 		modules?.newIntent(intent)
-		intent.dataString?.let { view?.updateGlobalProps(mapOf("openedLink" to it, "openedAt" to System.nanoTime().toString())) }
+		val link = intent.dataString ?: return
+		// Android closed the app and starts it for this link, so there is no page yet.
+		if (view == null) this.link = link
+		else view?.updateGlobalProps(mapOf("openedLink" to link, "openedAt" to System.nanoTime().toString()))
 	}
 
 	override fun onSaveInstanceState(state: Bundle) {

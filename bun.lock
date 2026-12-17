@@ -32,10 +32,13 @@
         "@sveltejs/adapter-node": "^6.0.7",
         "@sveltejs/kit": "catalog:",
         "@sveltejs/vite-plugin-svelte": "catalog:",
+        "@sveltynx/apple-authentication": "workspace:^",
+        "@sveltynx/auth-session": "workspace:^",
         "@sveltynx/cli": "workspace:^",
         "@sveltynx/clipboard": "workspace:^",
         "@sveltynx/crypto": "workspace:^",
         "@sveltynx/file-system": "workspace:^",
+        "@sveltynx/google-sign-in": "workspace:^",
         "@sveltynx/haptics": "workspace:^",
         "@sveltynx/image-picker": "workspace:^",
         "@sveltynx/kit": "workspace:^",
@@ -47,6 +50,8 @@
         "@sveltynx/sharing": "workspace:^",
         "@sveltynx/sqlite": "workspace:^",
         "@sveltynx/updates": "workspace:^",
+        "@sveltynx/web-browser": "workspace:^",
+        "jose": "^6.3.1",
         "postcss": "^8.5.0",
         "svelte": "catalog:",
         "svelte-check": "^4.8.1",
@@ -108,6 +113,31 @@
         "vite": "catalog:",
       },
     },
+    "modules/apple-authentication": {
+      "name": "@sveltynx/apple-authentication",
+      "version": "0.0.0",
+      "devDependencies": {
+        "sveltynx": "workspace:^",
+        "typescript": "catalog:",
+      },
+      "peerDependencies": {
+        "sveltynx": "workspace:^",
+      },
+    },
+    "modules/auth-session": {
+      "name": "@sveltynx/auth-session",
+      "version": "0.0.0",
+      "dependencies": {
+        "@sveltynx/web-browser": "workspace:^",
+      },
+      "devDependencies": {
+        "sveltynx": "workspace:^",
+        "typescript": "catalog:",
+      },
+      "peerDependencies": {
+        "sveltynx": "workspace:^",
+      },
+    },
     "modules/clipboard": {
       "name": "@sveltynx/clipboard",
       "version": "0.0.0",
@@ -132,6 +162,17 @@
     },
     "modules/file-system": {
       "name": "@sveltynx/file-system",
+      "version": "0.0.0",
+      "devDependencies": {
+        "sveltynx": "workspace:^",
+        "typescript": "catalog:",
+      },
+      "peerDependencies": {
+        "sveltynx": "workspace:^",
+      },
+    },
+    "modules/google-sign-in": {
+      "name": "@sveltynx/google-sign-in",
       "version": "0.0.0",
       "devDependencies": {
         "sveltynx": "workspace:^",
@@ -245,6 +286,17 @@
     },
     "modules/updates": {
       "name": "@sveltynx/updates",
+      "version": "0.0.0",
+      "devDependencies": {
+        "sveltynx": "workspace:^",
+        "typescript": "catalog:",
+      },
+      "peerDependencies": {
+        "sveltynx": "workspace:^",
+      },
+    },
+    "modules/web-browser": {
+      "name": "@sveltynx/web-browser",
       "version": "0.0.0",
       "devDependencies": {
         "sveltynx": "workspace:^",
@@ -844,6 +896,10 @@
 
     "@sveltynx/android": ["@sveltynx/android@workspace:packages/android"],
 
+    "@sveltynx/apple-authentication": ["@sveltynx/apple-authentication@workspace:modules/apple-authentication"],
+
+    "@sveltynx/auth-session": ["@sveltynx/auth-session@workspace:modules/auth-session"],
+
     "@sveltynx/build": ["@sveltynx/build@workspace:packages/build"],
 
     "@sveltynx/cli": ["@sveltynx/cli@workspace:packages/cli"],
@@ -853,6 +909,8 @@
     "@sveltynx/crypto": ["@sveltynx/crypto@workspace:modules/crypto"],
 
     "@sveltynx/file-system": ["@sveltynx/file-system@workspace:modules/file-system"],
+
+    "@sveltynx/google-sign-in": ["@sveltynx/google-sign-in@workspace:modules/google-sign-in"],
 
     "@sveltynx/haptics": ["@sveltynx/haptics@workspace:modules/haptics"],
 
@@ -877,6 +935,8 @@
     "@sveltynx/sqlite": ["@sveltynx/sqlite@workspace:modules/sqlite"],
 
     "@sveltynx/updates": ["@sveltynx/updates@workspace:modules/updates"],
+
+    "@sveltynx/web-browser": ["@sveltynx/web-browser@workspace:modules/web-browser"],
 
     "@swc/helpers": ["@swc/helpers@0.5.24", "", {}, "sha512-6tcXo4kA8HgGO7AVmawB57RYi/piBPYVHVcO6dXjX+SZw8GoHmi262sp4v2Ha2kNP9Cx84qei27yT+fjS1lxgg=="],
 
@@ -1415,6 +1475,8 @@
     "jiti": ["jiti@1.21.7", "", { "bin": { "jiti": "bin/jiti.js" } }, "sha512-/imKNG4EbWNrVjoNC/1H5/9GFy+tqjGBHCaSsN+P2RnPqjsLmv6UD3Ej+Kj8nBWaRAwyk7kK5ZUc+OEatnTR3A=="],
 
     "jju": ["jju@1.4.0", "", {}, "sha512-8wb9Yw966OSxApiCt0K3yNJL8pnNeIv+OEq2YMidz4FKP6nonSRoOXc80iXY4JaN2FC11B9qsNmDsm+ZOfMROA=="],
+
+    "jose": ["jose@6.3.1", "", {}, "sha512-mk93iX+xGxYGLrE4ClUZQ7ejfBIr6BO8ZZJ0/sFHlMAA1lJJRkVTN1eOOf+OWHvX6d0yEAixxyPOE7P6oZhOEg=="],
 
     "json-schema-traverse": ["json-schema-traverse@1.0.0", "", {}, "sha512-NM8/P9n3XjXhIZn1lLhkFaACTOURQXjWhV4BA/RnOv8xvgqtqpAX9IO4mRQxSx1Rlo4tqzeqb0sOlruaOy3dug=="],
 
