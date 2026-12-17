@@ -236,6 +236,9 @@ export class Request extends WithBody {
 		let body: string | Base64 | undefined;
 		if (source instanceof Parts) body = JSON.stringify(source.list);
 		else if (source instanceof Uint8Array) body = { base64: toBase64(source) };
+		// The engine ends a text at its first zero character.
+		else if (typeof source === "string" && source.includes("\0"))
+			body = { base64: toBase64(new TextEncoder().encode(source)) };
 		else body = source;
 		if (source instanceof Parts) headers.push([PARTS, "1"]);
 		return { url: this.url, method: this.method, headers, ...(body === undefined ? {} : { body }) };

@@ -329,6 +329,9 @@ test("bytes stay bytes", async () => {
 	const request = new Request("https://example.com", { method: "POST", body: all });
 	expect(request.headers.has("content-type")).toBe(false);
 	expect(request.clone().toCall().body).toEqual({ base64: Buffer.from(all).toString("base64") });
+	const body = (text: string) =>
+		new Request("https://example.com", { method: "POST", body: text }).toCall().body;
+	expect([body("a"), body("a\0b")]).toEqual(["a", { base64: btoa("a\0b") }]);
 
 	const changed = new Uint8Array([1]);
 	const response = new Response(changed);

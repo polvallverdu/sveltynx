@@ -27,6 +27,7 @@
 		},
 		'keeps texts': async () => {
 			for (const text of ['café 🔑', ' "\n', '']) equal(await (await back(text)).text(), text);
+			equal(await (await back('a\0b')).bytes(), encode('a\0b'));
 		},
 		'sends bytes as bytes': async () => {
 			const sent = await fetch('/api/upload', { method: 'POST', body: new Uint8Array([255, 0]) });
