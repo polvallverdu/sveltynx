@@ -1,0 +1,69 @@
+---
+title: Sound
+description: Play sound files and streams with the API of expo-audio, on Android, iOS and the website.
+---
+
+import { Aside } from '@astrojs/starlight/components';
+
+`@sveltynx/audio` has the players of [`expo-audio`](https://docs.expo.dev/versions/latest/sdk/audio/). The phone's own players do the work: Media3 on Android, AVFoundation on iOS, and `<audio>` on the website.
+
+```sh
+bun add @sveltynx/audio
+bun run android
+```
+
+```svelte
+<script lang="ts">
+	import { useAudioPlayer } from '@sveltynx/audio';
+
+	const player = useAudioPlayer('https://example.com/song.mp3');
+</script>
+
+<button ontap={() => (player.playing ? player.pause() : player.play())}>
+	<text>{player.playing ? 'Pause' : 'Play'}</text>
+</button>
+<text>{Math.round(player.currentTime)} of {Math.round(player.duration)} s</text>
+```
+
+A player's properties are reactive, so there is no `useAudioPlayerStatus`: read `player.playing` where you need it. The time changes twice a second while somebody reads it. When nobody reads, nothing comes from the phone.
+
+`useAudioPlayer` stops its player when the component is gone. `createAudioPlayer` makes one that lives until `remove()`, or until the page is gone. When the app goes to the background, its sound pauses.
+
+## What a player does
+
+| | |
+| --- | --- |
+| `play()`, `pause()` | |
+| `seekTo(seconds)` | Resolves when it is there |
+| `replace(source)` | Another sound in the same player |
+| `volume`, `muted`, `loop` | Set them like variables |
+| `setPlaybackRate(rate)` | From 0.1 to 2, with the same pitch |
+| `playing`, `currentTime`, `duration`, `isLoaded`, `isBuffering`, `currentStatus` | Read them |
+| `addListener('playbackStatusUpdate', listener)` | Each change. `didJustFinish` says the end, also of each loop |
+| `remove()` | Frees it |
+
+A source is an address, `https://` or `file://`, or `{ uri, headers }`. HLS and DASH streams play on Android, and HLS on iOS. On the website a source with headers is fetched whole before it plays, and the server has to allow it with CORS.
+
+`currentStatus.error` tells why a sound does not play.
+
+## With other apps
+
+```ts
+import { setAudioModeAsync } from '@sveltynx/audio';
+
+await setAudioModeAsync({ interruptionMode: 'duckOthers' });
+```
+
+- `doNotMix`, the default: ours stops other apps' sound. A call pauses ours, and it plays on afterwards.
+- `mixWithOthers`: both play.
+- `duckOthers`: theirs gets quieter while ours plays.
+
+On iOS sound plays also when the phone is on silent, unless `playsInSilentMode` is `false`. Pulling out the headphones pauses it.
+
+<Aside>
+Playing in the background and the controls on the lock screen come in a later version. `shouldPlayInBackground: true` fails until then.
+</Aside>
+
+## Not yet
+
+Expo has these and `@sveltynx/audio` does not, yet: playlists, the lock screen, recording, `preload`, and audio samples for JavaScript. Samples will not come: they would slow down the screen, which shares its thread with JavaScript.

@@ -1,0 +1,6 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+	<uses-permission android:name="android.permission.INTERNET" />
+	<application>
+		<meta-data android:name="dev.sveltynx.module.Audio" android:value="dev.sveltynx.audio.AudioModule" />
+	</application>
+</manifest>

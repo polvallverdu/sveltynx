@@ -39,6 +39,7 @@ export default defineConfig({
 						"guides/notifications",
 						"guides/sqlite",
 						"guides/languages",
+						"guides/sound",
 						"guides/release",
 						"guides/updates",
 					],
