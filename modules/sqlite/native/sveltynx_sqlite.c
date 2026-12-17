@@ -11,6 +11,13 @@
 #define SQLITE_TEMP_STORE 2
 #define HAVE_USLEEP 1
 
+#ifdef __APPLE__
+/* SQLite only asks if the file is on an MS-DOS disk, where an app's files never are. Apple wants a
+   reason from every app that has this call, and has none that fits. */
+#include <sys/mount.h>
+#define fstatfs(file, info) ((info)->f_fstypename[0] = 0, 0)
+#endif
+
 #define SQLITE_API static
 #define SQLITE_EXTERN
 #pragma clang diagnostic push

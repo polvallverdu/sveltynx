@@ -27,11 +27,11 @@ export default defineConfig({
 | `build` | `number` | `1` | Goes up by one with each upload to a store |
 | `scheme` | `string` | the `id` | Links that start with `scheme://` open the app |
 | `server` | `string` | none | The website's address. The released app sends `load`, `fetch` and form actions there. A `/` at the end is removed |
-| `icon` | `string` | none | A path to a square PNG of at least 432 pixels, from the app's folder. Android cuts off its outer third. iOS uses the whole picture, with rounded corners |
+| `icon` | `string` | none | A path to a square PNG of at least 432 pixels, from the app's folder. Android cuts off its outer third. iOS uses the whole picture, with rounded corners, on `iconBackground` |
 | `iconBackground` | `string` | `"#ffffff"` | The color behind the icon |
 | `splash` | `{ background?: string; darkBackground?: string }` | `"#ffffff"` and `"#000000"` | The screen while the app starts. It shows the icon on these colors, for light and for dark |
 | `android` | `{ googleServicesFile?: string }` | none | The `google-services.json` of your Firebase project, for [notifications from a server](/guides/notifications/#from-a-server-on-android) |
-| `ios` | `{ infoPlist?: object; entitlements?: object }` | none | Goes into the iOS app's `Info.plist` and entitlements, over what the [native modules](/guides/native-modules/#texts-and-permissions-on-ios) put there |
+| `ios` | `{ infoPlist?: object; entitlements?: object; privacyInfo?: object }` | none | Goes into the iOS app's `Info.plist`, entitlements and [privacy manifest](/guides/release/#what-your-app-does-with-data), over what the [native modules](/guides/native-modules/#texts-and-permissions-on-ios) put there |
 
 ## Checks
 

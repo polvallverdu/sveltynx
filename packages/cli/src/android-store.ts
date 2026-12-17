@@ -22,7 +22,7 @@ const VARIABLES: Record<keyof Key, string> = {
 	keyPassword: "SVELTYNX_KEY_PASSWORD",
 };
 
-const folderOf = (root: string) => path.join(root, "credentials");
+export const folderOf = (root: string) => path.join(root, "credentials");
 
 /** The key from the environment, or else the one that `sveltynx key` made. */
 export function findKey(root: string, env: NodeJS.ProcessEnv = process.env): Key | undefined {
@@ -52,7 +52,7 @@ export function findKey(root: string, env: NodeJS.ProcessEnv = process.env): Key
 }
 
 /** A folder for files that must not or need not be in git, wherever the app's own rules are. */
-function privateFolder(folder: string): void {
+export function privateFolder(folder: string): void {
 	fs.mkdirSync(folder, { recursive: true });
 	const rules = path.join(folder, ".gitignore");
 	if (!fs.existsSync(rules)) fs.writeFileSync(rules, "*\n");
@@ -129,6 +129,10 @@ Made the key for Google Play in ${path.relative(root, folder)}/. Git leaves that
 `);
 }
 
+/** An address that only this computer or its network has, or one without encryption. */
+export const isForDevelopment = (server: string) =>
+	/^http:|\/\/(localhost|127\.|10\.0\.2\.2)/.test(server);
+
 /** What a store would refuse, found before the build instead of after the upload. */
 export function problems({ id, build, server }: ResolvedConfig): string[] {
 	const found: string[] = [];
@@ -136,7 +140,7 @@ export function problems({ id, build, server }: ResolvedConfig): string[] {
 		found.push(`Google Play does not take ids that start with com.example, such as "${id}"`);
 	if (!Number.isInteger(build) || build < 1 || build > 2_100_000_000)
 		found.push(`"build" must be a whole number from 1 to 2100000000, not ${build}`);
-	if (server && /^http:|\/\/(localhost|127\.|10\.0\.2\.2)/.test(server))
+	if (isForDevelopment(server))
 		found.push(`Phones out there cannot use "server": ${server}. It needs an https address`);
 	return found;
 }

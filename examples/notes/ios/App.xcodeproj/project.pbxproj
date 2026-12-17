@@ -13,6 +13,7 @@
 		A3951C6F0A37607475D2D1FA3B2196DD /* Foundation.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 035DBE971773519EB15F66ECE6121013 /* Foundation.framework */; };
 		E5738D8E01847D11FEB372D00BA193B2 /* Sveltynx in Frameworks */ = {isa = PBXBuildFile; productRef = 8BFC9517E89C3ABAFF71F965CF80F5E4 /* Sveltynx */; };
 		A1C5E0B27D3F4E6890AB12CD34EF5601 /* SveltynxModules in Frameworks */ = {isa = PBXBuildFile; productRef = A1C5E0B27D3F4E6890AB12CD34EF5602 /* SveltynxModules */; };
+		B7E4C1D09A5F4C3E8D2B6A71F0C39E01 /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = B7E4C1D09A5F4C3E8D2B6A71F0C39E02 /* PrivacyInfo.xcprivacy */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
@@ -20,6 +21,7 @@
 		2C678B7F761D2E4A4DA9AAD043EB37E3 /* App.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; name = App.app; path = App.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		5EB89BBB1D0B028CA8F0E793C7C596AD /* app.xcconfig */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.xcconfig; name = app.xcconfig; path = ../.sveltynx/ios/app.xcconfig; sourceTree = "<group>"; };
 		74FB19809A84408AE7EFF67ADD6B7E93 /* Assets.xcassets */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = folder.assetcatalog; name = Assets.xcassets; path = ../.sveltynx/ios/Assets.xcassets; sourceTree = "<group>"; };
+		B7E4C1D09A5F4C3E8D2B6A71F0C39E02 /* PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.xml; name = PrivacyInfo.xcprivacy; path = ../.sveltynx/ios/PrivacyInfo.xcprivacy; sourceTree = "<group>"; };
 		C7DE126D0398243959D79CDCD9831F35 /* App.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = App.swift; sourceTree = "<group>"; };
 		DD7A90222D82CF498865B1972596462E /* App.entitlements */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.plist.entitlements; name = App.entitlements; path = ../.sveltynx/ios/App.entitlements; sourceTree = "<group>"; };
 		F48C3C2D13C722CED618B1B8245B97FF /* bundle */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = folder; name = bundle; path = ../.sveltynx/bundle; sourceTree = "<group>"; };
@@ -66,6 +68,7 @@
 				5EB89BBB1D0B028CA8F0E793C7C596AD /* app.xcconfig */,
 				FD7BB40B23238B477F4301C24DBF0FE3 /* Info.plist */,
 				DD7A90222D82CF498865B1972596462E /* App.entitlements */,
+				B7E4C1D09A5F4C3E8D2B6A71F0C39E02 /* PrivacyInfo.xcprivacy */,
 			);
 			name = sveltynx;
 			sourceTree = "<group>";
@@ -159,6 +162,7 @@
 			files = (
 				55B8CA3348705A01803FF6B5833B62AC /* Assets.xcassets in Resources */,
 				14636F53C96F10DCB3356A1AE7B05F17 /* bundle in Resources */,
+				B7E4C1D09A5F4C3E8D2B6A71F0C39E01 /* PrivacyInfo.xcprivacy in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

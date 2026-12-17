@@ -1,17 +1,18 @@
 ---
 title: Release
-description: Build the website and the Android app for release.
+description: Build the website and the apps for release.
 ---
 
 import { Aside } from '@astrojs/starlight/components';
 
 <Aside type="caution">
-Nothing of Sveltynx itself is published yet, and no iOS app was ever built for a device. This page covers Android and the website. `sveltynx ios --release` builds the app as users get it, for the simulator. Signed builds for the App Store and updates without the store are still on the [plan](https://github.com/polvallverdu/sveltynx/blob/main/docs/PLAN.md).
+Nothing of Sveltynx itself is published yet, and no app made with it is in a store. `sveltynx ios --store` builds for real iPhones, but signing and uploading were not tried, and no iPhone has run the app. Updates without the store are still on the [plan](https://github.com/polvallverdu/sveltynx/blob/main/docs/PLAN.md).
 </Aside>
 
 ```sh
 bun run build                      # the website and its server, in build/
 bunx sveltynx android --release    # the app, on your phone
+bunx sveltynx ios --release        # the app, in the iOS Simulator
 ```
 
 ## The website
@@ -27,7 +28,7 @@ Before a release, set these in [`sveltynx.config.js`](/reference/config/):
 - `build`: a number that goes up by one with each upload to a store.
 - `id`: the app's id in the stores. It cannot change after a release.
 
-`sveltynx android --release` builds the app as users get it, installs it on the phone or emulator and opens it. It does not start `dev`. Add `--device <id>` if several are connected.
+`sveltynx android --release` builds the app as users get it, installs it on the phone or emulator and opens it. It does not start `dev`. Add `--device <id>` if several are connected. `sveltynx ios --release` does the same in the iOS Simulator.
 
 ## Google Play
 
@@ -76,6 +77,102 @@ This also works with a key you have from before.
 ### Code that is left out
 
 Release apps leave out the Android code that nothing uses, which makes them smaller and start faster. Code of your own in `android/` that is only found by its name has to be listed in `android/app/proguard-rules.pro`. Try the app with `sveltynx android --release` before you upload it.
+
+## App Store
+
+You need a Mac with Xcode 26 or newer, and a paid [Apple developer account](https://developer.apple.com/programs/). Without the account you can do everything but the signature:
+
+```sh
+bunx sveltynx ios --store --unsigned
+```
+
+That builds the app for real iPhones and checks what Apple would refuse. No phone and no store takes the result.
+
+### Once, when you have the account
+
+1. At [developer.apple.com](https://developer.apple.com/account), under **Membership details**, copy the **Team ID**: ten letters and digits.
+2. There, under **Certificates, Identifiers & Profiles > Identifiers**, press **+**, choose **App IDs** and **App**. The **Bundle ID** is *Explicit*, and is the `id` of `sveltynx.config.js`, with `-` where it has `_`. Turn on **Associated Domains** if the app has a `server`, and **Push Notifications** if it gets them from a server.
+3. In [App Store Connect](https://appstoreconnect.apple.com), under **Business**, accept the agreements that wait there.
+4. Under **Apps**, press **+** and **New App**. Choose iOS, a name, a language, the Bundle ID of step 2, and an SKU, which is any text of your own.
+5. Under **Users and Access > Integrations > App Store Connect API**, ask for access if it wants that. Then make a **team key** with the role **Admin**: a lesser one cannot sign for the store. Copy the **Issuer ID** and the **Key ID**, and download the `.p8` file. Apple gives it only once.
+6. Put the `.p8` file in the app's `credentials/` folder, and write `credentials/ios.json` beside it:
+
+```json title="credentials/ios.json"
+{
+	"team": "A1B2C3D4E5",
+	"key": "AuthKey_F6G7H8I9J0.p8",
+	"keyId": "F6G7H8I9J0",
+	"issuer": "the Issuer ID"
+}
+```
+
+`sveltynx ios --store` makes that folder if it is not there, and git leaves it out. The key can do almost anything with your Apple account, so **keep it secret**, with a copy in a password manager. If it is lost or gets out, revoke it on the page where you made it and make another. Apps in the store do not depend on it.
+
+You do not make certificates or profiles. Xcode gets them with the key.
+
+### For each version
+
+Raise `build`, and `version` if users should see a new one. Then:
+
+```sh
+bunx sveltynx ios --store             # a signed .ipa in store/
+bunx sveltynx ios --store --upload    # and sends it to App Store Connect
+```
+
+Apple's free app Transporter uploads the `.ipa` too. After some minutes it is under **TestFlight**, where you can give it to testers. To publish it, fill in the app's page with its pictures, its privacy answers and an address with your privacy policy, choose the build and send it for review.
+
+It checks, before and after the build: the form of `version` and `build`, a `server` without https, the icon, the launch screen, the orientations, that everything is for real iPhones, the texts for permissions, the reasons in the privacy manifest, that each native module is in the app, and the symbols that make crash reports readable. With a key it also checks the signature, and that the app kept all it is allowed to do.
+
+`ios.entitlements` can say `"aps-environment": "development"`. A store build makes that `production`, which is where its notifications come from.
+
+### What your app does with data
+
+Apple wants a privacy manifest in each app. Sveltynx writes one, with the reasons that it, Lynx and the modules have for the parts of iOS they use. Only you know what data your app collects, so say that in the config:
+
+```js title="sveltynx.config.js"
+export default defineConfig({
+	// …
+	ios: {
+		privacyInfo: {
+			NSPrivacyCollectedDataTypes: [
+				{
+					NSPrivacyCollectedDataType: "NSPrivacyCollectedDataTypeEmailAddress",
+					NSPrivacyCollectedDataTypeLinked: true,
+					NSPrivacyCollectedDataTypeTracking: false,
+					NSPrivacyCollectedDataTypePurposes: ["NSPrivacyCollectedDataTypePurposeAppFunctionality"],
+				},
+			],
+		},
+	},
+});
+```
+
+The app also tells Apple that it has no encryption of its own that needs papers (`ITSAppUsesNonExemptEncryption`). That is right for https and what iOS brings. If yours has more, change it in `ios.infoPlist`.
+
+### On a build server
+
+It has to be a Mac. Keep the `.p8` file as a secret there, and set these instead of the folder:
+
+| | |
+| --- | --- |
+| `SVELTYNX_APPLE_TEAM` | The Team ID |
+| `SVELTYNX_APPLE_KEY` | The path of the `.p8` file |
+| `SVELTYNX_APPLE_KEY_ID` | The Key ID |
+| `SVELTYNX_APPLE_KEY_ISSUER` | The Issuer ID |
+
+### What Apple could still refuse
+
+Lynx shows pictures with SDWebImage, a library that Apple has on [a list](https://developer.apple.com/support/third-party-SDK-requirements/) of those that need a privacy manifest and a signature of who made them. Lynx brings it with neither. Sveltynx adds the manifest to your app, but cannot sign in the name of others. If Apple answers with `ITMS-91065: Missing signature`, the way that others report is to sign the library with a certificate of your own and build again. Make the certificate in Xcode, under **Settings > Accounts > Manage Certificates > + > Apple Distribution**:
+
+```sh
+codesign --timestamp -s "Apple Distribution" ~/Library/Caches/sveltynx/ios-packages/artifacts/lynx-spm/SDWebImage/SDWebImage.xcframework
+```
+
+Lynx's tools for developers are in the app too, though nothing opens them. Apps with extensions, such as widgets, cannot be built with `--store` yet.
+
+<Aside title="What has been tried">
+The notes example and the one with all native modules were built for real iPhones and passed the checks. The signature, the `.ipa`, the upload and what Apple says about the app were not tried, as there was no account. No iPhone has run it.
+</Aside>
 
 ## After the release
 

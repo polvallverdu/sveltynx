@@ -30,13 +30,15 @@ export interface Config {
 		/** Goes into Info.plist, over what the modules put there, such as `NSCameraUsageDescription`. */
 		infoPlist?: Record<string, unknown>;
 		entitlements?: Record<string, unknown>;
+		/** Goes into Apple's privacy manifest, such as `NSPrivacyCollectedDataTypes`. */
+		privacyInfo?: Record<string, unknown>;
 	};
 }
 
 export interface ResolvedConfig
 	extends Required<Omit<Config, "icon" | "splash" | "android" | "ios">> {
 	android: { googleServicesFile: string | undefined };
-	ios: { infoPlist: Record<string, unknown>; entitlements: Record<string, unknown> };
+	ios: Required<NonNullable<Config["ios"]>>;
 	icon: string | undefined;
 	splash: { background: string; darkBackground: string };
 }
@@ -80,6 +82,6 @@ export async function readConfig(root: string): Promise<ResolvedConfig> {
 		iconBackground: colors.iconBackground,
 		splash: { background: colors.background, darkBackground: colors.darkBackground },
 		android: { googleServicesFile },
-		ios: { infoPlist: {}, entitlements: {}, ...config.ios },
+		ios: { infoPlist: {}, entitlements: {}, privacyInfo: {}, ...config.ios },
 	};
 }

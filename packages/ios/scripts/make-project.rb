@@ -51,6 +51,9 @@ entitlements = built.new_reference("#{generated}/App.entitlements")
 entitlements.last_known_file_type = "text.plist.entitlements"
 target.resources_build_phase.add_file_reference(assets)
 target.resources_build_phase.add_file_reference(bundle)
+privacy = built.new_reference("#{generated}/PrivacyInfo.xcprivacy")
+privacy.last_known_file_type = "text.xml"
+target.resources_build_phase.add_file_reference(privacy)
 
 # The library: packages/ios, through a link that "sveltynx ios" makes.
 package = project.new(Xcodeproj::Project::Object::XCLocalSwiftPackageReference)

@@ -1,7 +1,9 @@
 import { afterAll, expect, test } from "bun:test";
+import { spawnSync } from "node:child_process";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
+import zlib from "node:zlib";
 import { readConfig } from "../src/config.js";
 import { bundleId, syncIos } from "../src/ios.js";
 
@@ -51,4 +53,64 @@ test("an app with no server has no associated domains, and syncing twice changes
 	expect(read(folder, "App.entitlements")).not.toContain("associated-domains");
 	syncIos(folder, config);
 	expect(fs.statSync(file).mtimeMs).toBe(before);
+});
+
+test("the privacy manifest joins the reasons of the library, the modules and the app", async () => {
+	const type = "NSPrivacyAccessedAPICategoryFileTimestamp";
+	const reasons = (...why: string[]) =>
+		JSON.stringify({
+			NSPrivacyAccessedAPITypes: [
+				{ NSPrivacyAccessedAPIType: type, NSPrivacyAccessedAPITypeReasons: why },
+			],
+		});
+	const folder = configure(
+		`{ name: "A", id: "a.b", ios: { privacyInfo: { NSPrivacyTracking: true, ...${reasons("DDA9.1")} } } }`,
+	);
+	fs.mkdirSync(path.join(folder, "modules/files/ios"), { recursive: true });
+	fs.writeFileSync(
+		path.join(folder, "modules/files/package.json"),
+		`{ "name": "files", "sveltynx": { "ios": { "path": "ios", "privacyInfo": ${reasons("C617.1", "3B52.1")} } } }`,
+	);
+	syncIos(folder, await readConfig(folder));
+	const manifest = read(folder, "PrivacyInfo.xcprivacy");
+	expect(manifest.split(type)).toHaveLength(2);
+	for (const why of ["C617.1", "3B52.1", "DDA9.1"])
+		expect(manifest.split(`<string>${why}</string>`)).toHaveLength(2);
+	expect(manifest).toContain("NSPrivacyAccessedAPICategoryUserDefaults");
+	expect(manifest).toMatch(/<key>NSPrivacyTracking<\/key>\s*<true\/>/);
+});
+
+test("puts an icon that can be seen through on its background", async () => {
+	// `sips` comes with macOS.
+	if (process.platform !== "darwin") return;
+	const chunk = (type: string, data: Buffer) => {
+		const body = Buffer.concat([Buffer.from(type), data]);
+		const [length, crc] = [Buffer.alloc(4), Buffer.alloc(4)];
+		length.writeUInt32BE(data.length);
+		crc.writeUInt32BE(zlib.crc32(body));
+		return Buffer.concat([length, body, crc]);
+	};
+	const header = Buffer.from([0, 0, 0, 8, 0, 0, 0, 8, 8, 6, 0, 0, 0]);
+	// Red, at half.
+	const row = Buffer.from([0, ...Array(8).fill([255, 0, 0, 128]).flat()]);
+	const folder = configure(`{ name: "A", id: "a.b", icon: "icon.png", iconBackground: "#0000ff" }`);
+	fs.writeFileSync(
+		path.join(folder, "icon.png"),
+		Buffer.concat([
+			Buffer.from("\x89PNG\r\n\x1a\n", "latin1"),
+			chunk("IHDR", header),
+			chunk("IDAT", zlib.deflateSync(Buffer.concat(Array(8).fill(row)))),
+			chunk("IEND", Buffer.alloc(0)),
+		]),
+	);
+	syncIos(folder, await readConfig(folder));
+	const icon = path.join(folder, ".sveltynx/ios/Assets.xcassets/AppIcon.appiconset/icon.png");
+	const bitmap = path.join(folder, "icon.bmp");
+	const { stdout } = spawnSync("sips", ["-g", "hasAlpha", icon], { encoding: "utf8" });
+	expect(stdout).toContain("hasAlpha: no");
+	spawnSync("sips", ["-s", "format", "bmp", icon, "--out", bitmap]);
+	const bytes = fs.readFileSync(bitmap);
+	const middle = bytes.readUInt32LE(10) + 512 * 1024 * (bytes.readUInt16LE(28) / 8);
+	const [blue = 0, green = 0, red = 0] = bytes.subarray(middle);
+	expect([red, green, blue].map((value) => Math.round(value / 10))).toEqual([13, 0, 13]);
 });

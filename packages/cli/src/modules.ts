@@ -21,6 +21,8 @@ export interface NativeManifest {
 		/** Goes into the app's Info.plist, such as the reason it asks for the camera. */
 		infoPlist?: Record<string, unknown>;
 		entitlements?: Record<string, unknown>;
+		/** Goes into Apple's privacy manifest: the reason for each call that Apple wants one for. */
+		privacyInfo?: Record<string, unknown>;
 	};
 }
 
