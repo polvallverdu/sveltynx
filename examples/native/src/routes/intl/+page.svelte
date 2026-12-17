@@ -32,7 +32,7 @@
 		'writes money': () => {
 			equal(number('de-DE', euros, 1234.5), '1.234,50 €');
 			equal(number('en-US', euros, -1234.5), '-€1,234.50');
-			equal(number('ja-JP', { style: 'currency', currency: 'JPY' }, 1234.5), '￥1,235');
+			equal(number('ja-JP', { style: 'currency', currency: 'JPY' }, 1234.5).normalize('NFKC'), '¥1,235');
 			equal(number('en-CA', { style: 'currency', currency: 'USD', currencyDisplay: 'narrowSymbol' }, 1), '$1.00');
 			equal(number('en-US', { ...euros, currencyDisplay: 'name' }, 1), '1.00 euros');
 			equal(number('en-US', { ...euros, currencySign: 'accounting' }, -1), '(€1.00)');
@@ -57,7 +57,9 @@
 			equal(day('de-DE', { hour: 'numeric', minute: 'numeric', hour12: true }), '3:04 PM');
 			equal(day('en-US', { timeStyle: 'short', timeZone: 'Asia/Tokyo' }), '12:04 AM');
 			console.info(`CHECK NOTE th-TH: ${new Intl.DateTimeFormat('th-TH').resolvedOptions().calendar} ${day('th-TH', { year: 'numeric' })}`);
-			equal(day('th-TH-u-ca-buddhist', { year: 'numeric' }), 'พ.ศ. 2569');
+			const buddhist = new Intl.DateTimeFormat('th-TH-u-ca-buddhist', { ...utc, year: 'numeric' });
+			equal(buddhist.resolvedOptions().calendar, 'buddhist');
+			equal(buddhist.formatToParts(date).find(({ type }) => type === 'year')?.value, '2569');
 			equal(day('en', {}, new Date(Date.UTC(1500, 0, 1))), '1/1/1500');
 		},
 		'tells the parts': () => {

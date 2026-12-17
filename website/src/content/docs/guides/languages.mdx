@@ -11,7 +11,7 @@ import { Aside } from '@astrojs/starlight/components';
 
 ```sh
 bun add @sveltynx/localization
-bun run android
+bun run android # or bun run ios
 ```
 
 ```svelte
@@ -25,11 +25,11 @@ bun run android
 <text>{locale.languageTag}, {locale.measurementSystem}, {calendar.timeZone}</text>
 ```
 
-`getLocales()` gives the languages of the phone's settings, the preferred one first. Each has `languageTag`, `languageCode`, `regionCode`, `languageRegionCode`, `languageScriptCode`, `textDirection`, `decimalSeparator`, `digitGroupingSeparator`, `currencyCode`, `currencySymbol`, `languageCurrencyCode`, `languageCurrencySymbol`, `measurementSystem` and `temperatureUnit`.
+`getLocales()` gives the languages of the phone's settings, the preferred one first. This can be the language the user chose for this app. Each has `languageTag`, `languageCode`, `regionCode`, `languageRegionCode`, `languageScriptCode`, `textDirection`, `decimalSeparator`, `digitGroupingSeparator`, `currencyCode`, `currencySymbol`, `languageCurrencyCode`, `languageCurrencySymbol`, `measurementSystem` and `temperatureUnit`.
 
 `getCalendars()` gives the calendar, `timeZone`, `uses24hourClock` and `firstWeekday`, with `1` for Sunday.
 
-Both are synchronous. In a component, a `$derived` or an `$effect` they are state: when the user changes the language, the clock or the time zone, the page follows while the app runs. Expo's React hooks are not there, as Svelte does not need them.
+Both are synchronous. In a component, a `$derived` or an `$effect` they are state. The page updates when the phone reports a settings change. On iOS, the app may restart to pick up a language change. Expo's React hooks are not there, as Svelte does not need them.
 
 On the website the same import reads what the browser tells: `navigator.languages`, and `Intl` for the rest. A browser does not tell the currency or the measurement system, so these are `null` there, as with Expo.
 
@@ -40,7 +40,7 @@ The phone's JavaScript engine has no `Intl` of its own. Sveltynx fills it in, wi
 ```ts
 new Intl.NumberFormat('de-DE', { style: 'currency', currency: 'EUR' }).format(1234.5); // "1.234,50 €"
 new Intl.DateTimeFormat('es', { dateStyle: 'long' }).format(new Date()); // "17 de diciembre de 2026"
-price.toLocaleString('ja-JP', { style: 'currency', currency: 'JPY' }); // "￥1,235"
+price.toLocaleString('ja-JP', { style: 'currency', currency: 'JPY' }); // "¥1,235" on iOS
 names.sort((a, b) => a.localeCompare(b, 'sv'));
 ```
 
@@ -50,7 +50,7 @@ An app that never writes `Intl`, `toLocaleString` or `localeCompare` does not ge
 
 ### How fast
 
-Each call goes to the phone and back, which takes about 0.2 ms. The phone keeps one formatter for all `Intl` objects with the same options. On the Android emulator, with a debug build and also with a release build:
+Each call goes to the phone and back. The phone keeps one formatter for all `Intl` objects with the same options. On the Android emulator, with a debug build and also with a release build:
 
 | 1,000 times | Time |
 | ----------- | ---- |
@@ -59,6 +59,8 @@ Each call goes to the phone and back, which takes about 0.2 ms. The phone keeps 
 | `format` of a date | 150–200 ms |
 | `toLocaleString` of a number | 190–230 ms |
 | Sorting 1,000 texts with a `Collator` | 160–250 ms |
+
+On the iPhone 17 Pro simulator, 1,000 formats took about 0.1 seconds, and sorting 1,000 texts took about a second.
 
 That is fine for a list, which draws only the rows on the screen. For thousands of values at once, format them on the server, or once and keep the texts.
 
@@ -72,7 +74,7 @@ An option that the phone cannot do throws a `RangeError`, which says so. It neve
 - On older Android versions: `RelativeTimeFormat` needs Android 9. `ListFormat` needs Android 8, and other `type` and `style` than the usual ones need Android 13. `formatRange` of numbers, `formatToParts` of units and short numbers, and `notation` `compact` or `scientific` with a unit, need Android 11. `signDisplay: "negative"` needs Android 14. `PluralRules` with `minimumIntegerDigits` or significant digits needs Android 12.
 - Android's ICU writes Thai dates with the Gregorian calendar, where a browser takes the Buddhist one. Ask for it: `th-TH-u-ca-buddhist`.
 
-The texts come from the phone, so they can differ a little from one Android version to another, and from a browser. Japanese yen is `￥` there, as in Chrome.
+The texts come from the phone and can vary by operating system and version. Japanese yen is `¥` on iOS and `￥` on Android. On iOS, `th-TH` uses the Buddhist calendar by default. Formatting just the year can give `2569` without the era.
 
 ## Right to left
 
@@ -131,7 +133,7 @@ if (device.platform !== 'web') {
 
 Import it once, in the root `+layout.svelte`. Since `chosen` is state, `setLocale('es')` changes the texts on the screen at once, without loading the page again. Plurals and dates in messages use `Intl`, so they work too.
 
-The app sends the phone's languages in `Accept-Language`, as a browser does. So with the `preferredLanguage` strategy, texts from a server `load` come in the phone's language. A language chosen in the app does not reach the server by itself: send it in a header or a search parameter if the server needs it.
+The app sends an `Accept-Language` header based on the system's language settings for the app. With the `preferredLanguage` strategy, this lets Paraglide choose the language for a server `load`. If you keep a language in `localStorage`, send it in a header or a search parameter when the server needs it.
 
 This was tried with Paraglide 3.2 in English, Spanish and Arabic, on the Android emulator and on the website.
 
