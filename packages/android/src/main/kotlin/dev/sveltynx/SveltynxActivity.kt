@@ -221,6 +221,7 @@ open class SveltynxActivity : FragmentActivity() {
 
 	private fun props(): Map<String, Any?> = mapOf(
 		"platform" to "android",
+		"locale" to resources.configuration.locales[0].toLanguageTag(),
 		"safeArea" to insets,
 		"keyboard" to keyboardOpen,
 		"colorSchemeChoice" to colorSchemeChoice,

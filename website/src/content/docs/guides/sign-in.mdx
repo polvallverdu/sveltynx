@@ -14,7 +14,7 @@ A form with an email address and a password needs nothing from here: see [Login 
 | `@sveltynx/google-sign-in` | [@react-native-google-signin](https://react-native-google-signin.github.io/docs/original) | The Google accounts of an Android phone, without a browser |
 | `@sveltynx/apple-authentication` | [expo-apple-authentication](https://docs.expo.dev/versions/latest/sdk/apple-authentication/) | Apple's own window on an iPhone |
 
-On iOS none of these has its native part yet, so for now they work on Android and the website.
+Auth Session and Web Browser work on iOS, Android and the website. On iOS, Web Browser uses Safari for pages and the system authentication session for sign-in.
 
 ## How a login ends
 
@@ -206,7 +206,7 @@ The app never mentions the Android client, but without it Google says no, and th
 
 `signInSilently` signs in a user who did so before, and `signOut` forgets them. `GoogleSignin.isAvailable` is false on the website and on an iPhone. Google gives this login no access token, so there is no `getTokens` or `addScopes`. To read a calendar, for example, use a login with a code.
 
-Google's window was not tried with a real project yet.
+On iOS, use Auth Session with an iOS OAuth client and the redirect URI registered for that client. Google's Android window was not tried with a real project yet.
 
 ## Apple
 
@@ -222,6 +222,8 @@ if (await AppleAuthentication.isAvailableAsync()) {
 	});
 }
 ```
+
+Installing `@sveltynx/apple-authentication` adds the Sign in with Apple entitlement when you build the iOS app. Enable Sign in with Apple for your App ID and sign the build with a provisioning profile that includes it.
 
 On Android and on the website `isAvailableAsync` is false. There the user signs in on Apple's page, in the browser. Apple sends the answer only to an https address, and with a form if you ask for the name or the email address. So it cannot come to the app by itself. The easy way is a login library, as below. By hand:
 
@@ -321,5 +323,7 @@ bun oauth-server.ts
 adb reverse tcp:3200 tcp:3200
 bun run android
 ```
+
+On the iOS Simulator, run `bun run ios` instead. It reaches the login server at localhost directly.
 
 `/sign-in` is the login of this page, and `/auth-session` signs in by itself to check the rest.

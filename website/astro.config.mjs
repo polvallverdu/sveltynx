@@ -38,6 +38,7 @@ export default defineConfig({
 						"guides/camera",
 						"guides/notifications",
 						"guides/sqlite",
+						"guides/languages",
 						"guides/release",
 						"guides/updates",
 					],

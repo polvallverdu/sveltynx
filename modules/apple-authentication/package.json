@@ -12,9 +12,25 @@
   "files": [
     "dist",
     "!dist/**/*.map",
+    "ios",
     "NOTICE"
   ],
-  "sveltynx": {},
+  "sveltynx": {
+    "ios": {
+      "path": "ios",
+      "modules": {
+        "AppleAuthentication": "AppleAuthenticationModule"
+      },
+      "frameworks": [
+        "AuthenticationServices"
+      ],
+      "entitlements": {
+        "com.apple.developer.applesignin": [
+          "Default"
+        ]
+      }
+    }
+  },
   "exports": {
     ".": {
       "types": "./dist/index.d.ts",

@@ -4,6 +4,7 @@ import { createRequire } from "node:module";
 import os from "node:os";
 import path from "node:path";
 import zlib from "node:zlib";
+import { readColors } from "./colors.js";
 import type { ResolvedConfig } from "./config.js";
 import { findModules, swiftPackage } from "./modules.js";
 import { PHONE_PORTS, type Ports } from "./ports.js";
@@ -274,6 +275,12 @@ CURRENT_PROJECT_VERSION = ${config.build}
 	);
 	merge(info, {
 		CFBundleDisplayName: config.name,
+		// The App Store lists these, and the app's page in Settings offers them.
+		...(config.languages.length && {
+			CFBundleDevelopmentRegion: config.languages[0],
+			CFBundleLocalizations: config.languages,
+			UIPrefersShowingLanguageSettings: true,
+		}),
 		// Links that start with the scheme open the app.
 		CFBundleURLTypes: [
 			{ CFBundleURLName: bundleId(config.id), CFBundleURLSchemes: [config.scheme] },
@@ -360,11 +367,8 @@ CURRENT_PROJECT_VERSION = ${config.build}
 		);
 	};
 	colorset("SveltynxSplash", config.splash.background, config.splash.darkBackground);
-	// Xcode asks for one, and the app draws its own controls.
-	w(
-		`${catalog}/AccentColor.colorset/Contents.json`,
-		json({ colors: [{ idiom: "universal" }], info: author }),
-	);
+	const { light, dark } = readColors(root);
+	colorset("AccentColor", light.primary ?? "#007aff", dark.primary ?? "#0a84ff");
 
 	// The icon: the file, at the size Xcode wants, or the same orange circle as on Android.
 	const icon = path.join(folder, catalog, "AppIcon.appiconset/icon.png");

@@ -3,14 +3,13 @@ title: Dialogs and pickers
 description: "The phone's own alerts, menus and pickers for a day or a time."
 ---
 
-import { Aside } from '@astrojs/starlight/components';
-
 `@sveltynx/dialogs` opens the phone's own dialogs. Each is a function that gives a promise, so you ask and then go on with the answer.
 
 ```sh
 bun add @sveltynx/dialogs
-bun run android
 ```
+
+Rebuild the native app with `bun run ios` or `bun run android`.
 
 ```svelte title="src/routes/+page.svelte" check="dialogs-confirm"
 <script lang="ts">
@@ -33,11 +32,7 @@ bun run android
 </view>
 ```
 
-On Android they are Material 3 dialogs. On the website they are made for the keyboard and screen readers too.
-
-<Aside type="caution" title="Not on iOS yet">
-There the functions throw an error. Android and the website have all of them.
-</Aside>
+On Android they are Material 3 dialogs, and on iOS they use UIKit. On the website they are made for the keyboard and screen readers too.
 
 Going back, the escape key and a tap next to a dialog all cancel it. The answer is then `null`, or `false` for `confirm`.
 
@@ -64,7 +59,7 @@ A button without `text` is "OK" or "Cancel", on the phone in the user's language
 
 ## An action sheet
 
-A list of things to do, from the bottom of the screen. It has as many as you want:
+A list of things to do, from the bottom of the screen. An iPad shows it next to the element you pass as `at`. It has as many choices as you want:
 
 ```ts
 import { showActionSheet } from '@sveltynx/dialogs';
@@ -148,8 +143,10 @@ Dialogs are light or dark as [the app is](/guides/styling/#dark-mode), also if t
 
 On Android they are drawn before your CSS is read, so `sveltynx android` takes their colors from `.light` and `.dark` in `src/app.css`: `--primary`, `--primary-foreground`, `--card`, `--foreground`, `--secondary`, `--muted-foreground`, `--border` and `--destructive`. They have to be written as `#c2410c`. One that is written another way keeps the color of a new app. Run `bun run android` again after a change.
 
+On iOS, `sveltynx ios` reads `--primary` from the same CSS to set the UIKit tint. Rebuild the app after changing it.
+
 ## What to know
 
-- **A dialog is not part of a page**, so it stays open when your code goes to another one. Call `dismiss()` in `onDestroy`, which closes everything and answers `null`. `DatePicker` and `Menu` do.
+- **During navigation**, call `dismiss()` in `onDestroy` to close dialogs opened by a route. `DatePicker` and `Menu` do this. The iOS app also closes them when it replaces its native page.
 - **When the phone turns**, a dialog stays open, with what was chosen so far. A menu closes.
 - **The limits** count for the answer too. `pickTime` with a `minimumDate` of 09:00 never gives 08:00.

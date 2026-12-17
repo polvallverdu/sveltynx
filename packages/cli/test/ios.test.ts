@@ -55,6 +55,17 @@ test("an app with no server has no associated domains, and syncing twice changes
 	expect(fs.statSync(file).mtimeMs).toBe(before);
 });
 
+test("tells iOS the app's languages", async () => {
+	const without = configure(`{ name: "A", id: "a.b" }`);
+	syncIos(without, await readConfig(without));
+	expect(read(without, "Info.plist")).not.toContain("CFBundleLocalizations");
+	const folder = configure(`{ name: "A", id: "a.b", languages: ["en", "ar"] }`);
+	syncIos(folder, await readConfig(folder));
+	expect(read(folder, "Info.plist")).toMatch(
+		/<key>CFBundleLocalizations<\/key>\s*<array>\s*<string>en<\/string>\s*<string>ar<\/string>/,
+	);
+});
+
 test("the privacy manifest joins the reasons of the library, the modules and the app", async () => {
 	const type = "NSPrivacyAccessedAPICategoryFileTimestamp";
 	const reasons = (...why: string[]) =>

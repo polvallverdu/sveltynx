@@ -45,6 +45,16 @@ open class NativeModule: NSObject {
 		return top
 	}
 
+	/// An element's frame in the given view, or nil once the element leaves the page.
+	@MainActor public func frameOf(_ element: Int, in view: UIView) -> CGRect? {
+		host?.controller?.frameOf(element, in: view)
+	}
+
+	/// The app's explicit choice, or the window's system appearance when it follows the phone.
+	@MainActor public var interfaceStyle: UIUserInterfaceStyle {
+		SveltynxViewController.interfaceStyle
+	}
+
 	/// The app starts, and there is no page yet. It is for what iOS wants to know that early, such as
 	/// the delegate of the notifications. It must be quick.
 	@MainActor open class func onLaunch() {}

@@ -15,10 +15,9 @@ Nothing is published on npm. Android, iOS and the website work. All measurements
 - **A real phone.** All measurements are from an emulator, which draws without a graphics card. Smoothness on a real phone is not known.
 - **Parts of the native modules.** The app cannot follow the location while it is closed. Push notifications work on Android, and were not tried on an iPhone. `@sveltynx/sqlite` has neither SQLCipher nor libSQL. `@sveltynx/camera` shows the camera in a page and reads codes, but takes no photos or videos yet: `@sveltynx/image-picker` opens the phone's own camera.
 - **Signing in on iOS.** [Signing in](/guides/sign-in/) with the browser or with Google works on Android and the website. The native parts for iOS are not written yet, and neither is the one for Sign in with Apple. Google's own window was not tried with a real Google project.
-- **Dialogs and `Slider` on iOS.** [`@sveltynx/dialogs`](/guides/dialogs/) and [`Slider`](/components/slider/) work on Android and the website. iOS is next.
 - **Some of the modules on a real iPhone.** They pass their checks in the simulator, where a photo from the camera and secrets behind Face ID could not be tried.
 - **VoiceOver, heard.** Apps tell iOS what each thing is, which was checked in the simulator. Nobody has used one with VoiceOver on a phone yet.
-- **`Intl`.** The phone's engine does not have it. Format dates and numbers by hand, or with a library that does not use it.
+- **Parts of `Intl`.** `Segmenter` and `DurationFormat`, and a few options on Android. See [Languages and regions](/guides/languages/#what-does-not-work).
 - **`pushState`, remote functions and promises that a server `load` streams.**
 - **Keeping `$state` when you save.** The app loads again from the start. Svelte's hot reload expects a browser.
 - **Moving an app's heavy work to the background thread**, with a `background()`.

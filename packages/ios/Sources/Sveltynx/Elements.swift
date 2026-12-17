@@ -12,6 +12,7 @@ enum Elements {
 		config.registerUI(Drawer.self, withName: "native-drawer")
 		config.registerUI(BackHandler.self, withName: "native-back")
 		config.registerUI(Icon.self, withName: "native-icon")
+		config.registerUI(Slider.self, withName: "native-slider")
 		for (tag, name) in classes {
 			guard let type = NSClassFromString(name) else {
 				NSLog("sveltynx: the app has no class %@ for <%@>", name, tag)

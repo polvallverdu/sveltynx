@@ -45,6 +45,7 @@
         "@sveltynx/image-picker": "workspace:^",
         "@sveltynx/kit": "workspace:^",
         "@sveltynx/local-authentication": "workspace:^",
+        "@sveltynx/localization": "workspace:^",
         "@sveltynx/location": "workspace:^",
         "@sveltynx/network": "workspace:^",
         "@sveltynx/notifications": "workspace:^",
@@ -248,6 +249,19 @@
         "typescript": "catalog:",
       },
       "peerDependencies": {
+        "sveltynx": "workspace:^",
+      },
+    },
+    "modules/localization": {
+      "name": "@sveltynx/localization",
+      "version": "0.0.0",
+      "devDependencies": {
+        "svelte": "catalog:",
+        "sveltynx": "workspace:^",
+        "typescript": "catalog:",
+      },
+      "peerDependencies": {
+        "svelte": "~5.61.1",
         "sveltynx": "workspace:^",
       },
     },
@@ -970,6 +984,8 @@
     "@sveltynx/kit": ["@sveltynx/kit@workspace:packages/kit"],
 
     "@sveltynx/local-authentication": ["@sveltynx/local-authentication@workspace:modules/local-authentication"],
+
+    "@sveltynx/localization": ["@sveltynx/localization@workspace:modules/localization"],
 
     "@sveltynx/location": ["@sveltynx/location@workspace:modules/location"],
 

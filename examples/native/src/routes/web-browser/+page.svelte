@@ -32,7 +32,11 @@
 			if (!isPhone) return;
 			await fails(() => WebBrowser.openBrowserAsync('sveltynx-modules://x'), /https/);
 			await fails(() => WebBrowser.openBrowserAsync(PAGE, { toolbarColor: 'mud' }), /not a color/);
-			await fails(() => WebBrowser.openAuthSessionAsync(PAGE, 'other-app://x'), /sveltynx-modules/);
+			if (device.platform === 'android') {
+				await fails(() => WebBrowser.openAuthSessionAsync(PAGE, 'other-app://x'), /sveltynx-modules/);
+			} else {
+				await fails(() => WebBrowser.openAuthSessionAsync(PAGE, '/relative'), /scheme/);
+			}
 		},
 		'is not the page that a login comes back to': () => {
 			equal(WebBrowser.maybeCompleteAuthSession().type, 'failed');
