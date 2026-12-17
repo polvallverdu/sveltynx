@@ -61,6 +61,7 @@ export default defineConfig({
 							label: "From @sveltynx/kit",
 							items: [
 								"components/tabs",
+								"components/drawer",
 								"components/list",
 								"components/icon",
 								"components/back-handler",

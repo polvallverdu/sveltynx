@@ -69,6 +69,25 @@ test("the website signs in, checks a form, saves, finds and deletes", async () =
 	await page.getByRole("dialog").getByText("Delete", { exact: true }).click();
 	await page.waitForURL(`${url}/`);
 	await page.getByText("You have no notes yet").waitFor();
+
+	// The menu: the button opens it, the page behind is out of reach, and it closes in three ways.
+	const menu = page.locator(".sveltynx-drawer-panel");
+	const isOpen = async () => !(await menu.evaluate((element) => element.inert));
+	assert.equal(await isOpen(), false);
+	for (const close of [
+		() => page.keyboard.press("Escape"),
+		() => page.mouse.click(380, 300),
+		() => menu.getByRole("link", { name: "Settings" }).click(),
+	]) {
+		await page.click("[aria-label=Menu]");
+		await page.waitForTimeout(400);
+		assert.equal(await isOpen(), true);
+		assert.equal(await page.locator(".sveltynx-drawer-page").evaluate((it) => it.inert), true);
+		await close();
+		await page.waitForTimeout(400);
+		assert.equal(await isOpen(), false);
+	}
+	await page.waitForURL(`${url}/settings`);
 	assert.deepEqual(errors, []);
 	await page.close();
 });

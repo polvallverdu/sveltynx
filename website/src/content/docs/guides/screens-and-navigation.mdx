@@ -58,6 +58,10 @@ The screens below the top one stay alive. Going back keeps their scroll and thei
 
 [`Tabs`](/components/tabs/) draws the tab bar. Put it in the outermost layout, around its children. Each tab has its own screens. A tap on the tab that is open goes back to its first page.
 
+## A menu
+
+[`Drawer`](/components/drawer/) is a menu that comes from the left. It goes around everything else in the outermost layout, tabs too.
+
 ## The back button
 
 On Android the back button and the back gesture leave the screen. Opening and closing a screen plays the phone's own animation, the one its maker chose for activities. Set `android:windowAnimationStyle` in the app's theme for another one. The back gesture follows Android's too: both screens get smaller under the finger, and they come back if the user changes their mind. Android plays its own only between activities, so this one is drawn by Sveltynx, after Android's source. On iOS a swipe from the left edge does. Each screen is a real `UINavigationController` page, so the swipe follows the finger. [`BackHandler`](/components/back-handler/) calls a function of yours instead, while it is on the page. `Dialog` and `Sheet` use it to close themselves. On iOS the edge swipe calls it, and the screens do not swipe while it is there. Both were tried in the simulator with the notes example: with a dialog open, the edge swipe closes it, and a swipe from the middle changes nothing.

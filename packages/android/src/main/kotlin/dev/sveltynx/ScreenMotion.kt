@@ -37,7 +37,7 @@ import kotlin.math.sqrt
  * What moves in a transition. Each fragment has its own, because a screen can move to a new fragment
  * while the old one is still leaving, which then takes only its empty frame away.
  */
-internal class ScreenFrame(context: Context) : ViewGroup(context) {
+internal open class ScreenFrame(context: Context) : ViewGroup(context) {
 	/** How round the corners are, in pixels. */
 	private var corners = 0f
 
@@ -141,6 +141,13 @@ internal class ScreenFrame(context: Context) : ViewGroup(context) {
 
 	override fun onLayout(changed: Boolean, left: Int, top: Int, right: Int, bottom: Int) = Unit
 }
+
+/** How round the corners of the phone's screen are. */
+internal val View.screenCorners: Float
+	get() {
+		if (Build.VERSION.SDK_INT < 31) return 0f
+		return rootWindowInsets?.getRoundedCorner(RoundedCorner.POSITION_TOP_LEFT)?.radius?.toFloat() ?: 0f
+	}
 
 /**
  * The phone's own animation between two activities, for a screen. It is a part of Android that each
@@ -252,11 +259,9 @@ internal class BackGesture(
 	private val speed = VelocityTracker.obtain()
 
 	init {
-		val radius =
-			if (Build.VERSION.SDK_INT < 31) 0
-			else top.rootWindowInsets?.getRoundedCorner(RoundedCorner.POSITION_TOP_LEFT)?.radius ?: 0
+		val radius = top.screenCorners
 		for (frame in listOf(top, below)) {
-			frame.round(radius.toFloat())
+			frame.round(radius)
 			frame.isHeld = true
 		}
 		below.visibility = View.VISIBLE

@@ -1,0 +1,65 @@
+---
+title: Drawer
+description: A menu that comes from the left.
+---
+
+A menu that comes from the left, over the page. A button opens it, and on the phone so does a drag.
+
+It comes with `@sveltynx/kit`. You do not copy it.
+
+```ts
+import { Drawer, getDrawer } from '@sveltynx/kit/components';
+```
+
+## Example
+
+```svelte title="src/routes/+layout.svelte" check="drawer/layout"
+<script lang="ts">
+	import '../app.css';
+	import { Drawer } from '@sveltynx/kit/components';
+	import type { LayoutProps } from './$types';
+
+	let { children }: LayoutProps = $props();
+</script>
+
+<Drawer>
+	{#snippet drawer()}
+		<a href="/" class="p-4"><text class="text-base text-foreground">Home</text></a>
+		<a href="/settings" class="p-4"><text class="text-base text-foreground">Settings</text></a>
+	{/snippet}
+	{@render children()}
+</Drawer>
+```
+
+A page opens it with `getDrawer()`:
+
+```svelte title="src/routes/+page.svelte" check="drawer/page"
+<script lang="ts">
+	import { getDrawer } from '@sveltynx/kit/components';
+	import Button from '#lib/components/ui/Button.svelte';
+
+	const drawer = getDrawer();
+</script>
+
+<view class="p-4">
+	<Button ontap={() => (drawer.open = true)}>Menu</Button>
+</view>
+```
+
+## Props
+
+| Prop | Type | Default | What it does |
+| ---- | ---- | ------- | ------------ |
+| `drawer` | `Snippet` | required | What is in the menu |
+| `children` | `Snippet` | required | Everything else |
+| `open` | `boolean` | `false` | Whether the menu is open. Use `bind:open` |
+| `shrink` | `boolean` | `true` | On the phone, the page behind gets smaller while the menu is open. `false` only darkens it, as Material's own menu does |
+| `class` | `string` |  | Added to the menu |
+
+## Good to know
+
+- Put it in the outermost layout, around its children. With [`Tabs`](/components/tabs/), the tabs go inside it.
+- On the phone, a drag to the right from anywhere opens it, on the first page only. On the pages after it, that drag is for going back. What scrolls sideways itself keeps its drag until it is at its start.
+- It closes with a tap next to it, a drag to the left, a link to another page, and Android's back button or gesture.
+- On the website the page does not shrink, and only a button opens the menu. The escape key and a swipe to the left close it.
+- `--drawer-width` is `80%` at first, and the menu never gets wider than 360 pixels. See [Styling](/guides/styling/#color-variables) for the colors.

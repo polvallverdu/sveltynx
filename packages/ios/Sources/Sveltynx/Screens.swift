@@ -43,6 +43,18 @@ final class ScreenController: UIViewController {
 	}
 }
 
+extension UIView {
+	/// The controller that shows this view, for another one that goes inside.
+	var nearestController: UIViewController? {
+		var responder: UIResponder? = self
+		while let next = responder?.next {
+			if let controller = next as? UIViewController { return controller }
+			responder = next
+		}
+		return nil
+	}
+}
+
 /// Neither lays out the screen inside: Lynx does, and sets its frame.
 private final class ScreenFrame: UIView {
 	override func layoutSubviews() {}
@@ -88,7 +100,7 @@ final class ScreenStack: LynxUI<StackView>, UINavigationControllerDelegate, UIGe
 	fileprivate func windowChanged() {
 		let stack = view()
 		if stack.window != nil {
-			if navigation.parent == nil, let host = host(of: stack) {
+			if navigation.parent == nil, let host = stack.nearestController {
 				host.addChild(navigation)
 				navigation.view.frame = stack.bounds
 				navigation.didMove(toParent: host)
@@ -101,15 +113,6 @@ final class ScreenStack: LynxUI<StackView>, UINavigationControllerDelegate, UIGe
 			navigation.willMove(toParent: nil)
 			navigation.removeFromParent()
 		}
-	}
-
-	private func host(of view: UIView) -> UIViewController? {
-		var responder: UIResponder? = view
-		while let next = responder?.next {
-			if let controller = next as? UIViewController { return controller }
-			responder = next
-		}
-		return nil
 	}
 
 	// MARK: Svelte's side

@@ -38,6 +38,7 @@ private class NoSvg(context: LynxContext) : LynxUI<AndroidView>(context) {
 internal val ELEMENTS: List<Behavior> = listOf(
 	element("native-stack") { ScreenStack(it) },
 	element("native-screen") { Screen(it) },
+	element("native-drawer") { Drawer(it) },
 	element("native-back") { BackHandler(it) },
 	element("input", ::LynxUIInputShadowNode) { LynxUIInput(it) },
 	element("textarea", ::LynxUITextAreaShadowNode) { LynxUITextArea(it) },

@@ -28,10 +28,12 @@
 	   and `--screen-color`. `web.css` has the same. */
 	:global(.light) {
 		--sveltynx-background: #ffffff;
+		--sveltynx-backdrop: #d4d4d4;
 		color: var(--screen-color, #000000);
 	}
 	:global(.dark) {
 		--sveltynx-background: #000000;
+		--sveltynx-backdrop: #000000;
 		color: var(--screen-color, #ffffff);
 	}
 </style>

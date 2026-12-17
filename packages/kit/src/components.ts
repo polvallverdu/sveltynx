@@ -30,6 +30,29 @@ export declare const Tabs: GenericComponent & {
 	): SvelteComponent<TabsProps<Item>>;
 };
 
+export interface DrawerProps {
+	/** Whether the menu is open. Use `bind:open`, or `getDrawer()` in a page. */
+	open?: boolean;
+	/** On the phone, the page behind gets smaller while the menu is open. `false` only darkens it. */
+	shrink?: boolean;
+	/** What is in the menu. */
+	drawer: Snippet;
+	children: Snippet;
+	/** Added to the menu. */
+	class?: string;
+}
+
+/**
+ * A menu that comes from the left. Put it in the outermost layout, around everything else. On the
+ * phone the user can also drag it open, from anywhere on a tab's first page.
+ *
+ * `--drawer-width`, `--drawer-background` and `--drawer-backdrop` change how it looks.
+ */
+export declare const Drawer: Component<DrawerProps, object, "open">;
+
+/** The `<Drawer>` around a page, to open it with `getDrawer().open = true`. Call it like `getContext`. */
+export declare function getDrawer(): { open: boolean };
+
 /**
  * While it is on the page, the phone's back button and gesture call `onback` instead of leaving the
  * screen. On the website the escape key does.

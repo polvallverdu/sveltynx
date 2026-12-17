@@ -1,10 +1,11 @@
 <script lang="ts">
 	import '../app.css';
-	import { Icon, Tabs } from '@sveltynx/kit/components';
+	import { Drawer, Icon, Tabs } from '@sveltynx/kit/components';
 	import Toaster from '#lib/components/ui/Toaster.svelte';
-	import { notes, search, settings } from '#lib/icons.ts';
+	import { notes, plus, search, settings } from '#lib/icons.ts';
 	import type { LayoutProps } from './$types';
 
+	let open = $state(false);
 	let { data, children }: LayoutProps = $props();
 
 	const items = [
@@ -17,12 +18,23 @@
 <svelte:head><title>Notes</title></svelte:head>
 
 {#if data.user}
-	<Tabs {items}>
-		{#snippet icon(item, active)}
-			<Icon path={item.icon} class={active ? 'text-primary' : 'text-muted-foreground'} />
+	<Drawer bind:open>
+		{#snippet drawer()}
+			<text class="px-6 pb-4 pt-6 text-3xl font-bold text-foreground">Notes</text>
+			{#each [{ href: '/notes/new', label: 'New note', icon: plus }, ...items] as item (item.href)}
+				<a href={item.href} class="flex h-14 flex-row items-center gap-4 px-6">
+					<Icon path={item.icon} class="text-muted-foreground" />
+					<text class="text-base text-foreground">{item.label}</text>
+				</a>
+			{/each}
 		{/snippet}
-		{@render children()}
-	</Tabs>
+		<Tabs {items}>
+			{#snippet icon(item, active)}
+				<Icon path={item.icon} class={active ? 'text-primary' : 'text-muted-foreground'} />
+			{/snippet}
+			{@render children()}
+		</Tabs>
+	</Drawer>
 {:else}
 	{@render children()}
 {/if}

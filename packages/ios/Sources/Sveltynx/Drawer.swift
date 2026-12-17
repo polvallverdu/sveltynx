@@ -1,0 +1,254 @@
+import Lynx
+import UIKit
+
+/**
+ A menu that comes from the left, over the page. It has two `<native-screen>`s: the page, and then
+ the menu. It moves both itself, so they follow the finger, and tells Svelte where they end up.
+ */
+final class Drawer: LynxUI<DrawerView> {
+	override func createView() -> DrawerView? {
+		let view = DrawerView()
+		view.onMove = { [weak self] open in
+			guard let self else { return }
+			updateTouch()
+			context?.eventEmitter?.send(LynxDetailEvent(name: "moved", targetSign: sign, detail: ["open": open]))
+		}
+		view.onWindowChange = { [weak self] in self?.windowChanged() }
+		return view
+	}
+
+	// MARK: What Svelte sets
+
+	@objc(__lynx_prop_config__drawer_open)
+	class func openConfig() -> [String] { ["open", "setOpen", "BOOL"] }
+
+	@objc(__lynx_prop_config__drawer_can_drag)
+	class func canDragConfig() -> [String] { ["can-drag", "setCanDrag", "BOOL"] }
+
+	@objc(__lynx_prop_config__drawer_shrinks)
+	class func shrinksConfig() -> [String] { ["shrinks", "setShrinks", "BOOL"] }
+
+	@objc(setOpen:requestReset:)
+	func setOpen(_ value: Bool, requestReset: Bool) {
+		let open = value && !requestReset
+		guard open != view().isOpen else { return }
+		view().move(to: open, tells: false)
+		updateTouch()
+	}
+
+	@objc(setCanDrag:requestReset:)
+	func setCanDrag(_ value: Bool, requestReset: Bool) { view().canDrag = value || requestReset }
+
+	@objc(setShrinks:requestReset:)
+	func setShrinks(_ value: Bool, requestReset: Bool) { view().shrinks = value || requestReset }
+
+	// MARK: The two screens
+
+	private var screens: [Screen] { children.compactMap { $0 as? Screen } }
+
+	override func insertChild(_ child: LynxUI<UIView>, at index: Int) {
+		didInsertChild(child, at: index)
+		let shown = screens
+		if let page = shown.first { view().show(page.controller.view, in: view().page) }
+		if shown.count > 1 { view().show(shown[1].controller.view, in: view().panel) }
+		windowChanged()
+		updateTouch()
+	}
+
+	override func willRemove(_ subComponent: LynxUI<UIView>) {
+		guard let controller = (subComponent as? Screen)?.controller else { return }
+		controller.willMove(toParent: nil)
+		controller.view.removeFromSuperview()
+		controller.removeFromParent()
+	}
+
+	/// The page has controllers of its own inside, so it needs one around it.
+	private func windowChanged() {
+		guard view().window != nil, let host = view().nearestController else { return }
+		for screen in screens where screen.controller.parent == nil {
+			host.addChild(screen.controller)
+			screen.controller.didMove(toParent: host)
+		}
+	}
+
+	override func layoutDidFinished() {
+		super.layoutDidFinished()
+		let shown = screens
+		view().panelWidth = shown.count > 1 ? shown[1].frame.width : 0
+	}
+
+	/// Lynx finds what is under a finger itself, and does not know where the screens were moved.
+	private func updateTouch() {
+		for (index, screen) in screens.enumerated() {
+			screen.userInteractionEnabled = view().isOpen == (index == 1)
+		}
+	}
+}
+
+final class DrawerView: UIView, UIGestureRecognizerDelegate {
+	private static let shrink: CGFloat = 0.07
+	private static let shade: CGFloat = 0.4
+	private static let fast: CGFloat = 400
+
+	let page = UIView()
+	let panel = UIView()
+	private let dim = UIView()
+	private lazy var pan = UIPanGestureRecognizer(target: self, action: #selector(dragged))
+	private lazy var tap = UITapGestureRecognizer(target: self, action: #selector(tapped))
+
+	var onMove: (Bool) -> Void = { _ in }
+	var onWindowChange: () -> Void = {}
+	var canDrag = true
+	var shrinks = true { didSet { place() } }
+	var panelWidth: CGFloat = 0 { didSet { if panelWidth != oldValue { place() } } }
+
+	/// Where it is, or where it is moving to.
+	private(set) var isOpen = false
+	/// How far it is open, from 0 to 1.
+	private var position: CGFloat = 0 { didSet { place() } }
+	private var startPosition: CGFloat = 0
+	private var animator: UIViewPropertyAnimator?
+
+	override init(frame: CGRect) {
+		super.init(frame: frame)
+		dim.backgroundColor = .black
+		for view in [page, dim, panel] { addSubview(view) }
+		pan.delegate = self
+		addGestureRecognizer(pan)
+		dim.addGestureRecognizer(tap)
+		place()
+	}
+
+	required init?(coder: NSCoder) { nil }
+
+	func show(_ view: UIView, in frame: UIView) {
+		guard view.superview !== frame else { return }
+		view.frame = frame.bounds
+		view.autoresizingMask = [.flexibleWidth, .flexibleHeight]
+		frame.addSubview(view)
+	}
+
+	override func didMoveToWindow() {
+		super.didMoveToWindow()
+		onWindowChange()
+	}
+
+	override func layoutSubviews() {
+		super.layoutSubviews()
+		for view in [page, dim, panel] {
+			view.bounds = CGRect(origin: .zero, size: bounds.size)
+			view.center = CGPoint(x: bounds.midX, y: bounds.midY)
+		}
+		place()
+	}
+
+	private func place() {
+		let scale = shrinks ? 1 - Self.shrink * position : 1
+		page.transform = CGAffineTransform(scaleX: scale, y: scale)
+		page.layer.cornerRadius = shrinks && position > 0 ? corners : 0
+		page.layer.cornerCurve = .continuous
+		page.clipsToBounds = shrinks && position > 0
+		dim.alpha = Self.shade * position
+		panel.transform = CGAffineTransform(translationX: (position - 1) * panelWidth, y: 0)
+		panel.isHidden = position == 0
+		page.accessibilityElementsHidden = isOpen
+	}
+
+	/// About as round as the corners of the phone. iOS does not tell, but one without a home button
+	/// has room at the bottom.
+	private var corners: CGFloat { (window?.safeAreaInsets.bottom ?? 0) > 0 ? 48 : 12 }
+
+	/// The menu's frame is as wide as the page, and only the menu itself takes touches.
+	override func hitTest(_ point: CGPoint, with event: UIEvent?) -> UIView? {
+		guard isOpen || position > 0 else { return page.hitTest(convert(point, to: page), with: event) ?? self }
+		return point.x < position * panelWidth ? panel.hitTest(convert(point, to: panel), with: event) ?? self : dim
+	}
+
+	// MARK: Where it goes
+
+	func move(to open: Bool, speed: CGFloat = 0, tells: Bool = true) {
+		let changes = open != isOpen
+		isOpen = open
+		if changes, open { window?.endEditing(true) }
+		settle(speed: speed)
+		if changes, tells { onMove(open) }
+	}
+
+	private func settle(speed: CGFloat = 0) {
+		stop()
+		let end: CGFloat = isOpen ? 1 : 0
+		guard window != nil, panelWidth > 0, position != end else {
+			position = end
+			return
+		}
+		panel.isHidden = false
+		let left = (end - position) * panelWidth
+		let timing = UISpringTimingParameters(dampingRatio: 1, initialVelocity: CGVector(dx: speed / left, dy: 0))
+		let animator = UIViewPropertyAnimator(duration: 0.35, timingParameters: timing)
+		animator.addAnimations { [self] in
+			position = end
+			// Hiding is not animated, so it waits until the end.
+			panel.isHidden = false
+			if shrinks { (page.layer.cornerRadius, page.clipsToBounds) = (corners, true) }
+		}
+		animator.addCompletion { [weak self] where_ in
+			guard let self, where_ == .end else { return }
+			self.animator = nil
+			place()
+		}
+		self.animator = animator
+		animator.startAnimation()
+	}
+
+	/// Stops where it is now, for a finger that catches it on its way.
+	private func stop() {
+		guard let animator else { return }
+		let x = panel.layer.presentation()?.affineTransform().tx ?? panel.transform.tx
+		self.animator = nil
+		animator.stopAnimation(true)
+		position = min(max(1 + x / max(panelWidth, 1), 0), 1)
+	}
+
+	// MARK: The finger
+
+	@objc private func tapped() { move(to: false) }
+
+	@objc private func dragged() {
+		switch pan.state {
+		case .began:
+			stop()
+			startPosition = position
+			window?.endEditing(true)
+		case .changed:
+			position = min(max(startPosition + pan.translation(in: self).x / max(panelWidth, 1), 0), 1)
+		case .ended:
+			let speed = pan.velocity(in: self).x
+			if abs(speed) > Self.fast { move(to: speed > 0, speed: speed) } else { move(to: position > 0.5) }
+		case .cancelled, .failed: settle()
+		default: break
+		}
+	}
+
+	override func gestureRecognizerShouldBegin(_ gesture: UIGestureRecognizer) -> Bool {
+		guard gesture === pan else { return true }
+		let speed = pan.velocity(in: self)
+		guard abs(speed.x) > abs(speed.y) else { return false }
+		if animator != nil { return true }
+		guard isOpen ? speed.x < 0 : canDrag && speed.x > 0 else { return false }
+		return !scrollsSideways(at: pan.location(in: self), to: speed.x)
+	}
+
+	/// Whether something under the finger scrolls sideways itself, and is not at its end.
+	private func scrollsSideways(at point: CGPoint, to direction: CGFloat) -> Bool {
+		var view = hitTest(point, with: nil)
+		while let now = view, now !== self {
+			if let scroll = now as? UIScrollView, scroll.isScrollEnabled {
+				let end = scroll.contentSize.width + scroll.adjustedContentInset.right - scroll.bounds.width
+				let x = scroll.contentOffset.x
+				if direction > 0 ? x > -scroll.adjustedContentInset.left + 1 : x < end - 1 { return true }
+			}
+			view = now.superview
+		}
+		return false
+	}
+}
