@@ -1,0 +1,107 @@
+---
+title: Material
+description: Android's own Material 3 controls, with the names and props of Expo UI's Jetpack Compose components.
+---
+
+import { Aside } from '@astrojs/starlight/components';
+
+Material 3's own buttons, switches, checkboxes and progress indicators, as Android draws them. Their names and props follow [Expo UI's Jetpack Compose components](https://docs.expo.dev/versions/latest/sdk/ui/jetpack-compose/), so what you know from there works here.
+
+They come with `@sveltynx/kit`. You do not copy them.
+
+```ts
+import { Button, Switch, MaterialTheme } from '@sveltynx/kit/material';
+```
+
+<Aside type="caution">
+They exist only on Android. On iOS and on the website they throw an error. For one component on every platform, use the copied-in [`Button`](/components/button/), [`Switch`](/components/switch/), [`Checkbox`](/components/checkbox/), [`Progress`](/components/progress/) and [`Spinner`](/components/spinner/). On Android they are these, in the colors of your `src/theme.json`. See [Native controls](/guides/theming/#native-controls).
+</Aside>
+
+## Example
+
+```svelte title="src/routes/settings/+page.svelte"
+<script lang="ts">
+	import { available, Button, OutlinedButton, Switch, LinearProgressIndicator } from '@sveltynx/kit/material';
+
+	let wifi = $state(true);
+</script>
+
+{#if available}
+	<view class="flex flex-col gap-3 p-4">
+		<Switch bind:value={wifi} aria-label="Wi-Fi" />
+		<LinearProgressIndicator progress={0.4} />
+		<Button label="Save" onClick={() => console.log('saved')} />
+		<OutlinedButton label="Cancel" />
+	</view>
+{/if}
+```
+
+## Colors
+
+Each control takes Material's color roles. Without anything else they come from the phone's wallpaper, which Material calls Material You, on Android 12 and later. Before Android 12 they are Material's own purple. Light or dark follows the app: `theme.current` from `sveltynx/device`.
+
+`MaterialTheme` changes the colors of the controls inside it, as Expo UI's `Host` does:
+
+```svelte
+<script lang="ts">
+	import { MaterialTheme, Button, Switch } from '@sveltynx/kit/material';
+</script>
+
+<MaterialTheme seedColor="#0b8043" colorOverrides={{ primary: '#006c4c' }}>
+	<Button label="Go" />
+	<Switch value aria-label="On" />
+</MaterialTheme>
+```
+
+| Prop | Type | What it does |
+| ---- | ---- | ------------ |
+| `seedColor` | `string` | One color that Material makes all the others from. It works on every Android version |
+| `colorScheme` | `"light"` or `"dark"` | Light or dark, whatever the app is |
+| `colorOverrides` | `Partial<MaterialColors>` | Replaces roles: `primary`, `onPrimary`, `secondaryContainer`, `onSecondaryContainer`, `onSurface`, `onSurfaceVariant`, `outline`, `outlineVariant`, `surfaceContainerHighest` |
+| `children` | `Snippet` | The controls |
+
+A control's own `colors` win over all of these.
+
+## Buttons
+
+`Button` is filled with `primary`. `FilledTonalButton` is filled with `secondaryContainer`. `OutlinedButton` has an outline, and `TextButton` is only its text.
+
+| Prop | Type | Default | What it does |
+| ---- | ---- | ------- | ------------ |
+| `label` | `string` |  | The text. Jetpack Compose takes it as children. Here it is a string, as Android draws it |
+| `onClick` | `() => void` |  | Called on a tap |
+| `enabled` | `boolean` | `true` | `false` dims it and stops taps |
+| `colors` | `{ containerColor, contentColor, disabledContainerColor, disabledContentColor }` |  | Colors instead of the roles |
+| `borderColor` | `string` |  | The outline of an `OutlinedButton` |
+| `radius` | `number` |  | The corners, in pixels. Without it the button is a pill |
+| `aria-label` | `string` |  | What a screen reader says, if not the label |
+| `class` | `string` |  | Its classes, for its width or its margins. It is 40 pixels high by itself |
+
+## Switch and Checkbox
+
+| Prop | Type | Default | What it does |
+| ---- | ---- | ------- | ------------ |
+| `value` | `boolean` | `false` | On or off. Use `bind:value` |
+| `onCheckedChange` | `(value: boolean) => void` |  | Called after a tap, with the new value |
+| `enabled` | `boolean` | `true` | `false` dims it and stops taps |
+| `colors` | Switch: `{ checkedThumbColor, checkedTrackColor, uncheckedThumbColor, uncheckedTrackColor, uncheckedBorderColor }`. Checkbox: `{ checkedColor, uncheckedColor, checkmarkColor }` |  | Colors instead of the roles |
+| `aria-label` | `string` |  | What a screen reader says. They have no label of their own, so give one |
+
+## LinearProgressIndicator and CircularProgressIndicator
+
+| Prop | Type | Default | What it does |
+| ---- | ---- | ------- | ------------ |
+| `progress` | `number` |  | From 0 to 1. Without it, it moves on its own |
+| `color` | `string` |  | The moving part |
+| `trackColor` | `string` |  | What is behind it |
+| `size` | `number` | `40` | `CircularProgressIndicator` only: its width and height, in pixels |
+| `aria-label` | `string` | `"Progress"`, `"Loading"` | What a screen reader says |
+
+`LinearProgressIndicator` is as wide as its box and 4 pixels high.
+
+## What differs from Expo UI
+
+- There is no `Host`. A Lynx element is already native, so the controls sit among the others and size themselves.
+- Buttons take `label`, not children.
+- There is no SwiftUI side yet. iOS gets the copied-in components drawn with Lynx elements.
+- There are only the controls above so far.

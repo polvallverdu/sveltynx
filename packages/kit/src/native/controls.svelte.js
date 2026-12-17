@@ -1,4 +1,2 @@
-import { device } from "sveltynx/device";
-
-// Only Android has them so far.
-export const controls = $state({ native: true, available: device.platform === "android" });
+// Whether the copied-in components use Material's own controls on Android. See components.ts.
+export const controls = $state({ native: true });

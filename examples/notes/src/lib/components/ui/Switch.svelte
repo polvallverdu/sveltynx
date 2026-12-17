@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { controls } from '@sveltynx/kit/components';
+	import * as material from '@sveltynx/kit/material';
 	import { theme as scheme } from 'sveltynx/device';
 	import tokens from '../../../theme.json';
 
@@ -26,7 +27,8 @@
 	}: Props = $props();
 
 	const c = $derived(tokens[scheme.current]);
-	const material = $derived(controls.available && (native ?? controls.native));
+	// Android's own control, in the colors of theme.json. See @sveltynx/kit/material.
+	const isMaterial = $derived(material.available && (native ?? controls.native));
 
 	function toggle() {
 		checked = !checked;
@@ -34,23 +36,22 @@
 	}
 </script>
 
-{#if material}
+{#if isMaterial}
 	<view class="flex min-h-12 flex-row items-center justify-between gap-3 {className}">
 		{#if label}<text class="flex-1 text-base text-foreground" aria-hidden="true" ontap={toggle}>{label}</text>{/if}
-		<native-switch
-			{checked}
-			is-disabled={disabled}
-			thumb-on={c['primary-foreground']}
-			thumb-off={c['muted-foreground']}
-			track-on={c.primary}
-			track-off={c.input}
-			outline={c['muted-foreground']}
-			aria-label={label}
-			onchange={(event: { detail: { checked: boolean } }) => {
-				checked = event.detail.checked;
-				onchange?.(checked);
+		<material.Switch
+			bind:value={checked}
+			enabled={!disabled}
+			colors={{
+				checkedThumbColor: c['primary-foreground'],
+				checkedTrackColor: c.primary,
+				uncheckedThumbColor: c['muted-foreground'],
+				uncheckedTrackColor: c.input,
+				uncheckedBorderColor: c['muted-foreground']
 			}}
-		></native-switch>
+			aria-label={label}
+			onCheckedChange={onchange}
+		/>
 		{#if name}<input type="hidden" {name} value={checked ? 'on' : ''} disabled={!checked} />{/if}
 	</view>
 {:else}

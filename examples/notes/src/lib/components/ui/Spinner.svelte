@@ -1,6 +1,7 @@
 <!-- Shows that something is loading. -->
 <script lang="ts">
 	import { controls } from '@sveltynx/kit/components';
+	import * as material from '@sveltynx/kit/material';
 	import { theme as scheme } from 'sveltynx/device';
 	import tokens from '../../../theme.json';
 
@@ -17,18 +18,17 @@
 	const sizes = { sm: 'h-4 w-4 border-2', default: 'h-6 w-6 border-2', lg: 'h-10 w-10 border-4' };
 	const pixels = { sm: 16, default: 24, lg: 40 };
 	const c = $derived(tokens[scheme.current]);
-	const material = $derived(controls.available && (native ?? controls.native));
+	// Android's own, in the colors of theme.json. See @sveltynx/kit/material.
+	const isMaterial = $derived(material.available && (native ?? controls.native));
 </script>
 
-{#if material}
-	<native-spinner
-		indicator={c.primary}
+{#if isMaterial}
+	<material.CircularProgressIndicator
 		size={pixels[size]}
-		style="width: {pixels[size]}px; height: {pixels[size]}px"
+		color={c.primary}
 		class={className}
-		role="progressbar"
 		aria-label={label}
-	></native-spinner>
+	/>
 {:else}
 	<view class="ring rounded-full {sizes[size]} {className}" role="progressbar" aria-label={label}></view>
 {/if}

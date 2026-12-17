@@ -2,6 +2,7 @@
 	import type { Snippet } from 'svelte';
 	import type { DOMAttributes } from 'svelte/elements';
 	import { controls } from '@sveltynx/kit/components';
+	import * as material from '@sveltynx/kit/material';
 	import { theme as scheme } from 'sveltynx/device';
 	import tokens from '../../../theme.json';
 
@@ -9,8 +10,8 @@
 		/** The text. An icon alone needs an `aria-label`. */
 		children?: Snippet;
 		/**
-		 * The text, for the platform's own button. With it the phone draws Material's button, in your
-		 * colors. Without it, or with an `icon`, a `href` or `type="submit"`, the button is drawn here.
+		 * The text, as a string. With it Android shows Material's own button, in your colors. Without it,
+		 * or with an `icon`, a `href` or `type="submit"`, the button is drawn here.
 		 */
 		label?: string;
 		/** `false` draws the button here even where the platform has its own. */
@@ -58,17 +59,25 @@
 	};
 	const sizes = { default: 'h-12 px-5', sm: 'h-10 px-4', lg: 'h-14 px-6', icon: 'h-12 w-12' };
 
+	// Android's own button, in the colors of theme.json. See @sveltynx/kit/material.
 	const c = $derived(tokens[scheme.current]);
-	const looks = $derived({
-		default: { variant: 'filled', container: c.primary, content: c['primary-foreground'] },
-		secondary: { variant: 'filled', container: c.secondary, content: c['secondary-foreground'] },
-		destructive: { variant: 'filled', container: c.destructive, content: c['destructive-foreground'] },
-		outline: { variant: 'outlined', content: c.foreground, outline: c.input },
-		ghost: { variant: 'text', content: c.foreground }
+	type Look = { as: typeof material.Button; colors: material.ButtonColors; borderColor?: string };
+	const looks: Record<Exclude<keyof typeof boxes, 'glass'>, Look> = $derived({
+		default: { as: material.Button, colors: { containerColor: c.primary, contentColor: c['primary-foreground'] } },
+		secondary: {
+			as: material.FilledTonalButton,
+			colors: { containerColor: c.secondary, contentColor: c['secondary-foreground'] }
+		},
+		destructive: {
+			as: material.Button,
+			colors: { containerColor: c.destructive, contentColor: c['destructive-foreground'] }
+		},
+		outline: { as: material.OutlinedButton, colors: { contentColor: c.foreground }, borderColor: c.input },
+		ghost: { as: material.TextButton, colors: { contentColor: c.foreground } }
 	});
 	const look = $derived(variant === 'glass' ? undefined : looks[variant]);
-	const material = $derived(
-		controls.available &&
+	const isMaterial = $derived(
+		material.available &&
 			(native ?? controls.native) &&
 			label !== undefined &&
 			look !== undefined &&
@@ -92,15 +101,16 @@
 	{/if}
 {/snippet}
 
-{#if material && look}
-	<native-button
+{#if isMaterial && look && label !== undefined}
+	<look.as
 		{label}
-		{...look}
-		is-disabled={disabled}
+		colors={look.colors}
+		borderColor={look.borderColor}
+		enabled={!disabled}
 		class="{sizes[size].split(' ')[0]} {className}"
-		onpress={ontap}
 		aria-label={rest['aria-label']}
-	></native-button>
+		onClick={() => (ontap as (() => void) | undefined)?.()}
+	/>
 {:else if href}
 	<a {href} class={box} {style} {ontap} {...rest}>{@render content()}</a>
 {:else}

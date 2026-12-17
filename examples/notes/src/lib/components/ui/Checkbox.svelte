@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { controls } from '@sveltynx/kit/components';
+	import * as material from '@sveltynx/kit/material';
 	import { theme as scheme } from 'sveltynx/device';
 	import tokens from '../../../theme.json';
 
@@ -26,7 +27,8 @@
 	}: Props = $props();
 
 	const c = $derived(tokens[scheme.current]);
-	const material = $derived(controls.available && (native ?? controls.native));
+	// Android's own control, in the colors of theme.json. See @sveltynx/kit/material.
+	const isMaterial = $derived(material.available && (native ?? controls.native));
 
 	function toggle() {
 		checked = !checked;
@@ -34,20 +36,15 @@
 	}
 </script>
 
-{#if material}
+{#if isMaterial}
 	<view class="flex min-h-12 flex-row items-center gap-1 {className}">
-		<native-checkbox
-			{checked}
-			is-disabled={disabled}
-			color-on={c.primary}
-			color-off={c['muted-foreground']}
-			mark={c['primary-foreground']}
+		<material.Checkbox
+			bind:value={checked}
+			enabled={!disabled}
+			colors={{ checkedColor: c.primary, uncheckedColor: c['muted-foreground'], checkmarkColor: c['primary-foreground'] }}
 			aria-label={label}
-			onchange={(event: { detail: { checked: boolean } }) => {
-				checked = event.detail.checked;
-				onchange?.(checked);
-			}}
-		></native-checkbox>
+			onCheckedChange={onchange}
+		/>
 		{#if label}<text class="flex-1 text-base text-foreground" aria-hidden="true" ontap={toggle}>{label}</text>{/if}
 		{#if name}<input type="hidden" {name} value={checked ? 'on' : ''} disabled={!checked} />{/if}
 	</view>

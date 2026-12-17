@@ -42,6 +42,11 @@
       "svelte-custom-renderer": "./dist/native/components.js",
       "default": "./dist/web/components.js"
     },
+    "./material": {
+      "types": "./dist/material.d.ts",
+      "svelte-custom-renderer": "./dist/native/material.js",
+      "default": "./dist/web/material.js"
+    },
     "./native": {
       "types": "./dist/native/app.d.ts",
       "default": "./dist/native/app.js"

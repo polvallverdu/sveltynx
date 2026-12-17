@@ -79,7 +79,12 @@ export default defineConfig({
 						},
 						{
 							label: "From @sveltynx/kit",
-							items: ["components/list", "components/icon", "components/back-handler"],
+							items: [
+								"components/list",
+								"components/icon",
+								"components/back-handler",
+								"components/material",
+							],
 						},
 					],
 				},

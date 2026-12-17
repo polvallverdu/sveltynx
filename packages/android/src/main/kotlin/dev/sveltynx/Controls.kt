@@ -2,16 +2,24 @@ package dev.sveltynx
 
 import android.content.Context
 import android.content.res.ColorStateList
+import android.content.res.Configuration
 import android.content.res.Resources
 import android.view.ContextThemeWrapper
+import android.view.View
 import android.widget.CompoundButton
+import androidx.core.graphics.ColorUtils
 import com.google.android.material.R
 import com.google.android.material.button.MaterialButton
 import com.google.android.material.checkbox.MaterialCheckBox
+import com.google.android.material.color.DynamicColors
+import com.google.android.material.color.MaterialColors
+import com.google.android.material.color.utilities.Hct
+import com.google.android.material.color.utilities.MaterialDynamicColors
+import com.google.android.material.color.utilities.SchemeTonalSpot
+import com.google.android.material.materialswitch.MaterialSwitch
 import com.google.android.material.progressindicator.CircularProgressIndicator
 import com.google.android.material.progressindicator.LinearProgressIndicator
 import com.google.android.material.shape.ShapeAppearanceModel
-import com.google.android.material.materialswitch.MaterialSwitch
 import com.lynx.tasm.behavior.LynxContext
 import com.lynx.tasm.behavior.LynxProp
 import com.lynx.tasm.behavior.shadow.LayoutNode
@@ -21,12 +29,12 @@ import com.lynx.tasm.behavior.shadow.MeasureOutput
 import com.lynx.tasm.behavior.shadow.ShadowNode
 import com.lynx.tasm.behavior.ui.LynxUI
 import com.lynx.tasm.event.LynxDetailEvent
-import androidx.core.graphics.ColorUtils
 
 /*
  * Material 3's own controls, for the elements `native-button`, `native-switch`, `native-checkbox`,
- * `native-progress` and `native-spinner`. The page gives their colors, as the app's theme has them: a
- * control looks like Material, and like the app. Sizes are in dp, as Lynx's `px` is.
+ * `native-progress` and `native-spinner`. Each color is Material's role for it, from the phone's wallpaper
+ * (Material You, Android 12 and later), from a `seed` color, or Material's own purple below Android 12.
+ * A color the page gives wins over its role. Sizes are in dp, as Lynx's `px` is.
  */
 
 private val density get() = Resources.getSystem().displayMetrics.density
@@ -38,7 +46,7 @@ private fun themed(context: Context): Context =
 
 /**
  * A color of the theme: `#rgb`, `#rrggbb`, `#rrggbbaa` or `rgba(r, g, b, a)`. Null for none, so a
- * control keeps what it has.
+ * control keeps its role's color.
  */
 internal fun cssColor(text: String?): Int? {
 	val value = text?.trim()?.lowercase()?.ifEmpty { null } ?: return null
@@ -65,6 +73,78 @@ private fun states(on: Int, off: Int) = ColorStateList(
 	arrayOf(intArrayOf(android.R.attr.state_checked), intArrayOf()),
 	intArrayOf(on, off),
 )
+
+private fun faded(color: Int, opacity: Float) = ColorUtils.setAlphaComponent(color, (opacity * 255).toInt())
+
+/** Material's color roles, light or dark, from a seed color or else from the phone. */
+class Palette internal constructor(context: Context, dark: Boolean, seed: Int?) {
+	private val scheme = seed?.let { SchemeTonalSpot(Hct.fromInt(it), dark, 0.0) }
+	private val roles = MaterialDynamicColors()
+	private val theme: Context = run {
+		val configuration = Configuration(context.resources.configuration).apply {
+			uiMode = (uiMode and Configuration.UI_MODE_NIGHT_MASK.inv()) or
+				if (dark) Configuration.UI_MODE_NIGHT_YES else Configuration.UI_MODE_NIGHT_NO
+		}
+		DynamicColors.wrapContextIfAvailable(themed(context.createConfigurationContext(configuration)))
+	}
+
+	private fun role(attribute: Int, seeded: MaterialDynamicColors.() -> com.google.android.material.color.utilities.DynamicColor) =
+		scheme?.let { roles.seeded().getArgb(it) } ?: MaterialColors.getColor(theme, attribute, android.graphics.Color.MAGENTA)
+
+	val primary get() = role(androidx.appcompat.R.attr.colorPrimary) { primary() }
+	val onPrimary get() = role(R.attr.colorOnPrimary) { onPrimary() }
+	val secondaryContainer get() = role(R.attr.colorSecondaryContainer) { secondaryContainer() }
+	val onSecondaryContainer get() = role(R.attr.colorOnSecondaryContainer) { onSecondaryContainer() }
+	val onSurface get() = role(R.attr.colorOnSurface) { onSurface() }
+	val onSurfaceVariant get() = role(R.attr.colorOnSurfaceVariant) { onSurfaceVariant() }
+	val outline get() = role(R.attr.colorOutline) { outline() }
+	val outlineVariant get() = role(R.attr.colorOutlineVariant) { outlineVariant() }
+	val surfaceContainerHighest get() = role(R.attr.colorSurfaceContainerHighest) { surfaceContainerHighest() }
+}
+
+/** What every control shares: light or dark, the seed color, and being disabled. */
+abstract class MaterialControl<T : View>(context: LynxContext) : LynxUI<T>(context) {
+	private var dark = false
+	private var seed: Int? = null
+	private var built: Palette? = null
+	protected var disabled = false
+		private set
+
+	protected val palette: Palette
+		get() = built ?: Palette(lynxContext, dark, seed).also { built = it }
+
+	/** `light` or `dark`. The page gives the app's own choice, which may not be the phone's. */
+	@LynxProp(name = "scheme")
+	fun setScheme(name: String?) {
+		dark = name == "dark"
+		built = null
+		paint()
+	}
+
+	/** One color that Material makes all the others from, as `seedColor` does in Jetpack Compose. */
+	@LynxProp(name = "seed")
+	fun setSeed(color: String?) {
+		seed = cssColor(color)
+		built = null
+		paint()
+	}
+
+	@LynxProp(name = "is-disabled", defaultBoolean = false)
+	fun setIsDisabled(value: Boolean) {
+		disabled = value
+		mView.isEnabled = !value
+		paint()
+	}
+
+	/** Sets the colors on the view again. */
+	protected abstract fun paint()
+
+	protected fun tell(event: String, detail: Map<String, Any> = emptyMap()) =
+		lynxContext.eventEmitter.sendCustomEvent(LynxDetailEvent(sign, event, HashMap(detail)))
+
+	/** Lynx would paint the whole box, and so over Material's own shape. */
+	override fun setBackgroundColor(color: Int) = Unit
+}
 
 /** Gives a control the size it has by itself, when the page gives none. */
 internal abstract class Sized : ShadowNode(), MeasureFunc {
@@ -111,23 +191,25 @@ internal class ButtonSize : Sized() {
 
 	override fun size(): Pair<Float, Float> {
 		sample.text = label
-		val unspecified = android.view.View.MeasureSpec.makeMeasureSpec(0, android.view.View.MeasureSpec.UNSPECIFIED)
+		val unspecified = View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED)
 		sample.measure(unspecified, unspecified)
 		return Pair(sample.measuredWidth.toFloat(), dp(HEIGHT))
 	}
 }
 
-/** A button as Material draws it: a filled one, a tonal one with a fill that is light, an outlined one or text. */
-class NativeButton(context: LynxContext) : LynxUI<MaterialButton>(context) {
+/** A button as Material draws it: `filled`, `tonal` (a light fill), `outlined` or `text`. */
+class NativeButton(context: LynxContext) : MaterialControl<MaterialButton>(context) {
 	private var variant = "filled"
 	private var container: Int? = null
 	private var content: Int? = null
+	private var disabledContainer: Int? = null
+	private var disabledContent: Int? = null
 	private var outline: Int? = null
 	private var radius = -1f
 
 	// Lynx makes the view before this class has its fields, so the colors come after.
 	init {
-		apply()
+		paint()
 	}
 
 	override fun createView(context: Context) = MaterialButton(themed(context)).apply {
@@ -137,6 +219,7 @@ class NativeButton(context: LynxContext) : LynxUI<MaterialButton>(context) {
 		minHeight = 0
 		minimumHeight = 0
 		stateListAnimator = null
+		elevation = 0f
 		setOnClickListener { tell("press") }
 	}
 
@@ -148,61 +231,75 @@ class NativeButton(context: LynxContext) : LynxUI<MaterialButton>(context) {
 	@LynxProp(name = "variant")
 	fun setVariant(name: String?) {
 		variant = name ?: "filled"
-		apply()
+		paint()
 	}
 
 	@LynxProp(name = "container")
 	fun setContainer(color: String?) {
 		container = cssColor(color)
-		apply()
+		paint()
 	}
 
 	@LynxProp(name = "content")
 	fun setContent(color: String?) {
 		content = cssColor(color)
-		apply()
+		paint()
+	}
+
+	@LynxProp(name = "disabled-container")
+	fun setDisabledContainer(color: String?) {
+		disabledContainer = cssColor(color)
+		paint()
+	}
+
+	@LynxProp(name = "disabled-content")
+	fun setDisabledContent(color: String?) {
+		disabledContent = cssColor(color)
+		paint()
 	}
 
 	@LynxProp(name = "outline")
 	fun setOutline(color: String?) {
 		outline = cssColor(color)
-		apply()
+		paint()
 	}
 
 	/** In dp. Without it the button is a pill, as Material's are. */
 	@LynxProp(name = "radius", defaultFloat = -1f)
 	fun setRadius(value: Float) {
 		radius = value
-		apply()
+		paint()
 	}
 
-	@LynxProp(name = "is-disabled", defaultBoolean = false)
-	fun setIsDisabled(disabled: Boolean) {
-		mView.isEnabled = !disabled
-		mView.alpha = if (disabled) DISABLED else 1f
+	override fun paint() {
+		val colors = palette
+		val filled = variant == "filled" || variant == "tonal"
+		val fill = when (variant) {
+			"filled" -> container ?: colors.primary
+			"tonal" -> container ?: colors.secondaryContainer
+			else -> container ?: android.graphics.Color.TRANSPARENT
+		}
+		val text = when (variant) {
+			"filled" -> content ?: colors.onPrimary
+			"tonal" -> content ?: colors.onSecondaryContainer
+			else -> content ?: colors.primary
+		}
+		mView.run {
+			val shownFill = if (!disabled) fill else if (filled) disabledContainer ?: faded(colors.onSurface, 0.12f) else fill
+			val shownText = if (!disabled) text else disabledContent ?: faded(colors.onSurface, 0.38f)
+			setTextColor(shownText)
+			rippleColor = ColorStateList.valueOf(faded(text, 0.16f))
+			backgroundTintList = ColorStateList.valueOf(shownFill)
+			val isOutlined = variant == "outlined"
+			strokeWidth = if (isOutlined) dp(1f).toInt() else 0
+			strokeColor = ColorStateList.valueOf(
+				if (disabled) faded(colors.onSurface, 0.12f) else outline ?: colors.outlineVariant,
+			)
+			shapeAppearanceModel = shapeAppearanceModel.toBuilder().run {
+				if (radius < 0) setAllCornerSizes(ShapeAppearanceModel.PILL) else setAllCornerSizes(dp(radius))
+			}.build()
+		}
 	}
-
-	private fun apply() = mView.run {
-		val text = content ?: currentTextColor
-		setTextColor(text)
-		rippleColor = ColorStateList.valueOf(ColorUtils.setAlphaComponent(text, 0x29))
-		val isOutlined = variant == "outlined"
-		backgroundTintList = ColorStateList.valueOf(
-			if (isOutlined || variant == "text") android.graphics.Color.TRANSPARENT else container ?: android.graphics.Color.TRANSPARENT,
-		)
-		strokeWidth = if (isOutlined) dp(1f).toInt() else 0
-		strokeColor = ColorStateList.valueOf(outline ?: text)
-		shapeAppearanceModel = shapeAppearanceModel.toBuilder().run {
-			if (radius < 0) setAllCornerSizes(ShapeAppearanceModel.PILL) else setAllCornerSizes(dp(radius))
-		}.build()
-		elevation = 0f
-	}
-
-	private fun tell(event: String) =
-		lynxContext.eventEmitter.sendCustomEvent(LynxDetailEvent(sign, event, hashMapOf<String, Any>()))
-
-	/** Lynx would paint the whole box, and so over Material's own shape. */
-	override fun setBackgroundColor(color: Int) = Unit
 }
 
 // Switch
@@ -211,25 +308,20 @@ internal class SwitchSize : Sized() {
 	override fun size() = Pair(dp(52f), dp(48f))
 }
 
-class NativeSwitch(context: LynxContext) : LynxUI<MaterialSwitch>(context) {
-	private var thumbOn = 0xFFFFFFFF.toInt()
-	private var thumbOff = 0xFF79747E.toInt()
-	private var trackOn = 0xFF6750A4.toInt()
-	private var trackOff = 0xFFE6E0E9.toInt()
-	private var outline = 0xFF79747E.toInt()
+class NativeSwitch(context: LynxContext) : MaterialControl<MaterialSwitch>(context) {
+	private var thumbOn: Int? = null
+	private var thumbOff: Int? = null
+	private var trackOn: Int? = null
+	private var trackOff: Int? = null
+	private var outline: Int? = null
 	private var isSetting = false
 
-	// Lynx makes the view before this class has its fields, so the colors come after.
 	init {
-		mView.apply()
+		paint()
 	}
 
 	override fun createView(context: Context) = MaterialSwitch(themed(context)).apply {
-		setOnCheckedChangeListener { _, checked ->
-			if (!isSetting) lynxContext.eventEmitter.sendCustomEvent(
-				LynxDetailEvent(sign, "change", hashMapOf<String, Any>("checked" to checked)),
-			)
-		}
+		setOnCheckedChangeListener { _, checked -> if (!isSetting) tell("change", mapOf("checked" to checked)) }
 	}
 
 	@LynxProp(name = "checked", defaultBoolean = false)
@@ -240,38 +332,35 @@ class NativeSwitch(context: LynxContext) : LynxUI<MaterialSwitch>(context) {
 		isSetting = false
 	}
 
-	@LynxProp(name = "is-disabled", defaultBoolean = false)
-	fun setIsDisabled(disabled: Boolean) {
-		mView.isEnabled = !disabled
-	}
-
 	@LynxProp(name = "thumb-on")
-	fun setThumbOn(color: String?) = update { thumbOn = cssColor(color) ?: thumbOn }
+	fun setThumbOn(color: String?) = change { thumbOn = cssColor(color) }
 
 	@LynxProp(name = "thumb-off")
-	fun setThumbOff(color: String?) = update { thumbOff = cssColor(color) ?: thumbOff }
+	fun setThumbOff(color: String?) = change { thumbOff = cssColor(color) }
 
 	@LynxProp(name = "track-on")
-	fun setTrackOn(color: String?) = update { trackOn = cssColor(color) ?: trackOn }
+	fun setTrackOn(color: String?) = change { trackOn = cssColor(color) }
 
 	@LynxProp(name = "track-off")
-	fun setTrackOff(color: String?) = update { trackOff = cssColor(color) ?: trackOff }
+	fun setTrackOff(color: String?) = change { trackOff = cssColor(color) }
 
 	@LynxProp(name = "outline")
-	fun setOutline(color: String?) = update { outline = cssColor(color) ?: outline }
+	fun setOutline(color: String?) = change { outline = cssColor(color) }
 
-	private fun update(change: () -> Unit) {
-		change()
-		mView.apply()
+	private fun change(set: () -> Unit) {
+		set()
+		paint()
 	}
 
-	private fun MaterialSwitch.apply() {
-		thumbTintList = states(thumbOn, thumbOff)
-		trackTintList = states(trackOn, trackOff)
-		trackDecorationTintList = states(android.graphics.Color.TRANSPARENT, outline)
+	override fun paint() {
+		val colors = palette
+		mView.run {
+			thumbTintList = states(thumbOn ?: colors.onPrimary, thumbOff ?: colors.outline)
+			trackTintList = states(trackOn ?: colors.primary, trackOff ?: colors.surfaceContainerHighest)
+			trackDecorationTintList = states(android.graphics.Color.TRANSPARENT, outline ?: colors.outline)
+			alpha = if (disabled) DISABLED else 1f
+		}
 	}
-
-	override fun setBackgroundColor(color: Int) = Unit
 }
 
 // Checkbox
@@ -280,22 +369,19 @@ internal class CheckboxSize : Sized() {
 	override fun size() = Pair(dp(48f), dp(48f))
 }
 
-class NativeCheckbox(context: LynxContext) : LynxUI<MaterialCheckBox>(context) {
+class NativeCheckbox(context: LynxContext) : MaterialControl<MaterialCheckBox>(context) {
 	private var isSetting = false
-	private var on = 0xFF6750A4.toInt()
-	private var off = 0xFF79747E.toInt()
-	private var mark = 0xFFFFFFFF.toInt()
+	private var on: Int? = null
+	private var off: Int? = null
+	private var mark: Int? = null
 
-	// Lynx makes the view before this class has its fields, so the colors come after.
 	init {
-		mView.apply()
+		paint()
 	}
 
 	override fun createView(context: Context) = MaterialCheckBox(themed(context)).apply {
 		setOnCheckedChangeListener { _: CompoundButton, checked ->
-			if (!isSetting) lynxContext.eventEmitter.sendCustomEvent(
-				LynxDetailEvent(sign, "change", hashMapOf<String, Any>("checked" to checked)),
-			)
+			if (!isSetting) tell("change", mapOf("checked" to checked))
 		}
 	}
 
@@ -307,31 +393,28 @@ class NativeCheckbox(context: LynxContext) : LynxUI<MaterialCheckBox>(context) {
 		isSetting = false
 	}
 
-	@LynxProp(name = "is-disabled", defaultBoolean = false)
-	fun setIsDisabled(disabled: Boolean) {
-		mView.isEnabled = !disabled
-	}
-
 	@LynxProp(name = "color-on")
-	fun setOn(color: String?) = update { on = cssColor(color) ?: on }
+	fun setOn(color: String?) = change { on = cssColor(color) }
 
 	@LynxProp(name = "color-off")
-	fun setOff(color: String?) = update { off = cssColor(color) ?: off }
+	fun setOff(color: String?) = change { off = cssColor(color) }
 
 	@LynxProp(name = "mark")
-	fun setMark(color: String?) = update { mark = cssColor(color) ?: mark }
+	fun setMark(color: String?) = change { mark = cssColor(color) }
 
-	private fun update(change: () -> Unit) {
-		change()
-		mView.apply()
+	private fun change(set: () -> Unit) {
+		set()
+		paint()
 	}
 
-	private fun MaterialCheckBox.apply() {
-		buttonTintList = states(on, off)
-		buttonIconTintList = ColorStateList.valueOf(mark)
+	override fun paint() {
+		val colors = palette
+		mView.run {
+			buttonTintList = states(on ?: colors.primary, off ?: colors.onSurfaceVariant)
+			buttonIconTintList = ColorStateList.valueOf(mark ?: colors.onPrimary)
+			alpha = if (disabled) DISABLED else 1f
+		}
 	}
-
-	override fun setBackgroundColor(color: Int) = Unit
 }
 
 // Progress
@@ -341,32 +424,34 @@ internal class BarSize : Sized() {
 }
 
 /** A line that fills up, or slides when it has no value. */
-class NativeProgress(context: LynxContext) : LynxUI<LinearProgressIndicator>(context) {
-	override fun createView(context: Context) = LinearProgressIndicator(themed(context)).apply {
-		trackCornerRadius = dp(2f).toInt()
-		max = 100
+class NativeProgress(context: LynxContext) : MaterialControl<LinearProgressIndicator>(context) {
+	private var indicator: Int? = null
+	private var track: Int? = null
+
+	init {
+		paint()
 	}
 
-	/** 0 to 100. Under 0 it has no value, and slides. */
-	@LynxProp(name = "value", defaultFloat = -1f)
-	fun setValue(value: Float) {
-		if (value < 0) {
-			mView.isIndeterminate = true
-		} else {
-			mView.isIndeterminate = false
-			mView.setProgressCompat(value.toInt().coerceIn(0, 100), false)
-		}
+	override fun createView(context: Context) = LinearProgressIndicator(themed(context)).apply {
+		trackCornerRadius = dp(2f).toInt()
+		max = PRECISION
 	}
+
+	/** 0 to 1. Under 0 it has no value, and slides. */
+	@LynxProp(name = "value", defaultFloat = -1f)
+	fun setValue(value: Float) = show(mView, value)
 
 	/** Not `color`, which Lynx keeps for text. */
 	@LynxProp(name = "indicator")
 	fun setIndicator(color: String?) {
-		cssColor(color)?.let { mView.setIndicatorColor(it) }
+		indicator = cssColor(color)
+		paint()
 	}
 
 	@LynxProp(name = "track")
 	fun setTrack(color: String?) {
-		cssColor(color)?.let { mView.trackColor = it }
+		track = cssColor(color)
+		paint()
 	}
 
 	/** In dp. */
@@ -376,23 +461,45 @@ class NativeProgress(context: LynxContext) : LynxUI<LinearProgressIndicator>(con
 		mView.trackCornerRadius = dp(value / 2).toInt()
 	}
 
-	override fun setBackgroundColor(color: Int) = Unit
+	override fun paint() {
+		val colors = palette
+		mView.setIndicatorColor(indicator ?: colors.primary)
+		mView.trackColor = track ?: colors.secondaryContainer
+	}
 }
 
 internal class RingSize : Sized() {
 	override fun size() = Pair(dp(40f), dp(40f))
 }
 
-/** A ring that turns while something loads. */
-class NativeSpinner(context: LynxContext) : LynxUI<CircularProgressIndicator>(context) {
-	override fun createView(context: Context) = CircularProgressIndicator(themed(context)).apply {
-		isIndeterminate = true
+/** A ring that turns while something loads, or fills up when it has a value. */
+class NativeSpinner(context: LynxContext) : MaterialControl<CircularProgressIndicator>(context) {
+	private var indicator: Int? = null
+	private var track: Int? = null
+
+	init {
+		paint()
 	}
 
-	/** Not `color`, which Lynx keeps for text. */
+	override fun createView(context: Context) = CircularProgressIndicator(themed(context)).apply {
+		isIndeterminate = true
+		max = PRECISION
+	}
+
+	/** 0 to 1. Under 0 it has no value, and turns. */
+	@LynxProp(name = "value", defaultFloat = -1f)
+	fun setValue(value: Float) = show(mView, value)
+
 	@LynxProp(name = "indicator")
 	fun setIndicator(color: String?) {
-		cssColor(color)?.let { mView.setIndicatorColor(it) }
+		indicator = cssColor(color)
+		paint()
+	}
+
+	@LynxProp(name = "track")
+	fun setTrack(color: String?) {
+		track = cssColor(color)
+		paint()
 	}
 
 	/** In dp. The ring's size is its box. */
@@ -402,8 +509,22 @@ class NativeSpinner(context: LynxContext) : LynxUI<CircularProgressIndicator>(co
 		mView.trackThickness = dp(value / 10).toInt().coerceAtLeast(dp(2f).toInt())
 	}
 
-	override fun setBackgroundColor(color: Int) = Unit
+	override fun paint() {
+		mView.setIndicatorColor(indicator ?: palette.primary)
+		// Material's spinner shows no track while it turns, and the track only behind a value.
+		mView.trackColor = track ?: android.graphics.Color.TRANSPARENT
+	}
+}
+
+private fun show(view: com.google.android.material.progressindicator.BaseProgressIndicator<*>, value: Float) {
+	if (value < 0) {
+		view.isIndeterminate = true
+	} else {
+		view.isIndeterminate = false
+		view.setProgressCompat((value.coerceIn(0f, 1f) * PRECISION).toInt(), false)
+	}
 }
 
 private const val HEIGHT = 40f
 private const val DISABLED = 0.38f
+private const val PRECISION = 1000
