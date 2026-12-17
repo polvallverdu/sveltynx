@@ -35,6 +35,7 @@ export default defineConfig({
 						"guides/screen-readers",
 						"guides/native-modules",
 						"guides/sign-in",
+						"guides/camera",
 						"guides/notifications",
 						"guides/sqlite",
 						"guides/languages",

@@ -40,6 +40,8 @@ export function syncAndroid(root: string, config: ResolvedConfig): void {
 		devServer: `http://localhost:${PHONE_PORTS.web}`,
 		library: path.dirname(library),
 		firebase: Boolean(config.android.googleServicesFile),
+		// What `@sveltynx/camera` reads codes with.
+		scanner: config.media.scanner.android || "none",
 		// Packages with native code, as `name=folder`. `settings.gradle.kts` adds them to the app.
 		modules: findModules(root)
 			.filter(({ manifest }) => manifest.android)

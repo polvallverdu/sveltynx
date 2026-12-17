@@ -42,6 +42,9 @@ function contentOf(file: string): Uint8Array {
 	return Buffer.from(bytes.toString("latin1").replaceAll("\r\n", "\n"), "latin1");
 }
 
+/** With these readers of codes the name of an app's native half stays what it was. */
+const USUAL = { android: "zxing", ios: "apple" };
+
 /**
  * Names the native half of the app. A bundle only runs in an app with the same one, as it may call
  * native code that another does not have.
@@ -54,6 +57,9 @@ export function runtimeVersion(root: string, config: ResolvedConfig, platform: P
 		platform === "ios"
 			? { infoPlist, entitlements }
 			: { firebase: Boolean(config.android.googleServicesFile) },
+		...(config.media.scanner[platform] === USUAL[platform]
+			? []
+			: [{ scanner: config.media.scanner[platform] }]),
 	];
 	const add = (name: string, folder: string) => {
 		for (const [inner, file] of list(folder, IGNORED))

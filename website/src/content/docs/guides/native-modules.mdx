@@ -9,6 +9,7 @@ A native module is a package with Kotlin and Swift in it. Its functions have the
 | ------- | ------ | ------------ |
 | `@sveltynx/apple-authentication` | `expo-apple-authentication` | [Sign in with Apple](/guides/sign-in/#apple) on iOS |
 | `@sveltynx/auth-session` | `expo-auth-session` | [Sign in](/guides/sign-in/) with OAuth and OpenID Connect on Android, iOS and the web |
+| `@sveltynx/camera` | `expo-camera` | [The camera, and QR codes and barcodes](/guides/camera/) |
 | `@sveltynx/clipboard` | `expo-clipboard` | Copy and paste texts, links and pictures |
 | `@sveltynx/crypto` | `expo-crypto` | Hashes, random values and AES |
 | `@sveltynx/dialogs` | | [Alerts, menus and pickers](/guides/dialogs/) for a day or a time |
@@ -182,6 +183,80 @@ export const levelAfter = (time: number) => battery.callAsync<number>('levelAfte
   }
 }
 ```
+
+### Elements
+
+A module can bring elements too, such as a map or the camera. Its tag needs a hyphen. This one is a box in one color:
+
+```svelte
+<echo-box bind:this={box} fill="#ff3e00" onpainted={(event) => console.log(event.detail.color)} />
+```
+
+```kotlin title="BoxElement.kt"
+class BoxElement(context: LynxContext) : Element<View>(context) {
+	override fun createView(context: Context) = View(context)
+
+	@LynxProp(name = "fill")
+	fun setFill(color: String?) = view.setBackgroundColor(color?.let(Color::parseColor) ?: Color.TRANSPARENT)
+
+	fun paint(color: String) {
+		setFill(color)
+		send("painted", mapOf("color" to color))
+	}
+}
+```
+
+```xml title="AndroidManifest.xml"
+<meta-data android:name="dev.sveltynx.element.echo-box" android:value="com.example.echo.BoxElement" />
+```
+
+```swift title="BoxElement.swift"
+import Lynx
+import Sveltynx
+import UIKit
+
+final class BoxElement: LynxUI<UIView> {
+	override func createView() -> UIView? { UIView() }
+
+	@objc(__lynx_prop_config__echo_box_fill)
+	class func fillConfig() -> [String] { ["fill", "setFill", "NSString*"] }
+
+	@objc(setFill:requestReset:)
+	func setFill(_ color: String?, requestReset: Bool) { view().backgroundColor = /* … */ }
+
+	func paint(_ color: String) {
+		/* … */
+		send("painted", ["color": color])
+	}
+}
+```
+
+```json title="package.json"
+"ios": { "path": "ios", "modules": { "Echo": "EchoModule" }, "elements": { "echo-box": "BoxElement" } }
+```
+
+A prop is an attribute, and `send` calls the element's `on<event>` with `detail`. For a method, the page gives a function of the module the element's number, and the module finds the element by it:
+
+```ts
+import { elementId, nativeModule } from 'sveltynx/module';
+
+await nativeModule('Echo').callAsync('paint', elementId(box), '#2244cc');
+```
+
+```kotlin
+asyncFunction("paint", Dispatchers.Main) { args -> element<BoxElement>(args.int(0)).paint(args.string(1)) }
+```
+
+```swift
+asyncFunction("paint") { [weak self] args in try await self?.paint(args.int(0), args.string(1)) }
+
+@MainActor private func paint(_ id: Int, _ color: String) throws {
+	let box: BoxElement = try element(id)
+	box.paint(color)
+}
+```
+
+An element that is no longer on the page fails with `ERR_ELEMENT_MISSING`. Lynx makes the Android view before the class has its fields, so keep the state in the view. An element has its module with `module("Echo")`.
 
 ## What to know
 

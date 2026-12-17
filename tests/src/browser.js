@@ -10,10 +10,13 @@ const TYPES = {
 	".wasm": "application/wasm",
 };
 
-export const launch = () =>
-	chromium.launch(
-		process.env.CHROME_PATH ? { executablePath: process.env.CHROME_PATH } : { channel: "chrome" },
-	);
+export const launch = (args = []) =>
+	chromium.launch({
+		args,
+		...(process.env.CHROME_PATH
+			? { executablePath: process.env.CHROME_PATH }
+			: { channel: "chrome" }),
+	});
 
 /** Serves `bundle` in Lynx's web preview. */
 export async function servePreview(bundle) {

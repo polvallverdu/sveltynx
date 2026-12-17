@@ -42,6 +42,18 @@ final class EchoModule: NativeModule {
 			counter.property("count", get: { $0.count }) { counter, args in counter.count = try args.int(0) }
 			counter.property("name", get: { _ in "counter" })
 		}
+		asyncFunction("paint") { [weak self] args in try await self?.paint(args.int(0), args.string(1)) }
+		asyncFunction("look") { [weak self] args in try await self?.look(args.int(0)) }
+	}
+
+	@MainActor private func paint(_ id: Int, _ color: String) throws {
+		let box: BoxElement = try element(id)
+		try box.paint(color)
+	}
+
+	@MainActor private func look(_ id: Int) throws -> String {
+		let box: BoxElement = try element(id)
+		return box.look()
 	}
 
 	private static func copy(_ value: Any?) -> Any? {

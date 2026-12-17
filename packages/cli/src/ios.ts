@@ -259,6 +259,13 @@ export function syncIos(root: string, config: ResolvedConfig): void {
 		merge(entitlements, manifest.ios?.entitlements);
 	}
 
+	const classes = (kind: "modules" | "elements") =>
+		Object.fromEntries(
+			modules.flatMap(({ id, manifest }) =>
+				Object.entries(manifest.ios?.[kind] ?? {}).map(([name, type]) => [name, `${id}.${type}`]),
+			),
+		);
+
 	w(
 		"app.xcconfig",
 		`PRODUCT_BUNDLE_IDENTIFIER = ${bundleId(config.id)}
@@ -300,12 +307,10 @@ CURRENT_PROJECT_VERSION = ${config.build}
 			NSAllowsLocalNetworking: true,
 			...(server?.protocol === "http:" && !isLocal(server) && { NSAllowsArbitraryLoads: true }),
 		},
-		// The Swift class of each native module, which `Modules.swift` looks up by name.
-		SveltynxModules: Object.fromEntries(
-			modules.flatMap(({ id, manifest }) =>
-				Object.entries(manifest.ios?.modules ?? {}).map(([name, type]) => [name, `${id}.${type}`]),
-			),
-		),
+		// The Swift class of each native module and element, which the app looks up by name.
+		SveltynxModules: classes("modules"),
+		SveltynxElements: classes("elements"),
+		...(config.media.scanner.ios === false && { SveltynxScanner: false }),
 		SveltynxServer: config.server,
 		SveltynxDevBundle: `http://localhost:${PHONE_PORTS.native}`,
 		SveltynxDevServer: `http://localhost:${PHONE_PORTS.web}`,

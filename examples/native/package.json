@@ -20,6 +20,7 @@
     "@sveltynx/apple-authentication": "workspace:^",
     "@sveltynx/auth-session": "workspace:^",
     "@sveltynx/cli": "workspace:^",
+    "@sveltynx/camera": "workspace:^",
     "@sveltynx/clipboard": "workspace:^",
     "@sveltynx/crypto": "workspace:^",
     "@sveltynx/dialogs": "workspace:^",
