@@ -75,6 +75,7 @@ export function syncAndroid(root: string, config: ResolvedConfig): void {
 	} else {
 		fs.rmSync(languages, { force: true });
 	}
+	updateManifest(path.join(root, "android/app/src/main/AndroidManifest.xml"));
 	const firebase = firebaseValues(config);
 	write(
 		"res/values/sveltynx_firebase.xml",
@@ -258,4 +259,30 @@ export function runAndroid(
 	);
 	if (ports) connectPhones(ports);
 	run(adb, ["-s", serial, "shell", "am", "start", "-n", `${id}/${ACTIVITY}`], { env });
+}
+
+/**
+ * Adds to the app's manifest what Android takes only from there, for apps made before Sveltynx
+ * needed it: the app's languages, and an activity that stays when the language changes. It changes
+ * nothing that is there already.
+ */
+export function updateManifest(file: string): void {
+	if (!fs.existsSync(file)) return;
+	const before = fs.readFileSync(file, "utf8");
+	let text = before.replace(/<application\b(?![^>]*android:localeConfig=)/, (tag) => {
+		const indent = before.match(/<application\b[^>]*?\n(\s+)android:/)?.[1];
+		return indent
+			? `${tag}\n${indent}android:localeConfig="@xml/sveltynx_languages"`
+			: `${tag} android:localeConfig="@xml/sveltynx_languages"`;
+	});
+	text = text.replace(
+		/(<activity\b[^>]*android:name="dev\.sveltynx\.SveltynxActivity"[^>]*android:configChanges=")([^"]*)"/,
+		(_, start: string, changes: string) => {
+			const list = changes.split("|").filter(Boolean);
+			for (const change of ["locale", "layoutDirection"])
+				if (!list.includes(change)) list.push(change);
+			return `${start}${list.join("|")}"`;
+		},
+	);
+	if (text !== before) fs.writeFileSync(file, text);
 }

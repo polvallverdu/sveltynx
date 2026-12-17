@@ -76,3 +76,24 @@ test("gives Firebase its project, if it is of this app", async () => {
 	write(folder, app("dev.other", "1:other"));
 	expect(() => syncAndroid(folder, config)).toThrow('for dev.other, not for "dev.cafe"');
 });
+
+test("adds what Android takes only from the app's manifest, once", async () => {
+	const folder = configure(`{ name: "A", id: "a.b" }`);
+	const file = path.join(folder, "android/app/src/main/AndroidManifest.xml");
+	const old = fs
+		.readFileSync(
+			path.join(import.meta.dir, "../../create/template/android/app/src/main/AndroidManifest.xml"),
+			"utf8",
+		)
+		.replace(/\n\t\tandroid:localeConfig="[^"]*"/, "")
+		.replace("|locale|layoutDirection", "");
+	expect(old).not.toContain("localeConfig");
+	fs.mkdirSync(path.dirname(file), { recursive: true });
+	fs.writeFileSync(file, old);
+	syncAndroid(folder, await readConfig(folder));
+	const now = fs.readFileSync(file, "utf8");
+	expect(now).toContain(`<application\n\t\tandroid:localeConfig="@xml/sveltynx_languages"\n`);
+	expect(now).toContain('|density|locale|layoutDirection"');
+	syncAndroid(folder, await readConfig(folder));
+	expect(fs.readFileSync(file, "utf8")).toBe(now);
+});

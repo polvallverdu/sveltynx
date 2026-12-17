@@ -148,6 +148,4 @@ export default defineConfig({
 
 On Android 13 and later, the app's page in the settings then lets the user choose one of them for this app. `getLocales()` gives that one first. On iOS they go into `CFBundleLocalizations`, so that the App Store lists them and Settings offers them for the app.
 
-<Aside>
-An app made before Sveltynx had this needs one line in `android/app/src/main/AndroidManifest.xml`, as Android takes it only from the app itself: `android:localeConfig="@xml/sveltynx_languages"` on `<application>`.
-</Aside>
+Android takes the languages only from the app's own `AndroidManifest.xml`. `sveltynx android` adds `android:localeConfig` there if an older app does not have it yet.
