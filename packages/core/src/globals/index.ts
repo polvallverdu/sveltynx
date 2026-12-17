@@ -27,4 +27,5 @@ export const GLOBALS: Readonly<Record<string, string>> = {
 	btoa: "base64",
 	structuredClone: "structured-clone",
 	localStorage: "local-storage",
+	Intl: "intl",
 };

@@ -27,6 +27,7 @@ const camera = {
 		path: "ios",
 		c: "native",
 		modules: { Camera: "CameraModule" },
+		elements: { "native-camera": "CameraElement" },
 		frameworks: ["AVFoundation"],
 		packages: [{ url: "https://example.com/zip.git", version: "1.2.0", products: ["Zip"] }],
 		infoPlist: {
@@ -86,11 +87,18 @@ test("hands them to Xcode", async () => {
 	const ios = path.join(folder, ".sveltynx/ios");
 	const info = fs.readFileSync(path.join(ios, "Info.plist"), "utf8");
 	expect(info).toContain("<key>Camera</key>\n\t\t<string>acme_camera.CameraModule</string>");
+	expect(info).toContain(
+		"<key>native-camera</key>\n\t\t<string>acme_camera.CameraElement</string>",
+	);
 	expect(info).toContain("<string>Café takes pictures</string>");
 	expect(info).toMatch(/<string>fetch<\/string>\s*<string>audio<\/string>/);
 	const swift = fs.readFileSync(path.join(ios, "modules/Package.swift"), "utf8");
 	expect(swift).toContain('.package(url: "https://example.com/zip.git", from: "1.2.0")');
 	expect(swift).toContain('.product(name: "Zip", package: "zip")');
+	expect(swift).toContain(
+		'.package(url: "https://github.com/lynx-family/lynx-spm.git", from: "4.0.0")',
+	);
+	expect(swift).toContain('.product(name: "Lynx", package: "lynx-spm")');
 	expect(swift).toContain('.linkedFramework("AVFoundation")');
 	expect(swift).toContain('.target(name: "acme_camera_c", path: "Sources/acme_camera_c")');
 	expect(swift).toContain('\t\t\t\t"acme_camera_c",\n');

@@ -17,6 +17,7 @@ final class ModuleHost {
 	/// The modules behind the globals of `packages/core`, which every app has.
 	private static let builtIn: [String: NativeModule.Type] = [
 		"Updates": UpdatesModule.self,
+		"Intl": IntlModule.self,
 		"WebCrypto": WebCryptoModule.self,
 		"WebSocket": WebSocketModule.self,
 	]
@@ -25,7 +26,23 @@ final class ModuleHost {
 	private static let classes =
 		Bundle.main.object(forInfoDictionaryKey: "SveltynxModules") as? [String: String] ?? [:]
 
+	/// The modules of each page, for its elements.
+	static let hosts = NSMapTable<UIView, ModuleHost>.weakToWeakObjects()
+	private weak var page: LynxView?
+
 	init(controller: SveltynxViewController) { self.controller = controller }
+
+	func attach(_ page: LynxView) {
+		self.page = page
+		Self.hosts.setObject(self, forKey: page)
+	}
+
+	/// Lynx keeps a removed element for a while, and finds it by its number.
+	func element(_ id: Int) -> AnyObject? {
+		guard let sign = Int32(exactly: id), let element = page?.findUI(by: sign), element.view().superview != nil
+		else { return nil }
+		return element
+	}
 
 	@MainActor static func launch() {
 		for name in classes.values { (NSClassFromString(name) as? NativeModule.Type)?.onLaunch() }

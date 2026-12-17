@@ -12,6 +12,8 @@ import com.lynx.react.bridge.JavaOnlyArray
 import com.lynx.react.bridge.JavaOnlyMap
 import com.lynx.react.bridge.ReadableArray
 import com.lynx.react.bridge.WritableMap
+import com.lynx.tasm.LynxView
+import com.lynx.tasm.behavior.ui.LynxBaseUI
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
@@ -21,10 +23,12 @@ import kotlinx.coroutines.cancel
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
-private const val PREFIX = "dev.sveltynx.module."
+private const val MODULE = "dev.sveltynx.module."
+private const val ELEMENT = "dev.sveltynx.element."
 
 /** The modules behind the globals of `packages/core`, which every app has. */
 private val BUILT_IN: Map<String, () -> Module> = mapOf(
+	"Intl" to ::IntlModule,
 	"Updates" to ::UpdatesModule,
 	"WebCrypto" to ::WebCryptoModule,
 	"WebSocket" to ::WebSocketModule,
@@ -40,12 +44,26 @@ class ModuleHost internal constructor(internal val activity: FragmentActivity) {
 	private var isDelivering = false
 	internal val objects = SharedObjects(this)
 
-	private val classes: Map<String, String> = activity.packageManager
-		.getApplicationInfo(activity.packageName, PackageManager.GET_META_DATA)
-		.metaData?.run {
-			keySet().filter { it.startsWith(PREFIX) }
-				.associate { it.removePrefix(PREFIX) to getString(it).orEmpty() }
-		}.orEmpty()
+	private val data = activity.packageManager
+		.getApplicationInfo(activity.packageName, PackageManager.GET_META_DATA).metaData
+	private val classes = classes(MODULE)
+	private var page: LynxView? = null
+
+	private fun classes(prefix: String): Map<String, String> = data?.run {
+		keySet().filter { it.startsWith(prefix) }
+			.associate { it.removePrefix(prefix) to getString(it).orEmpty() }
+	}.orEmpty()
+
+	/** The elements that the modules bring. */
+	internal fun elements() = moduleElements(classes(ELEMENT))
+
+	/** The page has to know its modules before it makes its first element. */
+	internal fun attach(page: LynxView) {
+		this.page = page
+		page.lynxContext.putSharedData(HOST, this)
+	}
+
+	internal fun element(id: Int): LynxBaseUI? = page?.lynxContext?.lynxUIOwner?.findLynxUIBySign(id)
 
 	internal fun has(name: String) = name in BUILT_IN || name in classes
 
@@ -124,6 +142,7 @@ class ModuleHost internal constructor(internal val activity: FragmentActivity) {
 		objects.releaseAll()
 		each(Module::onDestroy)
 		modules.clear()
+		page = null
 	}
 }
 

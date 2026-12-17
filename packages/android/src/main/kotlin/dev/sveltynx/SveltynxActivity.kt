@@ -134,7 +134,7 @@ open class SveltynxActivity : FragmentActivity() {
 		updates?.launch()
 		val opened = link
 		val fresh = LynxViewBuilder()
-			.addBehaviors(ELEMENTS)
+			.addBehaviors(ELEMENTS + freshModules.elements())
 			.setTemplateProvider(BundleProvider(applicationContext, server, updates))
 			.setResourceProvider(LynxProviderRegistry.LYNX_PROVIDER_TYPE_FONT, FontProvider(applicationContext))
 			.setEnableMTSModule(true)
@@ -144,6 +144,7 @@ open class SveltynxActivity : FragmentActivity() {
 			}
 			.setFontScale(resources.configuration.fontScale)
 			.build(this)
+			.also(freshModules::attach)
 		fresh.addLynxViewClient(object : LynxViewClient() {
 			private var error = ""
 			private var isShown = false
@@ -220,6 +221,7 @@ open class SveltynxActivity : FragmentActivity() {
 
 	private fun props(): Map<String, Any?> = mapOf(
 		"platform" to "android",
+		"locale" to resources.configuration.locales[0].toLanguageTag(),
 		"safeArea" to insets,
 		"keyboard" to keyboardOpen,
 		"colorSchemeChoice" to colorSchemeChoice,

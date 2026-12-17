@@ -110,6 +110,15 @@ open class NativeModule: NSObject {
 	/// The page is gone. What the module opened has to be closed here.
 	open func onDestroy() {}
 
+	/// An element on the page, by the number that `elementId` gives JavaScript. Only on the main thread,
+	/// so its function needs `@MainActor`.
+	public func element<Element: AnyObject>(_ id: Int) throws -> Element {
+		guard let element = host?.element(id) as? Element else {
+			throw ModuleError("ERR_ELEMENT_MISSING", "The element is not on the page")
+		}
+		return element
+	}
+
 	/// What the user said to a question such as "may the app use the camera?", as JavaScript's
 	/// `PermissionResponse`. `status` is `granted`, `denied` or `undetermined`. iOS asks only once.
 	public static func permissionResponse(_ status: String) -> [String: Any] {

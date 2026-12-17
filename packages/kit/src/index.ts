@@ -53,7 +53,16 @@ export function sveltynx() {
 				// the others to put the right name in place of Expo's.
 				ssr: { noExternal: ["@sveltynx/kit", ...users] },
 				// Vite would move its code away from the worker and the WebAssembly next to it.
-				optimizeDeps: { exclude: ["@sveltynx/sqlite", "@sqlite.org/sqlite-wasm"] },
+				// And it would load the page again when a page first reads a code.
+				optimizeDeps: {
+					exclude: [
+						"@sveltynx/sqlite",
+						"@sqlite.org/sqlite-wasm",
+						"@sveltynx/camera",
+						"barcode-detector",
+						"zxing-wasm",
+					],
+				},
 			};
 		},
 		/** Puts the phone's bundle on the website, where installed apps look for a newer one. */

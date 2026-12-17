@@ -7,6 +7,9 @@
       "path": "ios",
       "modules": {
         "Echo": "EchoModule"
+      },
+      "elements": {
+        "echo-box": "BoxElement"
       }
     }
   }

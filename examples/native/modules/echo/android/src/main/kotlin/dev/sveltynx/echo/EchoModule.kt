@@ -5,6 +5,7 @@ import dev.sveltynx.Module
 import dev.sveltynx.ModuleError
 import dev.sveltynx.Options
 import dev.sveltynx.SharedObject
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 
 /** Gives back what it gets. The app's checks of the bridge use it. */
@@ -37,6 +38,8 @@ class EchoModule : Module() {
 			property("count", { it.count }) { counter, args -> counter.count = args.int(0) }
 			property("name", { "counter" })
 		}
+		asyncFunction("paint", Dispatchers.Main) { args -> element<BoxElement>(args.int(0)).paint(args.string(1)) }
+		asyncFunction("look", Dispatchers.Main) { args -> element<BoxElement>(args.int(0)).look() }
 	}
 
 	private fun copy(value: Any?): Any? = when (value) {
