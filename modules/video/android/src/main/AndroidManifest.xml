@@ -1,0 +1,8 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+	<uses-permission android:name="android.permission.INTERNET" />
+	<application>
+		<meta-data android:name="dev.sveltynx.module.Video" android:value="dev.sveltynx.video.VideoModule" />
+		<meta-data android:name="dev.sveltynx.element.native-video" android:value="dev.sveltynx.video.VideoElement" />
+		<meta-data android:name="dev.sveltynx.element.native-video-surface" android:value="dev.sveltynx.video.VideoSurfaceElement" />
+	</application>
+</manifest>

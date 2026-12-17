@@ -1,0 +1,444 @@
+import { onDestroy } from "svelte";
+import { createSubscriber } from "svelte/reactivity";
+import type {
+	AudioTrack,
+	SubtitleTrack,
+	VideoPlayer,
+	VideoPlayerEvents,
+	VideoPlayerStatus,
+	VideoSource,
+	VideoViewComponent,
+} from "./types.js";
+import View from "./web/VideoView.svelte";
+
+export type * from "./types.js";
+
+/** The events of the element after which a value may have changed. */
+const CHANGES = [
+	"play",
+	"pause",
+	"playing",
+	"waiting",
+	"seeking",
+	"seeked",
+	"timeupdate",
+	"durationchange",
+	"volumechange",
+	"ratechange",
+	"loadstart",
+	"loadedmetadata",
+	"canplay",
+	"progress",
+	"ended",
+	"error",
+	"emptied",
+];
+
+const isHls = (source: { uri: string; contentType?: string }) =>
+	source.contentType === "hls" ||
+	(source.contentType !== "progressive" && /\.m3u8($|\?)/i.test(source.uri));
+
+type Hls = { destroy(): void };
+
+const trackOf = (
+	track: { id: string; language?: string | null; label?: string | null },
+	index: number,
+) => ({
+	id: track.id || String(index),
+	language: track.language || null,
+	label: track.label || null,
+});
+
+/** A player of the browser: a `<video>` element that `<VideoView>` puts on the page. */
+class WebVideoPlayer implements VideoPlayer {
+	/** Undefined while the page is made on the server. */
+	readonly video: HTMLVideoElement | undefined;
+	#hls: Hls | undefined;
+	#source: Exclude<VideoSource, string> = null;
+	#waiting = false;
+	#released = false;
+	#interval = 0;
+	#timer: ReturnType<typeof setInterval> | undefined;
+	#listeners = new Map<string, Set<(data: never) => void>>();
+	#subscribe = createSubscriber((changed) => {
+		const video = this.video;
+		if (!video) return;
+		for (const event of CHANGES) video.addEventListener(event, changed);
+		video.textTracks.addEventListener("change", changed);
+		video.textTracks.addEventListener("addtrack", changed);
+		return () => {
+			for (const event of CHANGES) video.removeEventListener(event, changed);
+			video.textTracks.removeEventListener("change", changed);
+			video.textTracks.removeEventListener("addtrack", changed);
+		};
+	});
+	staysActiveInBackground = true;
+
+	constructor(source: VideoSource) {
+		if (typeof document === "undefined") return;
+		const video = document.createElement("video");
+		video.playsInline = true;
+		video.preload = "auto";
+		video.crossOrigin = "anonymous";
+		video.style.width = "100%";
+		video.style.height = "100%";
+		video.style.display = "block";
+		this.video = video;
+		this.#watch(video);
+		this.replace(source);
+	}
+
+	#emit<Event extends keyof VideoPlayerEvents>(
+		event: Event,
+		data?: VideoPlayerEvents[Event],
+	): void {
+		for (const listener of this.#listeners.get(event) ?? []) {
+			(listener as (data: VideoPlayerEvents[Event] | undefined) => void)(data);
+		}
+	}
+
+	/** Tells `addListener` what the element tells. */
+	#watch(video: HTMLVideoElement): void {
+		let status = this.status;
+		let playing = false;
+		let volume = 1;
+		let muted = false;
+		let rate = 1;
+		const statusChanged = () => {
+			if (this.status === status) return;
+			const oldStatus = status;
+			status = this.status;
+			this.#emit("statusChange", {
+				status,
+				oldStatus,
+				...(this.error ? { error: this.error } : {}),
+			});
+		};
+		// By the event, not by the element: a pause right after play() comes before the "play" event.
+		const playingChanged = (isPlaying: boolean) => {
+			if (isPlaying === playing) return;
+			playing = isPlaying;
+			this.#emit("playingChange", { isPlaying, oldIsPlaying: !isPlaying });
+		};
+		video.addEventListener("waiting", () => {
+			this.#waiting = true;
+			statusChanged();
+		});
+		for (const event of ["playing", "canplay", "seeked"]) {
+			video.addEventListener(event, () => {
+				this.#waiting = false;
+				statusChanged();
+			});
+		}
+		for (const event of ["loadstart", "error", "emptied"])
+			video.addEventListener(event, statusChanged);
+		video.addEventListener("play", () => playingChanged(true));
+		for (const event of ["pause", "ended", "emptied"]) {
+			video.addEventListener(event, () => playingChanged(false));
+		}
+		video.addEventListener("ended", () => this.#emit("playToEnd"));
+		video.addEventListener("loadedmetadata", () => {
+			this.#emit("sourceLoad", {
+				videoSource: this.#source,
+				duration: this.duration,
+				availableSubtitleTracks: this.availableSubtitleTracks,
+				availableAudioTracks: this.availableAudioTracks,
+			});
+		});
+		video.addEventListener("volumechange", () => {
+			if (video.volume !== volume) {
+				this.#emit("volumeChange", { volume: video.volume, oldVolume: volume });
+				volume = video.volume;
+			}
+			if (video.muted !== muted) {
+				this.#emit("mutedChange", { muted: video.muted, oldMuted: muted });
+				muted = video.muted;
+			}
+		});
+		video.addEventListener("ratechange", () => {
+			if (video.playbackRate === rate) return;
+			this.#emit("playbackRateChange", { playbackRate: video.playbackRate, oldPlaybackRate: rate });
+			rate = video.playbackRate;
+		});
+		let subtitles = "";
+		let subtitle: SubtitleTrack | null = null;
+		const tracksChanged = () => {
+			const available = this.availableSubtitleTracks;
+			if (JSON.stringify(available) !== subtitles) {
+				this.#emit("availableSubtitleTracksChange", { availableSubtitleTracks: available });
+				subtitles = JSON.stringify(available);
+			}
+			const shown = this.subtitleTrack;
+			if (shown?.id !== subtitle?.id) {
+				this.#emit("subtitleTrackChange", { subtitleTrack: shown, oldSubtitleTrack: subtitle });
+				subtitle = shown;
+			}
+		};
+		video.textTracks.addEventListener("addtrack", tracksChanged);
+		video.textTracks.addEventListener("change", tracksChanged);
+		document.addEventListener("visibilitychange", () => {
+			if (document.visibilityState === "hidden" && !this.staysActiveInBackground) video.pause();
+		});
+	}
+
+	#read(): HTMLVideoElement | undefined {
+		this.#subscribe();
+		return this.video;
+	}
+
+	get playing() {
+		const video = this.#read();
+		return !!video && !video.paused && !video.ended;
+	}
+	get status(): VideoPlayerStatus {
+		const video = this.#read();
+		if (!video || !this.#source) return "idle";
+		if (video.error) return "error";
+		if (this.#waiting || video.readyState < HTMLMediaElement.HAVE_FUTURE_DATA) return "loading";
+		return "readyToPlay";
+	}
+	get error() {
+		const error = this.#read()?.error;
+		return error
+			? { message: error.message || `The browser failed with code ${error.code}` }
+			: null;
+	}
+	get currentTime() {
+		return this.#read()?.currentTime ?? 0;
+	}
+	set currentTime(seconds: number) {
+		if (this.video) this.video.currentTime = Math.max(0, seconds);
+	}
+	get duration() {
+		const duration = this.#read()?.duration ?? 0;
+		return Number.isFinite(duration) ? duration : 0;
+	}
+	get bufferedPosition() {
+		const video = this.#read();
+		if (!video) return 0;
+		const { buffered, currentTime } = video;
+		for (let i = 0; i < buffered.length; i++) {
+			if (buffered.start(i) <= currentTime && currentTime <= buffered.end(i))
+				return buffered.end(i);
+		}
+		return 0;
+	}
+	get isLive() {
+		return this.#read()?.duration === Number.POSITIVE_INFINITY;
+	}
+	get loop() {
+		return this.#read()?.loop ?? false;
+	}
+	set loop(loop: boolean) {
+		if (this.video) this.video.loop = loop;
+	}
+	get muted() {
+		return this.#read()?.muted ?? false;
+	}
+	set muted(muted: boolean) {
+		if (this.video) this.video.muted = muted;
+	}
+	get volume() {
+		return this.#read()?.volume ?? 1;
+	}
+	set volume(volume: number) {
+		if (this.video) this.video.volume = Math.min(1, Math.max(0, volume));
+	}
+	get playbackRate() {
+		return this.#read()?.playbackRate ?? 1;
+	}
+	set playbackRate(rate: number) {
+		if (this.video) this.video.playbackRate = Math.min(16, Math.max(0.1, rate));
+	}
+	get preservesPitch() {
+		return this.video?.preservesPitch ?? true;
+	}
+	set preservesPitch(preserves: boolean) {
+		if (this.video) this.video.preservesPitch = preserves;
+	}
+	get timeUpdateEventInterval() {
+		return this.#interval;
+	}
+	set timeUpdateEventInterval(seconds: number) {
+		this.#interval = Math.max(0, seconds);
+		clearInterval(this.#timer);
+		this.#timer = undefined;
+		if (!this.#interval) return;
+		this.#timer = setInterval(() => {
+			if (!this.playing) return;
+			this.#emit("timeUpdate", {
+				currentTime: this.currentTime,
+				bufferedPosition: this.bufferedPosition,
+				currentLiveTimestamp: null,
+				currentOffsetFromLive: null,
+			});
+		}, this.#interval * 1000);
+	}
+
+	#subtitles(): TextTrack[] {
+		const tracks = this.#read()?.textTracks;
+		if (!tracks) return [];
+		return [...tracks].filter((track) => track.kind === "subtitles" || track.kind === "captions");
+	}
+	get availableSubtitleTracks(): SubtitleTrack[] {
+		return this.#subtitles().map(trackOf);
+	}
+	get subtitleTrack(): SubtitleTrack | null {
+		const tracks = this.#subtitles();
+		const index = tracks.findIndex((track) => track.mode === "showing");
+		const track = tracks[index];
+		return track ? trackOf(track, index) : null;
+	}
+	set subtitleTrack(wanted: SubtitleTrack | null) {
+		this.#subtitles().forEach((track, index) => {
+			track.mode = wanted && trackOf(track, index).id === wanted.id ? "showing" : "disabled";
+		});
+	}
+	get availableAudioTracks(): AudioTrack[] {
+		// Only Safari lists them.
+		const tracks = (this.#read() as { audioTracks?: ArrayLike<AudioTrack> } | undefined)
+			?.audioTracks;
+		return tracks ? Array.from(tracks, trackOf) : [];
+	}
+	get audioTrack(): AudioTrack | null {
+		const tracks = (
+			this.#read() as { audioTracks?: ArrayLike<AudioTrack & { enabled: boolean }> } | undefined
+		)?.audioTracks;
+		if (!tracks) return null;
+		const index = Array.from(tracks).findIndex((track) => track.enabled);
+		const track = tracks[index];
+		return track ? trackOf(track, index) : null;
+	}
+	set audioTrack(wanted: AudioTrack | null) {
+		const tracks = (
+			this.video as { audioTracks?: ArrayLike<AudioTrack & { enabled: boolean }> } | undefined
+		)?.audioTracks;
+		if (!tracks || !wanted) return;
+		Array.from(tracks).forEach((track, index) => {
+			track.enabled = trackOf(track, index).id === wanted.id;
+		});
+	}
+
+	#alive(): HTMLVideoElement | undefined {
+		if (this.#released) throw new Error("This video player was released");
+		return this.video;
+	}
+
+	play(): void {
+		this.#alive()
+			?.play()
+			.catch((error: Error) => {
+				// The browser plays sound only after the user did something.
+				if (error.name === "NotAllowedError")
+					console.warn("The browser does not let the video play yet:", error.message);
+			});
+	}
+	pause(): void {
+		this.#alive()?.pause();
+	}
+	replace(source: VideoSource): void {
+		const video = this.#alive();
+		const old = this.#source;
+		const next =
+			typeof source === "string" ? (source ? { uri: source } : null) : source?.uri ? source : null;
+		this.#source = next;
+		this.#hls?.destroy();
+		this.#hls = undefined;
+		this.#waiting = false;
+		if (video) {
+			if (!next) {
+				video.removeAttribute("src");
+				video.load();
+			} else if (isHls(next)) {
+				video.removeAttribute("src");
+				void this.#playHls(video, next);
+			} else {
+				video.src = next.uri;
+			}
+		}
+		this.#emit("sourceChange", { source: next, oldSource: old });
+	}
+	/**
+	 * HLS plays with hls.js, loaded only for it, where the browser has Media Source Extensions. Chrome
+	 * plays HLS itself too now, but without its subtitles.
+	 */
+	async #playHls(
+		video: HTMLVideoElement,
+		source: { uri: string; headers?: Record<string, string> },
+	) {
+		const { default: Hls } = await import("hls.js");
+		if (this.#source?.uri !== source.uri || this.#released) return;
+		if (!Hls.isSupported()) {
+			video.src = source.uri;
+			return;
+		}
+		const headers = source.headers ?? {};
+		const hls = new Hls({
+			xhrSetup: (request) => {
+				for (const [name, value] of Object.entries(headers)) request.setRequestHeader(name, value);
+			},
+		});
+		hls.loadSource(source.uri);
+		hls.attachMedia(video);
+		this.#hls = hls;
+	}
+	async replaceAsync(source: VideoSource): Promise<void> {
+		this.replace(source);
+	}
+	seekBy(seconds: number): void {
+		const video = this.#alive();
+		if (video) video.currentTime = Math.max(0, video.currentTime + seconds);
+	}
+	replay(): void {
+		const video = this.#alive();
+		if (!video) return;
+		video.currentTime = 0;
+		this.play();
+	}
+	addListener<Event extends keyof VideoPlayerEvents>(
+		event: Event,
+		listener: (data: VideoPlayerEvents[Event]) => void,
+	): { remove(): void } {
+		let listeners = this.#listeners.get(event);
+		if (!listeners) {
+			listeners = new Set();
+			this.#listeners.set(event, listeners);
+		}
+		listeners.add(listener);
+		return { remove: () => listeners.delete(listener) };
+	}
+	release(): void {
+		if (this.#released) return;
+		this.#released = true;
+		clearInterval(this.#timer);
+		this.#hls?.destroy();
+		this.#listeners.clear();
+		const video = this.video;
+		if (!video) return;
+		video.pause();
+		video.removeAttribute("src");
+		video.load();
+		video.remove();
+	}
+}
+
+export function createVideoPlayer(source: VideoSource): VideoPlayer {
+	return new WebVideoPlayer(source);
+}
+
+export function useVideoPlayer(
+	source: VideoSource,
+	setup?: (player: VideoPlayer) => void,
+): VideoPlayer {
+	const player = new WebVideoPlayer(source);
+	try {
+		onDestroy(() => player.release());
+	} catch {
+		player.release();
+		throw new Error("useVideoPlayer works only while a component starts. Use createVideoPlayer");
+	}
+	setup?.(player);
+	return player;
+}
+
+export const VideoView: VideoViewComponent = View;

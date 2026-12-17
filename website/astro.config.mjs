@@ -41,6 +41,7 @@ export default defineConfig({
 						"guides/languages",
 						"guides/sound",
 						"guides/web-audio",
+						"guides/video",
 						"guides/release",
 						"guides/updates",
 					],

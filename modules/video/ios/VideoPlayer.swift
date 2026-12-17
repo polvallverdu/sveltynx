@@ -1,0 +1,315 @@
+import AVFoundation
+import Sveltynx
+
+/// What to play: an address, the headers for it, and what kind of stream it is.
+struct Source {
+	let uri: String
+	let headers: [String: String]
+	let contentType: String
+
+	init?(_ options: Options?) throws {
+		guard let options, let uri = try options.stringOrNil("uri") else { return nil }
+		self.uri = uri
+		let headers = try options.options("headers")
+		var all: [String: String] = [:]
+		for key in headers.keys { all[key] = try headers.string(key) }
+		self.headers = all
+		contentType = try options.stringOrNil("contentType") ?? "auto"
+	}
+
+	var described: [String: Any] { ["uri": uri, "contentType": contentType] }
+}
+
+/// An AVPlayer that JavaScript holds. A `<VideoView>` shows it by its `key`; it ends with its page,
+/// or before with `release()`. Everything here runs on the main thread.
+final class VideoPlayer: SharedObject {
+	let player = AVPlayer()
+	/// What `<VideoView>` finds it by.
+	let key: Int
+	var onGone: (() -> Void)?
+	private(set) var source: Source?
+	private var status = "idle"
+	private var isLoadTold = false
+	private var isWatched = false
+	private var observations: [NSKeyValueObservation] = []
+	private var itemObservations: [NSKeyValueObservation] = []
+	private var ended: NSObjectProtocol?
+	private var ticker: Any?
+	private var lastTimeUpdate = Date.distantPast
+	private var wasPlaying = false
+
+	var volume: Float = 1 {
+		didSet {
+			volume = min(1, max(0, volume))
+			player.volume = volume
+			if oldValue != volume { emit("volumeChange", ["volume": volume, "oldVolume": oldValue]) }
+			changed()
+		}
+	}
+	var muted = false {
+		didSet {
+			player.isMuted = muted
+			if oldValue != muted { emit("mutedChange", ["muted": muted, "oldMuted": oldValue]) }
+			changed()
+		}
+	}
+	var playbackRate: Float = 1 {
+		didSet {
+			playbackRate = min(16, max(0.1, playbackRate))
+			if #available(iOS 16, *) { player.defaultRate = playbackRate }
+			if player.rate != 0 { player.rate = playbackRate }
+			if oldValue != playbackRate {
+				emit("playbackRateChange", ["playbackRate": playbackRate, "oldPlaybackRate": oldValue])
+			}
+			changed()
+		}
+	}
+	var preservesPitch = true {
+		didSet { player.currentItem?.audioTimePitchAlgorithm = preservesPitch ? .spectral : .varispeed }
+	}
+	var loop = false {
+		didSet { changed() }
+	}
+	/// Plays on in the background. Otherwise it pauses when the app leaves the screen.
+	var staysActiveInBackground = false
+	/// How often `timeUpdate` comes, in seconds. 0 for never.
+	var timeUpdateInterval = 0.0 {
+		didSet { tick() }
+	}
+
+	init(key: Int) {
+		self.key = key
+		super.init()
+		observations.append(
+			player.observe(\.timeControlStatus) { [weak self] player, _ in
+				DispatchQueue.main.async { self?.playingChanged() }
+			})
+	}
+
+	var isPlaying: Bool { player.timeControlStatus == .playing }
+
+	var currentTime: Double {
+		get {
+			let seconds = player.currentTime().seconds
+			return seconds.isFinite ? max(0, seconds) : 0
+		}
+		set {
+			let time = CMTime(seconds: max(0, newValue), preferredTimescale: 600)
+			player.seek(to: time, toleranceBefore: .zero, toleranceAfter: .zero) { [weak self] _ in self?.changed() }
+		}
+	}
+
+	var duration: Double {
+		let seconds = player.currentItem?.duration.seconds ?? 0
+		return seconds.isFinite ? seconds : 0
+	}
+
+	var bufferedPosition: Double {
+		guard let range = player.currentItem?.loadedTimeRanges.last?.timeRangeValue else { return 0 }
+		let end = CMTimeRangeGetEnd(range).seconds
+		return end.isFinite ? end : 0
+	}
+
+	func replace(_ next: Source?) {
+		let old = source
+		source = next
+		isLoadTold = false
+		itemObservations = []
+		if let ended { NotificationCenter.default.removeObserver(ended) }
+		ended = nil
+		guard let next, let url = URL(string: next.uri) else {
+			player.replaceCurrentItem(with: nil)
+			emit("sourceChange", ["source": NSNull(), "oldSource": old?.described ?? NSNull()])
+			updateStatus()
+			return
+		}
+		let asset = AVURLAsset(url: url, options: ["AVURLAssetHTTPHeaderFieldsKey": next.headers])
+		let item = AVPlayerItem(asset: asset)
+		item.audioTimePitchAlgorithm = preservesPitch ? .spectral : .varispeed
+		itemObservations.append(
+			item.observe(\.status) { [weak self] _, _ in DispatchQueue.main.async { self?.updateStatus() } })
+		ended = NotificationCenter.default.addObserver(
+			forName: .AVPlayerItemDidPlayToEndTime, object: item, queue: .main
+		) { [weak self] _ in self?.reachedEnd() }
+		player.replaceCurrentItem(with: item)
+		emit("sourceChange", ["source": next.described, "oldSource": old?.described ?? NSNull()])
+		updateStatus()
+	}
+
+	func play() {
+		// The sound plays with the silent switch on, as films do.
+		let session = AVAudioSession.sharedInstance()
+		if session.category == .soloAmbient || session.category == .ambient {
+			try? session.setCategory(.playback, mode: .moviePlayback)
+		}
+		try? session.setActive(true)
+		if let item = player.currentItem, item.currentTime() >= item.duration, item.duration.isNumeric {
+			player.seek(to: .zero)
+		}
+		player.playImmediately(atRate: playbackRate)
+	}
+
+	func pause() { player.pause() }
+
+	private func reachedEnd() {
+		emit("playToEnd")
+		if loop {
+			player.seek(to: .zero)
+			player.playImmediately(atRate: playbackRate)
+		}
+		changed()
+	}
+
+	// MARK: Tracks
+
+	private func group(_ characteristic: AVMediaCharacteristic) -> AVMediaSelectionGroup? {
+		player.currentItem?.asset.mediaSelectionGroup(forMediaCharacteristic: characteristic)
+	}
+
+	private func describe(_ option: AVMediaSelectionOption, _ index: Int) -> [String: Any] {
+		[
+			"id": "\(index)",
+			"language": option.extendedLanguageTag ?? option.locale?.identifier ?? NSNull(),
+			"label": option.displayName,
+		]
+	}
+
+	func available(_ characteristic: AVMediaCharacteristic) -> [[String: Any]] {
+		guard let group = group(characteristic) else { return [] }
+		return group.options.enumerated().map { describe($1, $0) }
+	}
+
+	func selected(_ characteristic: AVMediaCharacteristic) -> Any {
+		guard let group = group(characteristic), let item = player.currentItem,
+			let option = item.currentMediaSelection.selectedMediaOption(in: group),
+			let index = group.options.firstIndex(of: option)
+		else { return NSNull() }
+		return describe(option, index)
+	}
+
+	/// Shows the track with this id. Nil is no subtitles, or the sound AVFoundation picks.
+	func select(_ characteristic: AVMediaCharacteristic, _ id: String?) {
+		guard let group = group(characteristic), let item = player.currentItem else { return }
+		if let id, let index = Int(id), group.options.indices.contains(index) {
+			item.select(group.options[index], in: group)
+		} else if characteristic == .legible {
+			item.select(nil, in: group)
+		} else {
+			item.selectMediaOptionAutomatically(in: group)
+		}
+		if characteristic == .legible {
+			emit("subtitleTrackChange", ["subtitleTrack": selected(.legible)])
+		}
+		changed()
+	}
+
+	// MARK: State
+
+	func state() -> [String: Any] {
+		[
+			"playing": isPlaying,
+			"status": status,
+			"error": player.currentItem?.error?.localizedDescription ?? NSNull(),
+			"currentTime": currentTime,
+			"duration": duration,
+			"bufferedPosition": bufferedPosition,
+			"isLive": player.currentItem?.duration.isIndefinite ?? false,
+			"loop": loop,
+			"muted": muted,
+			"volume": volume,
+			"playbackRate": playbackRate,
+			"availableSubtitleTracks": available(.legible),
+			"subtitleTrack": selected(.legible),
+			"availableAudioTracks": available(.audible),
+			"audioTrack": selected(.audible),
+		]
+	}
+
+	private func changed() {
+		if isWatched { emit("state", state()) }
+	}
+
+	override func onObserve(_ event: String, observed: Bool) {
+		guard event == "state" else { return }
+		DispatchQueue.main.async {
+			self.isWatched = observed
+			self.tick()
+		}
+	}
+
+	/// While it plays, the time moves: `state` comes 4 times a second and `timeUpdate` as asked.
+	private func tick() {
+		if let ticker { player.removeTimeObserver(ticker) }
+		ticker = nil
+		guard isPlaying, isWatched || timeUpdateInterval > 0 else { return }
+		let every = isWatched ? min(0.25, timeUpdateInterval > 0 ? timeUpdateInterval : 0.25) : timeUpdateInterval
+		ticker = player.addPeriodicTimeObserver(
+			forInterval: CMTime(seconds: every, preferredTimescale: 600), queue: .main
+		) { [weak self] _ in
+			guard let self else { return }
+			self.changed()
+			if self.timeUpdateInterval > 0, Date().timeIntervalSince(self.lastTimeUpdate) >= self.timeUpdateInterval - 0.02 {
+				self.lastTimeUpdate = Date()
+				self.emit(
+					"timeUpdate",
+					[
+						"currentTime": self.currentTime, "bufferedPosition": self.bufferedPosition,
+						"currentLiveTimestamp": NSNull(), "currentOffsetFromLive": NSNull(),
+					])
+			}
+		}
+	}
+
+	private func playingChanged() {
+		let playing = isPlaying
+		if playing != wasPlaying {
+			wasPlaying = playing
+			emit("playingChange", ["isPlaying": playing, "oldIsPlaying": !playing])
+			tick()
+		}
+		updateStatus()
+	}
+
+	private func updateStatus() {
+		let next: String
+		if let item = player.currentItem {
+			switch item.status {
+			case .failed: next = "error"
+			case .readyToPlay: next = player.timeControlStatus == .waitingToPlayAtSpecifiedRate ? "loading" : "readyToPlay"
+			default: next = "loading"
+			}
+		} else {
+			next = "idle"
+		}
+		if next != status {
+			let old = status
+			status = next
+			var detail: [String: Any] = ["status": next, "oldStatus": old]
+			if let error = player.currentItem?.error { detail["error"] = ["message": error.localizedDescription] }
+			emit("statusChange", detail)
+		}
+		if next == "readyToPlay", !isLoadTold {
+			isLoadTold = true
+			emit(
+				"sourceLoad",
+				[
+					"videoSource": source?.described ?? NSNull(), "duration": duration,
+					"availableSubtitleTracks": available(.legible), "availableAudioTracks": available(.audible),
+				])
+			emit("availableSubtitleTracksChange", ["availableSubtitleTracks": available(.legible)])
+		}
+		changed()
+	}
+
+	override func onRelease() {
+		DispatchQueue.main.async { [self] in
+			onGone?()
+			if let ticker { player.removeTimeObserver(ticker) }
+			if let ended { NotificationCenter.default.removeObserver(ended) }
+			observations = []
+			itemObservations = []
+			player.pause()
+			player.replaceCurrentItem(with: nil)
+		}
+	}
+}

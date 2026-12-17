@@ -1,0 +1,69 @@
+---
+title: Video
+description: Play films and streams in a page with the API of expo-video, on Android, iOS and the website.
+---
+
+import { Aside } from '@astrojs/starlight/components';
+
+`@sveltynx/video` has the players and the `<VideoView>` of [`expo-video`](https://docs.expo.dev/versions/latest/sdk/video/). The phone's own players do the work: Media3 on Android, AVFoundation on iOS, and `<video>` on the website, with [hls.js](https://github.com/video-dev/hls.js) for HLS.
+
+```sh
+bun add @sveltynx/video
+bun run android
+```
+
+```svelte
+<script lang="ts">
+	import { useVideoPlayer, VideoView } from '@sveltynx/video';
+
+	const player = useVideoPlayer('https://example.com/film.m3u8', (player) => player.play());
+</script>
+
+<VideoView {player} class="aspect-video w-full rounded-xl" contentFit="cover" />
+<text>{player.playing ? 'Playing' : 'Paused'}, {Math.round(player.currentTime)} s</text>
+```
+
+A player's values are reactive, so there is no `useEvent`: read `player.playing` or `player.status` where you need them. While somebody reads them, they come from the phone four times a second as it plays; when nobody reads, nothing comes. `addListener` has expo-video's events too, such as `playingChange`, `statusChange` and `playToEnd`.
+
+`useVideoPlayer` releases its player when the component is gone. `createVideoPlayer` makes one that lives until `release()`, or until the page is gone. A player is shown by one `<VideoView>` at a time: give it to another, and the picture moves there. When the app goes to the background the film pauses, unless `staysActiveInBackground` is set.
+
+## What plays
+
+MP4 and other files, HLS on all three, and DASH on Android. Give `contentType` when the address does not end in `.m3u8` or `.mpd`, and `headers` for a server that wants them:
+
+```ts
+const player = createVideoPlayer({
+	uri: 'https://example.com/live',
+	contentType: 'hls',
+	headers: { Authorization: `Bearer ${token}` },
+});
+```
+
+On the website, only HLS sends the headers: a browser's `<video>` cannot.
+
+## Subtitles
+
+Subtitles in the stream, such as those of an HLS film, are in `player.availableSubtitleTracks`. None is shown until you choose one, unless the stream marks one as its default:
+
+```ts
+player.subtitleTrack = player.availableSubtitleTracks.find((track) => track.language === 'en') ?? null;
+```
+
+The phone draws them with the user's own settings for subtitles. `availableAudioTracks` and `audioTrack` choose the language of the sound the same way.
+
+## The view
+
+| Property | Default | What it does |
+| --- | --- | --- |
+| `nativeControls` | `true` | The phone's own buttons to play, pause and seek |
+| `contentFit` | `"contain"` | `"cover"` fills the view and cuts the rest, `"fill"` stretches |
+| `surfaceType` | `"textureView"` | Android only, below |
+| `onfirstframerender` | | When the first picture is on the screen |
+
+Give it a size, as a `<video>` would get on the website: `aspect-video w-full`, or a height. Rounded corners clip the picture.
+
+On Android a video is drawn on one of two kinds of surface. `textureView` is drawn as a part of the page, so it clips to rounded corners, moves and fades with it. `surfaceView` is a layer of its own that the system draws: it uses less battery, and is the one for HDR and protected film. Where one video lies over another, a `surfaceView` can [show through](https://github.com/androidx/media/issues/1107). iOS has one kind, and ignores `surfaceType`.
+
+<Aside type="caution">
+The iOS half is written but not yet built or tested.
+</Aside>

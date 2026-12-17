@@ -39,6 +39,7 @@
     "@sveltynx/sharing": "workspace:^",
     "@sveltynx/sqlite": "workspace:^",
     "@sveltynx/updates": "workspace:^",
+    "@sveltynx/video": "workspace:^",
     "@sveltynx/web-browser": "workspace:^",
     "jose": "^6.3.1",
     "postcss": "^8.5.0",
