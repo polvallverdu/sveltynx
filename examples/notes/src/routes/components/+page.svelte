@@ -6,6 +6,7 @@
 	import Avatar from '#lib/components/ui/Avatar.svelte';
 	import Badge from '#lib/components/ui/Badge.svelte';
 	import Button from '#lib/components/ui/Button.svelte';
+	import Checkbox from '#lib/components/ui/Checkbox.svelte';
 	import Empty from '#lib/components/ui/Empty.svelte';
 	import Glass from '#lib/components/ui/Glass.svelte';
 	import Header from '#lib/components/ui/Header.svelte';
@@ -16,6 +17,7 @@
 	import Skeleton from '#lib/components/ui/Skeleton.svelte';
 	import Spinner from '#lib/components/ui/Spinner.svelte';
 	import Stepper from '#lib/components/ui/Stepper.svelte';
+	import Switch from '#lib/components/ui/Switch.svelte';
 	import Toggle from '#lib/components/ui/Toggle.svelte';
 
 	const info = ['M12 3a9 9 0 1 0 0 18a9 9 0 0 0 0-18', 'M12 11v5', 'M12 8h.01'];
@@ -37,6 +39,8 @@
 	const stripes = ['#ef4444', '#f59e0b', '#22c55e', '#3b82f6', '#a855f7', '#ec4899', '#14b8a6', '#eab308'];
 
 	let progress = $state(40);
+	let reminders = $state(false);
+	let includeArchived = $state(false);
 	let speed = $state<'slow' | 'normal' | 'fast'>('normal');
 	let open = $state<string[]>(['price']);
 	let many = $state<string[]>([]);
@@ -67,6 +71,12 @@
 					<Button size="sm" variant="outline" ontap={() => (progress = Math.max(0, progress - 20))}>Less</Button>
 					<Button size="sm" variant="outline" ontap={() => (progress = Math.min(100, progress + 20))}>More</Button>
 				</view>
+			</view>
+
+			<view class="flex flex-col gap-3">
+				<text class="text-sm font-medium text-muted-foreground" role="heading" aria-level="2">Switch and Checkbox</text>
+				<Switch label="Reminders" bind:checked={reminders} />
+				<Checkbox label="Include archived notes" bind:checked={includeArchived} />
 			</view>
 
 			<view class="flex flex-col gap-3">

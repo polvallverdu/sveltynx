@@ -3,6 +3,7 @@
 	import type { DOMAttributes } from 'svelte/elements';
 	import { controls } from '@sveltynx/kit/components';
 	import * as material from '@sveltynx/kit/material';
+	import * as swiftUI from '@sveltynx/kit/swift-ui';
 	import { theme as scheme } from 'sveltynx/device';
 	import tokens from '../../../theme.json';
 
@@ -10,11 +11,13 @@
 		/** The text. An icon alone needs an `aria-label`. */
 		children?: Snippet;
 		/**
-		 * `false` draws the button here on Android too. Otherwise Android shows Material's own button, in
+		 * `false` draws the button here on Android and iOS. Otherwise the platform shows its own button, in
 		 * your colors, unless it is a link, a `type="submit"` or `glass`.
 		 */
 		native?: boolean;
 		icon?: Snippet;
+		/** SF Symbol for the iOS button. */
+		systemImage?: string;
 		variant?: keyof typeof boxes;
 		size?: keyof typeof sizes;
 		type?: 'button' | 'submit';
@@ -29,6 +32,7 @@
 		native,
 		ontap,
 		icon,
+		systemImage,
 		variant = 'default',
 		size = 'default',
 		type = 'button',
@@ -76,6 +80,11 @@
 	const isMaterial = $derived(
 		material.available && (native ?? controls.native) && look !== undefined && !href && type === 'button'
 	);
+	const isSwiftUI = $derived(swiftUI.available && (native ?? controls.native) && !href && type === 'button');
+	const swiftVariants = {
+		default: 'borderedProminent', secondary: 'bordered', destructive: 'borderedProminent',
+		outline: 'bordered', ghost: 'plain', glass: 'glass'
+	} as const;
 	// The heights of `sizes`, with Material's padding. A small one still takes 48 pixels for the finger.
 	const fits = {
 		default: { height: 48, style: undefined },
@@ -98,7 +107,22 @@
 	{/if}
 {/snippet}
 
-{#if isMaterial && look}
+{#if isSwiftUI}
+	<swiftUI.Button
+		variant={swiftVariants[variant]}
+		{systemImage}
+		tint={look?.colors.containerColor ?? c.foreground}
+		role={variant === 'destructive' ? 'destructive' : undefined}
+		{disabled}
+		class={className}
+		height={fits[size].height}
+		style={fits[size].style}
+		aria-label={rest['aria-label']}
+		onPress={() => (ontap as (() => void) | undefined)?.()}
+	>
+		{@render content()}
+	</swiftUI.Button>
+{:else if isMaterial && look}
 	<look.as
 		colors={look.colors}
 		borderColor={look.borderColor}

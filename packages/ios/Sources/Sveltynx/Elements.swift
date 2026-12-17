@@ -12,6 +12,8 @@ enum Elements {
 		config.registerUI(Drawer.self, withName: "native-drawer")
 		config.registerUI(BackHandler.self, withName: "native-back")
 		config.registerUI(Icon.self, withName: "native-icon")
+		config.registerUI(SwiftUIControl.self, withName: "native-swift-ui")
+		config.registerUI(TabBar.self, withName: "native-tab-bar")
 		ScreenReader.followRows
 	}
 }

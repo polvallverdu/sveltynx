@@ -2,6 +2,7 @@
 <script lang="ts">
 	import { controls } from '@sveltynx/kit/components';
 	import * as material from '@sveltynx/kit/material';
+	import * as swiftUI from '@sveltynx/kit/swift-ui';
 	import { theme as scheme } from 'sveltynx/device';
 	import tokens from '../../../theme.json';
 
@@ -23,7 +24,15 @@
 	const percent = $derived(Math.round(Math.min(100, Math.max(0, value ?? 0))));
 </script>
 
-{#if isMaterial}
+{#if swiftUI.available && (native ?? controls.native)}
+	<swiftUI.ProgressView
+		variant="linear"
+		value={value === undefined ? undefined : percent / 100}
+		tint={c.primary}
+		class={className}
+		aria-label={label}
+	/>
+{:else if isMaterial}
 	<material.LinearProgressIndicator
 		progress={value === undefined ? undefined : percent / 100}
 		color={c.primary}

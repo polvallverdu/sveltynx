@@ -1,0 +1,29 @@
+---
+title: SwiftUI controls
+description: Use iOS system controls directly in a Sveltynx app.
+---
+
+Import `Host`, `Button`, `Toggle`, `Text` and `ProgressView` from `@sveltynx/kit/swift-ui`. They use the system appearance and tint by default. `Host` can set `colorScheme` for its descendants and takes `matchContents` to keep the group at the start of its container.
+
+```svelte
+<script>
+	import { available, Host, Button, Toggle, ProgressView } from '@sveltynx/kit/swift-ui';
+	let enabled = $state(false);
+</script>
+
+{#if available}
+	<Host matchContents>
+		<Button label="Continue" systemImage="arrow.right" variant="borderedProminent" onPress={() => (enabled = true)} />
+		<Toggle label="Notifications" bind:isOn={enabled} />
+		<ProgressView variant="linear" value={0.4} aria-label="Download" />
+	</Host>
+{/if}
+```
+
+- `Button` takes `label` and an optional SF Symbol in `systemImage`. Provide a child snippet for a custom label and give it an `aria-label` if the content has no readable name. The `variant` can be `automatic`, `bordered`, `borderedProminent`, `borderless`, `plain`, `glass` or `glassProminent`. On earlier iOS versions, glass uses the corresponding bordered style.
+- `Toggle` takes `label`, `systemImage`, `isOn` and `onIsOnChange`. Use `bind:isOn` for two-way binding. Its variants are `automatic`, `switch` and `button`. Button and Toggle accept `disabled` and `tint`.
+- `ProgressView` accepts `linear`, `circular` and `automatic` variants. Give it a `value` between 0 and 1 or omit it for indeterminate progress. Use `aria-label` to name an indicator without visible text.
+- `Text` takes a `text` string for SwiftUI text or a Svelte child snippet for inline content.
+- `TabBar` renders an iOS tab bar. Each item has `href`, `label`, and optionally `systemImage` and `iconPath` (a path on a 24 × 24 grid). Pass the open route as `active` and handle `onSelect(href)` to open a route. Color props are `backgroundColor`, `borderColor`, `selectedColor` and `unselectedColor`.
+
+For a component that also runs on Android and the website, use the [copy-in components](/guides/theming/#native-controls). They choose the control for the platform and take their colors from your theme.

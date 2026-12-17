@@ -107,7 +107,7 @@ export declare const Icon: Component<{
 
 /**
  * Whether the copied-in components use the platform's own controls where it has them: Material's on
- * Android, from `@sveltynx/kit/material`. Set `controls.native = false` once, in the outermost layout,
+ * Android and SwiftUI's on iOS. Set `controls.native = false` once, in the outermost layout,
  * for an app that draws all of them. A component's own `native` prop wins.
  */
 export declare const controls: {

@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { controls } from '@sveltynx/kit/components';
 	import * as material from '@sveltynx/kit/material';
+	import * as swiftUI from '@sveltynx/kit/swift-ui';
 	import { theme as scheme } from 'sveltynx/device';
 	import tokens from '../../../theme.json';
 
@@ -31,12 +32,24 @@
 	const isMaterial = $derived(material.available && (native ?? controls.native));
 
 	function toggle() {
+		if (disabled) return;
 		checked = !checked;
 		onchange?.(checked);
 	}
 </script>
 
-{#if isMaterial}
+{#if swiftUI.available && (native ?? controls.native)}
+	<view class={className}>
+		<swiftUI.Toggle
+			bind:isOn={checked}
+			{label}
+			{disabled}
+			tint={c.primary}
+			onIsOnChange={onchange}
+		/>
+		{#if name}<input type="hidden" {name} value={checked ? 'on' : ''} disabled={!checked} />{/if}
+	</view>
+{:else if isMaterial}
 	<view class="flex min-h-12 flex-row items-center justify-between gap-3 {className}">
 		{#if label}<text class="flex-1 text-base text-foreground" aria-hidden="true" ontap={toggle}>{label}</text>{/if}
 		<material.Switch

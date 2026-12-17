@@ -2,6 +2,7 @@
 <script lang="ts">
 	import { controls } from '@sveltynx/kit/components';
 	import * as material from '@sveltynx/kit/material';
+	import * as swiftUI from '@sveltynx/kit/swift-ui';
 	import { theme as scheme } from 'sveltynx/device';
 	import tokens from '../../../theme.json';
 
@@ -22,7 +23,9 @@
 	const isMaterial = $derived(material.available && (native ?? controls.native));
 </script>
 
-{#if isMaterial}
+{#if swiftUI.available && (native ?? controls.native)}
+	<swiftUI.ProgressView variant="circular" size={pixels[size]} tint={c.primary} class={className} aria-label={label} />
+{:else if isMaterial}
 	<material.CircularProgressIndicator
 		size={pixels[size]}
 		color={c.primary}

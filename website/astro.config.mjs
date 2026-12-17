@@ -84,6 +84,7 @@ export default defineConfig({
 								"components/icon",
 								"components/back-handler",
 								"components/material",
+								"components/swift-ui",
 							],
 						},
 					],

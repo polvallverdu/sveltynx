@@ -5,7 +5,7 @@ description: One file for the colors and the radius, that the components and Tai
 
 import { Aside } from '@astrojs/starlight/components';
 
-An app has one theme: `src/theme.json`. It lists each color for light and for dark, and one radius. `sveltynx theme` writes it into `src/app.css` as CSS variables, and `tailwind.config.js` makes a class for each name. The components use only those classes, so changing the theme changes all of them.
+An app has one theme: `src/theme.json`. It lists each color for light and for dark, and one radius. `sveltynx theme` writes it into `src/app.css` as CSS variables, and `tailwind.config.js` makes a class for each name. The components use those classes and pass theme colors to native controls.
 
 ```json title="src/theme.json"
 {
@@ -104,15 +104,17 @@ Buttons and fields are `rounded-lg`, cards are `rounded-xl`, and dialogs and she
 
 ## Native controls
 
-On Android, `Button`, `Switch`, `Checkbox`, `Progress` and `Spinner` are Material 3's own controls, from [`@sveltynx/kit/material`](/components/material/). They take their colors from `src/theme.json`, so they match the rest of the app, and they switch with light and dark. On iOS and on the website these components are drawn with Lynx elements, as the others are.
+On Android, `Button`, `Switch`, `Checkbox`, `Progress` and `Spinner` use [Material 3 controls](/components/material/). On iOS, they use [SwiftUI controls](/components/swift-ui/), and `Tabs` uses a UIKit tab bar. These controls take colors from `src/theme.json` and switch with light and dark. The website draws the cross-platform versions.
 
-| Component | On Android |
-| --------- | ---------- |
-| `Button` | `Button` for `default` and `destructive`, `FilledTonalButton` for `secondary`, `OutlinedButton` for `outline`, `TextButton` for `ghost`. Not for a link, `type="submit"` or `glass` |
-| `Switch` | `Switch` |
-| `Checkbox` | `Checkbox` |
-| `Progress` | `LinearProgressIndicator`, which moves when it has no `value` |
-| `Spinner` | `CircularProgressIndicator` |
+| Component | On Android | On iOS |
+| --------- | ---------- | ------ |
+| `Button` | Filled, tonal, outlined or text Material button | SwiftUI Button, including glass on iOS 26 and later |
+| `Switch` | Material Switch | SwiftUI Toggle |
+| `Checkbox` | Material Checkbox | SwiftUI button-style Toggle with a checkmark symbol |
+| `Progress` | LinearProgressIndicator | Linear ProgressView |
+| `Spinner` | CircularProgressIndicator | Circular ProgressView |
+
+Links and submit buttons use the cross-platform button. Android also uses it for the glass variant.
 
 To draw one yourself, give it `native={false}`. To draw all of them, as an app with its own look would, set it once in the outermost layout:
 
@@ -126,7 +128,7 @@ To draw one yourself, give it `native={false}`. To draw all of them, as an app w
 
 A component's own `native` prop wins over `controls.native`.
 
-For Material as Android has it, in the phone's own colors (Material You) or made from one `seedColor`, use [`@sveltynx/kit/material`](/components/material/) directly.
+For Material as Android has it, in the phone's own colors (Material You) or made from one `seedColor`, use [`@sveltynx/kit/material`](/components/material/) directly. For the iOS system appearance and tint, use [`@sveltynx/kit/swift-ui`](/components/swift-ui/) directly.
 
 ## Glass
 
