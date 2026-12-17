@@ -199,19 +199,41 @@ function scanFromURLAsync(
 
 ### How it differs from Expo, and why
 
-| Expo                                             | Sveltynx                        | Why                                                                      |
-| ------------------------------------------------ | ------------------------------- | ------------------------------------------------------------------------ |
-| `useEvent`, `useAudioPlayerStatus`               | Read `player.playing`           | Svelte has `createSubscriber` for this. Step 3 proves it on a phone      |
-| `onBarcodeScanned`                               | `onbarcodescanned`              | Svelte's events are lower case                                           |
-| `useCameraPermissions`                           | The two async functions         | Our other modules do it so                                               |
-| The video surface is `surfaceView`               | `textureView`                   | It follows rounded corners, fades and a moving screen                    |
-| Microphone samples to JavaScript (`AudioStream`) | None                            | See the rule above                                                       |
-| No focus on a point                              | `focusAsync`                    | People expect to tap what should be sharp                                |
-| No way back to a player whose page is gone       | `getActivePlayer()`             | Background sound outlives its page, and the next page needs its controls |
-| Options in a config plugin                       | `media` in `sveltynx.config.js` | We have no plugins                                                       |
+| Expo                                             | Sveltynx                              | Why                                                                      |
+| ------------------------------------------------ | ------------------------------------- | ------------------------------------------------------------------------ |
+| `useEvent`, `useAudioPlayerStatus`               | Read `player.playing`                 | Svelte has `createSubscriber` for this. Step 3 proves it on a phone      |
+| `onBarcodeScanned`                               | `onbarcodescanned`                    | Svelte's events are lower case                                           |
+| `useCameraPermissions`                           | The two async functions               | Our other modules do it so                                               |
+| The video surface is `surfaceView`               | `textureView`, and the app can choose | It stays inside its box. See below                                       |
+| Microphone samples to JavaScript (`AudioStream`) | None                                  | See the rule above                                                       |
+| No focus on a point                              | `focusAsync`                          | People expect to tap what should be sharp                                |
+| No way back to a player whose page is gone       | `getActivePlayer()`                   | Background sound outlives its page, and the next page needs its controls |
+| Options in a config plugin                       | `media` in `sveltynx.config.js`       | We have no plugins                                                       |
 
-A `textureView` costs more battery than a `surfaceView` and cannot show HDR or protected film
-**[assumed]**. Full screen therefore uses a `surfaceView`.
+### Which surface a video is drawn on, on Android
+
+The app chooses with `surfaceType`. This is what each is good at:
+
+|               | `textureView`, our default                             | `surfaceView`, Expo's default                              |
+| ------------- | ------------------------------------------------------ | ---------------------------------------------------------- |
+| How           | Drawn as a part of the page                            | A layer of its own, which the system draws                 |
+| Good at       | Clipping to any shape, moving, lying over other videos | Battery, HDR, protected film **[source]**                  |
+| Known trouble | Turns dark while it fades, in Expo                     | With `contentFit="cover"` it can spill over its neighbours |
+
+The spilling is a [fault in Media3](https://github.com/androidx/media/issues/1107) that is still
+open. In Expo it showed as [lost rounded corners](https://github.com/expo/expo/issues/33789) when
+one video lies on another, and as
+[a part of the next tab's video](https://github.com/expo/expo/issues/37382). Expo's answer to both
+was [to add `textureView` as a choice](https://github.com/expo/expo/pull/36212). Rounded corners on
+one video alone are not known to fail today.
+
+The fading is [open in Expo](https://github.com/expo/expo/issues/51672), where the `surfaceView`
+fades well. The report proposes `isOpaque = false` on the `TextureView`. Step 5 does this and checks
+it.
+
+Full screen and protected film always use a `surfaceView`. The kind is fixed when the view is made,
+before Lynx gives it its properties, so there are two elements, `native-video` and
+`native-video-surface`, and `<VideoView>` picks one.
 
 ### How a module brings an element
 
@@ -367,9 +389,13 @@ say so.
 players: the one before, this one and the next. A row shows a picture until it has a player. Plain
 JavaScript moves the players as rows appear. It moves players, not frames, so that is cheap.
 
-**DRM: no, for now.** It needs a licence server, contracts and real phones to test. We keep Expo's
-field `drm` and throw a clear error. Media3 and AVFoundation have all it takes when somebody needs
-it.
+**DRM: yes, as a step of its own.** The field `drm` is Expo's: `type`, `licenseServer`, `headers`,
+and for iOS `certificateUrl` and `contentId`. Android has Widevine, which Media3 takes as settings
+of the source. iOS has FairPlay, through `AVContentKeySession`. It is written for both, but iOS
+stays marked "not tested" in the docs until somebody has a FairPlay account: Apple approves only
+teams that [provide a streaming service](https://developer.apple.com/streaming/fps/) **[source]**.
+Protected films are not cached. On the web it is Encrypted Media Extensions, with Widevine in Chrome
+and Firefox and FairPlay in Safari **[assumed]**; hls.js handles the first.
 
 **Lynx's own `<video>`** **[source]**: in 4.3.0 it is Apache-2.0 and marked experimental. It plays
 an address and has play, pause and seek. It has no captions, lock screen, full screen, picture in
@@ -379,6 +405,10 @@ from 2023. There is no `<audio>` and no camera in the open source.
 ## 3. The low level
 
 ### Sound: the Web Audio API
+
+It has one more use than instruments and games: AI agents like to make an app's sound effects with a
+few lines of synthesizer code, and that code is Web Audio. It should work here unchanged, so the
+first set below includes what such code uses, and `AudioContext` is also a global, as in a browser.
 
 `@sveltynx/audio-api` has the classes of a browser, so one file works everywhere:
 
@@ -395,10 +425,15 @@ for (let beat = 0; beat < 16; beat++) {
 }
 ```
 
-**First set:** context, decoding, buffer source, oscillator, gain, biquad filter, stereo panner,
-analyser, delay, convolver, and `AudioParam` with its ramps. Decoding happens natively and
-JavaScript holds a number, not the samples. `getChannelData` is the exception: it copies on request,
-for short sounds.
+**First set:** context, decoding, buffer source, oscillator with custom waves, gain, biquad filter,
+stereo panner, wave shaper, analyser, delay, convolver, compressor, and `AudioParam` with its ramps.
+The engine has all but the compressor **[source]**, which effects for browsers often use, so we have
+to add that one.
+
+A decoded file stays native, and JavaScript holds a number. `getChannelData` is the one exception to
+the rule about samples: effects make noise by filling a short buffer, so it gives an array that is
+copied to the engine once, when the sound starts. The docs say to keep such buffers short and to
+make them once.
 
 **The engine is not ours.** react-native-audio-api is MIT and its C++ engine is nearly free of React
 Native. We take that part and write our own thin bridge. What was tried **[measured]**:
@@ -471,8 +506,9 @@ with CameraX and zxing-cpp **[measured]**. To change what is drawn, as a filter 
   part of VisionCamera's work, and a Kotlin or Swift class does more with less.
 - **Skia.** A large library, for effects that the platforms can do.
 - **Our own sound engine, codecs or FFmpeg.** Years of work, and patent and licence questions.
-- **DRM, a video editor, live broadcasting or calls.** Each is a product. Calls need WebRTC, in its
-  own package by somebody who needs it.
+- **A video editor, live broadcasting or calls, for now.** Each is a product. Expo's users get them
+  from React Native packages, which do not work here. Calls, with WebRTC, are the likeliest to be
+  missed, and can become a package of their own later.
 
 ## 4. Size, permissions, stores, licences
 
@@ -488,7 +524,8 @@ its code compressed, compared with the same app without it.
 | The same with recording video               | +0.61 MB               |
 | Camera with the scanner ZXing (Java)        | +0.59 MB               |
 | **Camera with the scanner zxing-cpp**       | **+1.24 MB**           |
-| Camera with the scanner ML Kit              | +3.90 MB               |
+| Camera with Google's scanner, on demand     | +0.82 MB               |
+| Camera with Google's scanner, in the app    | +3.90 MB               |
 | Audio, video, camera and zxing-cpp together | +2.59 MB               |
 | Web Audio engine, without Oboe              | about +0.7 MB, at most |
 
@@ -507,14 +544,14 @@ All the 64-bit libraries from others are ready for 16 KB pages, which Google Pla
 engine must be built so too. On iOS all but the Web Audio engine is part of the system, so it should
 add well under 1 MB **[assumed]**.
 
-**The scanner, compared**
+**The scanner is the app's choice, for each platform**
 
-|                    | zxing-cpp  | ZXing, Java     | ML Kit                                           |
-| ------------------ | ---------- | --------------- | ------------------------------------------------ |
-| Adds to the camera | 0.74 MB    | 0.09 MB         | 3.40 MB                                          |
-| State              | Active     | Only maintained | Active, closed source                            |
-| Sends data         | No         | No              | Usage numbers to Google, and the app must say so |
-| Licence            | Apache-2.0 | Apache-2.0      | Google's terms                                   |
+| On Android                        | `"zxing"`, default      | `"google"`                                       | `"google-bundled"`      |
+| --------------------------------- | ----------------------- | ------------------------------------------------ | ----------------------- |
+| Adds to the camera **[measured]** | 0.74 MB                 | 0.32 MB                                          | 3.40 MB                 |
+| Works                             | At once, on every phone | After Google Play services has downloaded it     | At once, on every phone |
+| Sends data                        | No                      | Usage numbers to Google, and the app must say so | The same                |
+| Licence                           | Apache-2.0              | Google's terms                                   | Google's terms          |
 
 zxing-cpp is the choice **[measured]**. Both read the same 804 pictures of 1280×720: a QR code of a
 dev server's address and an EAN-13, drawn small, turned, tilted, blurred, moved, with low contrast,
@@ -629,24 +666,25 @@ somebody asks.
 One agent can do each step. "Phone" means that the step is not finished until somebody tries it on a
 real one.
 
-| #   | Step                                         | Needs | Proof                                                                                                                                                                              | Phone                         |
-| --- | -------------------------------------------- | ----- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------- |
-| 1   | Elements from modules                        |       | `examples/native` shows a coloured box from a module: a prop, an event and a method that fails with its code. Release build, both systems                                          | No                            |
-| 2   | Camera with the scanner, and the web         | 1     | Android: the emulator's virtual scene shows a QR code and the page prints it. Both: a test feeds picture files to the reader. iOS: the page shows the right error in the simulator | **iOS**, and speed on Android |
-| 3   | Audio player, audio mode, the web            |       | A test server's file plays, seeks and ends. Properties update a component. The player ends with its page. Measure a bridge call                                                    | No                            |
-| 4   | Lock screen, background, playlist            | 3     | Android: the media notification pauses and skips, and the sound outlives the page. `dumpsys media_session` shows it                                                                | **Yes**                       |
-| 5   | `<VideoView>` with MP4, HLS, stream captions | 1, 3  | A screenshot at second 5 shows the test film's frame 5. Rounded corners and the drawer look right                                                                                  | No                            |
-| 6   | Full screen and picture in picture           | 5     | In, out, turn, go back: the film goes on without a jump                                                                                                                            | **iOS**                       |
-| 7   | Recording with levels                        | 3     | The file plays, and its length is right. Levels come at most 20 times a second                                                                                                     | Quality                       |
-| 8   | Photo, video, zoom, focus, flash             | 2     | The files open, stand upright and have the right size                                                                                                                              | **Yes**                       |
-| 9   | Cache, preloading, `createVideoPool`         | 5     | Plays again without network. 50 videos in a list: never more than 3 players                                                                                                        | **Cheap Android**             |
-| 10  | Separate caption files                       | 5     | The right line shows at the right time on all three                                                                                                                                | No                            |
-| 11  | Frame processors for apps                    | 2     | An example app's own class reports the picture's brightness                                                                                                                        | Speed                         |
-| 12  | Web Audio: the engine built and shipped      |       | Its whole test suite passes on an emulator. The app builds without C++ tools                                                                                                       | No                            |
-| 13  | Web Audio: the API and own processors        | 12    | Record the output: 16 clicks are exactly 0.5 s apart while JavaScript is blocked for 300 ms, planned ahead                                                                         | **Delay**                     |
+| #   | Step                                         | Needs | Proof                                                                                                                                                                              | Phone                            |
+| --- | -------------------------------------------- | ----- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------- |
+| 1   | Elements from modules                        |       | `examples/native` shows a coloured box from a module: a prop, an event and a method that fails with its code. Release build, both systems                                          | No                               |
+| 2   | Camera with the scanner, and the web         | 1     | Android: the emulator's virtual scene shows a QR code and the page prints it. Both: a test feeds picture files to the reader. iOS: the page shows the right error in the simulator | **iOS**, and speed on Android    |
+| 3   | Audio player, audio mode, the web            |       | A test server's file plays, seeks and ends. Properties update a component. The player ends with its page. Measure a bridge call                                                    | No                               |
+| 4   | Lock screen, background, playlist            | 3     | Android: the media notification pauses and skips, and the sound outlives the page. `dumpsys media_session` shows it                                                                | **Yes**                          |
+| 5   | `<VideoView>` with MP4, HLS, stream captions | 1, 3  | A screenshot at second 5 shows the test film's frame 5. Both surfaces: rounded corners, a fade, the drawer, and two videos side by side with `cover`                               | No                               |
+| 6   | Full screen and picture in picture           | 5     | In, out, turn, go back: the film goes on without a jump                                                                                                                            | **iOS**                          |
+| 7   | Recording with levels                        | 3     | The file plays, and its length is right. Levels come at most 20 times a second                                                                                                     | Quality                          |
+| 8   | Photo, video, zoom, focus, flash             | 2     | The files open, stand upright and have the right size                                                                                                                              | **Yes**                          |
+| 9   | Cache, preloading, `createVideoPool`         | 5     | Plays again without network. 50 videos in a list: never more than 3 players                                                                                                        | **Cheap Android**                |
+| 10  | Separate caption files                       | 5     | The right line shows at the right time on all three                                                                                                                                | No                               |
+| 11  | Frame processors for apps                    | 2     | An example app's own class reports the picture's brightness                                                                                                                        | Speed                            |
+| 12  | Web Audio: the engine built and shipped      |       | Its whole test suite passes on an emulator. The app builds without C++ tools                                                                                                       | No                               |
+| 13  | Web Audio: the API and own processors        | 12    | Five sound effects written by an AI agent for a browser play unchanged. Record the output: 16 clicks are exactly 0.5 s apart while JavaScript is blocked for 300 ms, planned ahead | **Delay**                        |
+| 14  | DRM                                          | 5     | Android: a public Widevine test film plays, and fails with a clear error without its licence. iOS: it compiles and asks the licence server                                         | **iOS, with a FairPlay account** |
 
-Steps 2 and 3 can go at the same time after step 1. Steps 12 and 13 can wait until an app wants
-them.
+Steps 2 and 3 can go at the same time after step 1. Steps 12 and 13 need nothing from the others, so
+they can start whenever somebody is free.
 
 **Only a real phone shows:** scanning on an iPhone, as the simulator has no camera **[assumed]**;
 how fast and how well the camera works; sound with the screen locked for an hour on Samsung and
@@ -658,7 +696,7 @@ HDR.
 1. **iOS is designed, not tried.** Step 1 on a Mac is the first real test. If a module's class
    cannot be registered, `sveltynx ios` can write a Swift file that names the classes.
 2. **Web Audio is a fork of C++ code.** It needs an owner, builds for two systems, and its crashes
-   in decoding explained. It is last on purpose, and the rest does not need it.
+   in decoding explained. The rest does not depend on it.
 3. **Phones differ.** Background sound and the number of decoders depend on the maker. Emulators do
    not show it.
 4. **`createSubscriber` on the phone is not tried.** If it fails, a `$state` object that the events
