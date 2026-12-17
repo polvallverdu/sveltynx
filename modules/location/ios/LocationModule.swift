@@ -12,7 +12,7 @@ final class LocationModule: NativeModule {
 			["locationServicesEnabled": CLLocationManager.locationServicesEnabled(), "backgroundModeEnabled": false]
 		}
 		asyncFunction("current") { args in
-			try Self.needPermission()
+			try Self.needPosition()
 			let accuracy = try args.options(0).intOrNil("accuracy")
 			return Self.export(try await Asking().position(Self.accuracy(accuracy)))
 		}
@@ -27,18 +27,17 @@ final class LocationModule: NativeModule {
 			return Self.export(last)
 		}
 		asyncFunction("watch") { [weak self] args in
-			try Self.needPermission()
 			let (id, isHeading, options) = (try args.int(0), try args.string(1) == "heading", try args.options(2))
 			if isHeading {
 				guard CLLocationManager.headingAvailable() else {
-					throw ModuleError("ERR_HEADING_UNAVAILABLE", "Heading updates not available")
+					throw ModuleError("ERR_HEADING_UNAVAILABLE", "The phone has no compass")
 				}
-			} else if !CLLocationManager.locationServicesEnabled() {
-				throw ModuleError("ERR_LOCATION_SERVICES_DISABLED", "Location services are disabled")
+			} else {
+				try Self.needPosition()
 			}
 			let accuracy = isHeading ? kCLLocationAccuracyBestForNavigation : Self.accuracy(try options.intOrNil("accuracy"))
 			let distance = try options.doubleOrNil("distanceInterval") ?? kCLDistanceFilterNone
-			await MainActor.run {
+			await MainActor.run { [weak self] in
 				self?.watches[id] = Watch(isHeading, accuracy, distance) { event, data in
 					self?.emit(event, data.merging(["id": id]) { $1 })
 				}
@@ -87,7 +86,16 @@ final class LocationModule: NativeModule {
 
 	private static func needPermission() throws {
 		if permission(CLLocationManager())["granted"] as? Bool == true { return }
-		throw ModuleError("ERR_LOCATION_UNAUTHORIZED", "Location permission is required to do this operation")
+		throw ModuleError("ERR_LOCATION_UNAUTHORIZED", "Not authorized to use location services")
+	}
+
+	/// With the location off in the settings, iOS also says that the app has no permission.
+	private static func needPosition() throws {
+		guard CLLocationManager.locationServicesEnabled() else {
+			throw ModuleError(
+				"ERR_LOCATION_SETTINGS_UNSATISFIED", "Location request failed due to unsatisfied device settings")
+		}
+		try needPermission()
 	}
 
 	/// The numbers of `LocationAccuracy` in `types.ts`.
@@ -103,16 +111,18 @@ final class LocationModule: NativeModule {
 	}
 
 	fileprivate static func export(_ location: CLLocation) -> [String: Any] {
-		[
+		// Below 0 is how iOS says that it does not know.
+		let known = { (value: Double, sign: Double) -> Double? in sign < 0 ? nil : value }
+		return [
 			"coords": [
 				"latitude": location.coordinate.latitude,
 				"longitude": location.coordinate.longitude,
-				"altitude": location.altitude,
-				"accuracy": location.horizontalAccuracy,
-				"altitudeAccuracy": location.verticalAccuracy,
-				"heading": location.course,
-				"speed": location.speed,
-			],
+				"altitude": known(location.altitude, location.verticalAccuracy),
+				"accuracy": known(location.horizontalAccuracy, location.horizontalAccuracy),
+				"altitudeAccuracy": known(location.verticalAccuracy, location.verticalAccuracy),
+				"heading": known(location.course, location.course),
+				"speed": known(location.speed, location.speed),
+			] as [String: Double?],
 			"timestamp": location.timestamp.timeIntervalSince1970 * 1000,
 			"mocked": location.sourceInformation?.isSimulatedBySoftware ?? false,
 		]

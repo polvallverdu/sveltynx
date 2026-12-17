@@ -85,7 +85,7 @@ final class ImagePickerModule: NativeModule {
 	@MainActor
 	private func take(from source: UIImagePickerController.SourceType, _ settings: PickerSettings) async throws -> Any? {
 		guard UIImagePickerController.isSourceTypeAvailable(source) else {
-			throw ModuleError("ERR_NO_CAMERA", "This device has no camera. The Simulator has none either")
+			throw ModuleError("ERR_NO_CAMERA", "This device has no camera")
 		}
 		let picker = UIImagePickerController()
 		picker.sourceType = source

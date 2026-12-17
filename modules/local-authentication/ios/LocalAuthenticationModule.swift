@@ -3,6 +3,10 @@ import LocalAuthentication
 import Sveltynx
 
 final class LocalAuthenticationModule: NativeModule {
+	private let lock = NSLock()
+	/// The question that is open now.
+	private var running: LAContext?
+
 	override func define() {
 		asyncFunction("hasHardware") { _ in
 			let (allowed, error, _) = Self.biometrics()
@@ -23,7 +27,28 @@ final class LocalAuthenticationModule: NativeModule {
 			if Self.biometrics().allowed { return 3 }
 			return LAContext().canEvaluatePolicy(.deviceOwnerAuthentication, error: nil) ? 1 : 0
 		}
-		asyncFunction("authenticate") { args in try await Self.authenticate(args.options(0)) }
+		asyncFunction("authenticate") { [weak self] args in try await self?.authenticate(args.options(0)) }
+	}
+
+	override func onDestroy() {
+		lock.lock()
+		defer { lock.unlock() }
+		running?.invalidate()
+	}
+
+	/// Returns false if there is a question already.
+	private func start(_ context: LAContext) -> Bool {
+		lock.lock()
+		defer { lock.unlock() }
+		guard running == nil else { return false }
+		running = context
+		return true
+	}
+
+	private func end() {
+		lock.lock()
+		defer { lock.unlock() }
+		running = nil
 	}
 
 	private static func biometrics() -> (allowed: Bool, error: LAError.Code?, type: LABiometryType) {
@@ -34,10 +59,10 @@ final class LocalAuthenticationModule: NativeModule {
 		return (allowed, error.flatMap { LAError.Code(rawValue: $0.code) }, context.biometryType)
 	}
 
-	private static func authenticate(_ options: Options) async throws -> [String: Any] {
+	private func authenticate(_ options: Options) async throws -> [String: Any] {
 		let onlyBiometrics = try options.boolOrNil("disableDeviceFallback") ?? false
 		var warning: String?
-		if biometrics().type == .faceID,
+		if Self.biometrics().type == .faceID,
 			Bundle.main.object(forInfoDictionaryKey: "NSFaceIDUsageDescription") == nil
 		{
 			let message =
@@ -51,13 +76,17 @@ final class LocalAuthenticationModule: NativeModule {
 		if let label = try options.stringOrNil("cancelLabel") { context.localizedCancelTitle = label }
 		let reason = try options.string("promptMessage")
 
+		guard start(context) else {
+			return ["success": false, "error": "app_cancel", "warning": "The phone is asking already"]
+		}
+		defer { end() }
 		var result: [String: Any] = ["success": true]
 		do {
 			_ = try await context.evaluatePolicy(
 				onlyBiometrics ? .deviceOwnerAuthenticationWithBiometrics : .deviceOwnerAuthentication,
 				localizedReason: reason)
 		} catch {
-			result = ["success": false, "error": name(error as NSError)]
+			result = ["success": false, "error": Self.name(error as NSError)]
 		}
 		if let warning { result["warning"] = warning }
 		return result

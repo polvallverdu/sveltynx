@@ -35,9 +35,15 @@ enum Places {
 			"size": size,
 			"modificationTime": time(.modificationDate),
 			"creationTime": time(.creationDate),
-			"type": UTType(filenameExtension: url.pathExtension)?.preferredMIMEType,
+			"type": type(url.pathExtension),
 			"name": nil,
 		]
+	}
+
+	private static func type(_ ending: String) -> String? {
+		// iOS takes it for a format of old Macs.
+		if ending.lowercased() == "bin" { return "application/octet-stream" }
+		return UTType(filenameExtension: ending)?.preferredMIMEType
 	}
 
 	static func list(_ url: URL) throws -> [[String: Any]] {

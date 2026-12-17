@@ -29,7 +29,12 @@ final class NotificationsModule: NativeModule {
 		asyncFunction("schedule") { args in
 			let id = try args.stringOrNil(0) ?? UUID().uuidString
 			let content = try Import.content(args.options(1))
-			let trigger = args[2] == nil ? nil : try Import.trigger(args.options(2))
+			let options = args[2] == nil ? nil : try args.options(2)
+			if let options, try Import.isPast(options) {
+				center.removePendingNotificationRequests(withIdentifiers: [id])
+				return id
+			}
+			let trigger = try options.flatMap(Import.trigger)
 			do {
 				try await center.add(UNNotificationRequest(identifier: id, content: content, trigger: trigger))
 			} catch {
@@ -38,8 +43,10 @@ final class NotificationsModule: NativeModule {
 			return id
 		}
 		asyncFunction("nextDate") { args in
+			let options = try args.options(0)
+			if try Import.isPast(options) { return nil }
 			let next: Date?
-			switch try Import.trigger(args.options(0)) {
+			switch try Import.trigger(options) {
 			case let trigger as UNCalendarNotificationTrigger: next = trigger.nextTriggerDate()
 			case let trigger as UNTimeIntervalNotificationTrigger: next = trigger.nextTriggerDate()
 			default: next = nil
