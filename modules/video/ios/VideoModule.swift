@@ -1,4 +1,4 @@
-import AVFoundation
+import AVKit
 import Sveltynx
 
 /// The players of one page. They end with it.
@@ -17,7 +17,7 @@ final class VideoModule: NativeModule {
 				let player = VideoPlayer(key: count)
 				players[player.key] = player
 				player.onGone = { [weak self] in self?.players[player.key] = nil }
-				if args.count > 0 { player.replace(try Source(Self.optionsOrNil(args, 0))) }
+				if args.count > 0, let source = try Source(Self.optionsOrNil(args, 0)) { player.replace(source) }
 				return player
 			}
 			video.function("play") { player, _ in player.play() }
@@ -27,6 +27,7 @@ final class VideoModule: NativeModule {
 			video.function("replay") { player, _ in
 				player.currentTime = 0
 				player.play()
+				return nil
 			}
 			video.property("key", get: { $0.key })
 			video.property("state", get: { $0.state() })

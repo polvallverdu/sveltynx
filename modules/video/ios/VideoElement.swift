@@ -41,8 +41,11 @@ final class VideoElement: LynxUI<VideoBox> {
 	func fullscreen(_ enter: Bool) {
 		let name = enter ? "enterFullScreenAnimated:completionHandler:" : "exitFullScreenAnimated:completionHandler:"
 		let selector = NSSelectorFromString(name)
-		guard view().controller.responds(to: selector) else { return }
-		view().controller.perform(selector, with: true, with: nil)
+		let controller = view().controller
+		guard controller.responds(to: selector), let method = controller.method(for: selector) else { return }
+		// `perform` gives only objects, and this wants a plain BOOL.
+		typealias Call = @convention(c) (AVPlayerViewController, Selector, ObjCBool, (() -> Void)?) -> Void
+		unsafeBitCast(method, to: Call.self)(controller, selector, true, nil)
 	}
 
 	/// The controls have the button. Only that button starts it on iOS for now.
@@ -65,6 +68,8 @@ final class VideoElement: LynxUI<VideoBox> {
 	@objc(setNativeControls:requestReset:)
 	func setNativeControls(_ shown: Bool, requestReset: Bool) {
 		view().controller.showsPlaybackControls = requestReset || shown
+		// Its button, for text in a paused picture, would stay there without the others.
+		if #available(iOS 16, *) { view().controller.allowsVideoFrameAnalysis = requestReset || shown }
 	}
 
 	@objc(setContentFit:requestReset:)
@@ -91,10 +96,8 @@ final class VideoBox: UIView, AVPlayerViewControllerDelegate {
 	init() {
 		super.init(frame: .zero)
 		clipsToBounds = true
-		controller.view.frame = bounds
 		controller.view.autoresizingMask = [.flexibleWidth, .flexibleHeight]
 		controller.view.backgroundColor = .black
-		addSubview(controller.view)
 		controller.delegate = self
 		cue.isHidden = true
 		cue.numberOfLines = 0
@@ -114,11 +117,38 @@ final class VideoBox: UIView, AVPlayerViewControllerDelegate {
 		}
 	}
 
+	deinit { leave() }
+
+	/// UIKit ends an app that shows a controller's view outside its parent's, and AVKit then has no
+	/// full screen. So it joins the page's controller, once there is one, before its view shows.
+	override func didMoveToWindow() {
+		super.didMoveToWindow()
+		// In full screen the page may leave the window, and comes back.
+		guard window != nil else { return }
+		var next: UIResponder? = self.next
+		while let responder = next, !(responder is UIViewController) { next = responder.next }
+		guard let page = next as? UIViewController, controller.parent !== page else { return }
+		leave()
+		page.addChild(controller)
+		controller.view.frame = bounds
+		addSubview(controller.view)
+		controller.didMove(toParent: page)
+	}
+
+	/// The page's controller would keep it for as long as the page is there.
+	private func leave() {
+		guard controller.parent != nil else { return }
+		controller.willMove(toParent: nil)
+		controller.view.removeFromSuperview()
+		controller.removeFromParent()
+	}
+
 	func playerViewController(
 		_ controller: AVPlayerViewController,
 		willBeginFullScreenPresentationWithAnimationCoordinator coordinator: UIViewControllerTransitionCoordinator
 	) {
 		send("fullscreenenter")
+		coordinator.animate(alongsideTransition: nil) { [weak self] _ in self?.sayShown() }
 	}
 
 	func playerViewController(
@@ -126,7 +156,15 @@ final class VideoBox: UIView, AVPlayerViewControllerDelegate {
 		willEndFullScreenPresentationWithAnimationCoordinator coordinator: UIViewControllerTransitionCoordinator
 	) {
 		// The film plays on, as the user expects of a film that left full screen.
-		coordinator.animate(alongsideTransition: nil) { [weak self] _ in self?.send("fullscreenexit") }
+		coordinator.animate(alongsideTransition: nil) { [weak self] _ in
+			self?.send("fullscreenexit")
+			self?.sayShown()
+		}
+	}
+
+	/// The same layer moves in and out of full screen with its picture, so AVKit tells of no new one.
+	private func sayShown() {
+		if controller.isReadyForDisplay { send("firstframerender") }
 	}
 
 	func playerViewControllerDidStartPictureInPicture(_ controller: AVPlayerViewController) {

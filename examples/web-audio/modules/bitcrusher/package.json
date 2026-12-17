@@ -1,7 +1,18 @@
 {
   "name": "bitcrusher",
   "private": true,
+  "dependencies": {
+    "@sveltynx/audio-api": "workspace:^"
+  },
   "sveltynx": {
-    "android": "android"
+    "android": "android",
+    "ios": {
+      "path": "ios",
+      "infoPlist": {
+        "SveltynxAudioProcessors": {
+          "bitcrusher": "bitcrusher.Bitcrusher"
+        }
+      }
+    }
   }
 }

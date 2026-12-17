@@ -31,6 +31,11 @@ struct Source {
 	var described: [String: Any] { ["uri": uri, "contentType": contentType] }
 }
 
+/// At once when it can, so that events come in the order of what happened.
+private func onMain(_ body: @escaping () -> Void) {
+	if Thread.isMainThread { body() } else { DispatchQueue.main.async(execute: body) }
+}
+
 /// An AVPlayer that JavaScript holds. A `<VideoView>` shows it by its `key`; it ends with its page,
 /// or before with `release()`. Everything here runs on the main thread.
 final class VideoPlayer: SharedObject {
@@ -45,6 +50,8 @@ final class VideoPlayer: SharedObject {
 	private var observations: [NSKeyValueObservation] = []
 	private var itemObservations: [NSKeyValueObservation] = []
 	private var ended: NSObjectProtocol?
+	/// Where the film ended. A stream's last picture can be a little before its duration.
+	private var endedAt: CMTime?
 	private var ticker: Any?
 	private var lastTimeUpdate = Date.distantPast
 	private var wasPlaying = false
@@ -116,7 +123,7 @@ final class VideoPlayer: SharedObject {
 		super.init()
 		observations.append(
 			player.observe(\.timeControlStatus) { [weak self] player, _ in
-				DispatchQueue.main.async { self?.playingChanged() }
+				onMain { self?.playingChanged() }
 			})
 		observations.append(
 			player.observe(\.rate) { [weak self] _, _ in
@@ -157,17 +164,13 @@ final class VideoPlayer: SharedObject {
 		let old = source
 		source = next
 		isLoadTold = false
-		itemObservations = []
-		if let ended { NotificationCenter.default.removeObserver(ended) }
-		ended = nil
-		if let qualityLog { NotificationCenter.default.removeObserver(qualityLog) }
-		qualityLog = nil
+		unwatch()
 		videoTracks = []
 		preferredVideoTrack = nil
 		play(quality: nil)
 		guard let next, let url = URL(string: next.uri) else {
 			player.replaceCurrentItem(with: nil)
-			emit("sourceChange", ["source": NSNull(), "oldSource": old?.described ?? NSNull()])
+			emit("sourceChange", ["source": NSNull(), "oldSource": old?.described as Any? ?? NSNull()])
 			updateStatus()
 			return
 		}
@@ -178,21 +181,11 @@ final class VideoPlayer: SharedObject {
 			self?.failure = message
 			self?.updateStatus()
 		}
-		let item = AVPlayerItem(asset: asset)
-		item.audioTimePitchAlgorithm = preservesPitch ? .spectral : .varispeed
-		itemObservations.append(
-			item.observe(\.status) { [weak self] _, _ in DispatchQueue.main.async { self?.updateStatus() } })
-		ended = NotificationCenter.default.addObserver(
-			forName: .AVPlayerItemDidPlayToEndTime, object: item, queue: .main
-		) { [weak self] _ in self?.reachedEnd() }
+		let item = watched(asset)
 		player.replaceCurrentItem(with: item)
-		limitQuality()
-		qualityLog = NotificationCenter.default.addObserver(
-			forName: AVPlayerItem.newAccessLogEntryNotification, object: item, queue: .main
-		) { [weak self] _ in self?.findQuality() }
 		Task { @MainActor [weak self] in
 			let tracks = await VideoTrack.all(of: asset)
-			guard let self, self.player.currentItem === item else { return }
+			guard let self, self.player.currentItem?.asset === asset else { return }
 			self.videoTracks = tracks
 			self.findQuality()
 			self.changed()
@@ -206,8 +199,32 @@ final class VideoPlayer: SharedObject {
 				self?.changed()
 			}
 		}
-		emit("sourceChange", ["source": next.described, "oldSource": old?.described ?? NSNull()])
+		emit("sourceChange", ["source": next.described, "oldSource": old?.described as Any? ?? NSNull()])
 		updateStatus()
+	}
+
+	private func watched(_ asset: AVURLAsset) -> AVPlayerItem {
+		unwatch()
+		let item = AVPlayerItem(asset: asset)
+		item.audioTimePitchAlgorithm = preservesPitch ? .spectral : .varispeed
+		limitQuality(of: item)
+		itemObservations.append(
+			item.observe(\.status) { [weak self] _, _ in DispatchQueue.main.async { self?.updateStatus() } })
+		ended = NotificationCenter.default.addObserver(
+			forName: .AVPlayerItemDidPlayToEndTime, object: item, queue: .main
+		) { [weak self] _ in self?.reachedEnd() }
+		qualityLog = NotificationCenter.default.addObserver(
+			forName: AVPlayerItem.newAccessLogEntryNotification, object: item, queue: .main
+		) { [weak self] _ in self?.findQuality() }
+		return item
+	}
+
+	private func unwatch() {
+		itemObservations = []
+		endedAt = nil
+		for observer in [ended, qualityLog].compactMap({ $0 }) { NotificationCenter.default.removeObserver(observer) }
+		ended = nil
+		qualityLog = nil
 	}
 
 	func play() {
@@ -217,7 +234,9 @@ final class VideoPlayer: SharedObject {
 			try? session.setCategory(.playback, mode: .moviePlayback)
 		}
 		try? session.setActive(true)
-		if let item = player.currentItem, item.currentTime() >= item.duration, item.duration.isNumeric {
+		if let item = player.currentItem, item.duration.isNumeric,
+			item.currentTime() >= item.duration || item.currentTime() == endedAt
+		{
 			player.seek(to: .zero)
 		}
 		takeChosenRate()
@@ -227,6 +246,7 @@ final class VideoPlayer: SharedObject {
 	func pause() { player.pause() }
 
 	private func reachedEnd() {
+		endedAt = player.currentTime()
 		emit("playToEnd")
 		if loop {
 			player.seek(to: .zero)
@@ -238,8 +258,8 @@ final class VideoPlayer: SharedObject {
 	// MARK: Quality
 
 	/// AVPlayer takes limits and no exact quality, so the chosen one is the most that it plays.
-	private func limitQuality() {
-		guard let item = player.currentItem else { return }
+	private func limitQuality(of item: AVPlayerItem? = nil) {
+		guard let item = item ?? player.currentItem else { return }
 		item.preferredMaximumResolution = preferredVideoTrack?.size ?? maxResolution ?? .zero
 		item.preferredPeakBitRate = preferredVideoTrack?.peakBitrate ?? 0
 	}
@@ -247,7 +267,25 @@ final class VideoPlayer: SharedObject {
 	func prefer(quality id: String?) {
 		preferredVideoTrack = videoTracks.first { $0.id == id }
 		limitQuality()
+		if let preferredVideoTrack, preferredVideoTrack.id != videoTrack?.id { loadAgain() }
 		changed()
+	}
+
+	/// AVPlayer first plays all that it has loaded, which can be minutes of the other quality. A new
+	/// item of the same film has only the chosen one.
+	private func loadAgain() {
+		guard let old = player.currentItem, let asset = old.asset as? AVURLAsset,
+			old.duration.isNumeric, !old.loadedTimeRanges.isEmpty
+		else { return }
+		let wasPaused = player.timeControlStatus == .paused
+		let item = watched(asset)
+		for characteristic in [AVMediaCharacteristic.audible, .legible] {
+			guard let group = group(characteristic) else { continue }
+			item.select(old.currentMediaSelection.selectedMediaOption(in: group), in: group)
+		}
+		item.seek(to: old.currentTime(), toleranceBefore: .zero, toleranceAfter: .zero, completionHandler: nil)
+		player.replaceCurrentItem(with: item)
+		if !wasPaused { player.playImmediately(atRate: playbackRate) }
 	}
 
 	/// The log of what was fetched has the bitrate of the quality, as the stream's list names it.
@@ -265,7 +303,7 @@ final class VideoPlayer: SharedObject {
 		videoTrack = next
 		emit(
 			"videoTrackChange",
-			["videoTrack": next?.described ?? NSNull(), "oldVideoTrack": old?.described ?? NSNull()])
+			["videoTrack": next?.described as Any? ?? NSNull(), "oldVideoTrack": old?.described as Any? ?? NSNull()])
 		changed()
 	}
 
@@ -275,10 +313,14 @@ final class VideoPlayer: SharedObject {
 		player.currentItem?.asset.mediaSelectionGroup(forMediaCharacteristic: characteristic)
 	}
 
+	private func describe(_ subtitles: OutsideSubtitles, _ index: Int) -> [String: Any] {
+		["id": "outside:\(index)", "language": subtitles.language, "label": subtitles.label as Any? ?? NSNull()]
+	}
+
 	private func describe(_ option: AVMediaSelectionOption, _ index: Int) -> [String: Any] {
 		[
 			"id": "\(index)",
-			"language": option.extendedLanguageTag ?? option.locale?.identifier ?? NSNull(),
+			"language": (option.extendedLanguageTag ?? option.locale?.identifier) as Any? ?? NSNull(),
 			"label": option.displayName,
 		]
 	}
@@ -286,17 +328,11 @@ final class VideoPlayer: SharedObject {
 	func available(_ characteristic: AVMediaCharacteristic) -> [[String: Any]] {
 		let inside = group(characteristic).map { $0.options.enumerated().map { describe($1, $0) } } ?? []
 		guard characteristic == .legible else { return inside }
-		return inside
-			+ outside.enumerated().map { index, subtitles in
-				["id": "outside:\(index)", "language": subtitles.language, "label": subtitles.label ?? NSNull()]
-			}
+		return inside + outside.enumerated().map { describe($1, $0) }
 	}
 
 	func selected(_ characteristic: AVMediaCharacteristic) -> Any {
-		if characteristic == .legible, let index = shownOutside {
-			let subtitles = outside[index]
-			return ["id": "outside:\(index)", "language": subtitles.language, "label": subtitles.label ?? NSNull()]
-		}
+		if characteristic == .legible, let index = shownOutside { return describe(outside[index], index) }
 		guard let group = group(characteristic), let item = player.currentItem,
 			let option = item.currentMediaSelection.selectedMediaOption(in: group),
 			let index = group.options.firstIndex(of: option)
@@ -354,7 +390,7 @@ final class VideoPlayer: SharedObject {
 		[
 			"playing": isPlaying,
 			"status": status,
-			"error": failure ?? player.currentItem?.error?.localizedDescription ?? NSNull(),
+			"error": (failure ?? player.currentItem?.error?.localizedDescription) as Any? ?? NSNull(),
 			"currentTime": currentTime,
 			"duration": duration,
 			"bufferedPosition": bufferedPosition,
@@ -425,7 +461,11 @@ final class VideoPlayer: SharedObject {
 		} else if let item = player.currentItem {
 			switch item.status {
 			case .failed: next = "error"
-			case .readyToPlay: next = player.timeControlStatus == .waitingToPlayAtSpecifiedRate ? "loading" : "readyToPlay"
+			case .readyToPlay:
+				// For a moment before it plays, AVPlayer only looks at what it has loaded.
+				let isShort = player.timeControlStatus == .waitingToPlayAtSpecifiedRate
+					&& player.reasonForWaitingToPlay != .evaluatingBufferingRate
+				next = isShort ? "loading" : "readyToPlay"
 			default: next = "loading"
 			}
 		} else {
@@ -457,10 +497,8 @@ final class VideoPlayer: SharedObject {
 			onGone?()
 			if let ticker { player.removeTimeObserver(ticker) }
 			if let cueTicker { player.removeTimeObserver(cueTicker) }
-			if let ended { NotificationCenter.default.removeObserver(ended) }
-			if let qualityLog { NotificationCenter.default.removeObserver(qualityLog) }
+			unwatch()
 			observations = []
-			itemObservations = []
 			player.pause()
 			player.replaceCurrentItem(with: nil)
 		}

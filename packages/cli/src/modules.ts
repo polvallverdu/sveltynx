@@ -36,12 +36,15 @@ export interface NativePackage {
 	id: string;
 	folder: string;
 	manifest: NativeManifest;
+	/** The packages it depends on, whose Swift it can import. */
+	uses: string[];
 }
 
 interface PackageJson {
 	name?: string;
 	dependencies?: Record<string, string>;
 	devDependencies?: Record<string, string>;
+	peerDependencies?: Record<string, string>;
 	sveltynx?: NativeManifest;
 }
 
@@ -66,7 +69,7 @@ export function findModules(root: string): NativePackage[] {
 	const visit = (file: string, isApp: boolean) => {
 		if (seen.has(file)) return;
 		seen.add(file);
-		const { name, dependencies, devDependencies, sveltynx } = read(file);
+		const { name, dependencies, devDependencies, peerDependencies, sveltynx } = read(file);
 		if (name && sveltynx && !isApp) {
 			const id = name.replace(/^@/, "").replace(/\W+/g, "_");
 			const other = found.get(id);
@@ -76,7 +79,8 @@ export function findModules(root: string): NativePackage[] {
 					`The app has two copies of ${name}: ${other.folder} and ${folder}. A phone can hold one`,
 				);
 			}
-			found.set(id, { name, id, folder, manifest: sveltynx });
+			const uses = Object.keys({ ...dependencies, ...peerDependencies });
+			found.set(id, { name, id, folder, manifest: sveltynx, uses });
 		}
 		for (const other of Object.keys({ ...dependencies, ...(isApp && devDependencies) })) {
 			const next = find(file, other);
@@ -104,10 +108,10 @@ const LYNX = {
 	products: ["Lynx"],
 };
 
-/** The Swift package that holds every module's files, in a target of its own for each. */
 /** The target of a built framework: its file's name, as `Engine` for `ios/Engine.xcframework`. */
 export const binaryName = (file: string) => path.posix.basename(file, ".xcframework");
 
+/** The Swift package that holds every module's files, in a target of its own for each. */
 export function swiftPackage(modules: NativePackage[]): string {
 	const lines = (items: string[], indent: string) =>
 		items.map((item) => `${indent}${item},\n`).join("");
@@ -118,10 +122,11 @@ export function swiftPackage(modules: NativePackage[]): string {
 	const packages = new Map(used.map((one) => [one.url, one]));
 	// Swift names a package after the end of its address.
 	const packageName = (url: string) => path.posix.basename(url).replace(/\.git$/, "");
-	const targets = modules.flatMap(({ id, manifest }) => {
+	const targets = modules.flatMap(({ id, manifest, uses }) => {
 		const { frameworks = [], libraries = [], packages = [], elements } = manifest.ios ?? {};
 		const dependencies = [
 			`.product(name: "Sveltynx", package: "package")`,
+			...modules.filter(({ name }) => uses.includes(name)).map((other) => quote(other.id)),
 			...(manifest.ios?.c ? [quote(`${id}_c`)] : []),
 			...(manifest.ios?.xcframeworks ?? []).map((file) => quote(binaryName(file))),
 			...(elements ? [...packages, LYNX] : packages).flatMap(({ url, products }) =>

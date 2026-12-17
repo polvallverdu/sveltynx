@@ -250,7 +250,7 @@ final class AudioModule: NativeModule {
 	}
 }
 
-struct Source {
+struct Source: Equatable {
 	let url: URL
 	let headers: [String: String]
 }
@@ -351,12 +351,12 @@ enum Audio {
 /// One sound, or a list of them, one after another.
 final class Player: NSObject {
 	let id: String
-	let av = AVPlayer()
+	let av = AVQueuePlayer()
 	weak var owner: AudioModule?
 	var observed = false {
 		didSet { observeTime() }
 	}
-	var loop = "none"
+	private(set) var loop = "none"
 	var rate: Float = 1 {
 		didSet { if av.timeControlStatus != .paused { av.rate = rate } }
 	}
@@ -364,11 +364,17 @@ final class Player: NSObject {
 	private(set) var index = -1
 	private let interval: Double
 	private var error: String?
-	private var finished = false
+	private var item: AVPlayerItem?
+	/// The sound after this one. It loads while this one plays, so there is no gap between them.
+	private var upcoming: (index: Int, source: Source, item: AVPlayerItem)?
+	/// The sound that has just ended, while that is told.
+	private var finished: AVPlayerItem?
 	private var watching: [NSKeyValueObservation] = []
 	private var itemWatching: [NSKeyValueObservation] = []
 	private var timeObserver: Any?
 	private var ended: NSObjectProtocol?
+	/// Where the sound ended, which can be a little before its duration.
+	private var endedAt: CMTime?
 	private var interruption: NSObjectProtocol?
 	private var pausedByInterruption = false
 
@@ -405,6 +411,7 @@ final class Player: NSObject {
 			throw ModuleError("ERR_INVALID_ARGUMENT", "There is no loop \"\(value)\"")
 		}
 		loop = value
+		prepareNext()
 	}
 
 	func replace(_ list: [Source]) {
@@ -417,6 +424,7 @@ final class Player: NSObject {
 		sources.insert(source, at: place)
 		if index < 0 { load(0, play: false) } else {
 			if place <= index { index += 1 }
+			prepareNext()
 			update()
 		}
 	}
@@ -428,6 +436,7 @@ final class Player: NSObject {
 			load(min(index, sources.count - 1), play: isPlaying)
 		} else {
 			if at < index { index -= 1 }
+			prepareNext()
 			update()
 		}
 	}
@@ -453,42 +462,71 @@ final class Player: NSObject {
 
 	private var isPlaying: Bool { av.timeControlStatus != .paused }
 
+	private static func item(_ source: Source) -> AVPlayerItem {
+		AVPlayerItem(asset: AVURLAsset(
+			url: source.url, options: source.headers.isEmpty ? nil : ["AVURLAssetHTTPHeaderFieldsKey": source.headers]
+		))
+	}
+
 	private func load(_ at: Int, play: Bool) {
-		error = nil
-		if let ended { NotificationCenter.default.removeObserver(ended) }
-		ended = nil
-		itemWatching = []
+		upcoming = nil
+		av.removeAllItems()
 		index = sources.isEmpty ? -1 : at
 		guard sources.indices.contains(index) else {
-			av.replaceCurrentItem(with: nil)
+			watch(nil)
 			update()
 			return
 		}
-		let source = sources[index]
-		let asset = AVURLAsset(
-			url: source.url, options: source.headers.isEmpty ? nil : ["AVURLAssetHTTPHeaderFieldsKey": source.headers]
-		)
-		let item = AVPlayerItem(asset: asset)
-		itemWatching.append(item.observe(\.status) { [weak self] item, _ in
-			DispatchQueue.main.async {
-				if item.status == .failed { self?.error = item.error?.localizedDescription ?? "The sound cannot be played" }
-				self?.changed()
-			}
-		})
-		itemWatching.append(item.observe(\.duration) { [weak self] _, _ in DispatchQueue.main.async { self?.changed() } })
-		ended = NotificationCenter.default.addObserver(
-			forName: .AVPlayerItemDidPlayToEndTime, object: item, queue: .main
-		) { [weak self] _ in self?.didEnd() }
-		av.replaceCurrentItem(with: item)
+		let item = Self.item(sources[index])
+		watch(item)
+		av.insert(item, after: nil)
+		prepareNext()
 		if play { av.playImmediately(atRate: rate) }
 		update()
 		if LockScreen.player === self { LockScreen.refresh() }
 	}
 
+	private func watch(_ next: AVPlayerItem?) {
+		error = nil
+		endedAt = nil
+		if let ended { NotificationCenter.default.removeObserver(ended) }
+		ended = nil
+		itemWatching = []
+		item = next
+		guard let next else { return }
+		itemWatching.append(next.observe(\.status) { [weak self] item, _ in
+			DispatchQueue.main.async {
+				if item.status == .failed { self?.error = item.error?.localizedDescription ?? "The sound cannot be played" }
+				self?.changed()
+			}
+		})
+		itemWatching.append(next.observe(\.duration) { [weak self] _, _ in DispatchQueue.main.async { self?.changed() } })
+		ended = NotificationCenter.default.addObserver(
+			forName: .AVPlayerItemDidPlayToEndTime, object: next, queue: .main
+		) { [weak self] _ in self?.didEnd() }
+	}
+
+	/// Puts what comes after this sound into the queue. Without one, the player stops at the end.
+	private func prepareNext() {
+		let next = loop == "single" ? -1 : loop == "all" && !sources.isEmpty ? (index + 1) % sources.count : index + 1
+		if let upcoming, sources.indices.contains(next), sources[next] == upcoming.source {
+			self.upcoming?.index = next
+			return
+		}
+		if let upcoming { av.remove(upcoming.item) }
+		upcoming = nil
+		av.actionAtItemEnd = .pause
+		guard let item, sources.indices.contains(next) else { return }
+		let made = Self.item(sources[next])
+		upcoming = (next, sources[next], made)
+		av.insert(made, after: item)
+		av.actionAtItemEnd = .advance
+	}
+
 	func play() throws {
-		guard let item = av.currentItem else { return }
+		guard let item else { return }
 		// At the end, play starts again, as on Android.
-		if item.duration.isNumeric, item.currentTime() >= item.duration { item.seek(to: .zero, completionHandler: nil) }
+		if item.duration.isNumeric, item.currentTime() >= item.duration || item.currentTime() == endedAt { item.seek(to: .zero, completionHandler: nil) }
 		av.playImmediately(atRate: rate)
 	}
 
@@ -497,7 +535,7 @@ final class Player: NSObject {
 	}
 
 	func seek(to seconds: Double) async {
-		guard let item = await MainActor.run(body: { av.currentItem }) else { return }
+		guard let item = await MainActor.run(body: { self.item }) else { return }
 		let time = CMTime(seconds: seconds, preferredTimescale: 1000)
 		_ = await item.seek(to: time, toleranceBefore: .zero, toleranceAfter: .zero)
 		await MainActor.run {
@@ -507,24 +545,28 @@ final class Player: NSObject {
 	}
 
 	private func didEnd() {
-		finished = true
+		finished = item
+		endedAt = item?.currentTime()
 		update()
-		finished = false
-		switch loop {
-		case "single":
+		finished = nil
+		if loop == "single" {
 			av.seek(to: .zero)
 			av.playImmediately(atRate: rate)
-		case "all":
-			load(sources.isEmpty ? -1 : (index + 1) % sources.count, play: true)
-		default:
-			if index + 1 < sources.count { load(index + 1, play: true) }
+		} else if let next = upcoming {
+			// One that failed is not in the queue any more. Loading it again tells why.
+			if next.item.status == .failed { return load(next.index, play: true) }
+			upcoming = nil
+			index = next.index
+			watch(next.item)
+			prepareNext()
+			changed()
 		}
 	}
 
 	func status() -> [String: Any?] {
-		let item = av.currentItem
+		let item = finished ?? item
 		let duration = item?.duration ?? .invalid
-		let time = av.currentTime().seconds
+		let time = item?.currentTime().seconds ?? 0
 		return [
 			"id": id,
 			"currentTime": time.isFinite ? max(0, time) : 0,
@@ -532,7 +574,7 @@ final class Player: NSObject {
 			"playing": av.timeControlStatus == .playing,
 			"isLoaded": item?.status == .readyToPlay,
 			"isBuffering": av.timeControlStatus == .waitingToPlayAtSpecifiedRate,
-			"didJustFinish": finished,
+			"didJustFinish": finished != nil,
 			"loop": loop,
 			"muted": av.isMuted,
 			"volume": Double(av.volume),
@@ -577,7 +619,7 @@ final class Player: NSObject {
 		watching = []
 		itemWatching = []
 		for observer in [ended, interruption].compactMap({ $0 }) { NotificationCenter.default.removeObserver(observer) }
-		av.replaceCurrentItem(with: nil)
+		av.removeAllItems()
 	}
 }
 

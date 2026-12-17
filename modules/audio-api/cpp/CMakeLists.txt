@@ -38,8 +38,8 @@ set(SHARED_SOURCES
 if(APPLE)
   set(PLATFORM ${CMAKE_CURRENT_SOURCE_DIR}/ios)
   file(GLOB_RECURSE PLATFORM_SOURCES CONFIGURE_DEPENDS "${PLATFORM}/audioapi/*.mm")
-  # The lock screen is @sveltynx/audio's.
-  list(FILTER PLATFORM_SOURCES EXCLUDE REGEX ".*SystemNotificationManager\\.mm$")
+  # The lock screen and the microphone are @sveltynx/audio's.
+  list(FILTER PLATFORM_SOURCES EXCLUDE REGEX ".*(SystemNotificationManager|IOSRecorderInput)\\.mm$")
   set_source_files_properties(${PLATFORM_SOURCES} ${OURS}/ios/Engine.mm PROPERTIES COMPILE_FLAGS "-fobjc-arc")
   add_library(sveltynx-audio-api STATIC ${SHARED_SOURCES} ${PLATFORM_SOURCES} ${OURS}/ios/Engine.mm)
 else()
@@ -67,7 +67,11 @@ target_compile_definitions(sveltynx-audio-api PRIVATE
   RN_AUDIO_API_AUDIO_RECORDER_DISABLED=1
   MA_NO_LIBOPUS=1
   MA_NO_LIBVORBIS=1)
-if(CMAKE_SYSTEM_PROCESSOR MATCHES "aarch64|arm64" OR CMAKE_OSX_ARCHITECTURES MATCHES "arm64")
+if(APPLE)
+  # One build for the simulator has both kinds of chip.
+  target_compile_options(sveltynx-audio-api PRIVATE -Wno-unused-command-line-argument
+    "SHELL:-Xarch_arm64 -DHAVE_ARM_NEON_INTRINSICS=1" "SHELL:-Xarch_x86_64 -DHAVE_X86_SSE2=1")
+elseif(CMAKE_SYSTEM_PROCESSOR MATCHES "aarch64|arm64")
   target_compile_definitions(sveltynx-audio-api PRIVATE HAVE_ARM_NEON_INTRINSICS=1)
 elseif(CMAKE_SYSTEM_PROCESSOR MATCHES "x86_64|amd64")
   target_compile_definitions(sveltynx-audio-api PRIVATE HAVE_X86_SSE2=1)
