@@ -522,17 +522,17 @@ dark, noisy, shaded and inverted, 12 of each level. With the options the camera 
 `tryRotate`, `tryInvert`, `tryDownscale`) zxing-cpp read 536 and the Java ZXing at its hardest 381.
 The rows the Android emulator finished gave the same counts as the computer.
 
-| Picture                    | zxing-cpp | ZXing, Java |
-| -------------------------- | --------- | ----------- |
-| Modules of 2 px            | 12 of 12  | 0           |
-| Tilted 55° / 65°           | 11 / 9    | 2 / 0       |
-| Blurred 1.5 px             | 12        | 4           |
-| Moved 5 px while taken     | 12        | 7           |
-| Contrast 15% / 10%         | 12 / 12   | 0 / 0       |
-| Noise 30 / 45              | 11 / 5    | 5 / 0       |
-| Inverted, modules of 2 px  | 11        | 0           |
-| EAN-13 with 1.5 px bars    | 8         | 0           |
-| EAN-13 turned 30°          | 0         | 12          |
+| Picture                   | zxing-cpp | ZXing, Java |
+| ------------------------- | --------- | ----------- |
+| Modules of 2 px           | 12 of 12  | 0           |
+| Tilted 55° / 65°          | 11 / 9    | 2 / 0       |
+| Blurred 1.5 px            | 12        | 4           |
+| Moved 5 px while taken    | 12        | 7           |
+| Contrast 15% / 10%        | 12 / 12   | 0 / 0       |
+| Noise 30 / 45             | 11 / 5    | 5 / 0       |
+| Inverted, modules of 2 px | 11        | 0           |
+| EAN-13 with 1.5 px bars   | 8         | 0           |
+| EAN-13 turned 30°         | 0         | 12          |
 
 The median time for a frame was 5 ms for zxing-cpp (in WebAssembly on the computer) and 7.5 ms for
 Java. Neither read a code with everything at once, nor one blurred by 2 px or more. zxing-cpp misses
