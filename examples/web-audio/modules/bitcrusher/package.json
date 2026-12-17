@@ -1,0 +1,7 @@
+{
+  "name": "bitcrusher",
+  "private": true,
+  "sveltynx": {
+    "android": "android"
+  }
+}

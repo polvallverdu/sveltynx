@@ -1,0 +1,5 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+	<application>
+		<meta-data android:name="dev.sveltynx.audio.processor.bitcrusher" android:value="dev.sveltynx.webaudio.bitcrusher.Bitcrusher" />
+	</application>
+</manifest>

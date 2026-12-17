@@ -76,6 +76,8 @@ The module's `build.gradle.kts` depends on `project(":sveltynx_audio_api")`. `pr
 
 A processor has one input and one output with as many channels as its input, up to eight. It has no `parameters` or `port`: pass what it needs in `processorOptions`.
 
+[`examples/web-audio`](https://github.com/polvallverdu/sveltynx/tree/main/examples/web-audio) has this processor, five sound effects, and checks that run on a phone and in a browser.
+
 <Aside type="caution">
 The iOS half is written but not yet built or tested.
 </Aside>

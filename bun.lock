@@ -117,6 +117,25 @@
         "vite": "catalog:",
       },
     },
+    "examples/web-audio": {
+      "name": "@sveltynx-internal/example-web-audio",
+      "devDependencies": {
+        "@lynx-js/tailwind-preset": "^0.6.0",
+        "@sveltejs/adapter-node": "^6.0.7",
+        "@sveltejs/kit": "catalog:",
+        "@sveltejs/vite-plugin-svelte": "catalog:",
+        "@sveltynx/audio-api": "workspace:^",
+        "@sveltynx/cli": "workspace:^",
+        "@sveltynx/kit": "workspace:^",
+        "postcss": "^8.5.0",
+        "svelte": "catalog:",
+        "svelte-check": "^4.8.1",
+        "sveltynx": "workspace:^",
+        "tailwindcss": "^3.4.19",
+        "typescript": "catalog:",
+        "vite": "catalog:",
+      },
+    },
     "modules/apple-authentication": {
       "name": "@sveltynx/apple-authentication",
       "version": "0.0.0",
@@ -964,6 +983,7 @@
 
     "@sveltynx-internal/example-hello": ["@sveltynx-internal/example-hello@workspace:examples/hello"],
 
+
     "@sveltynx-internal/example-native": ["@sveltynx-internal/example-native@workspace:examples/native"],
 
     "@sveltynx-internal/example-notes": ["@sveltynx-internal/example-notes@workspace:examples/notes"],
@@ -973,6 +993,8 @@
     "@sveltynx-internal/example-stress": ["@sveltynx-internal/example-stress@workspace:examples/stress"],
 
     "@sveltynx-internal/example-tailwind": ["@sveltynx-internal/example-tailwind@workspace:examples/tailwind"],
+
+    "@sveltynx-internal/example-web-audio": ["@sveltynx-internal/example-web-audio@workspace:examples/web-audio"],
 
     "@sveltynx-internal/tests": ["@sveltynx-internal/tests@workspace:tests"],
 
