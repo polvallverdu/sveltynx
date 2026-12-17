@@ -124,3 +124,36 @@ test("lets go of removed elements whose listeners the engine still holds", async
 	expect(elements.filter((element) => element.deref()).length).toBeLessThan(10);
 	expect(listeners).toHaveLength(100);
 });
+
+test("tells the phone what things are, for its screen reader", async () => {
+	await render(`<script>let on = $state(false)</script>
+		<a id="link" href="/"><text>Home</text></a>
+		<button id="plain"><text>Go</text></button>
+		<button id="switch" role="switch" aria-checked={on} aria-label="Dark" ontap={() => (on = !on)}></button>
+		<view id="box"></view>
+		<image id="photo" src="a.png" alt="A boat" /><image id="line" src="b.png" alt="" />`);
+	const of = (id: string) => find(page, id).attributes;
+	expect(of("link")).toMatchObject({ role: "link", flatten: false });
+	expect(of("plain").role).toBe("button");
+	expect(of("switch")).toMatchObject({
+		role: "switch",
+		"aria-checked": false,
+		"accessibility-label": "Dark",
+	});
+	tap("switch");
+	expect(of("switch")["aria-checked"]).toBe(true);
+	// Lynx may still draw a plain box into the view around it, which is faster.
+	expect(of("box")).not.toHaveProperty("flatten");
+	expect(of("photo")).toMatchObject({
+		"accessibility-label": "A boat",
+		"accessibility-element": true,
+	});
+	expect(of("line")).toMatchObject({ "accessibility-element": false });
+});
+
+test("keeps to itself that a hidden field is off", async () => {
+	await render(`<script>let on = $state(false)</script>
+		<view id="add" ontap={() => (on = !on)} /><input id="field" type="hidden" disabled={!on} />`);
+	tap("add");
+	expect(find(page, "field").attributes).not.toHaveProperty("disabled");
+});

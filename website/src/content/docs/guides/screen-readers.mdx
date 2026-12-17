@@ -1,0 +1,68 @@
+---
+title: Screen readers
+description: Make an app that can be used without seeing it
+---
+
+TalkBack on Android and VoiceOver on iOS read an app aloud. You describe your page as you would on the web, with `role` and `aria-*`, and the app hands it to the phone. The phone then says it in the user's language, so there is nothing to translate.
+
+## What works without doing anything
+
+- `<a>` is a link and `<button>` is a button. All the text inside is read as one.
+- The components you copy into your app, such as `Switch`, `Dialog`, `Input` and `Tabs`, have their roles and labels.
+- A screen reader stays inside an open dialog, sheet or menu, and goes back to where it was when that closes.
+- It scrolls lists and pages by itself when it gets to the end of what is on the screen.
+
+## What you have to do
+
+Give a button with only an icon a label:
+
+```svelte
+<button aria-label="Delete" ontap={remove}>
+	<Icon path={trash} />
+</button>
+```
+
+Use `<button>` for what can be tapped. A `<view>` with `ontap` works for a finger, but nobody hears that it is a button. If it has to be a `<view>`, give it a `role`:
+
+```svelte
+<view role="button" ontap={open}><text>Open</text></view>
+```
+
+Mark the titles, because people jump from one to the next:
+
+```svelte
+<text role="heading">Today</text>
+```
+
+Say what a picture shows. If it is only decoration, use `alt=""`:
+
+```svelte
+<image src={boat} alt="A boat on a lake" />
+```
+
+Say things that show up by themselves, such as an error, with `role="alert"`:
+
+```svelte
+{#if error}<text role="alert">{error}</text>{/if}
+```
+
+An `aria-label` replaces the text inside. Leave it out when that text already says everything.
+
+## What the phone understands
+
+| | |
+| --- | --- |
+| Things to tap | `button`, `link`, `tab`, `option`, `menuitem`, `combobox` |
+| On or off, with `aria-checked` | `switch`, `checkbox`, `radio`, `menuitemcheckbox`, `menuitemradio` |
+| One of several, with `aria-selected` | `tab`, `option` |
+| Text and pictures | `heading`, `img`, `progressbar` |
+| Over the page | `dialog`, `alertdialog`, with an `aria-label` |
+| Read when they show | `alert`, `status` |
+
+`aria-label`, `aria-valuetext`, `aria-hidden`, `aria-disabled` and `disabled` work on all of these. Other roles do no harm, and the phone says nothing of them.
+
+## Try it
+
+On Android, turn on TalkBack in **Settings → Accessibility**. Swipe right to go to the next thing, and tap twice to use it. The emulator has it when its image comes with Google Play.
+
+On an iPhone, VoiceOver is in **Settings → Accessibility**. The simulator does not have it. Use Accessibility Inspector, which comes with Xcode.

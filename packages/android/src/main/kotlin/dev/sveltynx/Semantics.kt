@@ -84,7 +84,8 @@ internal class Semantics(private val ui: LynxUI<*>) {
 			if (role in DIALOGS) ViewCompat.setAccessibilityPaneTitle(view, ui.accessibilityLabel)
 			if (isControl && view.isAttachedToWindow) {
 				val event = AccessibilityEvent.obtain(AccessibilityEvent.TYPE_WINDOW_CONTENT_CHANGED)
-				event.contentChangeTypes = AccessibilityEvent.CONTENT_CHANGE_TYPE_STATE_DESCRIPTION
+				// A switch says "on" by itself when it is tapped, and would say "enabled" before that.
+				if (value != null) event.contentChangeTypes = AccessibilityEvent.CONTENT_CHANGE_TYPE_STATE_DESCRIPTION
 				view.sendAccessibilityEventUnchecked(event)
 			}
 		}
@@ -98,7 +99,8 @@ internal class Semantics(private val ui: LynxUI<*>) {
 		val label = ui.accessibilityLabel?.ifEmpty { null }
 		if (ui is UIText) info.text = label
 		else if (isWhole) info.contentDescription = label ?: textInside(ui)
-		else if (role == null) info.contentDescription = label
+		// The name of a dialog or a list is said on the way in. As a text it would be a stop of its own.
+		else info.contentDescription = if (role == null) label else null
 		info.isClickable = canTap
 		if (canTap) info.addAction(AccessibilityActionCompat.ACTION_CLICK)
 		info.isEnabled = !disabled
@@ -154,11 +156,16 @@ internal class Semantics(private val ui: LynxUI<*>) {
 
 	// A dialog, and a message that shows by itself.
 
+	private var isAnnounced = false
 	private val covered = mutableMapOf<View, Int>()
 
 	fun attached() {
 		if (role in DIALOGS) cover()
-		if (role in ANNOUNCED) ui.view.post { announce() }
+		if (role in ANNOUNCED && !isAnnounced) {
+			// Lynx can put a new view in twice.
+			isAnnounced = true
+			ui.view.post { announce() }
+		}
 	}
 
 	fun detached() {

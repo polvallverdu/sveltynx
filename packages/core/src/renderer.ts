@@ -145,6 +145,8 @@ function setAttribute(element: LynxNode, name: string, value: unknown): void {
 		setValue(element, value == null ? "" : String(value));
 	else if (name === "type" && element.data === "input" && value === "hidden") {
 		__SetInlineStyles(native, "display: none");
+	} else if (name === "disabled" && element.attributes.get("type") === "hidden") {
+		// Only the form asks for it. A screen reader would say that a field went off.
 	} else if (name === "class") __SetClasses(native, value == null ? "" : String(value));
 	else if (name === "style") __SetInlineStyles(native, value == null ? "" : String(value));
 	else if (name === "id") __SetID(native, value == null ? null : String(value));

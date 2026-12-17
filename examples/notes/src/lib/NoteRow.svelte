@@ -12,7 +12,6 @@
 
 <a
 	href="/notes/{note.id}"
-	aria-label={note.title}
 	class="flex flex-col border-b border-border px-4 py-3 active:bg-secondary"
 >
 	<view class="flex flex-row items-center gap-2">

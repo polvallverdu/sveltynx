@@ -179,7 +179,7 @@ You will build a reading list in an app made with `create-sveltynx`. The home sc
    			<Button type="submit">Add</Button>
    		</form>
    		{#each data.books as book (book.id)}
-   			<a href="/books/{book.id}" aria-label={book.title} class="flex flex-col border-b border-border px-4 py-3 active:bg-secondary">
+   			<a href="/books/{book.id}" class="flex flex-col border-b border-border px-4 py-3 active:bg-secondary">
    				<text class="text-base font-medium text-foreground">{book.title}</text>
    				<text class="text-sm text-muted-foreground">{book.note}</text>
    			</a>
