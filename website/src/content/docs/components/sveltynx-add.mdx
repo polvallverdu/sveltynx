@@ -24,11 +24,11 @@ They land in `src/lib/components/ui`, and you import them with the `#lib` alias:
 - Names are not case sensitive.
 - A component that uses another brings it along. `Select` copies `Sheet` too.
 - A file that is there already is kept, and the command says `kept`. `--force` writes over it, so commit your own changes first.
-- A new app starts with `Button`, `Card`, `Header` and `Segments`.
+- A new app starts with `Button`, `Card`, `Header`, `Segments` and `Tabs`.
 
-They are drawn with `<view>`, `<text>` and Tailwind classes that use [your color variables](/guides/styling/#color-variables), such as `bg-primary` and `text-foreground`. `Dialog` and `Sheet` import `BackHandler` from `@sveltynx/kit/components`.
+They are drawn with `<view>`, `<text>` and Tailwind classes that use [your color variables](/guides/styling/#color-variables), such as `bg-primary` and `text-foreground`. `Dialog` and `Sheet` import `BackHandler` from `@sveltynx/kit/components`. `Tabs` and `Drawer` draw their look and use `TabHost` and `DrawerHost` from the same package, which keep the screens, the drag and the back button.
 
-## The twenty-six
+## The twenty-eight
 
 <CardGrid>
 <LinkCard title="Accordion" description="Titles that open to show more." href="/components/accordion/" />
@@ -39,6 +39,7 @@ They are drawn with `<view>`, `<text>` and Tailwind classes that use [your color
 <LinkCard title="Card" description="A box with a title." href="/components/card/" />
 <LinkCard title="Checkbox" description="A box that is checked or not." href="/components/checkbox/" />
 <LinkCard title="Dialog" description="A box over the screen, with buttons." href="/components/dialog/" />
+<LinkCard title="Drawer" description="A menu that comes from the left." href="/components/drawer/" />
 <LinkCard title="Empty" description="What a page shows when there is nothing yet." href="/components/empty/" />
 <LinkCard title="Glass" description="A tinted surface that blurs." href="/components/glass/" />
 <LinkCard title="Header" description="The top of a screen." href="/components/header/" />
@@ -54,6 +55,7 @@ They are drawn with `<view>`, `<text>` and Tailwind classes that use [your color
 <LinkCard title="Spinner" description="A ring that turns while something loads." href="/components/spinner/" />
 <LinkCard title="Stepper" description="A number with a minus and a plus." href="/components/stepper/" />
 <LinkCard title="Switch" description="An on and off switch." href="/components/switch/" />
+<LinkCard title="Tabs" description="The tabs at the bottom." href="/components/tabs/" />
 <LinkCard title="Textarea" description="A text field of several lines." href="/components/textarea/" />
 <LinkCard title="Toaster" description="Short messages with toast()." href="/components/toaster/" />
 <LinkCard title="Toggle" description="A button that stays pressed." href="/components/toggle/" />
@@ -61,10 +63,9 @@ They are drawn with `<view>`, `<text>` and Tailwind classes that use [your color
 
 ## From `@sveltynx/kit/components`
 
-These are not copied. They stay in the package.
+These are not copied. They stay in the package, because they work with the router and the phone itself.
 
 <CardGrid>
-<LinkCard title="Tabs" description="The tabs at the bottom." href="/components/tabs/" />
 <LinkCard title="List" description="A long list." href="/components/list/" />
 <LinkCard title="Icon" description="A line icon." href="/components/icon/" />
 <LinkCard title="BackHandler" description="Takes over the back button." href="/components/back-handler/" />

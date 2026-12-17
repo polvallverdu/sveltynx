@@ -100,9 +100,7 @@
 		padding-top: var(--safe-top);
 		padding-bottom: var(--safe-bottom);
 		padding-left: var(--safe-left);
-		border-radius: 0 16px 16px 0;
 		overflow: hidden auto;
-		background-color: var(--drawer-background, var(--screen-background, var(--sveltynx-background)));
 		transform: translateX(-100%);
 	}
 	.sveltynx-drawer-open {

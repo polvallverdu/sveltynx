@@ -4,7 +4,7 @@
 	import { getRouter } from './router.js';
 	import Tab from './Tab.svelte';
 
-	let { items, icon, children, class: className = '' } = $props();
+	let { items, bar, children } = $props();
 
 	const router = getRouter();
 	// svelte-ignore state_referenced_locally
@@ -12,6 +12,11 @@
 	onDestroy(router.addTabs(tabs));
 	// As in most Android apps, going back from another tab leads to the first one.
 	const back = () => router.openTab(tabs[0]);
+	// A tab is a link on the website. Here the router opens it.
+	const open = (event, href) => {
+		event?.preventDefault?.();
+		router.openTab(href);
+	};
 </script>
 
 <view class="sveltynx-tabs">
@@ -24,21 +29,7 @@
 	</view>
 	<!-- The keyboard takes its place. -->
 	{#if !device.keyboard}
-		<view class="sveltynx-tab-bar {className}" role="tablist">
-			{#each items as item (item.href)}
-				{@const active = router.active.value === item.href}
-				<view
-					class="sveltynx-tab"
-					role="tab"
-					aria-label={item.label}
-					aria-selected={active}
-					ontap={() => router.openTab(item.href)}
-				>
-					{@render icon?.(item, active)}
-					<text class="sveltynx-tab-label" class:sveltynx-tab-active={active}>{item.label}</text>
-				</view>
-			{/each}
-		</view>
+		{@render bar({ items, active: router.active.value, open })}
 	{/if}
 </view>
 
@@ -69,28 +60,5 @@
 	}
 	.sveltynx-tab-hidden {
 		visibility: hidden;
-	}
-	.sveltynx-tab-bar {
-		display: flex;
-		flex-direction: row;
-		padding-bottom: var(--safe-bottom);
-		background-color: var(--tab-bar-background, var(--screen-background, var(--sveltynx-background)));
-		border-top: 1px solid var(--tab-bar-border, #80808040);
-	}
-	.sveltynx-tab {
-		display: flex;
-		flex: 1;
-		flex-direction: column;
-		align-items: center;
-		justify-content: center;
-		height: 60px;
-	}
-	.sveltynx-tab-label {
-		margin-top: 2px;
-		font-size: 12px;
-		color: var(--tab-color, #808080);
-	}
-	.sveltynx-tab-active {
-		color: var(--tab-active-color, #ff3e00);
 	}
 </style>
