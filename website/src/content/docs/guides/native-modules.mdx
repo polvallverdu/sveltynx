@@ -158,7 +158,7 @@ final class BatteryModule: NativeModule {
 }
 ```
 
-`ios` in `package.json` can also have `frameworks`, `libraries`, `packages` (Swift packages, each with `url`, `version` and `products`), `infoPlist`, `entitlements` and `privacyInfo`.
+`ios` in `package.json` can also have `frameworks`, `libraries`, `xcframeworks` (built frameworks the package ships, such as `"ios/Engine.xcframework"`), `packages` (Swift packages, each with `url`, `version` and `products`), `infoPlist`, `entitlements` and `privacyInfo`.
 
 Apple wants a reason from every app that uses certain parts of iOS, such as the date of a file or the free space of the phone. A module that does gives it in `privacyInfo`, under [Apple's own names](https://developer.apple.com/documentation/bundleresources/describing-use-of-required-reason-api). `sveltynx ios --store` says if one is missing.
 

@@ -20,6 +20,7 @@
     "!cpp/test",
     "!cpp/build-release-*",
     "ios",
+    "xcframework",
     "NOTICE"
   ],
   "sveltynx": {
@@ -28,7 +29,17 @@
       "path": "ios",
       "modules": {
         "AudioApi": "AudioApiModule"
-      }
+      },
+      "xcframeworks": [
+        "xcframework/SveltynxAudioApi.xcframework"
+      ],
+      "frameworks": [
+        "Accelerate",
+        "AVFoundation",
+        "AudioToolbox",
+        "CoreMedia",
+        "MediaPlayer"
+      ]
     }
   },
   "exports": {

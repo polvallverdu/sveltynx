@@ -1,0 +1,4 @@
+module SveltynxAudioApi {
+  header "sveltynx_audio_api.h"
+  export *
+}

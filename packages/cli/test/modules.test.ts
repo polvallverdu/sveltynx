@@ -29,6 +29,7 @@ const camera = {
 		modules: { Camera: "CameraModule" },
 		elements: { "native-camera": "CameraElement" },
 		frameworks: ["AVFoundation"],
+		xcframeworks: ["ios/Engine.xcframework"],
 		packages: [{ url: "https://example.com/zip.git", version: "1.2.0", products: ["Zip"] }],
 		infoPlist: {
 			NSCameraUsageDescription: "$(PRODUCT_NAME) takes pictures",
@@ -50,6 +51,7 @@ const files = {
 	},
 	"node_modules/@acme/camera/ios/Camera.swift": "",
 	"node_modules/@acme/camera/native/include/acme_camera_c.h": "",
+	"node_modules/@acme/camera/ios/Engine.xcframework/Info.plist": "",
 	"modules/own/package.json": { name: "own", sveltynx: { android: "android" } },
 };
 
@@ -102,6 +104,11 @@ test("hands them to Xcode", async () => {
 	expect(swift).toContain('.linkedFramework("AVFoundation")');
 	expect(swift).toContain('.target(name: "acme_camera_c", path: "Sources/acme_camera_c")');
 	expect(swift).toContain('\t\t\t\t"acme_camera_c",\n');
+	expect(swift).toContain('.binaryTarget(name: "Engine", path: "Binaries/Engine.xcframework")');
+	expect(swift).toContain('\t\t\t\t"Engine",\n');
+	expect(fs.existsSync(path.join(ios, "modules/Binaries/Engine.xcframework/Info.plist"))).toBe(
+		true,
+	);
 	const sources = path.join(ios, "modules/Sources");
 	expect(fs.existsSync(path.join(sources, "acme_camera/Camera.swift"))).toBe(true);
 	expect(fs.existsSync(path.join(sources, "acme_camera_c/include/acme_camera_c.h"))).toBe(true);

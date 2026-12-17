@@ -412,6 +412,14 @@ CURRENT_PROJECT_VERSION = ${config.build}
 		link(path.join(folder, String(manifest.ios?.path)), path.join(sources, id));
 		if (manifest.ios?.c) link(path.join(folder, manifest.ios.c), path.join(sources, `${id}_c`));
 	}
+	// Their built frameworks, which a binary target must find inside the package.
+	const binaries = path.join(folder, "modules", "Binaries");
+	fs.rmSync(binaries, { recursive: true, force: true });
+	for (const { folder, manifest } of modules) {
+		for (const file of manifest.ios?.xcframeworks ?? []) {
+			link(path.join(folder, file), path.join(binaries, path.basename(file)));
+		}
+	}
 	w("modules/Sources/SveltynxModules/Modules.swift", "// Swift wants a file in every target.\n");
 	w("modules/Package.swift", swiftPackage(modules));
 }

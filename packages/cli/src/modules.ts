@@ -15,6 +15,8 @@ export interface NativeManifest {
 		modules?: Record<string, string>;
 		/** The tags of its own elements, and the Swift class of each. */
 		elements?: Record<string, string>;
+		/** Built frameworks it ships, such as `ios/Engine.xcframework`: each is a target of its own name. */
+		xcframeworks?: string[];
 		/** Apple's frameworks and libraries it links, such as `AVFoundation` or `sqlite3`. */
 		frameworks?: string[];
 		libraries?: string[];
@@ -103,6 +105,9 @@ const LYNX = {
 };
 
 /** The Swift package that holds every module's files, in a target of its own for each. */
+/** The target of a built framework: its file's name, as `Engine` for `ios/Engine.xcframework`. */
+export const binaryName = (file: string) => path.posix.basename(file, ".xcframework");
+
 export function swiftPackage(modules: NativePackage[]): string {
 	const lines = (items: string[], indent: string) =>
 		items.map((item) => `${indent}${item},\n`).join("");
@@ -118,6 +123,7 @@ export function swiftPackage(modules: NativePackage[]): string {
 		const dependencies = [
 			`.product(name: "Sveltynx", package: "package")`,
 			...(manifest.ios?.c ? [quote(`${id}_c`)] : []),
+			...(manifest.ios?.xcframeworks ?? []).map((file) => quote(binaryName(file))),
 			...(elements ? [...packages, LYNX] : packages).flatMap(({ url, products }) =>
 				products.map(
 					(product) => `.product(name: ${quote(product)}, package: ${quote(packageName(url))})`,
@@ -141,7 +147,11 @@ ${lines(settings, "\t\t\t\t")}			]`
 			}
 		)`;
 		const c = `.target(name: ${quote(`${id}_c`)}, path: ${quote(`Sources/${id}_c`)})`;
-		return manifest.ios?.c ? [c, swift] : [swift];
+		const binaries = (manifest.ios?.xcframeworks ?? []).map(
+			(file) =>
+				`.binaryTarget(name: ${quote(binaryName(file))}, path: ${quote(`Binaries/${path.posix.basename(file)}`)})`,
+		);
+		return [...binaries, ...(manifest.ios?.c ? [c] : []), swift];
 	});
 	return `// swift-tools-version: 5.9
 // "sveltynx ios" writes this file from the packages the app uses.
