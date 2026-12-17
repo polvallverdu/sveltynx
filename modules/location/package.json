@@ -25,10 +25,13 @@
         "Location": "LocationModule"
       },
       "frameworks": [
-        "CoreLocation"
+        "CoreLocation",
+        "CoreMotion"
       ],
       "infoPlist": {
-        "NSLocationWhenInUseUsageDescription": "$(PRODUCT_NAME) uses your location to show what is near you."
+        "NSLocationWhenInUseUsageDescription": "$(PRODUCT_NAME) uses your location to show what is near you.",
+        "NSLocationAlwaysAndWhenInUseUsageDescription": "$(PRODUCT_NAME) uses your location when it is in the background.",
+        "NSMotionUsageDescription": "$(PRODUCT_NAME) uses motion activity to tell whether you are moving."
       }
     }
   },

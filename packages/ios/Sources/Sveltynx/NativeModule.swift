@@ -40,6 +40,8 @@ open class NativeModule: NSObject {
 		define()
 	}
 
+	public var rootController: SveltynxViewController? { host?.controller }
+
 	/// The app's view controller, or what it shows on top, such as a sheet. New screens open from it.
 	public var controller: UIViewController? {
 		var top: UIViewController? = host?.controller

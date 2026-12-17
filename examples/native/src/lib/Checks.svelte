@@ -1,5 +1,7 @@
 <!-- Runs checks on the phone. Each result is on the screen, and in the phone's log as "CHECK". -->
 <script lang="ts">
+	import { device } from 'sveltynx/device';
+	import { nativeModule } from 'sveltynx/module';
 	import { untrack, type Snippet } from 'svelte';
 	import Header from './components/ui/Header.svelte';
 	import type { Checks } from './checks';
@@ -9,6 +11,12 @@
 	let results = $state<{ name: string; error?: string }[]>([]);
 	let done = $state(false);
 
+	const echo = nativeModule('Echo');
+	function report(message: string) {
+		console.info(message);
+		if (device.platform === 'ios') echo.call('logCheck', message);
+	}
+
 	async function run() {
 		for (const [name, check] of Object.entries(checks)) {
 			let error: string | undefined;
@@ -17,11 +25,11 @@
 			} catch (thrown) {
 				error = thrown instanceof Error ? thrown.message : String(thrown);
 			}
-			console.info(`CHECK ${error ? 'FAIL' : 'ok'} ${title}: ${name}${error ? `: ${error}` : ''}`);
+			report(`CHECK ${error ? 'FAIL' : 'ok'} ${title}: ${name}${error ? `: ${error}` : ''}`);
 			results.push({ name, error });
 		}
 		const failed = results.filter((result) => result.error).length;
-		console.info(`CHECK DONE ${title}: ${results.length - failed} ok, ${failed} failed`);
+		report(`CHECK DONE ${title}: ${results.length - failed} ok, ${failed} failed`);
 		done = true;
 	}
 	$effect(() => {

@@ -1,12 +1,21 @@
 import CoreLocation
+import CoreMotion
 import Sveltynx
+import UIKit
 
 final class LocationModule: NativeModule {
 	private var watches: [Int: Watch] = [:]
+	// Watch registration, callbacks, removal and teardown all run on the main thread.
+	private var destroyed = false
+	private var motions: [Int: CMMotionActivityManager] = [:]
 
 	override func define() {
 		asyncFunction("getPermissions") { _ in Self.permission(CLLocationManager()) }
 		asyncFunction("requestPermissions") { _ in await Asking().permission() }
+		asyncFunction("getBackgroundPermissions") { _ in Self.permission(CLLocationManager(), background: true) }
+		asyncFunction("requestBackgroundPermissions") { _ in await Asking().permission(background: true) }
+		asyncFunction("getMotionPermissions") { _ in Self.motionPermission() }
+		asyncFunction("requestMotionPermissions") { _ in await Self.requestMotionPermission() }
 		asyncFunction("status") { _ in
 			// On the main thread iOS complains that it can be slow.
 			["locationServicesEnabled": CLLocationManager.locationServicesEnabled(), "backgroundModeEnabled": false]
@@ -27,6 +36,12 @@ final class LocationModule: NativeModule {
 			return Self.export(last)
 		}
 		asyncFunction("watch") { [weak self] args in
+			if try args.string(1) == "motion" {
+				let id = try args.int(0)
+				try Self.needMotion()
+				await MainActor.run { [weak self] in self?.watchMotion(id) }
+				return nil
+			}
 			let (id, isHeading, options) = (try args.int(0), try args.string(1) == "heading", try args.options(2))
 			if isHeading {
 				guard CLLocationManager.headingAvailable() else {
@@ -45,7 +60,9 @@ final class LocationModule: NativeModule {
 			return nil
 		}
 		function("unwatch") { [weak self] args in
-			self?.watches.removeValue(forKey: try args.int(0))?.stop()
+			let id = try args.int(0)
+			self?.watches.removeValue(forKey: id)?.stop()
+			self?.motions.removeValue(forKey: id)?.stopActivityUpdates()
 			return nil
 		}
 		asyncFunction("geocode") { args in
@@ -67,21 +84,91 @@ final class LocationModule: NativeModule {
 	}
 
 	override func onDestroy() {
+		destroyed = true
 		watches.values.forEach { $0.stop() }
 		watches = [:]
+		motions.values.forEach { $0.stopActivityUpdates() }
+		motions = [:]
 	}
 
-	fileprivate static func permission(_ manager: CLLocationManager) -> [String: Any] {
+	private static let motionDenied =
+		"Motion activity access has been denied. The user can give it in Settings > Privacy > Motion & Fitness"
+
+	private static func needMotion() throws {
+		guard CMMotionActivityManager.isActivityAvailable() else {
+			throw ModuleError(
+				"ERR_MOTION_ACTIVITY_UNAVAILABLE", "Motion activity is not available on this device, nor in the simulator")
+		}
+		let status = CMMotionActivityManager.authorizationStatus()
+		if status == .denied || status == .restricted {
+			throw ModuleError("ERR_MOTION_ACTIVITY_UNAUTHORIZED", motionDenied)
+		}
+	}
+
+	/// iOS asks the user for the permission here, if nobody did.
+	@MainActor private func watchMotion(_ id: Int) {
+		guard !destroyed else { return }
+		motions.removeValue(forKey: id)?.stopActivityUpdates()
+		let manager = CMMotionActivityManager()
+		motions[id] = manager
+		manager.startActivityUpdates(to: .main) { [weak self, weak manager] activity in
+			guard let self, let manager, self.motions[id] === manager else { return }
+			guard let activity else {
+				let status = CMMotionActivityManager.authorizationStatus()
+				// Without an activity but with the permission, the next one comes later.
+				if status == .denied || status == .restricted {
+					self.motions.removeValue(forKey: id)?.stopActivityUpdates()
+					self.emit("error", ["id": id, "reason": Self.motionDenied])
+				}
+				return
+			}
+			func state(_ detected: Bool) -> [String: Any] {
+				["detected": detected, "confidence": detected ? activity.confidence.rawValue : 0]
+			}
+			let activities = [
+				"automotive": state(activity.automotive), "cycling": state(activity.cycling),
+				"running": state(activity.running), "walking": state(activity.walking),
+				"stationary": state(activity.stationary), "unknown": state(activity.unknown),
+			]
+			let data: [String: Any] = [
+				"activities": activities, "timestamp": activity.startDate.timeIntervalSince1970 * 1000,
+			]
+			self.emit("motion", ["id": id, "data": data])
+		}
+	}
+
+	fileprivate static func permission(_ manager: CLLocationManager, background: Bool = false, requested: Bool = false) -> [String: Any] {
 		let status: String
 		let scope: String
 		switch manager.authorizationStatus {
 		case .authorizedAlways: (status, scope) = ("granted", "always")
-		case .authorizedWhenInUse: (status, scope) = ("granted", "whenInUse")
+		case .authorizedWhenInUse:
+			(status, scope) = (background ? (requested ? "denied" : "undetermined") : "granted", "whenInUse")
 		case .notDetermined: (status, scope) = ("undetermined", "none")
 		default: (status, scope) = ("denied", "none")
 		}
 		let accuracy = manager.accuracyAuthorization == .fullAccuracy ? "full" : "reduced"
 		return permissionResponse(status).merging(["ios": ["scope": scope, "accuracy": accuracy]]) { $1 }
+	}
+
+	private static func motionPermission() -> [String: Any] {
+		switch CMMotionActivityManager.authorizationStatus() {
+		case .authorized: return permissionResponse("granted")
+		case .denied, .restricted: return permissionResponse("denied")
+		default: return permissionResponse("undetermined")
+		}
+	}
+
+	private static func requestMotionPermission() async -> [String: Any] {
+		guard CMMotionActivityManager.isActivityAvailable(),
+			CMMotionActivityManager.authorizationStatus() == .notDetermined else { return motionPermission() }
+		let manager = CMMotionActivityManager()
+		await withCheckedContinuation { continuation in
+			manager.queryActivityStarting(from: Date(timeIntervalSinceNow: -1), to: Date(), to: .main) { _, _ in
+				withExtendedLifetime(manager) { continuation.resume() }
+			}
+		}
+		return motionPermission()
 	}
 
 	private static func needPermission() throws {
@@ -162,16 +249,36 @@ private final class Asking: NSObject, CLLocationManagerDelegate {
 	private let manager = CLLocationManager()
 	private var found: CheckedContinuation<CLLocation, Error>?
 	private var decided: CheckedContinuation<Void, Never>?
+	private var initialAuthorization: CLAuthorizationStatus = .notDetermined
 
-	func permission() async -> [String: Any] {
-		if manager.authorizationStatus == .notDetermined {
+	func permission(background: Bool = false) async -> [String: Any] {
+		initialAuthorization = manager.authorizationStatus
+		let upgrading = background && initialAuthorization == .authorizedWhenInUse
+		let shouldAsk = initialAuthorization == .notDetermined || upgrading
+		if shouldAsk {
 			await withCheckedContinuation { waiting in
 				decided = waiting
 				manager.delegate = self
-				manager.requestWhenInUseAuthorization()
+				if background { manager.requestAlwaysAuthorization() }
+				else { manager.requestWhenInUseAuthorization() }
+				if upgrading {
+					// Allow Once and a declined upgrade may leave authorization unchanged.
+					Task { @MainActor [weak self] in
+						try? await Task.sleep(nanoseconds: 1_500_000_000)
+						while UIApplication.shared.applicationState == .inactive, self?.decided != nil {
+							try? await Task.sleep(nanoseconds: 250_000_000)
+						}
+						self?.finishPermission()
+					}
+				}
 			}
 		}
-		return LocationModule.permission(manager)
+		return LocationModule.permission(manager, background: background, requested: shouldAsk)
+	}
+
+	private func finishPermission() {
+		decided?.resume()
+		decided = nil
 	}
 
 	func position(_ accuracy: CLLocationAccuracy) async throws -> CLLocation {
@@ -187,10 +294,9 @@ private final class Asking: NSObject, CLLocationManagerDelegate {
 
 	nonisolated func locationManagerDidChangeAuthorization(_ manager: CLLocationManager) {
 		// It also comes once right away, before the user said anything.
-		guard manager.authorizationStatus != .notDetermined else { return }
+		let status = manager.authorizationStatus
 		Task { @MainActor in
-			decided?.resume()
-			decided = nil
+			if status != .notDetermined && status != initialAuthorization { finishPermission() }
 		}
 	}
 

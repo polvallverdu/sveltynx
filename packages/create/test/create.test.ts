@@ -3,6 +3,7 @@ import { spawnSync } from "node:child_process";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
+import { withoutIosShareExtension } from "../../cli/src/ios-sharing.js";
 
 const root = fs.mkdtempSync(path.join(os.tmpdir(), "create-sveltynx-"));
 afterAll(() => fs.rmSync(root, { recursive: true }));
@@ -43,8 +44,12 @@ test.each([
 	expect(files.length).toBeGreaterThan(2);
 	for (const file of files) {
 		const copy = file === "gitignore" ? ".gitignore" : file;
-		expect(
-			fs.readFileSync(path.join(example, copy)).equals(fs.readFileSync(path.join(template, file))),
-		).toBe(true);
+		const actual = fs.readFileSync(path.join(example, copy));
+		const expected = fs.readFileSync(path.join(template, file));
+		if (name === "native" && folder === "ios" && file.endsWith("/project.pbxproj")) {
+			expect(withoutIosShareExtension(actual.toString())).toBe(expected.toString());
+		} else {
+			expect(actual.equals(expected)).toBe(true);
+		}
 	}
 });

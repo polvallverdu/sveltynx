@@ -42,10 +42,12 @@
     "check": "tsc -p tsconfig.json --noEmit"
   },
   "peerDependencies": {
-    "sveltynx": "workspace:^"
+    "sveltynx": "workspace:^",
+    "svelte": "~5.61.1"
   },
   "devDependencies": {
     "sveltynx": "workspace:^",
-    "typescript": "catalog:"
+    "typescript": "catalog:",
+    "svelte": "catalog:"
   }
 }

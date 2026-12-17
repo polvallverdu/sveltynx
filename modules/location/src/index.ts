@@ -1,5 +1,7 @@
+/// <reference lib="dom" />
+
 import { device } from "sveltynx/device";
-import { nativeModule } from "sveltynx/module";
+import { NativeError, nativeModule, Permission, type PermissionResponse } from "sveltynx/module";
 import type {
 	LocationCallback,
 	LocationErrorCallback,
@@ -13,6 +15,9 @@ import type {
 	LocationPermissionResponse,
 	LocationProviderStatus,
 	LocationSubscription,
+	MotionActivityCallback,
+	MotionActivityObject,
+	MotionActivityOptions,
 } from "./types.js";
 
 export { type PermissionResponse, PermissionStatus } from "sveltynx/module";
@@ -27,6 +32,25 @@ export const getForegroundPermissionsAsync = (): Promise<LocationPermissionRespo
 /** Asks the user for the location while the app is open. */
 export const requestForegroundPermissionsAsync = (): Promise<LocationPermissionResponse> =>
 	native.callAsync("requestPermissions");
+
+/**
+ * The location while the app is in the background. On Android 10 and later the app's
+ * `android/app/src/main/AndroidManifest.xml` needs `ACCESS_BACKGROUND_LOCATION`; without it this
+ * throws, as in Expo.
+ */
+export const getBackgroundPermissionsAsync = (): Promise<LocationPermissionResponse> =>
+	native.callAsync("getBackgroundPermissions");
+
+/** Asks for it, after the location while the app is open. Android 11 opens the settings for it. */
+export const requestBackgroundPermissionsAsync = (): Promise<LocationPermissionResponse> =>
+	native.callAsync("requestBackgroundPermissions");
+
+/** What the user is doing, such as walking. Android 10 and later ask for `ACTIVITY_RECOGNITION`. */
+export const getMotionActivityPermissionsAsync = (): Promise<PermissionResponse> =>
+	native.callAsync("getMotionPermissions");
+
+export const requestMotionActivityPermissionsAsync = (): Promise<PermissionResponse> =>
+	native.callAsync("requestMotionPermissions");
 
 /** Whether the location is on in the phone's settings. */
 export const hasServicesEnabledAsync = async (): Promise<boolean> =>
@@ -57,7 +81,7 @@ export const getLastKnownPositionAsync = (
 let watches = 0;
 
 async function watch<Data>(
-	kind: "position" | "heading",
+	kind: "position" | "heading" | "motion",
 	options: LocationOptions,
 	callback: (data: Data) => unknown,
 	errorHandler?: LocationErrorCallback,
@@ -121,6 +145,46 @@ export function getHeadingAsync(): Promise<LocationHeadingObject> {
 	});
 }
 
+/**
+ * Tells what the user is doing, such as walking, each time it changes, while the app is open. On
+ * Android it needs `location.motionActivityPlayServicesEnabled` in sveltynx.config.js, and the
+ * permission first. iOS asks for it.
+ */
+export const watchMotionActivityAsync = (
+	callback: MotionActivityCallback,
+	errorHandler?: LocationErrorCallback,
+): Promise<LocationSubscription> => watch("motion", {}, callback, errorHandler);
+
+/** What the user is doing now: the next thing that `watchMotionActivityAsync` would tell. */
+export async function getMotionActivityAsync({
+	timeout,
+}: MotionActivityOptions = {}): Promise<MotionActivityObject> {
+	if (timeout !== undefined && !(Number.isFinite(timeout) && timeout > 0)) {
+		throw new NativeError(
+			"ERR_LOCATION_INVALID_TIMEOUT",
+			`\`timeout\` must be a positive, finite number of milliseconds. Got ${timeout} instead.`,
+		);
+	}
+	let watching: LocationSubscription | undefined;
+	let timer: ReturnType<typeof setTimeout> | undefined;
+	try {
+		return await new Promise((resolve, reject) => {
+			watchMotionActivityAsync(resolve, (reason) => reject(new Error(reason))).then((started) => {
+				watching = started;
+				if (timeout === undefined) return;
+				timer = setTimeout(() => {
+					const why = `No motion activity update arrived within ${timeout} ms.`;
+					reject(new NativeError("ERR_LOCATION_MOTION_ACTIVITY_TIMEOUT", why));
+				}, timeout);
+			}, reject);
+		});
+	} finally {
+		// Lynx throws at `clearTimeout(undefined)`, and that would hide the error.
+		if (timer !== undefined) clearTimeout(timer);
+		watching?.remove();
+	}
+}
+
 /** The places that an address can be. The phone asks Google or Apple. */
 export async function geocodeAsync(address: string): Promise<LocationGeocodedLocation[]> {
 	if (typeof address !== "string") {
@@ -140,4 +204,28 @@ export async function reverseGeocodeAsync(
 		);
 	}
 	return native.callAsync("reverseGeocode", latitude, longitude);
+}
+
+/** The permission to know where the phone is while the app is open. Read `granted` or `current` in a component, and call `request()`. */
+export class LocationPermission extends Permission<LocationPermissionResponse> {
+	constructor() {
+		super({ get: getForegroundPermissionsAsync, request: requestForegroundPermissionsAsync });
+	}
+}
+
+/** The permission to know where the phone is while the app is in the background. */
+export class BackgroundLocationPermission extends Permission<LocationPermissionResponse> {
+	constructor() {
+		super({ get: getBackgroundPermissionsAsync, request: requestBackgroundPermissionsAsync });
+	}
+}
+
+/** The permission to know what the user is doing, such as walking or driving. */
+export class MotionActivityPermission extends Permission {
+	constructor() {
+		super({
+			get: getMotionActivityPermissionsAsync,
+			request: requestMotionActivityPermissionsAsync,
+		});
+	}
 }

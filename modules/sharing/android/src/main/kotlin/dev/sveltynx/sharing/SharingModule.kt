@@ -18,6 +18,17 @@ class SharingModule : Module() {
 	private val isOpen = AtomicBoolean()
 
 	init {
+		function("sharedPayloads") { waiting()?.let { payloads(context, it) }.orEmpty() }
+
+		asyncFunction("resolvedSharedPayloads") { waiting()?.let { resolvedPayloads(context, it) }.orEmpty() }
+
+		function("clearSharedPayloads") {
+			waiting()
+			Incoming.intent = null
+			FileStore(context).removeAll()
+			Unit
+		}
+
 		asyncFunction("share") { args ->
 			val options = args.options(0)
 			val intent = Intent(Intent.ACTION_SEND).apply { addFile(options) }
@@ -50,6 +61,19 @@ class SharingModule : Module() {
 			}
 			mapOf("done" to true, "activityType" to null)
 		}
+	}
+
+	/**
+	 * The share that waits. [IncomingShareProvider] sees each one, and this does too, for an app whose
+	 * manifest left the provider out. A reload of the page sees the same intent again, and leaves it.
+	 */
+	private fun waiting(): Intent? {
+		Incoming.take(activity.intent)
+		return Incoming.intent
+	}
+
+	override fun onNewIntent(intent: Intent) {
+		if (Incoming.take(intent)) emit("share")
 	}
 
 	private fun Intent.addFile(options: Options) {

@@ -1,21 +1,31 @@
 /// <reference lib="dom" />
 import { NativeError } from "sveltynx/module";
+import { IncomingShareBase } from "./incoming.js";
 import {
 	checkContent,
 	dismissedAction,
+	type ResolvedSharePayload,
 	type ShareAction,
 	type ShareContent,
 	type ShareOptions,
+	type SharePayload,
 	type SharingOptions,
 	sharedAction,
 } from "./types.js";
 
 export type {
 	Anchor,
+	BaseResolvedSharePayload,
+	ContentType,
+	ResolvedSharePayload,
 	ShareAction,
 	ShareContent,
 	ShareOptions,
+	SharePayload,
+	ShareType,
 	SharingOptions,
+	TextBasedResolvedSharePayload,
+	UriBasedResolvedSharePayload,
 } from "./types.js";
 
 const hasSheet = () => typeof navigator !== "undefined" && "share" in navigator;
@@ -54,3 +64,21 @@ export const Share = {
 	sharedAction,
 	dismissedAction,
 } as const;
+
+/** A website gets no shares from other apps, so there is never anything. */
+export const getSharedPayloads = (): SharePayload[] => [];
+
+export const getResolvedSharedPayloadsAsync = async (): Promise<ResolvedSharePayload[]> => [];
+
+export const clearSharedPayloads = (): void => {};
+
+export class IncomingShare extends IncomingShareBase {
+	constructor() {
+		super({
+			getSharedPayloads,
+			getResolvedSharedPayloadsAsync,
+			clearSharedPayloads,
+			addShareListener: () => ({ remove() {} }),
+		});
+	}
+}

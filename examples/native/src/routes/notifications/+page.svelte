@@ -3,7 +3,7 @@
 	import { device } from 'sveltynx/device';
 	import Checks from '#lib/Checks.svelte';
 	import Button from '#lib/components/ui/Button.svelte';
-	import { equal, fails } from '#lib/checks.ts';
+	import { equal, fails, waitFor } from '#lib/checks.ts';
 
 	const Trigger = Notifications.SchedulableTriggerInputTypes;
 	const isIos = device.platform === 'ios';
@@ -93,6 +93,47 @@
 	}
 
 	const checks = {
+		'the last tap as a class': async () => {
+			const last = new Notifications.LastNotificationResponse();
+			equal(last.current, undefined);
+			const stop = $effect.root(() => {
+				$effect(() => {
+					void last.current;
+				});
+			});
+			try {
+				await waitFor('the last tap', () => last.current !== undefined);
+				equal(last.current, Notifications.getLastNotificationResponse());
+				Notifications.clearLastNotificationResponse();
+				equal(last.current, null);
+			} finally {
+				stop();
+			}
+		},
+		'the permission classes give the same as the functions': async () => {
+			const permission0 = new Notifications.NotificationsPermission();
+			equal(permission0.current, null);
+			const permission1 = new Notifications.ExactAlarmPermission();
+			equal(permission1.current, null);
+			const stop = $effect.root(() => {
+				$effect(() => {
+					void permission0.current;
+					void permission1.current;
+				});
+			});
+			try {
+				await waitFor('the permission 0', () => permission0.current);
+				const answer0 = await Notifications.getPermissionsAsync();
+				equal(permission0.current, answer0);
+				equal(permission0.granted, answer0.granted);
+				await waitFor('the permission 1', () => permission1.current);
+				const answer1 = await Notifications.getExactAlarmPermissionsAsync();
+				equal(permission1.current, answer1);
+				equal(permission1.granted, answer1.granted);
+			} finally {
+				stop();
+			}
+		},
 		'knows the permission': async () => {
 			const permission = await Notifications.getPermissionsAsync();
 			granted = permission.granted;

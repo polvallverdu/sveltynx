@@ -12,6 +12,24 @@ const SCANNERS = {
 	ios: ["apple", false],
 } as const;
 
+export type ShareActivationRule =
+	| string
+	| {
+			supportsText?: boolean;
+			supportsWebUrlWithMaxCount?: number;
+			supportsImageWithMaxCount?: number;
+			supportsMovieWithMaxCount?: number;
+			supportsFileWithMaxCount?: number;
+			supportsWebPageWithMaxCount?: number;
+			supportsAttachmentsWithMaxCount?: number;
+	  };
+
+export interface IosSharingConfig {
+	activationRule?: ShareActivationRule;
+	appGroupId?: string;
+	extensionBundleIdentifier?: string;
+}
+
 /** What `sveltynx.config.js` exports. */
 export interface Config {
 	/** The name under the icon. */
@@ -61,9 +79,38 @@ export interface Config {
 		 */
 		recording?: boolean | string;
 	};
+	sensors?: {
+		/**
+		 * Puts Google Play services in the Android app, which `Pedometer.getStepCountAsync` of
+		 * `@sveltynx/sensors` needs there. Expo's `pedometerPlayServicesEnabled`.
+		 */
+		pedometerPlayServicesEnabled?: boolean;
+	};
+	location?: {
+		/**
+		 * Puts Google Play services and the permission `ACTIVITY_RECOGNITION` in the Android app, which
+		 * `watchMotionActivityAsync` of `@sveltynx/location` needs there.
+		 */
+		motionActivityPlayServicesEnabled?: boolean;
+	};
+	/** What other apps can share with this one, as expo-sharing's plugin has it. */
+	sharing?: {
+		ios?: IosSharingConfig;
+		android?: {
+			/**
+			 * The kinds of one file or text that the app takes, such as `["text/plain", "image/*"]`. It
+			 * shows in the share sheet only with one of these or `multipleShareMimeTypes`.
+			 */
+			singleShareMimeTypes?: string[];
+			/** The kinds of several files at once, such as `["image/*"]`. */
+			multipleShareMimeTypes?: string[];
+		};
+	};
 	android?: {
 		/** The `google-services.json` of the app's Firebase project, for notifications from a server. */
 		googleServicesFile?: string;
+		/** The app's page in the Play Store. `@sveltynx/store-review` opens it. */
+		playStoreUrl?: string;
 	};
 	ios?: {
 		/** Goes into Info.plist, over what the modules put there, such as `NSCameraUsageDescription`. */
@@ -71,19 +118,34 @@ export interface Config {
 		entitlements?: Record<string, unknown>;
 		/** Goes into Apple's privacy manifest, such as `NSPrivacyCollectedDataTypes`. */
 		privacyInfo?: Record<string, unknown>;
+		/** The app's page in the App Store. `@sveltynx/store-review` opens it. */
+		appStoreUrl?: string;
 	};
 }
 
 export interface ResolvedConfig
-	extends Required<Omit<Config, "icon" | "splash" | "updates" | "media" | "android" | "ios">> {
+	extends Required<
+		Omit<
+			Config,
+			"icon" | "splash" | "updates" | "media" | "sensors" | "sharing" | "android" | "ios"
+		>
+	> {
+	sensors: { pedometerPlayServicesEnabled: boolean };
+	location: { motionActivityPlayServicesEnabled: boolean };
+	sharing: {
+		ios?: Required<IosSharingConfig>;
+		android: { singleShareMimeTypes: string[]; multipleShareMimeTypes: string[] };
+	};
 	updates: { runtimeVersion?: string } | undefined;
 	media: {
 		scanner: { android: AndroidScanner | false; ios: "apple" | false };
 		backgroundPlayback: boolean;
 		recording: string | false;
 	};
-	android: { googleServicesFile: string | undefined };
-	ios: Required<NonNullable<Config["ios"]>>;
+	android: { googleServicesFile: string | undefined; playStoreUrl: string | undefined };
+	ios: Required<Omit<NonNullable<Config["ios"]>, "appStoreUrl">> & {
+		appStoreUrl: string | undefined;
+	};
 	icon: string | undefined;
 	splash: { background: string; darkBackground: string };
 }
@@ -115,6 +177,14 @@ export async function readConfig(root: string): Promise<ResolvedConfig> {
 			throw new Error(`"${tag}" in ${file} is not a language tag. Use one like "en" or "pt-BR"`);
 		}
 	});
+	for (const [name, url] of [
+		["android.playStoreUrl", config.android?.playStoreUrl],
+		["ios.appStoreUrl", config.ios?.appStoreUrl],
+	]) {
+		if (url !== undefined && !URL.canParse(url)) {
+			throw new Error(`${name} in ${file} is not an address, such as https://...`);
+		}
+	}
 	const updates = config.updates === true ? {} : config.updates || undefined;
 	if (updates?.runtimeVersion !== undefined && !/^[\w.-]+$/.test(updates.runtimeVersion)) {
 		throw new Error(`runtimeVersion in ${file} can only have letters, digits, ".", "_" and "-"`);
@@ -129,6 +199,36 @@ export async function readConfig(root: string): Promise<ResolvedConfig> {
 		if (known.includes(scanner[platform])) continue;
 		const names = known.map((one) => JSON.stringify(one)).join(", ");
 		throw new Error(`media.scanner.${platform} in ${file} has to be one of ${names}`);
+	}
+	const shares = config.sharing?.android ?? {};
+	for (const key of ["singleShareMimeTypes", "multipleShareMimeTypes"] as const) {
+		for (const type of shares[key] ?? []) {
+			if (!/^([\w.+-]+|\*)\/([\w.+-]+|\*)$/.test(type)) {
+				throw new Error(
+					`"${type}" in sharing.android.${key} in ${file} is not a mime type, such as image/*`,
+				);
+			}
+		}
+	}
+	const iosSharing = config.sharing?.ios;
+	const iosId = config.id.replaceAll("_", "-");
+	const shareExtension = iosSharing && {
+		appGroupId: iosSharing.appGroupId ?? `group.${iosId}`,
+		extensionBundleIdentifier:
+			iosSharing.extensionBundleIdentifier ?? `${iosId}.expo-sharing-extension`,
+		activationRule: iosSharing.activationRule ?? {
+			supportsText: true,
+			supportsWebUrlWithMaxCount: 1,
+		},
+	};
+	if (shareExtension) {
+		if (!/^group\.[a-z0-9.-]+$/i.test(shareExtension.appGroupId)) {
+			throw new Error(`sharing.ios.appGroupId in ${file} must be an app group identifier`);
+		}
+		const id = shareExtension.extensionBundleIdentifier;
+		if (!id.startsWith(`${iosId}.`) || !/^[a-z0-9-]+(?:\.[a-z0-9-]+)+$/i.test(id)) {
+			throw new Error(`sharing.ios.extensionBundleIdentifier in ${file} must start with ${iosId}.`);
+		}
 	}
 	const colors = {
 		iconBackground: config.iconBackground ?? "#ffffff",
@@ -155,8 +255,28 @@ export async function readConfig(root: string): Promise<ResolvedConfig> {
 			backgroundPlayback: config.media?.backgroundPlayback ?? false,
 			recording: recordingReason(config.media?.recording),
 		},
-		android: { googleServicesFile },
-		ios: { infoPlist: {}, entitlements: {}, privacyInfo: {}, ...config.ios },
+		sensors: {
+			pedometerPlayServicesEnabled: config.sensors?.pedometerPlayServicesEnabled === true,
+		},
+		location: {
+			motionActivityPlayServicesEnabled:
+				config.location?.motionActivityPlayServicesEnabled === true,
+		},
+		sharing: {
+			...(shareExtension && { ios: shareExtension }),
+			android: {
+				singleShareMimeTypes: shares.singleShareMimeTypes ?? [],
+				multipleShareMimeTypes: shares.multipleShareMimeTypes ?? [],
+			},
+		},
+		android: { googleServicesFile, playStoreUrl: config.android?.playStoreUrl },
+		ios: {
+			infoPlist: {},
+			entitlements: {},
+			privacyInfo: {},
+			appStoreUrl: undefined,
+			...config.ios,
+		},
 	};
 }
 

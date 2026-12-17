@@ -1,8 +1,9 @@
 <script lang="ts">
 	import * as Location from '@sveltynx/location';
+	import { device } from 'sveltynx/device';
 	import Checks from '#lib/Checks.svelte';
 	import Button from '#lib/components/ui/Button.svelte';
-	import { equal, fails } from '#lib/checks.ts';
+	import { equal, fails, waitFor } from '#lib/checks.ts';
 
 	let said = $state('');
 	let granted = false;
@@ -29,7 +30,81 @@
 		}, 15_000);
 	}
 
+	async function motion() {
+		const { status } = await Location.requestMotionActivityPermissionsAsync();
+		note(`motion permission ${status}`);
+		const watching = await Location.watchMotionActivityAsync(
+			({ activities }) =>
+				note(`doing ${Object.entries(activities).filter(([, { detected }]) => detected).map(([name, { confidence }]) => `${name} ${confidence}`)}`),
+			(reason) => note(`motion failed ${reason}`)
+		);
+		setTimeout(() => {
+			watching.remove();
+			note('motion watch ended');
+		}, 60_000);
+	}
+
 	const checks = {
+		'reports background permission': async () => {
+			if (device.platform === 'android') {
+				await fails(() => Location.getBackgroundPermissionsAsync(), /ACCESS_BACKGROUND_LOCATION/);
+			} else {
+				const background = await Location.getBackgroundPermissionsAsync();
+				const foreground = await Location.getForegroundPermissionsAsync();
+				equal(background.granted, background.ios?.scope === 'always');
+				equal(background.ios?.scope, foreground.ios?.scope);
+			}
+		},
+		'motion activity: the class gives what the function gives': async () => {
+			const permission = new Location.MotionActivityPermission();
+			const stop = $effect.root(() => {
+				$effect(() => {
+					void permission.current;
+				});
+			});
+			try {
+				await waitFor('the answer', () => permission.current);
+				const answer = await Location.getMotionActivityPermissionsAsync();
+				console.info(`CHECK NOTE motion ${JSON.stringify(answer)}`);
+				equal(permission.current, answer);
+				equal(permission.granted, answer.granted);
+			} finally {
+				stop();
+			}
+		},
+		'motion activity: watches it, or says why not': async () => {
+			await fails(() => Location.getMotionActivityAsync({ timeout: 0 }), /positive, finite/);
+			const motion = await Location.getMotionActivityPermissionsAsync();
+			// iOS would ask for the permission here. The button does that.
+			if (device.platform === 'ios' && motion.status === 'undetermined') return;
+			try {
+				const { activities, timestamp } = await Location.getMotionActivityAsync({ timeout: 15_000 });
+				equal(Object.keys(activities).sort(), Object.values(Location.MotionActivityType).sort());
+				equal(Math.abs(Date.now() - timestamp) < 24 * 3600_000, true);
+				note(`doing ${JSON.stringify(activities)}`);
+			} catch (error) {
+				note(`motion: ${error}`);
+				const why = motion.granted ? /within 15000 ms|not available|needs Google Play/ : /permission|not available|needs Google Play/;
+				if (!why.test(String(error))) throw error;
+			}
+		},
+		'the permission class gives the same as the function': async () => {
+			const permission0 = new Location.LocationPermission();
+			equal(permission0.current, null);
+			const stop = $effect.root(() => {
+				$effect(() => {
+					void permission0.current;
+				});
+			});
+			try {
+				await waitFor('the permission 0', () => permission0.current);
+				const answer0 = await Location.getForegroundPermissionsAsync();
+				equal(permission0.current, answer0);
+				equal(permission0.granted, answer0.granted);
+			} finally {
+				stop();
+			}
+		},
 		'knows the permission': async () => {
 			const permission = await Location.getForegroundPermissionsAsync();
 			granted = permission.granted;
@@ -106,5 +181,6 @@
 <Checks title="location" {checks}>
 	<Button ontap={ask}>Ask for the permission</Button>
 	<Button variant="outline" ontap={() => watch().catch((error) => note(String(error)))}>Watch</Button>
+	<Button variant="outline" ontap={() => motion().catch((error) => note(String(error)))}>What am I doing?</Button>
 	<text class="text-foreground">{said}</text>
 </Checks>

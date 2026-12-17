@@ -1,0 +1,6 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+	<uses-permission android:name="android.permission.WRITE_SETTINGS" />
+	<application>
+		<meta-data android:name="dev.sveltynx.module.Brightness" android:value="dev.sveltynx.brightness.BrightnessModule" />
+	</application>
+</manifest>

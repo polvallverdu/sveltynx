@@ -1,4 +1,4 @@
-import { NativeError, PermissionStatus } from "sveltynx/module";
+import { NativeError, Permission, PermissionStatus } from "sveltynx/module";
 import { check } from "./options.js";
 import type {
 	CameraPermissionResponse,
@@ -108,3 +108,20 @@ export const getMediaLibraryPermissionsAsync = (
 export const requestMediaLibraryPermissionsAsync = (
 	_writeOnly?: boolean,
 ): Promise<MediaLibraryPermissionResponse> => granted();
+
+/** The permission to use the camera. Read `granted` or `current` in a component, and call `request()`. */
+export class CameraPermission extends Permission<CameraPermissionResponse> {
+	constructor() {
+		super({ get: getCameraPermissionsAsync, request: requestCameraPermissionsAsync });
+	}
+}
+
+/** The permission to read the photos, or only to add them with `writeOnly`. The picker works without it. */
+export class MediaLibraryPermission extends Permission<MediaLibraryPermissionResponse> {
+	constructor(writeOnly = false) {
+		super({
+			get: () => getMediaLibraryPermissionsAsync(writeOnly),
+			request: () => requestMediaLibraryPermissionsAsync(writeOnly),
+		});
+	}
+}

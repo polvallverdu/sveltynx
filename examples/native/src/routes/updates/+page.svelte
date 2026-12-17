@@ -1,7 +1,8 @@
 <script lang="ts">
 	import * as Updates from '@sveltynx/updates';
+	import Checks from '#lib/Checks.svelte';
 	import Button from '#lib/components/ui/Button.svelte';
-	import Header from '#lib/components/ui/Header.svelte';
+	import { equal } from '#lib/checks.ts';
 
 	const about = {
 		enabled: Updates.isEnabled,
@@ -13,6 +14,7 @@
 	};
 	console.info(`CHECK NOTE ${JSON.stringify(about)}`);
 	let answer = $state('');
+	const updates = new Updates.Updates();
 
 	async function ask(action: () => Promise<unknown>) {
 		try {
@@ -22,15 +24,55 @@
 		}
 		console.info(`CHECK NOTE ${answer}`);
 	}
+
+	const checks = {
+		'the class knows the bundle on the screen': () =>
+			equal(updates.currentlyRunning, {
+				updateId: Updates.updateId,
+				createdAt: Updates.createdAt,
+				runtimeVersion: Updates.runtimeVersion,
+				isEmbeddedLaunch: Updates.isEmbeddedLaunch,
+				isEmergencyLaunch: Updates.isEmergencyLaunch
+			}),
+		'the class follows a check': async () => {
+			const checking: boolean[] = [];
+			const stop = $effect.root(() => {
+				$effect(() => {
+					checking.push(updates.isChecking);
+				});
+			});
+			try {
+				equal(updates.lastCheckForUpdateTimeSinceRestart, undefined);
+				let result: Updates.UpdateCheckResult | undefined;
+				let failed: unknown;
+				try {
+					result = await Updates.checkForUpdateAsync();
+				} catch (error) {
+					failed = error;
+				}
+				console.info(`CHECK NOTE check ${failed ? String(failed) : JSON.stringify(result)}, isChecking was ${JSON.stringify(checking)}`);
+				equal(checking.includes(true), true);
+				equal(updates.isChecking, false);
+				equal(updates.lastCheckForUpdateTimeSinceRestart instanceof Date, true);
+				if (failed) {
+					equal(updates.checkError?.message, (failed as Error).message);
+				} else {
+					equal(updates.checkError, undefined);
+					equal(updates.isUpdateAvailable, Boolean(result?.isAvailable || result?.isRollBackToEmbedded));
+					equal(updates.availableUpdate?.updateId, result?.manifest?.id);
+				}
+			} finally {
+				stop();
+			}
+		}
+	};
 </script>
 
-<view class="flex h-full flex-col">
-	<Header title="updates" />
-	<view class="flex flex-col gap-3 p-4">
-		{#each Object.entries(about) as [name, value] (name)}<text>{name}: {value}</text>{/each}
-		<Button ontap={() => ask(Updates.checkForUpdateAsync)}>Look for an update</Button>
-		<Button ontap={() => ask(Updates.fetchUpdateAsync)}>Download it</Button>
-		<Button ontap={() => ask(Updates.reloadAsync)}>Start again</Button>
-		<text>{answer}</text>
-	</view>
-</view>
+<Checks title="updates" {checks}>
+	{#each Object.entries(about) as [name, value] (name)}<text>{name}: {value}</text>{/each}
+	<text>checking: {updates.isChecking}, available: {updates.isUpdateAvailable}, pending: {updates.isUpdatePending}</text>
+	<Button ontap={() => ask(Updates.checkForUpdateAsync)}>Look for an update</Button>
+	<Button ontap={() => ask(Updates.fetchUpdateAsync)}>Download it</Button>
+	<Button ontap={() => ask(Updates.reloadAsync)}>Start again</Button>
+	<text>{answer}</text>
+</Checks>

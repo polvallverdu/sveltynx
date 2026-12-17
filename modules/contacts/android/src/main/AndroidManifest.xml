@@ -1,0 +1,26 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+	<uses-permission android:name="android.permission.READ_CONTACTS" />
+	<uses-permission android:name="android.permission.WRITE_CONTACTS" />
+	<!-- To share a contact, open the form of one, and pick one, from Android 11. -->
+	<queries>
+		<intent>
+			<action android:name="android.intent.action.SEND" />
+			<category android:name="android.intent.category.DEFAULT" />
+			<data android:mimeType="text/x-vcard" />
+		</intent>
+		<intent>
+			<action android:name="android.intent.action.SEND" />
+			<category android:name="android.intent.category.DEFAULT" />
+			<data android:mimeType="text/vcard" />
+		</intent>
+		<intent>
+			<action android:name="android.intent.action.EDIT" />
+		</intent>
+		<intent>
+			<action android:name="android.intent.action.INSERT" />
+		</intent>
+	</queries>
+	<application>
+		<meta-data android:name="dev.sveltynx.module.Contacts" android:value="dev.sveltynx.contacts.ContactsModule" />
+	</application>
+</manifest>

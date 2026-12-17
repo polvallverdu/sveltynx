@@ -1,0 +1,12 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+	<!-- To see which apps can write an email, from Android 11. -->
+	<queries>
+		<intent>
+			<action android:name="android.intent.action.SENDTO" />
+			<data android:scheme="mailto" />
+		</intent>
+	</queries>
+	<application>
+		<meta-data android:name="dev.sveltynx.module.MailComposer" android:value="dev.sveltynx.mailcomposer.MailComposerModule" />
+	</application>
+</manifest>

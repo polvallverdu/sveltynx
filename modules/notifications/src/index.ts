@@ -1,5 +1,11 @@
 import { device } from "sveltynx/device";
-import { nativeModule, type PermissionResponse, type Subscription } from "sveltynx/module";
+import {
+	nativeModule,
+	Permission,
+	type PermissionResponse,
+	type Subscription,
+} from "sveltynx/module";
+import { LastNotificationResponseBase } from "./reactive.js";
 import { parseTrigger } from "./trigger.js";
 import {
 	type DevicePushToken,
@@ -291,4 +297,35 @@ export async function getExpoPushTokenAsync(_options?: object): Promise<ExpoPush
 	throw new Error(
 		"Expo's push service is only for Expo's apps. Use getDevicePushTokenAsync, and send with Firebase or Apple's service",
 	);
+}
+
+/**
+ * The permission to show notifications, which Android asks for from version 13 on. Read `granted`
+ * or `current` in a component, and call `request()`. `permissions` is what `request()` asks for on iOS.
+ */
+export class NotificationsPermission extends Permission<NotificationPermissionsStatus> {
+	constructor(permissions?: NotificationPermissionsRequest) {
+		super({ get: getPermissionsAsync, request: () => requestPermissionsAsync(permissions) });
+	}
+}
+
+/** The permission of Android 12 and later to show a notification at an exact time. */
+export class ExactAlarmPermission extends Permission {
+	constructor() {
+		super({ get: getExactAlarmPermissionsAsync, request: requestExactAlarmPermissionsAsync });
+	}
+}
+
+/**
+ * The notification the user tapped last, for a component to read as `current`, as Expo's
+ * `useLastNotificationResponse`. It listens only while something reads it.
+ */
+export class LastNotificationResponse extends LastNotificationResponseBase {
+	constructor() {
+		super({
+			getLastNotificationResponse,
+			addNotificationResponseReceivedListener,
+			addNotificationResponseClearedListener,
+		});
+	}
 }

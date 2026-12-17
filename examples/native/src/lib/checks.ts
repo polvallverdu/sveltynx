@@ -26,3 +26,19 @@ const show = (value: unknown): string =>
 		}
 		return item;
 	}) ?? String(value);
+
+export const later = (milliseconds: number) =>
+	new Promise<void>((resolve) => setTimeout(resolve, milliseconds));
+
+/** Waits until something is true, and fails if it is not true in time. */
+export async function waitFor(
+	what: string,
+	found: () => unknown,
+	milliseconds = 5000,
+): Promise<void> {
+	const end = Date.now() + milliseconds;
+	while (!(await found())) {
+		if (Date.now() > end) throw new Error(`${what} did not happen in ${milliseconds} ms`);
+		await later(50);
+	}
+}

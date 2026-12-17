@@ -119,3 +119,41 @@ export type LocationPermissionResponse = PermissionResponse & {
 	ios?: PermissionDetailsLocationIOS;
 	android?: PermissionDetailsLocationAndroid;
 };
+
+/** How sure the phone is. */
+export enum MotionActivityConfidence {
+	Low = 0,
+	Medium = 1,
+	High = 2,
+}
+
+/** What the user is doing. */
+export enum MotionActivityType {
+	/** In a car, a bus or a train. */
+	Automotive = "automotive",
+	Cycling = "cycling",
+	Running = "running",
+	Walking = "walking",
+	/** The phone does not move. */
+	Stationary = "stationary",
+	Unknown = "unknown",
+}
+
+export type MotionActivityState = {
+	detected: boolean;
+	/** `Low` when it is not detected. On iOS all that is detected has the same one. */
+	confidence: MotionActivityConfidence;
+};
+
+export type MotionActivityObject = {
+	activities: Record<MotionActivityType, MotionActivityState>;
+	/** In milliseconds since 1970. */
+	timestamp: number;
+};
+
+export type MotionActivityOptions = {
+	/** How many milliseconds to wait. Without it, it waits until the phone tells something. */
+	timeout?: number;
+};
+
+export type MotionActivityCallback = (activity: MotionActivityObject) => unknown;

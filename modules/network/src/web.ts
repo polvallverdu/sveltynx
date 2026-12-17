@@ -1,3 +1,4 @@
+import { NetworkBase } from "./reactive.js";
 import { type NetworkState, type NetworkStateEvent, NetworkStateType } from "./types.js";
 
 export { type NetworkState, type NetworkStateEvent, NetworkStateType } from "./types.js";
@@ -48,4 +49,19 @@ export function addNetworkStateListener(listener: (event: NetworkStateEvent) => 
 			window.removeEventListener("offline", tell);
 		},
 	};
+}
+
+/**
+ * The network, for a component to read: `type`, `isConnected` and `isInternetReachable`, as
+ * Expo's `useNetworkState`. It listens only while something reads it.
+ *
+ * ```svelte
+ * <script>const network = new Network();</script>
+ * {#if network.isConnected === false}<text>Offline</text>{/if}
+ * ```
+ */
+export class Network extends NetworkBase {
+	constructor() {
+		super({ getNetworkStateAsync, addNetworkStateListener });
+	}
 }

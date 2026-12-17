@@ -20,7 +20,23 @@
 		return file.uri;
 	};
 
+	// What another app shares with this one. Share from it while this page is open.
+	const incoming = new Sharing.IncomingShare();
+	$effect(() => {
+		const shared = incoming.sharedPayloads;
+		const resolved = incoming.resolvedSharedPayloads;
+		console.info(
+			`CHECK NOTE incoming ${JSON.stringify({ shared, resolved, isResolving: incoming.isResolving, error: incoming.error?.message ?? null })}`
+		);
+	});
+
 	const checks = {
+		'gives what was shared, or nothing': async () => {
+			const shared = Sharing.getSharedPayloads();
+			equal(Array.isArray(shared), true);
+			equal(incoming.sharedPayloads, shared);
+			if (shared.length) equal((await Sharing.getResolvedSharedPayloadsAsync()).length, shared.length);
+		},
 		'is there': async () => equal(await Sharing.isAvailableAsync(), true),
 		'refuses what it cannot share': async () => {
 			await fails(() => Sharing.shareAsync('https://svelte.dev'), /file/);
@@ -44,4 +60,16 @@
 		Share text and a link
 	</Button>
 	<text class="text-foreground">{said}</text>
+	<text class="text-foreground">
+		{incoming.isResolving
+			? 'Reading what was shared…'
+			: incoming.error
+				? `Could not read the share: ${incoming.error.message}`
+				: incoming.resolvedSharedPayloads.length
+					? incoming.resolvedSharedPayloads
+							.map((payload) => `${payload.shareType}: ${payload.originalName ?? payload.value}`)
+							.join('\n')
+					: 'Nothing shared with the app'}
+	</text>
+	<Button variant="outline" ontap={() => incoming.clear()}>Forget what was shared</Button>
 </Checks>

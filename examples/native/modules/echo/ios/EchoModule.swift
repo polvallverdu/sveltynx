@@ -4,6 +4,10 @@ import Sveltynx
 /// Gives back what it gets. The app's checks of the bridge use it.
 final class EchoModule: NativeModule {
 	override func define() {
+		function("logCheck") { args in
+			NSLog("%@", try args.string(0))
+			return nil
+		}
 		function("echo") { args in Self.copy(args[0]) }
 		asyncFunction("echo") { args in Self.copy(args[0]) }
 		function("string") { args in try args.string(0) }

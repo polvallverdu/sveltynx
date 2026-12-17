@@ -26,6 +26,24 @@ test("hands the config to the Android project", async () => {
 	expect(properties).toContain("host=cafe.example\n");
 	expect(read(folder, "res/values/sveltynx_name.xml")).toContain("Ana&#39;s café");
 	expect(read(folder, "res/values-night/sveltynx.xml")).toContain("#101010");
+	expect(read(folder, "res/values/sveltynx_store.xml")).toContain(
+		`name="sveltynx_play_store_url" translatable="false"></string>`,
+	);
+});
+
+test("hands the store's address to the app", async () => {
+	const url = "https://play.google.com/store/apps/details?id=com.example.cafe&hl=en";
+	const folder = configure(
+		`{ name: "A", id: "com.example.cafe", android: { playStoreUrl: "${url}" } }`,
+	);
+	syncAndroid(folder, await readConfig(folder));
+	expect(read(folder, "res/values/sveltynx_store.xml")).toContain(`>${url.replace("&", "&#38;")}<`);
+	expect(read(folder, "res/raw/sveltynx_keep.xml")).toContain(
+		`tools:keep="@string/sveltynx_play_store_url"`,
+	);
+	expect(
+		readConfig(configure(`{ name: "A", id: "a.b", android: { playStoreUrl: "cafe" } }`)),
+	).rejects.toThrow("android.playStoreUrl");
 });
 
 test("tells Android the app's languages", async () => {
@@ -90,6 +108,50 @@ test("tells the camera's package which scanner to build", async () => {
 	expect(
 		readConfig(configure(`{ name: "A", id: "a.b", media: { scanner: { ios: "zxing" } } }`)),
 	).rejects.toThrow(/media.scanner.ios in .* has to be one of "apple", false/);
+});
+
+test("tells the sensors package whether to build with Google Play services", async () => {
+	const flag = async (sensors: string) => {
+		const folder = configure(`{ name: "A", id: "a.b"${sensors} }`);
+		syncAndroid(folder, await readConfig(folder));
+		return read(folder, "app.properties").match(/^pedometerPlayServices=(.*)$/m)?.[1];
+	};
+	expect(await flag("")).toBe("false");
+	expect(await flag(`, sensors: { pedometerPlayServicesEnabled: true }`)).toBe("true");
+});
+
+test("tells the location package whether to build with Google Play services", async () => {
+	const flag = async (location: string) => {
+		const folder = configure(`{ name: "A", id: "a.b"${location} }`);
+		syncAndroid(folder, await readConfig(folder));
+		return read(folder, "app.properties").match(/^motionActivityPlayServices=(.*)$/m)?.[1];
+	};
+	expect(await flag("")).toBe("false");
+	expect(await flag(`, location: { motionActivityPlayServicesEnabled: true }`)).toBe("true");
+});
+
+test("tells the sharing package what other apps can share with the app", async () => {
+	const shares = async (sharing: string) => {
+		const folder = configure(`{ name: "A", id: "a.b"${sharing} }`);
+		syncAndroid(folder, await readConfig(folder));
+		const properties = read(folder, "app.properties");
+		return [/^shareSingle=(.*)$/m, /^shareMultiple=(.*)$/m].map(
+			(key) => properties.match(key)?.[1],
+		);
+	};
+	expect(await shares("")).toEqual(["", ""]);
+	expect(
+		await shares(
+			`, sharing: { android: { singleShareMimeTypes: ["text/plain", "image/*"], multipleShareMimeTypes: ["image/*"] } }`,
+		),
+	).toEqual(["text/plain,image/*", "image/*"]);
+	expect(
+		readConfig(
+			configure(
+				`{ name: "A", id: "a.b", sharing: { android: { singleShareMimeTypes: ["text"] } } }`,
+			),
+		),
+	).rejects.toThrow(/"text" in sharing.android.singleShareMimeTypes/);
 });
 
 test("adds what Android takes only from the app's manifest, once", async () => {

@@ -1,4 +1,4 @@
-import { type PermissionResponse, PermissionStatus } from "sveltynx/module";
+import { Permission, type PermissionResponse, PermissionStatus } from "sveltynx/module";
 import {
 	LocationAccuracy,
 	type LocationCallback,
@@ -13,6 +13,9 @@ import {
 	type LocationPermissionResponse,
 	type LocationProviderStatus,
 	type LocationSubscription,
+	type MotionActivityCallback,
+	type MotionActivityObject,
+	type MotionActivityOptions,
 } from "./types.js";
 
 export { type PermissionResponse, PermissionStatus } from "sveltynx/module";
@@ -81,6 +84,27 @@ export async function getForegroundPermissionsAsync(): Promise<LocationPermissio
 	return response(PermissionStatus.UNDETERMINED);
 }
 
+/** A browser does not tell the background from the foreground. */
+export const getBackgroundPermissionsAsync = (): Promise<LocationPermissionResponse> =>
+	getForegroundPermissionsAsync();
+
+export const requestBackgroundPermissionsAsync = (): Promise<LocationPermissionResponse> =>
+	requestForegroundPermissionsAsync();
+
+/** A browser cannot tell what the user is doing, as in Expo. */
+const noMotion = (): PermissionResponse => ({
+	status: PermissionStatus.UNDETERMINED,
+	granted: false,
+	canAskAgain: false,
+	expires: "never",
+});
+
+export const getMotionActivityPermissionsAsync = async (): Promise<PermissionResponse> =>
+	noMotion();
+
+export const requestMotionActivityPermissionsAsync = async (): Promise<PermissionResponse> =>
+	noMotion();
+
 export async function requestForegroundPermissionsAsync(): Promise<LocationPermissionResponse> {
 	const known = await getForegroundPermissionsAsync();
 	if (known.status !== PermissionStatus.UNDETERMINED) return known;
@@ -148,6 +172,7 @@ const refuse = (name: string, why: string): never => {
 	throw new Error(`Location.${name} is not in browsers. ${why}`);
 };
 const NO_COMPASS = "Only some of them have a compass, and each its own way to read it";
+const NO_MOTION = "They do not know what the user is doing";
 const NO_GEOCODER = "Ask a geocoding service from your server";
 
 export const watchHeadingAsync = async (
@@ -156,8 +181,37 @@ export const watchHeadingAsync = async (
 ): Promise<LocationSubscription> => refuse("watchHeadingAsync", NO_COMPASS);
 export const getHeadingAsync = async (): Promise<LocationHeadingObject> =>
 	refuse("getHeadingAsync", NO_COMPASS);
+export const watchMotionActivityAsync = async (
+	_callback: MotionActivityCallback,
+	_errorHandler?: LocationErrorCallback,
+): Promise<LocationSubscription> => refuse("watchMotionActivityAsync", NO_MOTION);
+export const getMotionActivityAsync = async (
+	_options?: MotionActivityOptions,
+): Promise<MotionActivityObject> => refuse("getMotionActivityAsync", NO_MOTION);
 export const geocodeAsync = async (_address: string): Promise<LocationGeocodedLocation[]> =>
 	refuse("geocodeAsync", NO_GEOCODER);
 export const reverseGeocodeAsync = async (
 	_location: Pick<LocationGeocodedLocation, "latitude" | "longitude">,
 ): Promise<LocationGeocodedAddress[]> => refuse("reverseGeocodeAsync", NO_GEOCODER);
+
+/** The permission to know where the phone is while the app is open. Read `granted` or `current` in a component, and call `request()`. */
+export class LocationPermission extends Permission<LocationPermissionResponse> {
+	constructor() {
+		super({ get: getForegroundPermissionsAsync, request: requestForegroundPermissionsAsync });
+	}
+}
+
+export class BackgroundLocationPermission extends Permission<LocationPermissionResponse> {
+	constructor() {
+		super({ get: getBackgroundPermissionsAsync, request: requestBackgroundPermissionsAsync });
+	}
+}
+
+export class MotionActivityPermission extends Permission {
+	constructor() {
+		super({
+			get: getMotionActivityPermissionsAsync,
+			request: requestMotionActivityPermissionsAsync,
+		});
+	}
+}

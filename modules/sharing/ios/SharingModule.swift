@@ -3,7 +3,23 @@ import UIKit
 import UniformTypeIdentifiers
 
 final class SharingModule: NativeModule {
+	private var incomingObserver: NSObjectProtocol?
+	private var lastPacket: UUID?
+
 	override func define() {
+		function("sharedPayloads") { _ in IncomingPacket.read()?.payloads.map(\.raw) ?? [] }
+		asyncFunction("resolvedSharedPayloads") { _ in
+			var resolved: [[String: Any?]] = []
+			for payload in IncomingPacket.read()?.payloads ?? [] {
+				resolved.append(try await payload.resolved())
+			}
+			return resolved
+		}
+		function("clearSharedPayloads") { [weak self] _ in
+			IncomingPacket.clear()
+			self?.incomingChanged()
+			return nil
+		}
 		asyncFunction("share") { [weak self] args in
 			let options = try args.options(0)
 			let type = try options.stringOrNil("UTI").flatMap { UTType($0) }
@@ -25,6 +41,28 @@ final class SharingModule: NativeModule {
 			let result = try await self?.open(items, options)
 			return ["done": result?.done ?? false, "activityType": result?.type] as [String: Any?]
 		}
+	}
+
+	override func onObserve(_ event: String, observed: Bool) {
+		guard event == "share" else { return }
+		if let incomingObserver { NotificationCenter.default.removeObserver(incomingObserver) }
+		incomingObserver = nil
+		if observed {
+			lastPacket = IncomingPacket.read()?.id
+			incomingObserver = NotificationCenter.default.addObserver(
+				forName: Notification.Name("SveltynxIncomingShare"), object: nil, queue: .main
+			) { [weak self] _ in self?.incomingChanged() }
+		}
+	}
+
+	override func onForeground() { if incomingObserver != nil { incomingChanged() } }
+	override func onDestroy() { onObserve("share", observed: false) }
+
+	private func incomingChanged() {
+		let packet = IncomingPacket.read()?.id
+		guard packet != lastPacket else { return }
+		lastPacket = packet
+		emit("share")
 	}
 
 	private static func file(_ uri: String) throws -> URL {
