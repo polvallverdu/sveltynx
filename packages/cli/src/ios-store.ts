@@ -288,7 +288,7 @@ function appProblems(app: string, symbols: string, config: ResolvedConfig, root:
 
 	// Only their names lead to these classes, so nothing else would notice that one is gone.
 	for (const { id, manifest } of findModules(root)) {
-		for (const type of Object.values(manifest.ios?.modules ?? {})) {
+		for (const type of Object.values({ ...manifest.ios?.modules, ...manifest.ios?.elements })) {
 			if (!has(`_TtC${id.length}${id}${type.length}${type}`) && !has(type))
 				found.push(`The class ${type} of the module ${id} is not in the app`);
 		}

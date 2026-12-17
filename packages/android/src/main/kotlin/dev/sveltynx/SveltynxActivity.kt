@@ -133,7 +133,7 @@ open class SveltynxActivity : FragmentActivity() {
 		updates?.launch()
 		val opened = link
 		val fresh = LynxViewBuilder()
-			.addBehaviors(ELEMENTS)
+			.addBehaviors(ELEMENTS + freshModules.elements())
 			.setTemplateProvider(BundleProvider(applicationContext, server, updates))
 			.setResourceProvider(LynxProviderRegistry.LYNX_PROVIDER_TYPE_FONT, FontProvider(applicationContext))
 			.setEnableMTSModule(true)
@@ -143,6 +143,7 @@ open class SveltynxActivity : FragmentActivity() {
 			}
 			.setFontScale(resources.configuration.fontScale)
 			.build(this)
+			.also(freshModules::attach)
 		fresh.addLynxViewClient(object : LynxViewClient() {
 			private var error = ""
 			private var isShown = false

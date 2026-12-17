@@ -100,6 +100,7 @@ open class SveltynxViewController: UIViewController {
 			builder.fontScale = UIFontMetrics.default.scaledValue(for: 1)
 			builder.screenSize = UIScreen.main.bounds.size
 		}
+		freshModules.attach(fresh)
 		fresh.layoutWidthMode = .exact
 		fresh.layoutHeightMode = .exact
 		fresh.backgroundColor = .clear

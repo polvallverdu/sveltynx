@@ -91,6 +91,14 @@ abstract class Module {
 	/** The page is gone. What the module opened has to be closed here. */
 	open fun onDestroy() {}
 
+	/**
+	 * An element on the page, by the number that `elementId` gives JavaScript. Only on the main thread,
+	 * so its function needs `on = Dispatchers.Main`.
+	 */
+	@Suppress("UNCHECKED_CAST")
+	fun <E : Element<*>> element(id: Int): E = (host.element(id) as? E)?.takeIf { !it.isGone && it.parent != null }
+		?: throw ModuleError("ERR_ELEMENT_MISSING", "The element is not on the page")
+
 	internal fun observe(event: String, on: Boolean) {
 		synchronized(observed) { if (on) observed.add(event) else observed.remove(event) }
 		onObserve(event, on)

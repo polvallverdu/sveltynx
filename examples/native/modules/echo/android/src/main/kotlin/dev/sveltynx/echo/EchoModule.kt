@@ -4,6 +4,7 @@ import dev.sveltynx.Args
 import dev.sveltynx.Module
 import dev.sveltynx.ModuleError
 import dev.sveltynx.Options
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 
 /** Gives back what it gets. The app's checks of the bridge use it. */
@@ -17,6 +18,8 @@ class EchoModule : Module() {
 		asyncFunction("fail") { throw ModuleError("ERR_ECHO", "It failed later") }
 		asyncFunction("wait") { args -> delay(args.long(0)); args.long(0) }
 		function("tick") { args -> for (at in 0 until args.int(0)) emit("tick", mapOf("at" to at, "bytes" to byteArrayOf(at.toByte()))) }
+		asyncFunction("paint", Dispatchers.Main) { args -> element<BoxElement>(args.int(0)).paint(args.string(1)) }
+		asyncFunction("look", Dispatchers.Main) { args -> element<BoxElement>(args.int(0)).look() }
 	}
 
 	private fun copy(value: Any?): Any? = when (value) {
