@@ -26,7 +26,7 @@
 				mode="aspectFit"
 				class="h-24 w-32"
 				onload={() => report(name)}
-				onerror={(event: { detail?: unknown }) => report(name, event.detail ?? 'failed')}
+				onerror={(event: Event & { detail?: unknown }) => report(name, event.detail ?? 'failed')}
 				{...attributes}
 			/>
 		</view>
