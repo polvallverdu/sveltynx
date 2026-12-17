@@ -30,7 +30,13 @@ open class SharedObject {
 	open func onRelease() {}
 
 	func observe(_ event: String, _ on: Bool) {
-		lock.locked { _ = on ? observed.insert(event) : observed.remove(event) }
+		lock.locked {
+			if on {
+				observed.insert(event)
+			} else {
+				observed.remove(event)
+			}
+		}
 		onObserve(event, observed: on)
 	}
 

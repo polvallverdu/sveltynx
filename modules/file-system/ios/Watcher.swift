@@ -25,8 +25,7 @@ final class Watcher: SharedObject {
 
 	override func onObserve(_ event: String, observed: Bool) {
 		guard event == "change" else { return }
-		// Events come on the main thread, and the source tells it too.
-		DispatchQueue.main.async { observed ? self.start() : self.stop() }
+		if observed { start() } else { stop() }
 	}
 
 	override func onRelease() {
