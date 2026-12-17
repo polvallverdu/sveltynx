@@ -16,12 +16,16 @@ import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.updatePadding
 import androidx.fragment.app.FragmentActivity
+import androidx.lifecycle.lifecycleScope
+import androidx.lifecycle.withStarted
 import com.lynx.tasm.LynxError
 import com.lynx.tasm.LynxView
 import com.lynx.tasm.LynxViewBuilder
 import com.lynx.tasm.LynxViewClient
 import com.lynx.tasm.provider.AbsTemplateProvider
 import kotlin.concurrent.thread
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.launch
 
 private const val BUNDLE = "main.lynx.bundle"
 
@@ -30,11 +34,13 @@ open class SveltynxActivity : FragmentActivity() {
 	internal var history: String? = null
 	private lateinit var root: FrameLayout
 	private var view: LynxView? = null
+	private var modules: ModuleHost? = null
 	private var devServer: DevServer? = null
 	private var insets = mapOf("top" to 0, "right" to 0, "bottom" to 0, "left" to 0)
 	private var keyboardOpen = false
 	private var ready = false
 	private var link: String? = null
+	private var loading: Job? = null
 
 	override fun onCreate(savedInstanceState: Bundle?) {
 		installSplashScreen().setKeepOnScreenCondition { !ready }
@@ -80,12 +86,20 @@ open class SveltynxActivity : FragmentActivity() {
 		ready = true
 	}
 
-	/** Shows the app from the start, from the development server's address or from the app itself. */
+	/** Android lets nobody change the fragments of an app in the background, so this waits until it is back. */
 	private fun load(server: String?) {
+		loading?.cancel()
+		loading = lifecycleScope.launch { lifecycle.withStarted { loadNow(server) } }
+	}
+
+	/** Shows the app from the start, from the development server's address or from the app itself. */
+	private fun loadNow(server: String?) {
 		view?.run {
 			root.removeView(this)
 			destroy()
 		}
+		modules?.destroy()
+		val freshModules = ModuleHost(this).also { modules = it }
 		// What the old page left behind. Its screens are gone with it.
 		supportFragmentManager.run {
 			popBackStackImmediate(null, androidx.fragment.app.FragmentManager.POP_BACK_STACK_INCLUSIVE)
@@ -94,7 +108,11 @@ open class SveltynxActivity : FragmentActivity() {
 		val fresh = LynxViewBuilder()
 			.addBehaviors(ELEMENTS)
 			.setTemplateProvider(BundleProvider(applicationContext, server))
-			.apply { registerModule("Sveltynx", SveltynxModule::class.java) }
+			.setEnableMTSModule(true)
+			.apply {
+				registerModule("Sveltynx", SveltynxModule::class.java)
+				registerModule("SveltynxModules", LynxModules::class.java, freshModules)
+			}
 			.setFontScale(resources.configuration.fontScale)
 			.build(this)
 		fresh.addLynxViewClient(object : LynxViewClient() {
@@ -158,6 +176,8 @@ open class SveltynxActivity : FragmentActivity() {
 
 	override fun onNewIntent(intent: Intent) {
 		super.onNewIntent(intent)
+		setIntent(intent)
+		modules?.newIntent(intent)
 		intent.dataString?.let { view?.updateGlobalProps(mapOf("openedLink" to it, "openedAt" to System.nanoTime().toString())) }
 	}
 
@@ -169,9 +189,11 @@ open class SveltynxActivity : FragmentActivity() {
 	override fun onStart() {
 		super.onStart()
 		view?.onEnterForeground()
+		modules?.each(Module::onForeground)
 	}
 
 	override fun onStop() {
+		modules?.each(Module::onBackground)
 		view?.onEnterBackground()
 		super.onStop()
 	}
@@ -179,6 +201,7 @@ open class SveltynxActivity : FragmentActivity() {
 	override fun onDestroy() {
 		devServer?.stop()
 		view?.destroy()
+		modules?.destroy()
 		super.onDestroy()
 	}
 }

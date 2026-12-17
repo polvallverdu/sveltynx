@@ -1,0 +1,13 @@
+{
+  "name": "echo",
+  "private": true,
+  "sveltynx": {
+    "android": "android",
+    "ios": {
+      "path": "ios",
+      "modules": {
+        "Echo": "EchoModule"
+      }
+    }
+  }
+}

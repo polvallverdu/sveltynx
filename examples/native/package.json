@@ -1,0 +1,42 @@
+{
+  "name": "@sveltynx-internal/example-native",
+  "private": true,
+  "type": "module",
+  "imports": {
+    "#lib/*": "./src/lib/*"
+  },
+  "scripts": {
+    "dev": "sveltynx dev",
+    "android": "sveltynx android",
+    "ios": "sveltynx ios",
+    "build": "sveltynx build",
+    "check": "svelte-kit sync && svelte-check"
+  },
+  "devDependencies": {
+    "@lynx-js/tailwind-preset": "^0.6.0",
+    "@sveltejs/adapter-node": "^6.0.7",
+    "@sveltejs/kit": "catalog:",
+    "@sveltejs/vite-plugin-svelte": "catalog:",
+    "@sveltynx/cli": "workspace:^",
+    "@sveltynx/clipboard": "workspace:^",
+    "@sveltynx/crypto": "workspace:^",
+    "@sveltynx/file-system": "workspace:^",
+    "@sveltynx/haptics": "workspace:^",
+    "@sveltynx/image-picker": "workspace:^",
+    "@sveltynx/kit": "workspace:^",
+    "@sveltynx/local-authentication": "workspace:^",
+    "@sveltynx/location": "workspace:^",
+    "@sveltynx/network": "workspace:^",
+    "@sveltynx/notifications": "workspace:^",
+    "@sveltynx/secure-store": "workspace:^",
+    "@sveltynx/sharing": "workspace:^",
+    "@sveltynx/sqlite": "workspace:^",
+    "postcss": "^8.5.0",
+    "svelte": "catalog:",
+    "svelte-check": "^4.8.1",
+    "sveltynx": "workspace:^",
+    "tailwindcss": "^3.4.19",
+    "typescript": "catalog:",
+    "vite": "catalog:"
+  }
+}

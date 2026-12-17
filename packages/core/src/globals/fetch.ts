@@ -1,6 +1,7 @@
-import { call } from "../bridge.js";
+import { type Base64, call } from "../bridge.js";
+import { fromBase64, toBase64 } from "../bytes.js";
 import type { AbortSignal } from "./abort.js";
-import { FormData } from "./form-data.js";
+import { FormData, type FormDataFile, isFile } from "./form-data.js";
 import { TextDecoder, TextEncoder } from "./text.js";
 import { URL, URLSearchParams } from "./url.js";
 
@@ -52,33 +53,88 @@ export class Headers {
 	}
 }
 
-type Body = string | URLSearchParams | FormData | Uint8Array | ArrayBuffer | null | undefined;
+type Body =
+	| string
+	| URLSearchParams
+	| FormData
+	| FormDataFile
+	| ArrayBufferView
+	| ArrayBuffer
+	| null
+	| undefined;
 
-/** The body as text, and the type a browser would send with it. */
-function read(body: Body): { text?: string; type?: string } {
+/** Text, and files that native code reads while it sends them. */
+class Parts {
+	constructor(readonly list: (string | { file: string })[]) {}
+}
+/** Bytes from the other thread, which are read when the app asks for them. */
+class Bytes {
+	constructor(readonly base64: string) {}
+}
+/** What a body is kept as. */
+type Content = string | Uint8Array<ArrayBuffer> | Bytes | Parts;
+/** Marks a body that is a list of parts, for `Http.kt` and `Http.swift`. */
+const PARTS = "x-sveltynx-parts";
+
+/** As browsers write a name in a form's body. */
+const quote = (name: string) => `"${name.replace(/\r\n|\r|\n/g, "%0D%0A").replace(/"/g, "%22")}"`;
+
+function fileName({ uri, name }: FormDataFile): string {
+	if (name) return name;
+	const last =
+		uri
+			.replace(/[?#].*$/, "")
+			.split("/")
+			.pop() || "file";
+	try {
+		return decodeURIComponent(last);
+	} catch {
+		return last;
+	}
+}
+
+/** The body as it is kept, and the type a browser would send with it. */
+function read(body: Body): { content?: Content; type?: string } {
 	if (body === null || body === undefined) return {};
-	if (typeof body === "string") return { text: body, type: "text/plain;charset=UTF-8" };
+	if (typeof body === "string") return { content: body, type: "text/plain;charset=UTF-8" };
 	if (body instanceof URLSearchParams) {
 		return {
-			text: body.toString(),
+			content: body.toString(),
 			type: "application/x-www-form-urlencoded;charset=UTF-8",
 		};
 	}
 	if (body instanceof FormData) {
 		const boundary = `----sveltynx${Math.random().toString(36).slice(2)}`;
-		const text = [...body]
-			.map(
-				([name, value]) =>
-					`--${boundary}\r\nContent-Disposition: form-data; name="${name.replace(/"/g, "%22")}"\r\n\r\n${value}\r\n`,
-			)
-			.join("");
-		return {
-			text: `${text}--${boundary}--\r\n`,
-			type: `multipart/form-data; boundary=${boundary}`,
-		};
+		const type = `multipart/form-data; boundary=${boundary}`;
+		const parts: Parts["list"] = [];
+		let text = "";
+		for (const [name, value] of body) {
+			text += `--${boundary}\r\nContent-Disposition: form-data; name=${quote(name)}`;
+			if (typeof value === "string") text += `\r\n\r\n${value}`;
+			else {
+				const mime = (value.type || "application/octet-stream").replace(/[\r\n]/g, "");
+				text += `; filename=${quote(fileName(value))}\r\nContent-Type: ${mime}\r\n\r\n`;
+				parts.push(text, { file: value.uri });
+				text = "";
+			}
+			text += "\r\n";
+		}
+		text += `--${boundary}--\r\n`;
+		return { content: parts.length ? new Parts([...parts, text]) : text, type };
 	}
-	if (body instanceof Uint8Array || body instanceof ArrayBuffer) {
-		return { text: new TextDecoder().decode(body) };
+	if (isFile(body)) {
+		return { content: new Parts([{ file: body.uri }]), ...(body.type && { type: body.type }) };
+	}
+	// Copied, as the app may change its own after this.
+	if (body instanceof ArrayBuffer) return { content: new Uint8Array(body.slice(0)) };
+	if (ArrayBuffer.isView(body)) {
+		return {
+			content: new Uint8Array(
+				body.buffer,
+				body.byteOffset,
+				body.byteLength,
+			).slice() as Uint8Array<ArrayBuffer>,
+		};
 	}
 	throw new TypeError("This body cannot be sent from the phone yet. Use text or FormData");
 }
@@ -86,37 +142,52 @@ function read(body: Body): { text?: string; type?: string } {
 class WithBody {
 	bodyUsed = false;
 	readonly headers: Headers;
-	#text: string | undefined;
+	#content: Content | undefined;
 
-	constructor(body: Body, headers?: HeadersInit) {
+	constructor(body: Body | Content, headers?: HeadersInit) {
 		this.headers = new Headers(headers);
-		const { text, type } = read(body);
-		this.#text = text;
+		const isKept = body instanceof Parts || body instanceof Bytes;
+		const { content, type }: ReturnType<typeof read> = isKept ? { content: body } : read(body);
+		this.#content = content;
 		if (type && !this.headers.has("content-type")) this.headers.set("content-type", type);
 	}
-	async text(): Promise<string> {
+	/** Marks the body as read. */
+	#take(): string | Uint8Array<ArrayBuffer> {
+		const content = this.#content;
+		if (content instanceof Parts) {
+			throw new TypeError("A body with files can be sent, but not read");
+		}
 		if (this.bodyUsed) throw new TypeError("The body was already read");
-		this.bodyUsed = this.#text !== undefined;
-		return this.#text ?? "";
+		this.bodyUsed = content !== undefined;
+		return content instanceof Bytes ? fromBase64(content.base64) : (content ?? "");
+	}
+	async text(): Promise<string> {
+		const content = this.#take();
+		if (typeof content !== "string") return new TextDecoder().decode(content);
+		// The mark some editors put first. Browsers take it away too.
+		return content.charCodeAt(0) === 0xfeff ? content.slice(1) : content;
 	}
 	async json(): Promise<unknown> {
 		return JSON.parse(await this.text());
 	}
 	async arrayBuffer(): Promise<ArrayBuffer> {
-		return new TextEncoder().encode(await this.text()).buffer as ArrayBuffer;
+		return (await this.bytes()).buffer;
 	}
-	async bytes(): Promise<Uint8Array> {
-		return new TextEncoder().encode(await this.text());
+	async bytes(): Promise<Uint8Array<ArrayBuffer>> {
+		const content = this.#take();
+		return typeof content === "string"
+			? (new TextEncoder().encode(content) as Uint8Array<ArrayBuffer>)
+			: content;
 	}
 	async formData(): Promise<FormData> {
 		const data = new FormData();
 		for (const [name, value] of new URLSearchParams(await this.text())) data.append(name, value);
 		return data;
 	}
-	/** The text, for copying. */
-	protected get source(): string | undefined {
+	/** The body, for copying. */
+	protected get source(): Content | undefined {
 		if (this.bodyUsed) throw new TypeError("The body was already read");
-		return this.#text;
+		return this.#content;
 	}
 }
 
@@ -133,6 +204,7 @@ let base: string | undefined;
 export function setFetchBase(url: string): void {
 	base = url || undefined;
 }
+export const fetchBase = (): string | undefined => base;
 
 export class Request extends WithBody {
 	readonly url: string;
@@ -151,12 +223,25 @@ export class Request extends WithBody {
 	}
 	/** @internal */
 	toCall() {
-		return {
-			url: this.url,
-			method: this.method,
-			headers: [...this.headers],
-			...(this.source === undefined ? {} : { body: this.source }),
-		};
+		const headers = [...this.headers];
+		// As a browser does. SvelteKit refuses a form that does not say where it comes from.
+		if (base && !["GET", "HEAD"].includes(this.method) && !this.headers.has("origin")) {
+			headers.push(["origin", new URL(base).origin]);
+		}
+		const { source } = this;
+		// Both platforms would call it a form otherwise.
+		if (source !== undefined && !this.headers.has("content-type")) {
+			headers.push(["content-type", "application/octet-stream"]);
+		}
+		let body: string | Base64 | undefined;
+		if (source instanceof Parts) body = JSON.stringify(source.list);
+		else if (source instanceof Uint8Array) body = { base64: toBase64(source) };
+		// The engine ends a text at its first zero character.
+		else if (typeof source === "string" && source.includes("\0"))
+			body = { base64: toBase64(new TextEncoder().encode(source)) };
+		else body = source;
+		if (source instanceof Parts) headers.push([PARTS, "1"]);
+		return { url: this.url, method: this.method, headers, ...(body === undefined ? {} : { body }) };
 	}
 }
 
@@ -170,7 +255,7 @@ export class Response extends WithBody {
 	readonly body = null;
 
 	constructor(
-		body?: Body,
+		body?: Body | Content,
 		init: { status?: number; statusText?: string; headers?: HeadersInit } = {},
 		source: { url?: string; redirected?: boolean } = {},
 	) {
@@ -212,6 +297,7 @@ export async function fetch(input: string | URL | Request, init?: RequestInit): 
 			})
 		: undefined;
 	const { body, url, ...rest } = await (aborted ? Promise.race([answer, aborted]) : answer);
-	const text = [204, 205, 304].includes(rest.status) ? null : body;
-	return new Response(text, rest, { url, redirected: url !== request.url });
+	const isEmpty = [204, 205, 304].includes(rest.status);
+	const content = typeof body === "string" ? body : new Bytes(body.base64);
+	return new Response(isEmpty ? null : content, rest, { url, redirected: url !== request.url });
 }

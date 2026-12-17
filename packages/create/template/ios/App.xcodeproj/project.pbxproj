@@ -12,6 +12,7 @@
 		6C86710D82BAEF35A4ADFCFC1C98EF4B /* App.swift in Sources */ = {isa = PBXBuildFile; fileRef = C7DE126D0398243959D79CDCD9831F35 /* App.swift */; };
 		A3951C6F0A37607475D2D1FA3B2196DD /* Foundation.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 035DBE971773519EB15F66ECE6121013 /* Foundation.framework */; };
 		E5738D8E01847D11FEB372D00BA193B2 /* Sveltynx in Frameworks */ = {isa = PBXBuildFile; productRef = 8BFC9517E89C3ABAFF71F965CF80F5E4 /* Sveltynx */; };
+		A1C5E0B27D3F4E6890AB12CD34EF5601 /* SveltynxModules in Frameworks */ = {isa = PBXBuildFile; productRef = A1C5E0B27D3F4E6890AB12CD34EF5602 /* SveltynxModules */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
@@ -32,6 +33,7 @@
 			files = (
 				A3951C6F0A37607475D2D1FA3B2196DD /* Foundation.framework in Frameworks */,
 				E5738D8E01847D11FEB372D00BA193B2 /* Sveltynx in Frameworks */,
+				A1C5E0B27D3F4E6890AB12CD34EF5601 /* SveltynxModules in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -111,6 +113,7 @@
 			name = App;
 			packageProductDependencies = (
 				8BFC9517E89C3ABAFF71F965CF80F5E4 /* Sveltynx */,
+				A1C5E0B27D3F4E6890AB12CD34EF5602 /* SveltynxModules */,
 			);
 			productName = App;
 			productReference = 2C678B7F761D2E4A4DA9AAD043EB37E3 /* App.app */;
@@ -137,6 +140,7 @@
 			minimizedProjectReferenceProxies = 0;
 			packageReferences = (
 				3E2D8777150E13AC195DBC468C9AC806 /* XCLocalSwiftPackageReference "package" */,
+				A1C5E0B27D3F4E6890AB12CD34EF5603 /* XCLocalSwiftPackageReference "modules" */,
 			);
 			preferredProjectObjectVersion = 100;
 			productRefGroup = BFD26D71E95312C2846B89BCDD2B1E4C /* Products */;
@@ -418,12 +422,20 @@
 			isa = XCLocalSwiftPackageReference;
 			relativePath = ../.sveltynx/ios/package;
 		};
+		A1C5E0B27D3F4E6890AB12CD34EF5603 /* XCLocalSwiftPackageReference "modules" */ = {
+			isa = XCLocalSwiftPackageReference;
+			relativePath = ../.sveltynx/ios/modules;
+		};
 /* End XCLocalSwiftPackageReference section */
 
 /* Begin XCSwiftPackageProductDependency section */
 		8BFC9517E89C3ABAFF71F965CF80F5E4 /* Sveltynx */ = {
 			isa = XCSwiftPackageProductDependency;
 			productName = Sveltynx;
+		};
+		A1C5E0B27D3F4E6890AB12CD34EF5602 /* SveltynxModules */ = {
+			isa = XCSwiftPackageProductDependency;
+			productName = SveltynxModules;
 		};
 /* End XCSwiftPackageProductDependency section */
 	};

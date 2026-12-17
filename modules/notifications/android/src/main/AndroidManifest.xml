@@ -1,0 +1,24 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+	<uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+	<uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
+	<uses-permission android:name="android.permission.VIBRATE" />
+	<application>
+		<meta-data android:name="dev.sveltynx.module.Notifications" android:value="dev.sveltynx.notifications.NotificationsModule" />
+		<receiver android:name=".NotificationReceiver" android:exported="false">
+			<!-- Android forgets the alarms when the phone or the app starts anew. Only it can send these. -->
+			<intent-filter>
+				<action android:name="android.intent.action.BOOT_COMPLETED" />
+				<action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
+				<action android:name="android.intent.action.TIME_SET" />
+				<action android:name="android.intent.action.TIMEZONE_CHANGED" />
+			</intent-filter>
+		</receiver>
+		<activity
+			android:name=".TapActivity"
+			android:excludeFromRecents="true"
+			android:exported="false"
+			android:noHistory="true"
+			android:taskAffinity=""
+			android:theme="@android:style/Theme.NoDisplay" />
+	</application>
+</manifest>

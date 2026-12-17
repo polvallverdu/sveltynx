@@ -49,6 +49,10 @@
       "types": "./dist/device/native.d.ts",
       "default": "./dist/device/web.js"
     },
+    "./module": {
+      "types": "./dist/module.d.ts",
+      "default": "./dist/module.js"
+    },
     "./globals": {
       "types": "./dist/globals/index.d.ts",
       "default": "./dist/globals/index.js"

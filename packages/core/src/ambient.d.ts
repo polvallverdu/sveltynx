@@ -12,6 +12,22 @@ interface ScrollEvent {
 	detail: { scrollTop: number; scrollLeft: number; scrollHeight: number; scrollWidth: number };
 }
 
+declare global {
+	interface FormData {
+		/** The phone only: a file by its address. `fetch` reads it from the disk while it sends it. */
+		append(
+			name: string,
+			file: Blob | { uri: string; name?: string | null; type?: string | null },
+			fileName?: string,
+		): void;
+		set(
+			name: string,
+			file: Blob | { uri: string; name?: string | null; type?: string | null },
+			fileName?: string,
+		): void;
+	}
+}
+
 declare module "svelte/elements" {
 	interface DOMAttributes<T extends EventTarget> {
 		/** A tap on the phone, and a click on the website. */

@@ -28,9 +28,14 @@ test("makes a project with the app's own name and real versions", () => {
 	expect(create("other", "--id", "no").stderr).toContain("is not an app id");
 });
 
-test.each(["android", "ios"])("the notes example has the template's %s project", (folder) => {
+test.each([
+	["notes", "android"],
+	["notes", "ios"],
+	["native", "android"],
+	["native", "ios"],
+])("the %s example has the template's %s project", (name, folder) => {
 	const template = path.resolve(import.meta.dir, "../template", folder);
-	const example = path.resolve(import.meta.dir, "../../../examples/notes", folder);
+	const example = path.resolve(import.meta.dir, "../../../examples", name, folder);
 	const files = fs
 		.readdirSync(template, { recursive: true, withFileTypes: true })
 		.filter((entry) => entry.isFile())

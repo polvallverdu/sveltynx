@@ -21,6 +21,9 @@ const BACKGROUND = "sveltynx:background";
 
 const resolve = (specifier: string) => fileURLToPath(import.meta.resolve(specifier));
 
+const isInstalled = (require: NodeJS.Require, name: string) =>
+	(require.resolve.paths(name) ?? []).some((folder) => fs.existsSync(path.join(folder, name)));
+
 export interface Options {
 	/**
 	 * Makes the app from SvelteKit's `src/routes` instead of an entry file. It needs `@sveltynx/kit`.
@@ -114,6 +117,16 @@ export function sveltynx({ routes }: Options = {}): RsbuildPlugin {
 				}
 				for (const [name, from] of Object.entries(provided)) provided[`globalThis.${name}`] = from;
 				appendPlugins(new rspack.ProvidePlugin(provided));
+				// Expo's modules have the same functions as Sveltynx's, so a package made for Expo gets
+				// `@sveltynx/sqlite` where it asks for `expo-sqlite`.
+				appendPlugins(
+					new rspack.NormalModuleReplacementPlugin(/^expo-[\w-]+(\/|$)/, (resource) => {
+						const ours = resource.request.replace(/^expo-/, "@sveltynx/");
+						if (!isInstalled(fromApp, ours.split("/", 2).join("/"))) return;
+						resource.request = ours;
+						resource.context = root;
+					}),
+				);
 				if (!routes) return;
 				appendPlugins({
 					apply(compiler: Rspack.Compiler) {
@@ -123,6 +136,13 @@ export function sveltynx({ routes }: Options = {}): RsbuildPlugin {
 						});
 					},
 				});
+			});
+
+			// Rspeedy has a `WebSocket` for its own way of reloading, which is off. It would take the place
+			// of ours, and does not work on the main thread.
+			api.modifyBundlerChain({
+				order: "post",
+				handler: (chain) => void chain.plugins.delete("lynx.hmr.provide.websocket"),
 			});
 
 			api.modifyBundlerChain((chain, { environment, CHAIN_ID }) => {

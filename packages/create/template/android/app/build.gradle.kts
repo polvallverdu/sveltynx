@@ -35,4 +35,7 @@ android {
 	androidResources.ignoreAssetsPattern = ".rspeedy"
 }
 
-dependencies { implementation(project(":sveltynx")) }
+dependencies {
+	implementation(project(":sveltynx"))
+	for (name in gradle.extra["modules"] as List<*>) implementation(project(":$name"))
+}

@@ -1,0 +1,7 @@
+<!-- The app's own folders. Another app sees a file in them only if this one hands it over. -->
+<paths>
+	<files-path name="files" path="." />
+	<cache-path name="cache" path="." />
+	<external-files-path name="external-files" path="." />
+	<external-cache-path name="external-cache" path="." />
+</paths>

@@ -1,0 +1,307 @@
+package dev.sveltynx.location
+
+import android.Manifest.permission.ACCESS_COARSE_LOCATION
+import android.Manifest.permission.ACCESS_FINE_LOCATION
+import android.annotation.SuppressLint
+import android.content.Intent
+import android.content.pm.PackageManager
+import android.hardware.SensorManager
+import android.location.Address
+import android.location.Geocoder
+import android.location.Location
+import android.location.LocationManager
+import android.os.Build
+import android.os.CancellationSignal
+import android.provider.Settings
+import androidx.activity.result.contract.ActivityResultContracts.StartActivityForResult
+import androidx.core.content.ContextCompat
+import androidx.core.location.LocationCompat
+import androidx.core.location.LocationListenerCompat
+import androidx.core.location.LocationManagerCompat
+import androidx.core.location.LocationRequestCompat
+import androidx.core.location.LocationRequestCompat.QUALITY_BALANCED_POWER_ACCURACY
+import androidx.core.location.LocationRequestCompat.QUALITY_HIGH_ACCURACY
+import androidx.core.location.LocationRequestCompat.QUALITY_LOW_POWER
+import dev.sveltynx.Module
+import dev.sveltynx.ModuleError
+import dev.sveltynx.Options
+import java.io.IOException
+import java.util.Locale
+import kotlin.coroutines.resume
+import kotlin.coroutines.resumeWithException
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.suspendCancellableCoroutine
+
+/** "fused" joins GPS, Wi-Fi and the mobile network. Android has it from version 12. */
+private const val FUSED = "fused"
+private const val GPS = LocationManager.GPS_PROVIDER
+private const val NETWORK = LocationManager.NETWORK_PROVIDER
+
+/** For how long a position of the GPS is better than a new one of the network. */
+private const val GPS_HOLDS_NANOS = 30_000_000_000L
+
+/**
+ * It uses Android's own `LocationManager`, so it also works on phones without Google. With Google
+ * Play Services, "fused" is Google's provider anyway.
+ */
+@SuppressLint("MissingPermission")
+class LocationModule : Module() {
+	/** What `watchPositionAsync` and `watchHeadingAsync` started. It rests in the background. */
+	private interface Watch {
+		fun start()
+		fun stop()
+	}
+
+	private val manager by lazy { context.getSystemService(LocationManager::class.java) }
+	private val watches = mutableMapOf<Int, Watch>()
+
+	init {
+		asyncFunction("getPermissions") { permission() }
+		asyncFunction("requestPermissions") {
+			requestPermissions(ACCESS_FINE_LOCATION, ACCESS_COARSE_LOCATION)
+			permission()
+		}
+		asyncFunction("status") {
+			mapOf(
+				"locationServicesEnabled" to isOn(),
+				"backgroundModeEnabled" to false,
+				"gpsAvailable" to isOn(GPS),
+				"networkAvailable" to isOn(NETWORK),
+				"passiveAvailable" to isOn(LocationManager.PASSIVE_PROVIDER),
+			)
+		}
+		asyncFunction("openSettings") {
+			if (!isOn()) launch(StartActivityForResult(), Intent(Settings.ACTION_LOCATION_SOURCE_SETTINGS))
+			if (!isOn()) throw isOff()
+		}
+		asyncFunction("current") { args -> current(args.options(0)) }
+		asyncFunction("lastKnown") { args ->
+			needPermission()
+			val maxAge = args.options(0).doubleOrNull("maxAge") ?: Double.MAX_VALUE
+			val accuracy = args.options(0).doubleOrNull("requiredAccuracy") ?: Double.MAX_VALUE
+			manager.getProviders(true)
+				// With an approximate place only, some of them refuse.
+				.mapNotNull { runCatching { manager.getLastKnownLocation(it) }.getOrNull() }
+				.filter { System.currentTimeMillis() - it.time <= maxAge && it.accuracy <= accuracy }
+				.maxByOrNull { it.time }
+				?.toMap()
+		}
+		asyncFunction("watch", Dispatchers.Main) { args ->
+			val id = args.int(0)
+			val watch = if (args.string(1) == "heading") headingWatch(id) else positionWatch(id, args.options(2))
+			watch.start()
+			watches[id] = watch
+		}
+		function("unwatch") { args -> watches.remove(args.int(0))?.stop() }
+		asyncFunction("geocode") { args ->
+			geocode(
+				{ getFromLocationName(args.string(0), 1) },
+				{ if (Build.VERSION.SDK_INT >= 33) getFromLocationName(args.string(0), 1, it) },
+			).filter { it.hasLatitude() && it.hasLongitude() }
+				.map { mapOf("latitude" to it.latitude, "longitude" to it.longitude) }
+		}
+		asyncFunction("reverseGeocode") { args ->
+			val (latitude, longitude) = args.double(0) to args.double(1)
+			geocode(
+				{ getFromLocation(latitude, longitude, 1) },
+				{ if (Build.VERSION.SDK_INT >= 33) getFromLocation(latitude, longitude, 1, it) },
+			).map(::describe)
+		}
+	}
+
+	override fun onForeground() = watches.values.forEach(Watch::start)
+
+	override fun onBackground() = watches.values.forEach(Watch::stop)
+
+	override fun onDestroy() {
+		onBackground()
+		watches.clear()
+	}
+
+	private fun has(permission: String) =
+		ContextCompat.checkSelfPermission(context, permission) == PackageManager.PERMISSION_GRANTED
+
+	/** The user can give an approximate place only, and that is a yes too. */
+	private fun permission(): Map<String, Any?> {
+		val accuracy = when {
+			has(ACCESS_FINE_LOCATION) -> "fine"
+			has(ACCESS_COARSE_LOCATION) -> "coarse"
+			else -> "none"
+		}
+		return permissions(ACCESS_COARSE_LOCATION) + ("android" to mapOf("accuracy" to accuracy))
+	}
+
+	private fun needPermission() {
+		if (has(ACCESS_COARSE_LOCATION) || has(ACCESS_FINE_LOCATION)) return
+		throw ModuleError("ERR_LOCATION_UNAUTHORIZED", "Not authorized to use location services")
+	}
+
+	private fun isOn() = LocationManagerCompat.isLocationEnabled(manager)
+
+	private fun isOn(provider: String) = runCatching { manager.isProviderEnabled(provider) }.getOrDefault(false)
+
+	private fun isOff() = ModuleError(
+		"ERR_LOCATION_SETTINGS_UNSATISFIED", "Location request failed due to unsatisfied device settings",
+	)
+
+	/** Who can tell the position, the best one first. */
+	private fun providers(accuracy: Int): List<String> {
+		needPermission()
+		if (!isOn()) throw isOff()
+		if (Build.VERSION.SDK_INT >= 31 && isOn(FUSED)) return listOf(FUSED)
+		val all = if (accuracy > 3) listOf(GPS, NETWORK) else listOf(NETWORK, GPS)
+		return all.filter { isOn(it) && (it != GPS || has(ACCESS_FINE_LOCATION)) }
+	}
+
+	private fun request(options: Options): LocationRequestCompat {
+		val (meters, milliseconds) = when (options.accuracy()) {
+			1 -> 3000f to 10_000L
+			2 -> 1000f to 5000L
+			3 -> 100f to 3000L
+			4 -> 50f to 2000L
+			5 -> 25f to 1000L
+			else -> 0f to 500L
+		}
+		val quality = when (options.accuracy()) {
+			1, 2 -> QUALITY_LOW_POWER
+			3 -> QUALITY_BALANCED_POWER_ACCURACY
+			else -> QUALITY_HIGH_ACCURACY
+		}
+		return LocationRequestCompat.Builder(options.longOrNull("timeInterval") ?: milliseconds)
+			.setMinUpdateDistanceMeters(options.doubleOrNull("distanceInterval")?.toFloat() ?: meters)
+			.setQuality(quality)
+			.build()
+	}
+
+	private fun Options.accuracy() = intOrNull("accuracy") ?: 3
+
+	private suspend fun current(options: Options): Map<String, Any?> {
+		for (provider in providers(options.accuracy())) {
+			// Android gives up after half a minute.
+			val found = suspendCancellableCoroutine<Location?> { waiting ->
+				val signal = CancellationSignal()
+				waiting.invokeOnCancellation { signal.cancel() }
+				val executor = ContextCompat.getMainExecutor(context)
+				val answer = { location: Location? -> if (waiting.isActive) waiting.resume(location) }
+				if (Build.VERSION.SDK_INT >= 31) {
+					manager.getCurrentLocation(provider, request(options).toLocationRequest(), signal, executor, answer)
+				} else {
+					LocationManagerCompat.getCurrentLocation(manager, provider, signal, executor, answer)
+				}
+			}
+			if (found != null) return found.toMap()
+		}
+		throw ModuleError(
+			"ERR_CURRENT_LOCATION_IS_UNAVAILABLE",
+			"Current location is unavailable. Make sure that location services are enabled",
+		)
+	}
+
+	private fun positionWatch(id: Int, options: Options): Watch {
+		val request = request(options)
+		val found = providers(options.accuracy())
+		return object : Watch, LocationListenerCompat {
+			private var gps = 0L
+
+			override fun start() {
+				// The user can take the permission back in the settings, and then come back.
+				try {
+					for (provider in found) {
+						LocationManagerCompat.requestLocationUpdates(
+							manager, provider, request, ContextCompat.getMainExecutor(context), this,
+						)
+					}
+				} catch (refused: SecurityException) {
+					fail(id, "Not authorized to use location services")
+				}
+			}
+
+			override fun stop() = LocationManagerCompat.removeUpdates(manager, this)
+
+			override fun onLocationChanged(location: Location) {
+				val now = location.elapsedRealtimeNanos
+				if (location.provider == GPS) gps = now
+				if (location.provider == NETWORK && gps > 0 && now - gps < GPS_HOLDS_NANOS) return
+				emit("position", mapOf("id" to id, "data" to location.toMap()))
+			}
+		}
+	}
+
+	private fun headingWatch(id: Int): Watch {
+		val sensors = context.getSystemService(SensorManager::class.java)
+		val compass = Compass.of(sensors, ::lastPlace) { heading ->
+			emit("heading", mapOf("id" to id, "data" to heading))
+		} ?: throw ModuleError("ERR_HEADING_UNAVAILABLE", "The phone has no compass")
+		return object : Watch {
+			override fun start() = compass.start()
+			override fun stop() = compass.stop()
+		}
+	}
+
+	/** The North Pole is not where a compass points to, and the difference depends on the place. */
+	private fun lastPlace(): Location? = manager.getProviders(true)
+		.firstNotNullOfOrNull { runCatching { manager.getLastKnownLocation(it) }.getOrNull() }
+
+	private fun fail(id: Int, reason: String) = emit("error", mapOf("id" to id, "reason" to reason))
+
+	private fun Location.toMap(): Map<String, Any?> = mapOf(
+		"coords" to mapOf(
+			"latitude" to latitude,
+			"longitude" to longitude,
+			"altitude" to if (hasAltitude()) altitude else null,
+			"accuracy" to if (hasAccuracy()) accuracy else null,
+			"altitudeAccuracy" to
+				if (LocationCompat.hasVerticalAccuracy(this)) LocationCompat.getVerticalAccuracyMeters(this) else null,
+			"heading" to if (hasBearing()) bearing else null,
+			"speed" to if (hasSpeed()) speed else null,
+		),
+		"timestamp" to time,
+		"mocked" to LocationCompat.isMock(this),
+	)
+
+	/** Android 13 has a way to ask without holding a thread. [ask] is for the older ones. */
+	private suspend fun geocode(
+		ask: Geocoder.() -> List<Address>?,
+		askLater: Geocoder.(Geocoder.GeocodeListener) -> Unit,
+	): List<Address> {
+		if (!Geocoder.isPresent()) throw ModuleError("ERR_NO_GEOCODE", "Could not find the Geocoder")
+		val geocoder = Geocoder(context, Locale.getDefault())
+		if (Build.VERSION.SDK_INT < 33) {
+			return try {
+				geocoder.ask().orEmpty()
+			} catch (failed: IOException) {
+				throw noAnswer(failed.message)
+			}
+		}
+		return suspendCancellableCoroutine { waiting ->
+			geocoder.askLater(object : Geocoder.GeocodeListener {
+				override fun onGeocode(addresses: MutableList<Address>) {
+					if (waiting.isActive) waiting.resume(addresses)
+				}
+
+				override fun onError(message: String?) {
+					if (waiting.isActive) waiting.resumeWithException(noAnswer(message))
+				}
+			})
+		}
+	}
+
+	private fun noAnswer(message: String?) =
+		ModuleError("ERR_GEOCODE", "An exception occurred when accessing the geocode: ${message.orEmpty()}")
+
+	private fun describe(address: Address) = mapOf(
+		"city" to address.locality,
+		"district" to address.subLocality,
+		"streetNumber" to address.subThoroughfare,
+		"street" to address.thoroughfare,
+		"region" to address.adminArea,
+		"subregion" to address.subAdminArea,
+		"country" to address.countryName,
+		"postalCode" to address.postalCode,
+		"name" to address.featureName,
+		"isoCountryCode" to address.countryCode,
+		"timezone" to null,
+		"formattedAddress" to
+			(0..address.maxAddressLineIndex).mapNotNull(address::getAddressLine).joinToString(", ").ifEmpty { null },
+	)
+}

@@ -11,6 +11,7 @@ open class SveltynxViewController: UIViewController {
 	private var lynxView: LynxView?
 	private let cover = SplashCover()
 	private var lifecycle: Lifecycle?
+	private var modules: ModuleHost?
 	private var devServer: DevServer?
 	private var keyboardHeight: CGFloat = 0
 	private var laidOut = CGSize.zero
@@ -67,13 +68,18 @@ open class SveltynxViewController: UIViewController {
 			old.removeFromSuperview()
 			old.clearForDestroy()
 		}
+		modules?.destroy()
+		let freshModules = ModuleHost(controller: self)
+		modules = freshModules
 		let provider = BundleProvider(server: server)
 		let fresh = LynxView { [weak self] builder in
 			guard let self else { return }
 			let config = LynxConfig(provider: provider)
 			config.register(SveltynxModule.self, param: self)
+			config.register(LynxModules.self, param: freshModules)
 			Elements.register(in: config)
 			builder.config = config
+			builder.enableMTSModule = true
 			builder.frame = self.view.bounds
 			builder.fontScale = UIFontMetrics.default.scaledValue(for: 1)
 			builder.screenSize = UIScreen.main.bounds.size
@@ -181,11 +187,19 @@ open class SveltynxViewController: UIViewController {
 		if #unavailable(iOS 17) { updateProps() }
 	}
 
-	@objc private func enterForeground() { lynxView?.onEnterForeground() }
-	@objc private func enterBackground() { lynxView?.onEnterBackground() }
+	@objc private func enterForeground() {
+		lynxView?.onEnterForeground()
+		modules?.each { $0.onForeground() }
+	}
+
+	@objc private func enterBackground() {
+		modules?.each { $0.onBackground() }
+		lynxView?.onEnterBackground()
+	}
 
 	deinit {
 		devServer?.stop()
+		modules?.destroy()
 		NotificationCenter.default.removeObserver(self)
 	}
 

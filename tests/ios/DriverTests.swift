@@ -51,9 +51,9 @@ final class DriverTests: XCTestCase {
 		tap("Continue")
 		must("You have no notes yet", 15)
 		sleep(2); shot("04-signed-in")
-		// iOS 26 only: the first touch after signing in does nothing, so spend it here. The cause is not
-		// known (see tests/ios/README.md).
-		app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.3)).tap(); sleep(1)
+		// iOS asks whether to keep the password, over the whole app.
+		let notNow = app.buttons["Not Now"]
+		if notNow.waitForExistence(timeout: 5) { notNow.tap(); sleep(1) }
 		// Tabs
 		tap("Settings"); must("Appearance"); shot("05-settings")
 		tap("Add them"); must("Added 1000 notes", 15); shot("06-added")

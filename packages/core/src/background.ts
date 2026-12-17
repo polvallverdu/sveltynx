@@ -2,7 +2,9 @@
  * The background thread's entry. The app runs on the main thread, so this half of the bundle holds
  * only the bridge to what that thread lacks. `bridge.ts` calls it.
  */
-import type { Calls, FetchRequest, FetchResponse } from "./bridge.js";
+import type { Base64, Calls, FetchRequest, FetchResponse } from "./bridge.js";
+import { fromBase64, toBase64 } from "./bytes.js";
+import { TextDecoder, TextEncoder } from "./globals/text.js";
 
 interface Context {
 	addEventListener(type: string, listener: (event: { data: unknown }) => void): void;
@@ -22,8 +24,24 @@ declare function fetch(
 	status: number;
 	statusText: string;
 	headers: { forEach(visit: (value: string, name: string) => void): void };
-	text(): Promise<string>;
+	arrayBuffer(): Promise<ArrayBuffer>;
 }>;
+/** The engine's own, in native code. The web preview does not have it. */
+declare const TextCodecHelper:
+	| { decode(bytes: ArrayBuffer): string; encode(text: string): ArrayBuffer }
+	| undefined;
+
+/** The text of an answer, or its bytes if text would lose some of them. */
+function read(bytes: ArrayBuffer): string | Base64 {
+	const isNative = typeof TextCodecHelper !== "undefined";
+	const text = isNative
+		? TextCodecHelper.decode(bytes)
+		: new TextDecoder("utf-8", { ignoreBOM: true }).decode(bytes);
+	const { byteLength } = isNative ? TextCodecHelper.encode(text) : new TextEncoder().encode(text);
+	// Bytes that are no letter are left out or become U+FFFD, or half of a letter.
+	const isWhole = byteLength === bytes.byteLength && !/[\ufffd\ud800-\udfff]/u.test(text);
+	return isWhole ? text : { base64: toBase64(new Uint8Array(bytes)) };
+}
 
 const calls: {
 	[Name in keyof Calls]: (
@@ -37,18 +55,25 @@ const calls: {
 			headers: Object.fromEntries(
 				headers.map(([name, value]) => [name === "content-type" ? "Content-Type" : name, value]),
 			),
-			...(body === undefined ? {} : { body }),
+			...(body !== undefined && {
+				body: typeof body === "string" ? body : fromBase64(body.base64).buffer,
+			}),
 		});
 		// The phone's side reports a lost connection this way.
 		if (!response.status) throw new Error(response.statusText || "Network request failed");
 		const answered: [string, string][] = [];
-		response.headers.forEach((value, name) => void answered.push([name, value]));
+		// Lynx tells only the address that was asked for, and native code where that led.
+		let address = response.url || url;
+		response.headers.forEach((value, name) => {
+			if (name.toLowerCase() === "x-sveltynx-url") address = value;
+			else answered.push([name, value]);
+		});
 		return {
-			url: response.url || url,
+			url: address,
 			status: response.status,
 			statusText: response.statusText,
 			headers: answered,
-			body: await response.text(),
+			body: read(await response.arrayBuffer()),
 		};
 	},
 	phone(method, ...args) {

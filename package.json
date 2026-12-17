@@ -6,6 +6,7 @@
   "workspaces": {
     "packages": [
       "packages/*",
+      "modules/*",
       "examples/*",
       "website",
       "tests"
@@ -27,11 +28,11 @@
     }
   },
   "scripts": {
-    "build": "bun run --filter './packages/*' build",
+    "build": "bun run --filter './packages/*' build && bun run --filter './modules/*' build",
     "build:examples": "bun run --filter './examples/*' build",
-    "check": "biome check . && bun run --filter './packages/*' check && bun run --filter './examples/*' check",
+    "check": "biome check . && bun run --filter './packages/*' --filter './modules/*' check && bun run --filter './examples/*' check",
     "format": "biome check --write .",
-    "test": "bun run --filter './packages/*' test",
+    "test": "bun run --filter './packages/*' --filter './modules/*' test",
     "test:e2e": "bun run build && bun run build:examples && bun run --filter './tests' test",
     "changeset": "changeset",
     "version": "changeset version && bun install",

@@ -5,12 +5,15 @@ import LynxServiceAPI
 
 /// Marks a request whose last answer may be used without a connection, and such an answer.
 private let offline = "x-sveltynx-offline"
+/// Marks a body that is a list of texts and files.
+private let parts = "x-sveltynx-parts"
 
 /// `fetch`'s other half. It keeps cookies, as a browser does, so a login on the app's own server
 /// works and outlives a restart.
 @objc(SveltynxHttp)
 final class Http: NSObject, LynxServiceHttpProtocol {
-	private static let shared = Http()
+	/// The app's only one, as a `WebSocket` sends the same cookies.
+	static let shared = Http()
 	private let cookies = Cookies()
 	private let answers: URL = {
 		let caches = FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask)[0]
@@ -47,6 +50,23 @@ final class Http: NSObject, LynxServiceHttpProtocol {
 		else { return LynxServices.registerService(withProtocol: Http.self, protocol: proto) }
 		classes[protocolName] = Http.self
 		instances[protocolName] = shared
+	}
+
+	// MARK: Cookies
+
+	/// The `cookie` header for an address that starts with http: or https:.
+	func cookies(for url: URL) -> String? { cookies.header(for: url) }
+
+	/// Keeps the cookies of an answer.
+	func keepCookies(_ response: HTTPURLResponse, for url: URL) {
+		// The answers may hold what only the one who was signed in should see.
+		if cookies.store(Self.fields(response), for: url) { try? FileManager.default.removeItem(at: answers) }
+	}
+
+	private static func fields(_ response: HTTPURLResponse) -> [String: String] {
+		response.allHeaderFields.reduce(into: [:]) { fields, pair in
+			if let name = pair.key as? String, let value = pair.value as? String { fields[name] = value }
+		}
 	}
 
 	// MARK: LynxServiceHttpProtocol
@@ -93,27 +113,32 @@ final class Http: NSObject, LynxServiceHttpProtocol {
 	}
 
 	private func send(_ request: LynxHttpRequest, headers: [String: String]) throws -> LynxHttpResponse {
+		let hasFiles = headers.keys.contains { $0.lowercased() == parts }
+		var headers = headers.filter { $0.key.lowercased() != parts }
 		guard var url = URL(string: request.url ?? "") else { throw URLError(.badURL) }
 		var method = request.httpMethod ?? "GET"
 		var body = request.httpBody
+		let file = hasFiles ? try body.map(joinParts) : nil
+		defer { if let file { try? FileManager.default.removeItem(at: file) } }
 		// Followed here, because each step may set a cookie and the last one's address is needed.
 		for _ in 0..<20 {
 			var message = URLRequest(url: url, timeoutInterval: 60)
 			message.httpMethod = method
 			for (name, value) in headers { message.setValue(value, forHTTPHeaderField: name) }
-			if let cookie = cookies.header(for: url) { message.setValue(cookie, forHTTPHeaderField: "cookie") }
-			if let body, !body.isEmpty, method != "GET", method != "HEAD" { message.httpBody = body }
-			let (data, reply) = try load(message)
+			if let cookie = cookies(for: url) { message.setValue(cookie, forHTTPHeaderField: "cookie") }
+			let hasBody = !(body ?? Data()).isEmpty && method != "GET" && method != "HEAD"
+			if hasBody, file == nil { message.httpBody = body }
+			let (data, reply) = try load(message, from: hasBody ? file : nil)
 			guard let http = reply as? HTTPURLResponse else { throw URLError(.badServerResponse) }
-			let fields = http.allHeaderFields.reduce(into: [String: String]()) { fields, pair in
-				if let name = pair.key as? String, let value = pair.value as? String { fields[name] = value }
-			}
-			// The answers may hold what only the one who was signed in should see.
-			if cookies.store(fields, for: url) { try? FileManager.default.removeItem(at: answers) }
+			keepCookies(http, for: url)
 			let status = http.statusCode
 			if (300...399).contains(status), status != 304, let location = http.value(forHTTPHeaderField: "location"),
 				let next = URL(string: location, relativeTo: url)?.absoluteURL
 			{
+				// As in a browser, a token is only for the server it was sent to.
+				if next.host != url.host || next.port != url.port || next.scheme != url.scheme {
+					headers = headers.filter { $0.key.lowercased() != "authorization" }
+				}
 				url = next
 				if status == 303 || (status < 303 && method == "POST") {
 					method = "GET"
@@ -122,7 +147,7 @@ final class Http: NSObject, LynxServiceHttpProtocol {
 				continue
 			}
 			var answered: [String: String] = [:]
-			for (name, value) in fields { answered[name.lowercased()] = value }
+			for (name, value) in Self.fields(http) { answered[name.lowercased()] = value }
 			return response(
 				status, HTTPURLResponse.localizedString(forStatusCode: status), url.absoluteString, data, answered)
 		}
@@ -130,13 +155,16 @@ final class Http: NSObject, LynxServiceHttpProtocol {
 	}
 
 	/// A task that does not follow redirects, waited for here, on a thread of its own.
-	private func load(_ message: URLRequest) throws -> (Data, URLResponse) {
+	private func load(_ message: URLRequest, from file: URL?) throws -> (Data, URLResponse) {
 		let wait = DispatchSemaphore(value: 0)
 		var result: Result<(Data, URLResponse), Error> = .failure(URLError(.unknown))
-		let task = session.dataTask(with: message) { data, reply, error in
+		let done = { (data: Data?, reply: URLResponse?, error: Error?) in
 			if let error { result = .failure(error) } else if let reply { result = .success((data ?? Data(), reply)) }
 			wait.signal()
 		}
+		let task: URLSessionDataTask =
+			file.map { session.uploadTask(with: message, fromFile: $0, completionHandler: done) }
+			?? session.dataTask(with: message, completionHandler: done)
 		task.resume()
 		wait.wait()
 		return try result.get()
@@ -150,7 +178,8 @@ final class Http: NSObject, LynxServiceHttpProtocol {
 		response.statusText = text
 		response.url = url
 		response.httpBody = body
-		response.httpHeaders = headers
+		// Lynx passes on only the address that was asked for.
+		response.httpHeaders = headers.merging(["x-sveltynx-url": url]) { $1 }
 		return response
 	}
 

@@ -4,6 +4,7 @@ import { createRequire } from "node:module";
 import os from "node:os";
 import path from "node:path";
 import type { ResolvedConfig } from "./config.js";
+import { findModules } from "./modules.js";
 import { PHONE_PORTS, type Ports } from "./ports.js";
 
 const ACTIVITY = "dev.sveltynx.SveltynxActivity";
@@ -37,6 +38,11 @@ export function syncAndroid(root: string, config: ResolvedConfig): void {
 		devBundle: `http://localhost:${PHONE_PORTS.native}`,
 		devServer: `http://localhost:${PHONE_PORTS.web}`,
 		library: path.dirname(library),
+		// Packages with native code, as `name=folder`. `settings.gradle.kts` adds them to the app.
+		modules: findModules(root)
+			.filter(({ manifest }) => manifest.android)
+			.map(({ id, folder, manifest }) => `${id}=${path.join(folder, String(manifest.android))}`)
+			.join(";"),
 	};
 	write(
 		"app.properties",

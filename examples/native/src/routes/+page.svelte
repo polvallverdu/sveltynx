@@ -1,0 +1,17 @@
+<script lang="ts">
+	import Button from '#lib/components/ui/Button.svelte';
+	import Header from '#lib/components/ui/Header.svelte';
+
+	const pages = ['bridge', 'fetch', 'websocket', 'crypto', 'network', 'haptics', 'secure-store', 'local-authentication', 'location', 'notifications', 'clipboard', 'sharing', 'image-picker', 'file-system', 'sqlite', 'kv-store'];
+</script>
+
+<view class="flex h-full flex-col">
+	<Header title="Native modules" />
+	<scroll-view scroll-orientation="vertical" class="flex-1">
+		<view class="flex flex-col gap-3 p-4">
+			{#each pages as page (page)}
+				<Button variant="outline" href="/{page}">{page}</Button>
+			{/each}
+		</view>
+	</scroll-view>
+</view>

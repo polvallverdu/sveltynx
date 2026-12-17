@@ -1,0 +1,186 @@
+---
+title: Native modules
+description: Add what the phone has, such as secure storage and haptics, and write a module of your own in Kotlin and Swift.
+---
+
+A native module is a package with Kotlin and Swift in it. Its functions have the names, arguments and results of the [Expo](https://docs.expo.dev/versions/latest/) module with the same name, so Expo's documentation is true here too.
+
+| Package | Expo's | What it does |
+| ------- | ------ | ------------ |
+| `@sveltynx/clipboard` | `expo-clipboard` | Copy and paste texts, links and pictures |
+| `@sveltynx/crypto` | `expo-crypto` | Hashes, random values and AES |
+| `@sveltynx/file-system` | `expo-file-system` | Read, write, download and upload files |
+| `@sveltynx/haptics` | `expo-haptics` | Short vibrations that answer a touch |
+| `@sveltynx/image-picker` | `expo-image-picker` | Pick photos and videos, or take new ones |
+| `@sveltynx/local-authentication` | `expo-local-authentication` | Ask for the fingerprint, the face or the phone's code |
+| `@sveltynx/location` | `expo-location` | Where the phone is, and where it points |
+| `@sveltynx/network` | `expo-network` | The state of the network |
+| `@sveltynx/notifications` | `expo-notifications` | Notifications from the app itself, now or later |
+| `@sveltynx/secure-store` | `expo-secure-store` | Secrets in the Keychain and the Android Keystore |
+| `@sveltynx/sharing` | `expo-sharing` | The phone's share sheet |
+| `@sveltynx/sqlite` | `expo-sqlite` | [SQLite databases](/guides/sqlite/) |
+
+## Use one
+
+```sh
+bun add @sveltynx/secure-store
+bun run android
+```
+
+```ts
+import * as SecureStore from '@sveltynx/secure-store';
+
+await SecureStore.setItemAsync('token', token);
+const token = await SecureStore.getItemAsync('token');
+```
+
+There is nothing to register. `sveltynx android` and `sveltynx ios` look through the app's dependencies and build the native code of each module into the app. A new module needs one of them again: saving a file sends only JavaScript to the phone.
+
+The same import works on the website, where the module uses what the browser has. A browser has no secure storage, for example, so `isAvailableAsync()` is `false` there.
+
+### Packages made for Expo
+
+A package that imports `expo-sqlite` gets `@sveltynx/sqlite`, if the app has it, on the phone and on the website. So a library that only needs Expo's modules, and neither React nor React Native, can work as it is. [Drizzle, TanStack DB and Zero](/guides/sqlite/) do.
+
+### Texts and permissions on iOS
+
+A module brings the text iOS shows when it asks for something, such as Face ID. Your own goes in `sveltynx.config.js`:
+
+```js title="sveltynx.config.js"
+export default defineConfig({
+	// …
+	ios: {
+		infoPlist: { NSFaceIDUsageDescription: "Open your notes with Face ID" },
+	},
+});
+```
+
+## Write one
+
+A module for one app goes in a folder of `modules/`. One to share is an npm package. They look the same:
+
+```
+modules/battery/
+├── package.json
+├── android/
+│   ├── build.gradle.kts
+│   └── src/main/
+│       ├── AndroidManifest.xml
+│       └── kotlin/com/example/battery/BatteryModule.kt
+└── ios/
+    └── BatteryModule.swift
+```
+
+`package.json` says where the native code is:
+
+```json title="modules/battery/package.json"
+{
+  "name": "battery",
+  "private": true,
+  "sveltynx": {
+    "android": "android",
+    "ios": { "path": "ios", "modules": { "Battery": "BatteryModule" } }
+  }
+}
+```
+
+### Android
+
+```kotlin title="BatteryModule.kt"
+package com.example.battery
+
+import android.content.Context
+import android.os.BatteryManager
+import dev.sveltynx.Module
+import kotlinx.coroutines.delay
+
+class BatteryModule : Module() {
+	private val manager by lazy { context.getSystemService(Context.BATTERY_SERVICE) as BatteryManager }
+
+	init {
+		function("level") { manager.getIntProperty(BatteryManager.BATTERY_PROPERTY_CAPACITY) / 100.0 }
+		asyncFunction("levelAfter") { args ->
+			delay(args.long(0))
+			manager.getIntProperty(BatteryManager.BATTERY_PROPERTY_CAPACITY) / 100.0
+		}
+	}
+}
+```
+
+The manifest has the class, under the name JavaScript uses:
+
+```xml title="AndroidManifest.xml"
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+	<application>
+		<meta-data android:name="dev.sveltynx.module.Battery" android:value="com.example.battery.BatteryModule" />
+	</application>
+</manifest>
+```
+
+```kotlin title="build.gradle.kts"
+plugins { id("com.android.library") }
+
+android {
+	namespace = "com.example.battery"
+	compileSdk = 37
+	defaultConfig { minSdk = 24 }
+}
+
+dependencies { implementation(project(":sveltynx")) }
+```
+
+### iOS
+
+```swift title="BatteryModule.swift"
+import Sveltynx
+import UIKit
+
+final class BatteryModule: NativeModule {
+	override func define() {
+		function("level") { _ in
+			UIDevice.current.isBatteryMonitoringEnabled = true
+			return UIDevice.current.batteryLevel
+		}
+		asyncFunction("levelAfter") { args in
+			try await Task.sleep(nanoseconds: UInt64(args.int(0)) * 1_000_000)
+			return await UIDevice.current.batteryLevel
+		}
+	}
+}
+```
+
+`ios` in `package.json` can also have `frameworks`, `libraries`, `packages` (Swift packages, each with `url`, `version` and `products`), `infoPlist` and `entitlements`.
+
+### JavaScript
+
+```ts title="src/lib/battery.ts"
+import { nativeModule } from 'sveltynx/module';
+
+const battery = nativeModule('Battery');
+
+export const level = () => battery.call<number>('level');
+export const levelAfter = (time: number) => battery.callAsync<number>('levelAfter', time);
+```
+
+`sveltynx/module` is for the phone. For the website, give a package two files and choose with the `svelte-custom-renderer` condition, as Sveltynx's modules do:
+
+```json
+"exports": {
+  ".": {
+    "types": "./dist/index.d.ts",
+    "svelte-custom-renderer": "./dist/index.js",
+    "default": "./dist/web.js"
+  }
+}
+```
+
+## What to know
+
+- **`call` returns at once.** The app's JavaScript and the phone's `function` run on the same thread, which also draws. It is right for something short. Use `asyncFunction` and `callAsync` for files, the network or a question to the user.
+- **Values** are `null`, strings, numbers, booleans, `Uint8Array`, and lists and objects of them. `undefined` gets there as `null`.
+- **Errors** are a `NativeError` with a `code`. Throw `ModuleError("ERR_NO_BATTERY", "The phone has no battery")` in Kotlin or Swift to choose it.
+- **Events.** `emit("change", value)` in the module reaches each `battery.on('change', listener)`. Override `onObserve` to start work with the first listener, and to stop it after the last.
+- **A module ends with the page.** A reload makes a new one. Close what it opened in `onDestroy`.
+- **`isAvailable`** says whether the installed app has the module.
+
+[`examples/native`](https://github.com/polvallverdu/sveltynx/tree/main/examples/native) has a module of its own, and checks of each package that run on the phone.

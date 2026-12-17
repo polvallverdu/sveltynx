@@ -61,6 +61,12 @@ const rspeedy = (command: string) =>
 		fileURLToPath(new URL("./rspeedy.config.js", import.meta.url)),
 	]);
 
+/** SvelteKit writes the tsconfig that the app's own one extends. A fresh checkout has none yet. */
+async function sync(): Promise<void> {
+	if (fs.existsSync(path.join(root, "node_modules/$app/tsconfig.json"))) return;
+	await finish(start(bin(fromApp, "@sveltejs/kit", "svelte-kit"), ["sync"]));
+}
+
 /** Starts both servers. `then` runs once they have their ports. */
 async function dev(then?: (ports: Ports) => void): Promise<void> {
 	if (runningPorts(root)) throw new Error('"sveltynx dev" is running for this project already');
@@ -94,6 +100,7 @@ async function main(): Promise<void> {
 	if (values.help || !command) return console.log(HELP);
 	if (command === "add") return addComponents(root, names, values.force);
 	const config = await readConfig(root);
+	if (["dev", "build", "android", "ios"].includes(command)) await sync();
 	if (command === "dev") return dev();
 	if (command === "build") {
 		await finish(vite("build"));

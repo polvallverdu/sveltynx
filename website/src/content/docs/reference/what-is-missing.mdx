@@ -12,9 +12,10 @@ Nothing is published on npm. Android, iOS and the website work. All measurements
 ## Missing now
 
 - **iOS on a real iPhone.** `sveltynx ios` builds for the simulator. Signing, installing on a device and universal links (links on your own domain that open the app) were not tried. The custom scheme link opens the app in the simulator. Rotation was checked by the layout the app reports, not by a screenshot.
-- **A known bug on iOS 26.** The first touch after signing in does nothing, in the simulator. A second touch works. The touch reaches the app's window, and does not reach the page. The cause is not known. It is not the keyboard, the input's focus kept by Lynx, or the new swipe-back gesture of iOS 26. iOS 17 does not have it.
 - **A real phone.** All measurements are from an emulator, which draws without a graphics card. Smoothness on a real phone is not known.
-- **Camera, notifications and other native modules.** They are part two of the plan: a template for writing a module in Swift and Kotlin, then secure storage, camera and photos, notifications, location, files, share and biometrics.
+- **Parts of the native modules.** The app cannot get push notifications on Android yet, nor follow the location while it is closed. `@sveltynx/sqlite` has neither SQLCipher nor libSQL. A camera view inside a page is missing: `@sveltynx/image-picker` opens the phone's own camera.
+- **Some of the modules on a real iPhone.** They pass their checks in the simulator, where a photo from the camera and secrets behind Face ID could not be tried.
+- **Buttons and links for screen readers.** TalkBack reads the text in a button, but does not say that it is one.
 - **`Intl`.** The phone's engine does not have it. Format dates and numbers by hand, or with a library that does not use it.
 - **`pushState`, remote functions and promises that a server `load` streams.**
 - **Keeping `$state` when you save.** The app loads again from the start. Svelte's hot reload expects a browser.

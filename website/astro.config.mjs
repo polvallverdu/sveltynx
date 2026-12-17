@@ -31,6 +31,8 @@ export default defineConfig({
 						"guides/forms",
 						"guides/data-and-your-server",
 						"guides/pictures-and-icons",
+						"guides/native-modules",
+						"guides/sqlite",
 						"guides/release",
 					],
 				},

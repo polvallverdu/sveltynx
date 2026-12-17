@@ -1,0 +1,154 @@
+import fs from "node:fs";
+import { createRequire } from "node:module";
+import path from "node:path";
+
+/** What a package with native code says about it, under `sveltynx` in its package.json. */
+export interface NativeManifest {
+	/** The folder with the Gradle project of an Android library. */
+	android?: string;
+	ios?: {
+		/** The folder with the Swift files. */
+		path: string;
+		/** A folder with C files, and the header in `include` that Swift gets by importing `<id>_c`. */
+		c?: string;
+		/** The module names that JavaScript uses, and the Swift class of each. */
+		modules?: Record<string, string>;
+		/** Apple's frameworks and libraries it links, such as `AVFoundation` or `sqlite3`. */
+		frameworks?: string[];
+		libraries?: string[];
+		/** Swift packages it uses. */
+		packages?: { url: string; version: string; products: string[] }[];
+		/** Goes into the app's Info.plist, such as the reason it asks for the camera. */
+		infoPlist?: Record<string, unknown>;
+		entitlements?: Record<string, unknown>;
+	};
+}
+
+export interface NativePackage {
+	name: string;
+	/** Its name in Gradle and Swift: `@sveltynx/secure-store` is `sveltynx_secure_store`. */
+	id: string;
+	folder: string;
+	manifest: NativeManifest;
+}
+
+interface PackageJson {
+	name?: string;
+	dependencies?: Record<string, string>;
+	devDependencies?: Record<string, string>;
+	sveltynx?: NativeManifest;
+}
+
+const read = (file: string) => JSON.parse(fs.readFileSync(file, "utf8")) as PackageJson;
+
+/** Its folder is looked for by hand, as `exports` may hide the package.json. */
+function find(from: string, name: string): string | undefined {
+	for (const folder of createRequire(from).resolve.paths(name) ?? []) {
+		const manifest = path.join(folder, name, "package.json");
+		if (fs.existsSync(manifest)) return fs.realpathSync(manifest);
+	}
+	return undefined;
+}
+
+/**
+ * The packages with native code that the app uses, directly or through another package, and those
+ * in its own `modules` folder.
+ */
+export function findModules(root: string): NativePackage[] {
+	const found = new Map<string, NativePackage>();
+	const seen = new Set<string>();
+	const visit = (file: string, isApp: boolean) => {
+		if (seen.has(file)) return;
+		seen.add(file);
+		const { name, dependencies, devDependencies, sveltynx } = read(file);
+		if (name && sveltynx && !isApp) {
+			const id = name.replace(/^@/, "").replace(/\W+/g, "_");
+			const other = found.get(id);
+			const folder = path.dirname(file);
+			if (other && other.folder !== folder) {
+				throw new Error(
+					`The app has two copies of ${name}: ${other.folder} and ${folder}. A phone can hold one`,
+				);
+			}
+			found.set(id, { name, id, folder, manifest: sveltynx });
+		}
+		for (const other of Object.keys({ ...dependencies, ...(isApp && devDependencies) })) {
+			const next = find(file, other);
+			if (next) visit(next, false);
+		}
+	};
+	const app = path.join(root, "package.json");
+	if (fs.existsSync(app)) visit(app, true);
+	const own = path.join(root, "modules");
+	if (fs.existsSync(own)) {
+		for (const folder of fs.readdirSync(own)) {
+			const manifest = path.join(own, folder, "package.json");
+			if (fs.existsSync(manifest)) visit(fs.realpathSync(manifest), false);
+		}
+	}
+	return [...found.values()].sort((a, b) => a.id.localeCompare(b.id));
+}
+
+const quote = (text: string) => JSON.stringify(text);
+
+/** The Swift package that holds every module's files, in a target of its own for each. */
+export function swiftPackage(modules: NativePackage[]): string {
+	const lines = (items: string[], indent: string) =>
+		items.map((item) => `${indent}${item},\n`).join("");
+	const packages = new Map(
+		modules.flatMap(({ manifest }) => manifest.ios?.packages ?? []).map((one) => [one.url, one]),
+	);
+	// Swift names a package after the end of its address.
+	const packageName = (url: string) => path.posix.basename(url).replace(/\.git$/, "");
+	const targets = modules.flatMap(({ id, manifest }) => {
+		const { frameworks = [], libraries = [], packages = [] } = manifest.ios ?? {};
+		const dependencies = [
+			`.product(name: "Sveltynx", package: "package")`,
+			...(manifest.ios?.c ? [quote(`${id}_c`)] : []),
+			...packages.flatMap(({ url, products }) =>
+				products.map(
+					(product) => `.product(name: ${quote(product)}, package: ${quote(packageName(url))})`,
+				),
+			),
+		];
+		const settings = [
+			...frameworks.map((name) => `.linkedFramework(${quote(name)})`),
+			...libraries.map((name) => `.linkedLibrary(${quote(name)})`),
+		];
+		const swift = `.target(
+			name: ${quote(id)},
+			dependencies: [
+${lines(dependencies, "\t\t\t\t")}			],
+			path: ${quote(`Sources/${id}`)}${
+				settings.length
+					? `,
+			linkerSettings: [
+${lines(settings, "\t\t\t\t")}			]`
+					: ""
+			}
+		)`;
+		const c = `.target(name: ${quote(`${id}_c`)}, path: ${quote(`Sources/${id}_c`)})`;
+		return manifest.ios?.c ? [c, swift] : [swift];
+	});
+	return `// swift-tools-version: 5.9
+// "sveltynx ios" writes this file from the packages the app uses.
+import PackageDescription
+
+let package = Package(
+	name: "modules",
+	platforms: [.iOS(.v15)],
+	products: [.library(name: "SveltynxModules", targets: ["SveltynxModules"])],
+	dependencies: [
+		.package(path: "../package"),
+${lines(
+	[...packages.values()].map(
+		({ url, version }) => `.package(url: ${quote(url)}, from: ${quote(version)})`,
+	),
+	"\t\t",
+)}	],
+	targets: [
+		.target(name: "SveltynxModules", dependencies: [${modules.map(({ id }) => quote(id)).join(", ")}]),
+${lines(targets, "\t\t")}	]
+)
+`;
+}
