@@ -14,10 +14,21 @@
     "!dist/**/*.map",
     "android",
     "!android/build",
+    "ios",
     "NOTICE"
   ],
   "sveltynx": {
-    "android": "android"
+    "android": "android",
+    "ios": {
+      "path": "ios",
+      "modules": {
+        "WebBrowser": "WebBrowserModule"
+      },
+      "frameworks": [
+        "AuthenticationServices",
+        "SafariServices"
+      ]
+    }
   },
   "exports": {
     ".": {
