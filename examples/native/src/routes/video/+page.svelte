@@ -1,6 +1,13 @@
 <script lang="ts">
 	import { page } from '$app/state';
-	import { createVideoPlayer, useVideoPlayer, type VideoPlayer, VideoView } from '@sveltynx/video';
+	import {
+		createVideoPlayer,
+		isPictureInPictureSupported,
+		useVideoPlayer,
+		type VideoPlayer,
+		VideoView
+	} from '@sveltynx/video';
+	import { device } from 'sveltynx/device';
 	import { equal, fails } from '#lib/checks.ts';
 	import Button from '#lib/components/ui/Button.svelte';
 	import Checks from '#lib/Checks.svelte';
@@ -30,6 +37,8 @@
 	const surface = useVideoPlayer(film, atFive);
 	const captioned = useVideoPlayer(stream, atFive);
 	let faded = $state(false);
+	let big: ReturnType<typeof VideoView> | undefined = $state();
+	const shownEvents: string[] = [];
 	let frames = $state(0);
 
 	const checks = {
@@ -142,6 +151,29 @@
 		'the views show their first picture': async () => {
 			await until('both views to show a picture', () => frames >= 2);
 			captioned.subtitleTrack = captioned.availableSubtitleTracks[0] ?? null;
+		},
+		'full screen and back, and the film goes on without a jump': async () => {
+			// A browser goes full screen only after a tap, so the check is the phone's.
+			if (device.platform === 'web') return;
+			captioned.play();
+			await until('playing', () => captioned.playing);
+			const before = captioned.currentTime;
+			await big?.enterFullscreen();
+			await until('full screen', () => shownEvents.includes('fullscreenenter'), 2000);
+			await sleep(1500);
+			const inside = captioned.currentTime;
+			await big?.exitFullscreen();
+			await until('back', () => shownEvents.includes('fullscreenexit'), 2000);
+			await sleep(500);
+			const after = captioned.currentTime;
+			captioned.pause();
+			equal(captioned.status, 'readyToPlay');
+			if (!(inside > before + 1 && after > inside + 0.3)) throw new Error(`times ${before}, ${inside}, ${after}`);
+			console.info(`CHECK NOTE video: ${before.toFixed(2)} s before, ${inside.toFixed(2)} s full screen, ${after.toFixed(2)} s after`);
+		},
+		'picture in picture is there on Android': async () => {
+			if (device.platform !== 'android') return;
+			equal(isPictureInPictureSupported(), true);
 		}
 	};
 </script>
@@ -165,13 +197,23 @@
 		/>
 	</view>
 	<view class="transition-opacity duration-1000 {faded ? 'opacity-20' : 'opacity-100'}">
-		<VideoView player={captioned} class="aspect-video w-full" />
+		<VideoView
+			bind:this={big}
+			player={captioned}
+			class="aspect-video w-full"
+			onfullscreenenter={() => shownEvents.push('fullscreenenter')}
+			onfullscreenexit={() => shownEvents.push('fullscreenexit')}
+			onpictureinpicturestart={() => shownEvents.push('pictureinpicturestart')}
+			onpictureinpicturestop={() => shownEvents.push('pictureinpicturestop')}
+		/>
 	</view>
 	<view class="flex flex-row gap-3">
 		<Button variant="outline" ontap={() => (faded = !faded)}>{faded ? 'Show' : 'Fade'}</Button>
 		<Button variant="outline" ontap={() => (captioned.playing ? captioned.pause() : captioned.play())}>
 			{captioned.playing ? 'Pause' : 'Play'}
 		</Button>
+		<Button variant="outline" ontap={() => big?.enterFullscreen()}>Full</Button>
+		<Button variant="outline" ontap={() => big?.startPictureInPicture()}>PiP</Button>
 		<text>{captioned.currentTime.toFixed(1)} s</text>
 	</view>
 </Checks>

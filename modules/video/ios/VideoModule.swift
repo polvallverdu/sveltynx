@@ -10,6 +10,7 @@ final class VideoModule: NativeModule {
 	func player(_ key: Int) -> VideoPlayer? { players[key] }
 
 	override func define() {
+		functions()
 		sharedClass("VideoPlayer", VideoPlayer.self) { video in
 			video.constructor { [unowned self] args in
 				count += 1
@@ -53,6 +54,23 @@ final class VideoModule: NativeModule {
 			video.property("audioTrack", get: { $0.selected(.audible) }) { player, args in
 				player.select(.audible, try Self.optionsOrNil(args, 0)?.stringOrNil("id"))
 			}
+		}
+	}
+
+	private func functions() {
+		function("isPictureInPictureSupported") { _ in AVPictureInPictureController.isPictureInPictureSupported() }
+		for name in ["enterFullscreen", "exitFullscreen", "startPictureInPicture", "stopPictureInPicture"] {
+			asyncFunction(name) { [weak self] args in try await self?.run(name, args.int(0)) }
+		}
+	}
+
+	@MainActor private func run(_ name: String, _ id: Int) throws {
+		let view: VideoElement = try element(id)
+		switch name {
+		case "enterFullscreen": view.fullscreen(true)
+		case "exitFullscreen": view.fullscreen(false)
+		case "startPictureInPicture": try view.pictureInPicture(true)
+		default: try view.pictureInPicture(false)
 		}
 	}
 

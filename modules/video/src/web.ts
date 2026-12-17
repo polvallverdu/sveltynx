@@ -441,4 +441,8 @@ export function useVideoPlayer(
 	return player;
 }
 
-export const VideoView: VideoViewComponent = View;
+export const VideoView = View as unknown as VideoViewComponent;
+
+export function isPictureInPictureSupported(): boolean {
+	return typeof document !== "undefined" && document.pictureInPictureEnabled === true;
+}

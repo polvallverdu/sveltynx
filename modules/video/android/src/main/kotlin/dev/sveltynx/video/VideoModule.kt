@@ -1,12 +1,17 @@
 package dev.sveltynx.video
 
 import androidx.media3.common.C
+import kotlinx.coroutines.Dispatchers
 import dev.sveltynx.Module
 
 /** The players of one page. They end with it. */
 class VideoModule : Module() {
 	private val players = mutableMapOf<Int, VideoPlayer>()
 	private var count = 0
+
+	/** Full screen and picture in picture, of the page's activity. */
+	internal val overlay: Overlay get() = made ?: Overlay(activity).also { made = it }
+	private var made: Overlay? = null
 
 	/** The player that `<VideoView>` names, if JavaScript still holds it. */
 	internal fun player(key: Int): VideoPlayer? = players[key]
@@ -53,6 +58,26 @@ class VideoModule : Module() {
 				player.select(C.TRACK_TYPE_AUDIO, args.optionsOrNull(0)?.stringOrNull("id"))
 			}
 		}
+	}
+
+	init {
+		function("isPictureInPictureSupported") { overlay.isSupported }
+		for (name in listOf("enterFullscreen", "exitFullscreen", "startPictureInPicture", "stopPictureInPicture")) {
+			asyncFunction(name, on = Dispatchers.Main) { args ->
+				val target = element<VideoElement>(args.int(0))
+				when (name) {
+					"enterFullscreen" -> target.enterFullscreen()
+					"exitFullscreen" -> target.exitFullscreen()
+					"startPictureInPicture" -> target.startPictureInPicture()
+					else -> target.stopPictureInPicture()
+				}
+			}
+		}
+	}
+
+	override fun onDestroy() {
+		made?.close()
+		made = null
 	}
 
 	override fun onBackground() {

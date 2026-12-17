@@ -1,6 +1,12 @@
-<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" xmlns:tools="http://schemas.android.com/tools">
 	<uses-permission android:name="android.permission.INTERNET" />
 	<application>
+		<!-- Picture in picture shrinks the app's activity, with the film over it. -->
+		<activity
+			android:name="dev.sveltynx.SveltynxActivity"
+			android:supportsPictureInPicture="true"
+			android:resizeableActivity="true"
+			tools:node="merge" />
 		<meta-data android:name="dev.sveltynx.module.Video" android:value="dev.sveltynx.video.VideoModule" />
 		<meta-data android:name="dev.sveltynx.element.native-video" android:value="dev.sveltynx.video.VideoElement" />
 		<meta-data android:name="dev.sveltynx.element.native-video-surface" android:value="dev.sveltynx.video.VideoSurfaceElement" />

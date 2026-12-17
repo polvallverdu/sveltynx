@@ -64,6 +64,26 @@ Give it a size, as a `<video>` would get on the website: `aspect-video w-full`, 
 
 On Android a video is drawn on one of two kinds of surface. `textureView` is drawn as a part of the page, so it clips to rounded corners, moves and fades with it. `surfaceView` is a layer of its own that the system draws: it uses less battery, and is the one for HDR and protected film. Where one video lies over another, a `surfaceView` can [show through](https://github.com/androidx/media/issues/1107). iOS has one kind, and ignores `surfaceType`.
 
+## Full screen and picture in picture
+
+`bind:this` gives the view's methods, and the film plays on without a pause as it moves:
+
+```svelte
+<script lang="ts">
+	let view: ReturnType<typeof VideoView>;
+</script>
+
+<VideoView bind:this={view} {player} onfullscreenexit={() => console.log('back')} />
+<button ontap={() => view.enterFullscreen()}><text>Full screen</text></button>
+<button ontap={() => view.startPictureInPicture()}><text>Small window</text></button>
+```
+
+On Android, full screen hides the system bars and turns with the phone; Back leaves it. Picture in picture needs Android 8, and `isPictureInPictureSupported()` says whether the phone has it. With `startsPictureInPictureAutomatically` it starts when the user leaves the app while the film plays, from Android 12. Closing the small window stops the film, as the app went to the background.
+
+On iOS, the controls have the buttons for both. `enterFullscreen` works, but `startPictureInPicture` does not yet: use the button. A film plays on in picture in picture only when the app has the background mode `audio`.
+
+On the website they are the browser's own full screen and picture in picture. A browser goes full screen only after a tap.
+
 <Aside type="caution">
 The iOS half is written but not yet built or tested.
 </Aside>

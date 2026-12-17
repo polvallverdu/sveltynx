@@ -25,7 +25,11 @@ open class VideoElement(context: LynxContext) : Element<PlayerView>(context) {
 	protected open fun surfaceLayout() = R.layout.sveltynx_video_texture
 
 	private var key = 0
-	private var player: VideoPlayer? = null
+	internal var player: VideoPlayer? = null
+		private set
+	/** Full screen or picture in picture has its picture now. */
+	internal var isAway = false
+	private var startsAutomatically = false
 	private val listener = object : Player.Listener {
 		override fun onRenderedFirstFrame() = send("firstframerender")
 	}
@@ -56,10 +60,28 @@ open class VideoElement(context: LynxContext) : Element<PlayerView>(context) {
 		view.useController = shown
 	}
 
+	@LynxProp(name = "starts-picture-in-picture-automatically")
+	fun setStartsAutomatically(starts: Boolean) {
+		startsAutomatically = starts
+	}
+
+	private val video get() = module<VideoModule>("Video")
+
+	fun enterFullscreen() = video.overlay.enterFullscreen(this)
+
+	fun exitFullscreen() = video.overlay.exitFullscreen()
+
+	fun startPictureInPicture() = video.overlay.startPictureInPicture(this)
+
+	fun stopPictureInPicture() = video.overlay.stopPictureInPicture()
+
 	override fun onPropsUpdated() {
 		super.onPropsUpdated()
-		val next = module<VideoModule>("Video").player(key)
-		if (next === player && (next == null || next.view === view)) return
+		val overlay = video.overlay
+		if (startsAutomatically) overlay.automatic = this
+		else if (overlay.automatic === this) overlay.automatic = null
+		val next = video.player(key)
+		if (next === player && (next == null || next.view === view || isAway)) return
 		player?.let {
 			it.exo.removeListener(listener)
 			it.hide(view)
@@ -91,6 +113,7 @@ open class VideoElement(context: LynxContext) : Element<PlayerView>(context) {
 	}
 
 	override fun destroy() {
+		video.overlay.forget(this)
 		player?.let {
 			it.exo.removeListener(listener)
 			it.hide(view)

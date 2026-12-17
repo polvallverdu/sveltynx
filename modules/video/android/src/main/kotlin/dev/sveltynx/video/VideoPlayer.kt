@@ -212,6 +212,8 @@ class VideoPlayer internal constructor(
 		if (old === target) return
 		if (old != null) PlayerView.switchTargetView(exo, old, target) else target.player = exo
 		view = target
+		// A paused player draws nothing on a new surface until it has a frame again. At the end it stays black.
+		if (!exo.isPlaying && exo.playbackState == Player.STATE_READY) exo.seekTo(exo.currentPosition)
 	}
 
 	internal fun hide(target: PlayerView) {

@@ -1,3 +1,4 @@
+import { nativeModule } from "sveltynx/module";
 import View from "./native/VideoView.svelte";
 import { NativeVideoPlayer, owned } from "./player.js";
 import type { VideoPlayer, VideoSource, VideoViewComponent } from "./types.js";
@@ -26,4 +27,9 @@ export function useVideoPlayer(
 }
 
 /** Shows a player. Give it a size, for example with `aspect-video w-full`. */
-export const VideoView: VideoViewComponent = View;
+export const VideoView = View as unknown as VideoViewComponent;
+
+/** Whether the phone has picture in picture. Android 8 and later, when the maker left it in. */
+export function isPictureInPictureSupported(): boolean {
+	return nativeModule("Video").call<boolean>("isPictureInPictureSupported");
+}

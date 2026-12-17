@@ -143,9 +143,26 @@ export interface VideoViewProps {
 	 * film, but it can spill out of rounded corners.
 	 */
 	surfaceType?: "textureView" | "surfaceView";
+	/** iOS and the web: the button for picture in picture. Android has none. */
+	allowsPictureInPicture?: boolean;
+	/** Picture in picture starts when the user leaves the app while it plays. Android 12 and iOS. */
+	startsPictureInPictureAutomatically?: boolean;
 	onfirstframerender?: () => void;
+	onfullscreenenter?: () => void;
+	onfullscreenexit?: () => void;
+	onpictureinpicturestart?: () => void;
+	onpictureinpicturestop?: () => void;
 	class?: string;
 	style?: string;
 }
 
-export type VideoViewComponent = Component<VideoViewProps>;
+/** What `bind:this` gives of a `<VideoView>`. The film plays on as it moves. */
+export interface VideoViewMethods {
+	enterFullscreen(): Promise<void>;
+	exitFullscreen(): Promise<void>;
+	/** Fails with `ERR_PIP_UNSUPPORTED` where the phone has none. */
+	startPictureInPicture(): Promise<void>;
+	stopPictureInPicture(): Promise<void>;
+}
+
+export type VideoViewComponent = Component<VideoViewProps, VideoViewMethods>;

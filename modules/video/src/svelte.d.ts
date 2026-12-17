@@ -1,7 +1,7 @@
 declare module "*.svelte" {
-	import type { VideoViewProps } from "@sveltynx/video";
+	import type { VideoViewMethods, VideoViewProps } from "@sveltynx/video";
 	import type { Component } from "svelte";
 
-	const component: Component<VideoViewProps>;
+	const component: Component<VideoViewProps, VideoViewMethods>;
 	export default component;
 }

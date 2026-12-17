@@ -8,13 +8,49 @@ import UIKit
 final class VideoElement: LynxUI<VideoBox> {
 	private var key = 0
 
-	override func createView() -> VideoBox? { VideoBox() }
+	override func createView() -> VideoBox? {
+		let box = VideoBox()
+		box.send = { [weak self] event in self?.send(event, [:]) }
+		return box
+	}
 
 	@objc(__lynx_prop_config__video_player)
 	class func playerConfig() -> [String] { ["player", "setPlayer", "int"] }
 
 	@objc(__lynx_prop_config__video_native_controls)
 	class func controlsConfig() -> [String] { ["native-controls", "setNativeControls", "BOOL"] }
+
+	@objc(__lynx_prop_config__video_allows_picture_in_picture)
+	class func allowsConfig() -> [String] { ["allows-picture-in-picture", "setAllows", "BOOL"] }
+
+	@objc(__lynx_prop_config__video_starts_picture_in_picture_automatically)
+	class func startsConfig() -> [String] { ["starts-picture-in-picture-automatically", "setStarts", "BOOL"] }
+
+	@objc(setAllows:requestReset:)
+	func setAllows(_ allows: Bool, requestReset: Bool) {
+		view().controller.allowsPictureInPicturePlayback = requestReset || allows
+	}
+
+	@objc(setStarts:requestReset:)
+	func setStarts(_ starts: Bool, requestReset: Bool) {
+		view().controller.canStartPictureInPictureAutomaticallyFromInline = !requestReset && starts
+	}
+
+	/// AVPlayerViewController has no public way in and out of full screen, so this is the one Expo
+	/// uses too. If Apple takes it away, it does nothing.
+	func fullscreen(_ enter: Bool) {
+		let name = enter ? "enterFullScreenAnimated:completionHandler:" : "exitFullScreenAnimated:completionHandler:"
+		let selector = NSSelectorFromString(name)
+		guard view().controller.responds(to: selector) else { return }
+		view().controller.perform(selector, with: true, with: nil)
+	}
+
+	/// The controls have the button. Only that button starts it on iOS for now.
+	func pictureInPicture(_ start: Bool) throws {
+		if start {
+			throw ModuleError("ERR_PIP_UNSUPPORTED", "On iOS, picture in picture starts from the button of the controls")
+		}
+	}
 
 	@objc(__lynx_prop_config__video_content_fit)
 	class func fitConfig() -> [String] { ["content-fit", "setContentFit", "NSString*"] }
@@ -44,8 +80,9 @@ final class VideoElement: LynxUI<VideoBox> {
 
 /// Lynx draws CSS backgrounds on the outer view, so the picture is in a child: the view of an
 /// AVPlayerViewController, which also draws the controls and the subtitles.
-final class VideoBox: UIView {
+final class VideoBox: UIView, AVPlayerViewControllerDelegate {
 	let controller = AVPlayerViewController()
+	var send: (String) -> Void = { _ in }
 	private var ready: NSKeyValueObservation?
 
 	init() {
@@ -55,6 +92,30 @@ final class VideoBox: UIView {
 		controller.view.autoresizingMask = [.flexibleWidth, .flexibleHeight]
 		controller.view.backgroundColor = .black
 		addSubview(controller.view)
+		controller.delegate = self
+	}
+
+	func playerViewController(
+		_ controller: AVPlayerViewController,
+		willBeginFullScreenPresentationWithAnimationCoordinator coordinator: UIViewControllerTransitionCoordinator
+	) {
+		send("fullscreenenter")
+	}
+
+	func playerViewController(
+		_ controller: AVPlayerViewController,
+		willEndFullScreenPresentationWithAnimationCoordinator coordinator: UIViewControllerTransitionCoordinator
+	) {
+		// The film plays on, as the user expects of a film that left full screen.
+		coordinator.animate(alongsideTransition: nil) { [weak self] _ in self?.send("fullscreenexit") }
+	}
+
+	func playerViewControllerDidStartPictureInPicture(_ controller: AVPlayerViewController) {
+		send("pictureinpicturestart")
+	}
+
+	func playerViewControllerDidStopPictureInPicture(_ controller: AVPlayerViewController) {
+		send("pictureinpicturestop")
 	}
 
 	required init?(coder: NSCoder) { nil }
