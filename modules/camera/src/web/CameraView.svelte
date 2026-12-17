@@ -7,6 +7,8 @@
 		facing = 'back',
 		active = true,
 		enableTorch = false,
+		zoom = 0,
+		mute = false,
 		barcodeScannerSettings,
 		onbarcodescanned,
 		oncameraready,
@@ -43,6 +45,17 @@
 		untrack(() => opened?.scan(wanted));
 	});
 	$effect(() => camera?.setTorch(enableTorch));
+	$effect(() => camera?.setZoom(zoom));
+
+	// The browser takes photos and videos in any mode. It has no flash, and no frame processors.
+	const opened = () => {
+		if (!camera) throw new Error('The camera is not running');
+		return camera;
+	};
+	export const takePictureAsync = async (options = {}) => opened().takePicture(options);
+	export const recordAsync = async (options = {}) => opened().record(options, !mute);
+	export const stopRecording = async () => camera?.stopRecording();
+	export const focusAsync = async (point) => opened().focus(point);
 </script>
 
 <svelte:document onvisibilitychange={() => (isInSight = document.visibilityState === 'visible')} />

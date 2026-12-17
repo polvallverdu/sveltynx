@@ -22,6 +22,24 @@ class CameraElement(context: LynxContext) : Element<CameraFrame>(context) {
 	@LynxProp(name = "barcode-types")
 	fun setTypes(types: String?) { view.types = types?.split(',')?.toSet() }
 
+	@LynxProp(name = "zoom")
+	fun setZoom(zoom: Double) { view.zoom = zoom.toFloat() }
+
+	@LynxProp(name = "flash")
+	fun setFlash(flash: String?) { view.flash = flash ?: "off" }
+
+	@LynxProp(name = "mode")
+	fun setMode(mode: String?) { view.mode = mode ?: "picture" }
+
+	@LynxProp(name = "video-quality")
+	fun setVideoQuality(quality: String?) { view.videoQuality = quality }
+
+	@LynxProp(name = "mute")
+	fun setMute(mute: Boolean) { view.isMuted = mute }
+
+	@LynxProp(name = "frame-processor")
+	fun setProcessor(name: String?) { view.processor = name?.takeIf { it.isNotEmpty() } }
+
 	override fun onPropsUpdated() {
 		super.onPropsUpdated()
 		view.update()

@@ -6,7 +6,7 @@ import View from "./web/CameraView.svelte";
 export { type PermissionResponse, PermissionStatus } from "sveltynx/module";
 export * from "./types.js";
 
-export const CameraView: CameraViewComponent = View;
+export const CameraView = View as unknown as CameraViewComponent;
 
 const response = (status: PermissionStatus): PermissionResponse => ({
 	status,
@@ -39,6 +39,26 @@ export async function requestCameraPermissionsAsync(): Promise<PermissionRespons
 		return before.granted ? response(PermissionStatus.DENIED) : before;
 	}
 }
+
+const microphone = async (ask: boolean): Promise<PermissionResponse> => {
+	try {
+		if (ask) {
+			const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+			for (const track of stream.getTracks()) track.stop();
+			return response(PermissionStatus.GRANTED);
+		}
+		const { state } = await navigator.permissions.query({ name: "microphone" as PermissionName });
+		return response(
+			state === "prompt" ? PermissionStatus.UNDETERMINED : (state as PermissionStatus),
+		);
+	} catch {
+		return response(ask ? PermissionStatus.DENIED : PermissionStatus.UNDETERMINED);
+	}
+};
+
+export const getMicrophonePermissionsAsync = (): Promise<PermissionResponse> => microphone(false);
+export const requestMicrophonePermissionsAsync = (): Promise<PermissionResponse> =>
+	microphone(true);
 
 export async function scanFromURLAsync(
 	url: string,

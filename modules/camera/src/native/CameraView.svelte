@@ -1,10 +1,18 @@
 <script>
+	import { elementId, nativeModule } from 'sveltynx/module';
 	import { BARCODE_TYPES } from '../types.js';
 
 	let {
 		facing = 'back',
 		active = true,
 		enableTorch = false,
+		zoom = 0,
+		flash = 'off',
+		mode = 'picture',
+		videoQuality,
+		mute = false,
+		frameProcessor,
+		onframeresult,
 		barcodeScannerSettings,
 		onbarcodescanned,
 		oncameraready,
@@ -17,16 +25,35 @@
 	const types = $derived(
 		onbarcodescanned ? (barcodeScannerSettings?.barcodeTypes ?? BARCODE_TYPES).join(',') : null
 	);
+
+	let element = $state.raw();
+	const camera = nativeModule('Camera');
+	const run = (method, ...args) => {
+		if (!element) return Promise.reject(new Error('The view is not on the page yet'));
+		return camera.callAsync(method, elementId(element), ...args);
+	};
+	export const takePictureAsync = (options = {}) => run('takePicture', options);
+	export const recordAsync = (options = {}) => run('record', options);
+	export const stopRecording = () => run('stopRecording');
+	export const focusAsync = ({ x, y }) => run('focus', x, y);
 </script>
 
 <native-camera
+	bind:this={element}
 	{facing}
 	{active}
 	torch={enableTorch}
+	{zoom}
+	{flash}
+	{mode}
+	video-quality={videoQuality}
+	{mute}
+	frame-processor={frameProcessor}
 	barcode-types={types}
 	class={className}
 	{style}
 	onscanned={(event) => onbarcodescanned?.(event.detail)}
+	onframeresult={(event) => onframeresult?.(event.detail)}
 	onready={() => oncameraready?.()}
 	onfailed={(event) => onmounterror?.({ message: event.detail.message })}
 />

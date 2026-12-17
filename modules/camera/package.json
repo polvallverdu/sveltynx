@@ -1,7 +1,7 @@
 {
   "name": "@sveltynx/camera",
   "version": "0.0.0",
-  "description": "Shows the camera in a page and reads QR codes and barcodes, with the names of expo-camera",
+  "description": "Shows the camera in a page, reads QR codes and barcodes, and takes photos and videos, with the names of expo-camera",
   "license": "MIT",
   "type": "module",
   "repository": {

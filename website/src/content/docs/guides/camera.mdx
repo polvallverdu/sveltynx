@@ -5,7 +5,7 @@ description: Show the camera in a page and read QR codes and barcodes, on the ph
 
 import { Aside } from '@astrojs/starlight/components';
 
-`@sveltynx/camera` has the names of [`expo-camera`](https://docs.expo.dev/versions/latest/sdk/camera/). This first version shows the camera and reads codes. It takes no photos and no videos yet.
+`@sveltynx/camera` has the names of [`expo-camera`](https://docs.expo.dev/versions/latest/sdk/camera/). It shows the camera, reads codes, takes photos and records videos, and hands each picture to your own Kotlin or Swift if you want.
 
 ```sh
 bun add @sveltynx/camera
@@ -41,6 +41,13 @@ Give the view a size. It shows the middle of the picture, as large as it fits.
 | `facing` | `"back"` (the default) or `"front"` |
 | `active` | `false` turns the camera off and keeps the view |
 | `enableTorch` | The light of the back camera |
+| `zoom` | From `0`, the widest, to `1`, the closest the camera goes |
+| `flash` | `"off"` (the default), `"on"` or `"auto"`, for photos |
+| `mode` | `"picture"` (the default) or `"video"`: what the camera is ready to take. Changing it restarts the camera |
+| `videoQuality` | `"2160p"`, `"1080p"`, `"720p"` or `"480p"`. Without it, the best the phone has |
+| `mute` | Records videos without sound |
+| `frameProcessor` | The name of your own class that looks at each picture. See below |
+| `onframeresult` | What that class returned |
 | `barcodeScannerSettings` | `{ barcodeTypes: ['qr', 'ean13'] }`. Without it, every type |
 | `onbarcodescanned` | A code came into sight. Without it the pictures are not looked at |
 | `oncameraready` | The first picture is there |
@@ -97,6 +104,78 @@ ML Kit sends Google numbers about how it is used, and the app's privacy answers 
 
 The same import works there. The browser asks for the camera, which it gives only on `https` or `localhost`. The browser's own `BarcodeDetector` reads the codes where it knows the types, as in Chrome on Android. Elsewhere zxing-cpp in WebAssembly does, loaded only then, from the website itself. The torch works only where the browser has it.
 
+## Photos and videos
+
+The view has methods, through `bind:this`:
+
+```svelte
+<script lang="ts">
+	import { CameraView } from '@sveltynx/camera';
+
+	let camera: ReturnType<typeof CameraView>;
+	let mode = $state<'picture' | 'video'>('picture');
+	let photo = $state('');
+</script>
+
+<CameraView bind:this={camera} class="h-80 w-full" {mode} />
+<button ontap={async () => (photo = (await camera.takePictureAsync({ quality: 0.8 })).uri)}>
+	<text>Photo</text>
+</button>
+<image src={photo} class="h-40 w-40" />
+```
+
+| Method | What it does |
+| ------ | ------------ |
+| `takePictureAsync({ quality, base64, mirror })` | A JPEG with `uri`, `width` and `height`. It stands as the phone stood. `mirror` keeps a front camera's photo as the preview showed it |
+| `recordAsync({ maxDuration, maxFileSize })` | Records until `stopRecording()`, a limit, or the camera going off, and then gives `{ uri }` of an MP4 (a MOV on iOS). Needs `mode="video"` |
+| `stopRecording()` | Ends the recording, whose promise then has the film |
+| `focusAsync({ x, y })` | Focuses on a place of the view, in pixels from its top left corner. `false` if the camera could not |
+
+The files are in the app's cache, which the phone may empty: move one with [`@sveltynx/file-system`](/guides/native-modules/) to keep it. [`@sveltynx/video`](/guides/video/) plays a film.
+
+A video with sound needs the microphone. Add `media: { recording: true }` to `sveltynx.config.js`, then ask with `requestMicrophonePermissionsAsync()`. Without the permission `recordAsync` fails with `ERR_NO_MICROPHONE`, unless the view has `mute`.
+
+## Your own look at each picture
+
+To find faces, read text or measure light, write a frame processor: a class in Kotlin and Swift, in a module of your app. The camera gives it each picture on a thread of its own, and drops the pictures that come while it is busy. What it returns goes to `onframeresult`. Return `null` for most pictures, as each result wakes JavaScript.
+
+```kotlin title="modules/brightness/android/src/main/kotlin/com/example/Brightness.kt"
+class Brightness : FrameProcessor {
+	override fun process(frame: ImageProxy): Map<String, Any?>? {
+		val light = frame.planes[0].buffer.get(0).toInt() and 0xFF
+		return mapOf("brightness" to light)
+	}
+}
+```
+
+```xml title="modules/brightness/android/src/main/AndroidManifest.xml"
+<meta-data android:name="dev.sveltynx.camera.processor.brightness" android:value="com.example.Brightness" />
+```
+
+Its `build.gradle.kts` has `implementation(project(":sveltynx_camera"))`. On iOS the class has an Objective-C name and the method `processFrame:`, and the module's `package.json` names it:
+
+```swift title="modules/brightness/ios/Brightness.swift"
+@objc(Brightness) final class Brightness: NSObject {
+	@objc func processFrame(_ frame: CMSampleBuffer) -> NSDictionary? { ["brightness": 0] }
+}
+```
+
+```json title="modules/brightness/package.json"
+"sveltynx": { "android": "android", "ios": { "path": "ios", "infoPlist": { "SveltynxFrameProcessors": { "brightness": "Brightness" } } } }
+```
+
+```svelte
+<CameraView frameProcessor="brightness" onframeresult={(result) => (light = result.brightness)} />
+```
+
+`examples/native/modules/brightness` is a whole one. A name the app does not have makes `onmounterror` say so.
+
+<Aside type="caution">
+Photos, videos and frame processors on iOS are written but not yet built or tested.
+</Aside>
+
+On the website, photos come from the `<video>` as data addresses and videos from `MediaRecorder`, in WebM or, in Safari, MP4. Both work in either `mode`. The browser has no flash and no frame processors. Zoom and focus work where the browser has them.
+
 ## What is missing
 
-Photos, videos, zoom, focus on a point and choosing one of several lenses. A page that needs one of them can use [`@sveltynx/image-picker`](/guides/native-modules/) to take a photo.
+Pinching to zoom, and choosing one of several lenses.

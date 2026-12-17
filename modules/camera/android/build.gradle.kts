@@ -3,10 +3,28 @@ import java.util.Properties
 plugins { id("com.android.library") }
 
 /** The reader that sveltynx.config.js chose. An app gets only that one's code. */
-val scanner = (gradle.extra["app"] as Properties).getProperty("scanner") ?: "zxing"
+val app = gradle.extra["app"] as Properties
+val scanner = app.getProperty("scanner") ?: "zxing"
 val isGoogles = scanner.startsWith("google")
 /** Google Play services has the reader, and every app on the phone uses the same one. */
 val isLoadedLater = scanner == "google"
+/** Only an app that records asks for the microphone, also for the sound of a video. */
+val recording = app.getProperty("recording").toBoolean()
+
+/** A source set has one manifest, so the parts the app asked for are written into one, beside `main`'s. */
+val chosen = layout.buildDirectory.file("generated/sveltynx/AndroidManifest.xml").get().asFile
+chosen.parentFile.mkdirs()
+chosen.writeText(
+	buildString {
+		appendLine("""<manifest xmlns:android="http://schemas.android.com/apk/res/android">""")
+		if (recording) appendLine("""	<uses-permission android:name="android.permission.RECORD_AUDIO" />""")
+		if (isLoadedLater) {
+			val google = file("src/google/AndroidManifest.xml").readText()
+			append(google.substringAfter("<application>").substringBefore("</application>").let { "\t<application>$it</application>\n" })
+		}
+		appendLine("</manifest>")
+	},
+)
 
 android {
 	namespace = "dev.sveltynx.camera"
@@ -22,14 +40,16 @@ android {
 	// Not in "main", which can have only one manifest.
 	for (name in listOf("debug", "release")) sourceSets[name].apply {
 		kotlin.directories.add(if (isGoogles) "src/google/kotlin" else "src/$scanner/kotlin")
-		if (isLoadedLater) manifest.srcFile("src/google/AndroidManifest.xml")
+		manifest.srcFile(chosen)
 	}
 }
 
 dependencies {
 	implementation(project(":sveltynx"))
 	val camera = "1.7.0"
-	for (part in listOf("camera2", "lifecycle", "view")) implementation("androidx.camera:camera-$part:$camera")
+	// An app's frame processor gets an ImageProxy.
+	api("androidx.camera:camera-core:$camera")
+	for (part in listOf("camera2", "lifecycle", "view", "video")) implementation("androidx.camera:camera-$part:$camera")
 	when (scanner) {
 		// 3.2 needs a newer Kotlin than the one of the Android plugin.
 		"zxing" -> implementation("io.github.zxing-cpp:android:3.1.1")
