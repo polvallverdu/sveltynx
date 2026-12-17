@@ -14,8 +14,13 @@ import {
 
 export default class AudioNode {
   readonly context: BaseAudioContext;
-  readonly numberOfInputs: number;
-  readonly numberOfOutputs: number;
+  // Sveltynx: read when asked, so that making a node waits for nothing.
+  get numberOfInputs(): number {
+    return this.node.numberOfInputs;
+  }
+  get numberOfOutputs(): number {
+    return this.node.numberOfOutputs;
+  }
   protected readonly node: IAudioNode;
 
   constructor(
@@ -26,8 +31,6 @@ export default class AudioNode {
     validateAudioNodeOptions(options);
     this.context = context;
     this.node = node;
-    this.numberOfInputs = this.node.numberOfInputs;
-    this.numberOfOutputs = this.node.numberOfOutputs;
   }
 
   public get channelCount(): number {

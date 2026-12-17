@@ -2,20 +2,27 @@ import { AutomationEventData, AutomationEventType } from '../types.js';
 import { InvalidStateError, NotSupportedError, RangeError } from '../errors/index.js';
 import { IAudioParam } from '../jsi-interfaces.js';
 import type BaseAudioContext from './BaseAudioContext.js';
+import { seedParam } from '../../bridge.js';
 
 export default class AudioParam {
-  public readonly defaultValue: number;
-  public readonly minValue: number;
-  public readonly maxValue: number;
+  // Sveltynx: read when asked, and the engine sends the three together.
+  get defaultValue(): number {
+    return this.audioParam.defaultValue;
+  }
+  get minValue(): number {
+    return this.audioParam.minValue;
+  }
+  get maxValue(): number {
+    return this.audioParam.maxValue;
+  }
+  private hasCurve = false;
 
   constructor(
     public readonly audioParam: IAudioParam,
     public readonly context: BaseAudioContext
   ) {
-    this.value = audioParam.value;
-    this.defaultValue = audioParam.defaultValue;
-    this.minValue = audioParam.minValue;
-    this.maxValue = audioParam.maxValue;
+    // Sveltynx: what `this.value = audioParam.value` did, in the engine and with the next batch.
+    seedParam(audioParam, context.context);
   }
 
   public get value(): number {
@@ -176,6 +183,10 @@ export default class AudioParam {
   }
 
   private checkCurveExclusion(eventData: AutomationEventData): void {
+    // Sveltynx: only a curve can clash with another event, so until there is one the
+    // engine is not asked.
+    if (eventData.type === AutomationEventType.SET_VALUE_CURVE) this.hasCurve = true;
+    else if (!this.hasCurve) return;
     const checkExclusionResult = this.audioParam.checkCurveExclusion(eventData);
 
     if (checkExclusionResult.status === 'error') {

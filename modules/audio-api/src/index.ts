@@ -2,11 +2,18 @@
 // react-native-audio-api's own (web-audio/), and its C++ engine plays the sound.
 import { install } from "./bridge.js";
 
+export { calls as engineCalls } from "./bridge.js";
+
 install();
 
 import AudioContext from "./web-audio/core/AudioContext.js";
 import OfflineAudioContext from "./web-audio/core/OfflineAudioContext.js";
+import AudioWorkletNode from "./worklet.js";
 
+export {
+	type DynamicsCompressorOptions,
+	default as DynamicsCompressorNode,
+} from "./compressor.js";
 export { default as AnalyserNode } from "./web-audio/core/AnalyserNode.js";
 export { default as AudioBuffer } from "./web-audio/core/AudioBuffer.js";
 export { default as AudioBufferQueueSourceNode } from "./web-audio/core/AudioBufferQueueSourceNode.js";
@@ -33,6 +40,11 @@ export { default as StereoPannerNode } from "./web-audio/core/StereoPannerNode.j
 export { default as WaveShaperNode } from "./web-audio/core/WaveShaperNode.js";
 export * from "./web-audio/errors/index.js";
 export type * from "./web-audio/types.js";
+export {
+	AudioWorklet,
+	type AudioWorkletNodeOptions,
+	default as AudioWorkletNode,
+} from "./worklet.js";
 export { AudioContext, OfflineAudioContext };
 
 // As in a browser, code written for one (a sound effect from an AI agent, say) finds AudioContext
@@ -40,3 +52,4 @@ export { AudioContext, OfflineAudioContext };
 const scope = globalThis as Record<string, unknown>;
 scope.AudioContext ??= AudioContext;
 scope.OfflineAudioContext ??= OfflineAudioContext;
+scope.AudioWorkletNode ??= AudioWorkletNode;

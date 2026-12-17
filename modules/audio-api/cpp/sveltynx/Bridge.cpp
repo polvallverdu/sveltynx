@@ -1,4 +1,6 @@
 #include "Bridge.h"
+#include "nodes/DynamicsCompressorNodeHostObject.h"
+#include "nodes/ProcessorNode.h"
 
 #include <audioapi/AudioAPIModuleInstaller.h>
 #include <audioapi/events/AudioEventHandlerRegistry.h>
@@ -330,6 +332,46 @@ Bridge::Bridge(std::function<void()> wake) : invoker_(std::make_shared<Invoker>(
       std::static_pointer_cast<audioapi::JsCallInvoker>(invoker_));
   std::shared_ptr<audioapi::JsCallInvoker> invoker = invoker_;
   audioapi::AudioAPIModuleInstaller::injectJSIBindings(&runtime_, invoker, registry_);
+  // What Sveltynx adds to the engine: the nodes it lacks.
+  runtime_.global().setProperty(
+      runtime_,
+      "__createDynamicsCompressor",
+      jsi::Function::createFromHostFunction(
+          runtime_,
+          jsi::PropNameID::forAscii(runtime_, "__createDynamicsCompressor"),
+          2,
+          [](jsi::Runtime &runtime, const jsi::Value &, const jsi::Value *args, size_t count) {
+            return DynamicsCompressorNodeHostObject::create(runtime, args, count);
+          }));
+  runtime_.global().setProperty(
+      runtime_,
+      "__createProcessorNode",
+      jsi::Function::createFromHostFunction(
+          runtime_,
+          jsi::PropNameID::forAscii(runtime_, "__createProcessorNode"),
+          4,
+          [](jsi::Runtime &runtime, const jsi::Value &, const jsi::Value *args, size_t count) {
+            return ProcessorNodeHostObject::create(runtime, args, count);
+          }));
+  // `this.value = audioParam.value` of upstream's AudioParam, without an answer to the page.
+  runtime_.global().setProperty(
+      runtime_,
+      "__seedParam",
+      jsi::Function::createFromHostFunction(
+          runtime_,
+          jsi::PropNameID::forAscii(runtime_, "__seedParam"),
+          2,
+          [](jsi::Runtime &runtime, const jsi::Value &, const jsi::Value *args, size_t count) {
+            if (count < 2 || !args[0].isObject() || !args[1].isObject()) {
+              throw jsi::JSError(runtime, "__seedParam takes a param and its context");
+            }
+            auto param = args[0].getObject(runtime);
+            auto value = param.getProperty(runtime, "value");
+            param.setProperty(runtime, "value", value);
+            auto time = args[1].getObject(runtime).getProperty(runtime, "currentTime");
+            param.getPropertyAsFunction(runtime, "setValueAtTime").callWithThis(runtime, param, value, time);
+            return jsi::Value::undefined();
+          }));
   // Object 0 is the global object, which has __createAudioContext and __AudioEventEmitter.
   objects_[0] = Runtime::dataOf(runtime_.global());
 }
@@ -531,6 +573,19 @@ jsi::Value Bridge::runOne(const Json &op, const uint8_t *bytes, size_t size, int
     into = static_cast<int64_t>(numberOf(op.items.at(1)));
     auto target = runtime_.toObject(object(static_cast<int64_t>(numberOf(op.items.at(2)))));
     return target.getProperty(runtime_, textOf(op.items.at(3)).c_str());
+  }
+  if (kind == "m") {
+    // Many reads at once: [[object, name], ...]. An object already let go of reads as undefined.
+    const auto &pairs = op.items.at(2).items;
+    auto values = jsi::Array(runtime_, pairs.size());
+    for (size_t i = 0; i < pairs.size(); i++) {
+      auto found = objects_.find(static_cast<int64_t>(numberOf(pairs[i].items.at(0))));
+      if (found != objects_.end()) {
+        auto target = runtime_.toObject(found->second);
+        values.setValueAtIndex(runtime_, i, target.getProperty(runtime_, textOf(pairs[i].items.at(1)).c_str()));
+      }
+    }
+    return values;
   }
   if (kind == "w") {
     auto target = runtime_.toObject(object(static_cast<int64_t>(numberOf(op.items.at(1)))));

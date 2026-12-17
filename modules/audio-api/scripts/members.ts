@@ -70,6 +70,20 @@ for (const name of FILLS) {
 	if (!kinds.has(name)) throw new Error(`No method ${name} in jsi-interfaces.ts`);
 	kinds.set(name, "a");
 }
+// What Sveltynx's own nodes add (src/compressor.ts).
+const OURS: Record<string, string> = {
+	threshold: "q",
+	knee: "q",
+	ratio: "q",
+	attack: "q",
+	release: "q",
+	reduction: "p",
+};
+for (const [name, kind] of Object.entries(OURS)) {
+	if (kinds.has(name) && kinds.get(name) !== kind)
+		throw new Error(`${name} is already a ${kinds.get(name)}`);
+	kinds.set(name, kind);
+}
 const entries = [...kinds].sort(([a], [b]) => (a < b ? -1 : 1));
 fs.writeFileSync(
 	path.join(root, "src/members.ts"),

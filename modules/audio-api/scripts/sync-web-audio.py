@@ -25,6 +25,61 @@ audio_types = os.path.join(target, "Audio/types.ts")
 text = open(audio_types).read().replace("import { ReactNode } from 'react';\n", "type ReactNode = unknown;\n")
 open(audio_types, "w").write(text)
 
+# Upstream's classes ask the engine for values right away, which costs a call through the bridge
+# each time here (in React Native it is a direct call). These patches make them ask later, or not at all.
+PATCHES = {
+    "core/AudioNode.ts": [
+        (
+            "  readonly numberOfInputs: number;\n  readonly numberOfOutputs: number;\n",
+            "  // Sveltynx: read when asked, so that making a node waits for nothing.\n"
+            "  get numberOfInputs(): number {\n    return this.node.numberOfInputs;\n  }\n"
+            "  get numberOfOutputs(): number {\n    return this.node.numberOfOutputs;\n  }\n",
+        ),
+        (
+            "    this.numberOfInputs = this.node.numberOfInputs;\n    this.numberOfOutputs = this.node.numberOfOutputs;\n",
+            "",
+        ),
+    ],
+    "core/AudioParam.ts": [
+        (
+            "import type BaseAudioContext from './BaseAudioContext';\n",
+            "import type BaseAudioContext from './BaseAudioContext';\nimport { seedParam } from '../../bridge';\n",
+        ),
+        (
+            "  public readonly defaultValue: number;\n  public readonly minValue: number;\n  public readonly maxValue: number;\n",
+            "  // Sveltynx: read when asked, and the engine sends the three together.\n"
+            "  get defaultValue(): number {\n    return this.audioParam.defaultValue;\n  }\n"
+            "  get minValue(): number {\n    return this.audioParam.minValue;\n  }\n"
+            "  get maxValue(): number {\n    return this.audioParam.maxValue;\n  }\n"
+            "  private hasCurve = false;\n",
+        ),
+        (
+            "    this.value = audioParam.value;\n"
+            "    this.defaultValue = audioParam.defaultValue;\n"
+            "    this.minValue = audioParam.minValue;\n"
+            "    this.maxValue = audioParam.maxValue;\n",
+            "    // Sveltynx: what `this.value = audioParam.value` did, in the engine and with the next batch.\n"
+            "    seedParam(audioParam, context.context);\n",
+        ),
+        (
+            "  private checkCurveExclusion(eventData: AutomationEventData): void {\n",
+            "  private checkCurveExclusion(eventData: AutomationEventData): void {\n"
+            "    // Sveltynx: only a curve can clash with another event, so until there is one the\n"
+            "    // engine is not asked.\n"
+            "    if (eventData.type === AutomationEventType.SET_VALUE_CURVE) this.hasCurve = true;\n"
+            "    else if (!this.hasCurve) return;\n",
+        ),
+    ],
+}
+for name, edits in PATCHES.items():
+    path = os.path.join(target, name)
+    text = open(path).read()
+    for old, new in edits:
+        if text.count(old) != 1:
+            sys.exit(f"Upstream changed {name}: the patch for {old.strip()[:60]!r} no longer fits")
+        text = text.replace(old, new)
+    open(path, "w").write(text)
+
 pattern = re.compile(r"""((?:from|import)\s*\(?\s*)(['"])(\.{1,2}(?:/[^'"]*)?)\2""")
 
 for folder, _, files in os.walk(target):

@@ -17,7 +17,7 @@ file(GLOB_RECURSE ENGINE_SOURCES CONFIGURE_DEPENDS "${ENGINE}/audioapi/*.cpp" "$
 list(FILTER ENGINE_SOURCES EXCLUDE REGEX ".*(FfmpegDecoder|AudioRecorderHostObject|AudioThreadGuard)\\.cpp$|.*miniaudio_lib(opus|vorbis)\\.c$")
 file(GLOB_RECURSE PLATFORM_SOURCES CONFIGURE_DEPENDS "${PLATFORM}/audioapi/*.cpp")
 file(GLOB DSP_SOURCES CONFIGURE_DEPENDS "${ENGINE}/audioapi/dsp/*.cpp" "${ENGINE}/audioapi/dsp/**/*.cpp")
-set_source_files_properties(${DSP_SOURCES} "${ENGINE}/audioapi/utils/MiniaudioImplementation.cpp" PROPERTIES COMPILE_FLAGS "-O3")
+set_source_files_properties(${DSP_SOURCES} "${ENGINE}/audioapi/utils/MiniaudioImplementation.cpp" "${OURS}/nodes/DynamicsCompressorNode.cpp" PROPERTIES COMPILE_FLAGS "-O3")
 # Newer Android functions are looked up when the library loads, and each call checks that it is there.
 set_source_files_properties(${PLATFORM_SOURCES} PROPERTIES COMPILE_FLAGS "-O3 -D__ANDROID_UNAVAILABLE_SYMBOLS_ARE_WEAK__ -Werror=unguarded-availability")
 
@@ -27,6 +27,10 @@ add_library(sveltynx-audio-api SHARED
   ${CMAKE_CURRENT_SOURCE_DIR}/jsi/jsi/jsi.cpp
   ${OURS}/Runtime.cpp
   ${OURS}/Bridge.cpp
+  ${OURS}/nodes/DynamicsCompressorNode.cpp
+  ${OURS}/nodes/DynamicsCompressorNodeHostObject.cpp
+  ${OURS}/nodes/ProcessorNode.cpp
+  ${OURS}/android/Processors.cpp
   ${OURS}/android/Engine.cpp
   ${OURS}/android/NativeFileInfo.cpp)
 

@@ -11,6 +11,7 @@ internal class Engine(context: Context, private val events: (String, ByteArray) 
 
 	init {
 		setDirs(context.filesDir.path, context.cacheDir.path)
+		Processors.context = context.applicationContext
 	}
 
 	/** Runs the page's operations, and answers with the last one's value and the bytes it points into. */

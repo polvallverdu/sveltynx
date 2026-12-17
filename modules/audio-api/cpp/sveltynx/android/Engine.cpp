@@ -14,6 +14,10 @@
 #include <atomic>
 #include <memory>
 
+namespace sveltynx {
+void startProcessors(JavaVM *javaVm, JNIEnv *jni);
+} // namespace sveltynx
+
 namespace {
 
 JavaVM *vm = nullptr;
@@ -82,6 +86,10 @@ extern "C" {
 
 JNIEXPORT jint JNI_OnLoad(JavaVM *javaVm, void *) {
   vm = javaVm;
+  JNIEnv *env = nullptr;
+  if (javaVm->GetEnv(reinterpret_cast<void **>(&env), JNI_VERSION_1_6) == JNI_OK) {
+    sveltynx::startProcessors(javaVm, env);
+  }
   return JNI_VERSION_1_6;
 }
 

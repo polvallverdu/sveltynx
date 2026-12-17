@@ -38,6 +38,8 @@ const forgotten = canForget
 			if (proxies.get(number) !== ref) return;
 			proxies.delete(number);
 			views.delete(number);
+			constants.delete(number);
+			fresh.delete(number);
 			enqueue(["f", number]);
 		})
 	: undefined;
@@ -73,8 +75,12 @@ function enqueue(op: Op): void {
 	}
 }
 
+/** How many calls went to the engine: for tests of how well the batches work. */
+export const calls = { count: 0 };
+
 /** Sends the batch, and answers with what its last operation gave. */
 function send(): unknown {
+	calls.count++;
 	const ops = queue;
 	const bytes = join();
 	queue = [];
@@ -278,6 +284,7 @@ function proxyFor(number: number, keep = false): object {
 					return (...args: unknown[]) => {
 						const made = nextNumber++;
 						enqueue(["c", made, number, key, ...args.map(encode)]);
+						fresh.add(made);
 						return proxyFor(made);
 					};
 				case "s":
@@ -314,6 +321,7 @@ function proxyFor(number: number, keep = false): object {
 					if (!object) {
 						const made = nextNumber++;
 						enqueue(["r", made, number, key]);
+						fresh.add(made);
 						object = proxyFor(made);
 						held.set(key, object);
 					}
@@ -322,6 +330,8 @@ function proxyFor(number: number, keep = false): object {
 				default:
 					// "then" is asked by `await`, which must not take a host object for a promise.
 					if (key === "then") return undefined;
+					if (key === "currentTime") return clock(number);
+					if (CONSTANTS.includes(key)) return constant(number, key);
 					return now(["r", 0, number, key]);
 			}
 		},
@@ -354,11 +364,61 @@ function keepInView(number: number, [source, channel, start = 0]: unknown[]): vo
 	samples.set(source.subarray(0, samples.length - from), from);
 }
 
+/**
+ * What never changes once an object is made. Upstream's classes read these for each node and
+ * AudioParam, so the first read gets them for every object made since, in one call.
+ */
+const CONSTANTS = ["numberOfInputs", "numberOfOutputs", "defaultValue", "minValue", "maxValue"];
+const constants = new Map<number, Map<string, unknown>>();
+/** Objects made since the constants were last read. */
+const fresh = new Set<number>();
+
+function constant(number: number, key: string): unknown {
+	const known = constants.get(number);
+	if (known?.has(key)) return known.get(key);
+	fresh.add(number);
+	const objects = [...fresh];
+	fresh.clear();
+	const pairs = objects.flatMap((object) => CONSTANTS.map((name) => [object, name]));
+	const values = now(["m", 0, pairs]) as unknown[];
+	objects.forEach((object, i) => {
+		const own = CONSTANTS.map((name, j): [string, unknown] => [
+			name,
+			values[i * CONSTANTS.length + j],
+		]);
+		constants.set(object, new Map(own));
+	});
+	return constants.get(number)?.get(key);
+}
+
+/**
+ * A context's `currentTime`, which the classes read for each change of an AudioParam. It is asked
+ * again after 2 ms, so code that waits for a time by reading it in a loop still sees it move.
+ */
+const clocks = new Map<number, { time: number; at: number }>();
+function clock(number: number): number {
+	const known = clocks.get(number);
+	const at = performance.now();
+	if (known && at - known.at < 2) return known.time;
+	const time = now(["r", 0, number, "currentTime"]) as number;
+	clocks.set(number, { time, at });
+	return time;
+}
+
+/** What upstream's AudioParam did with `this.value = audioParam.value`: in the engine, with the next batch. */
+export function seedParam(param: unknown, context: unknown): void {
+	enqueue(["g", 0, "__seedParam", encode(param), encode(context)]);
+}
+
 /** Calls a function of the engine's global object, which makes an object that stays until the page closes. */
-function global(name: string, keep: boolean) {
+function global(name: string, keep: boolean, wait = false) {
 	return (...args: unknown[]) => {
 		const made = nextNumber++;
-		enqueue(["g", made, name, ...args.map(encode)]);
+		const op = ["g", made, name, ...args.map(encode)];
+		// One that can fail for a reason the page cannot see beforehand says so at once.
+		if (wait) now(op);
+		else enqueue(op);
+		fresh.add(made);
 		return proxyFor(made, keep);
 	};
 }
@@ -379,6 +439,8 @@ export function install(): void {
 	scope.__createAudioContext = global("__createAudioContext", true);
 	scope.__createOfflineAudioContext = global("__createOfflineAudioContext", true);
 	scope.__createAudioBuffer = global("__createAudioBuffer", false);
+	scope.__createDynamicsCompressor = global("__createDynamicsCompressor", false);
+	scope.__createProcessorNode = global("__createProcessorNode", false, true);
 	scope.__createAudioDecoder = global("__createAudioDecoder", false);
 	let emitter: object | undefined;
 	Object.defineProperty(scope, "__AudioEventEmitter", {

@@ -26,6 +26,8 @@ export const PannerNode = scope.PannerNode;
 export const PeriodicWave = scope.PeriodicWave;
 export const StereoPannerNode = scope.StereoPannerNode;
 export const WaveShaperNode = scope.WaveShaperNode;
+export const AudioWorkletNode = scope.AudioWorkletNode;
+export const AudioWorklet = scope.AudioWorklet;
 
 /** Decodes a whole file, as a context's decodeAudioData does. */
 export async function decodeAudioData(
@@ -35,3 +37,6 @@ export async function decodeAudioData(
 	const context = new OfflineAudioContext(1, 1, sampleRate ?? 44100);
 	return context.decodeAudioData(data);
 }
+
+/** How many calls went to the engine: none in a browser. */
+export const engineCalls = { count: 0 };
