@@ -139,36 +139,36 @@ A video with sound needs the microphone. Add `media: { recording: true }` to `sv
 
 To find faces, read text or measure light, write a frame processor: a class in Kotlin and Swift, in a module of your app. The camera gives it each picture on a thread of its own, and drops the pictures that come while it is busy. What it returns goes to `onframeresult`. Return `null` for most pictures, as each result wakes JavaScript.
 
-```kotlin title="modules/brightness/android/src/main/kotlin/com/example/Brightness.kt"
-class Brightness : FrameProcessor {
+```kotlin title="modules/lightness/android/src/main/kotlin/com/example/Lightness.kt"
+class Lightness : FrameProcessor {
 	override fun process(frame: ImageProxy): Map<String, Any?>? {
 		val light = frame.planes[0].buffer.get(0).toInt() and 0xFF
-		return mapOf("brightness" to light)
+		return mapOf("lightness" to light)
 	}
 }
 ```
 
-```xml title="modules/brightness/android/src/main/AndroidManifest.xml"
-<meta-data android:name="dev.sveltynx.camera.processor.brightness" android:value="com.example.Brightness" />
+```xml title="modules/lightness/android/src/main/AndroidManifest.xml"
+<meta-data android:name="dev.sveltynx.camera.processor.lightness" android:value="com.example.Lightness" />
 ```
 
 Its `build.gradle.kts` has `implementation(project(":sveltynx_camera"))`. On iOS the class has an Objective-C name and the method `processFrame:`, and the module's `package.json` names it:
 
-```swift title="modules/brightness/ios/Brightness.swift"
-@objc(Brightness) final class Brightness: NSObject {
-	@objc func processFrame(_ frame: CMSampleBuffer) -> NSDictionary? { ["brightness": 0] }
+```swift title="modules/lightness/ios/Lightness.swift"
+@objc(Lightness) final class Lightness: NSObject {
+	@objc func processFrame(_ frame: CMSampleBuffer) -> NSDictionary? { ["lightness": 0] }
 }
 ```
 
-```json title="modules/brightness/package.json"
-"sveltynx": { "android": "android", "ios": { "path": "ios", "infoPlist": { "SveltynxFrameProcessors": { "brightness": "Brightness" } } } }
+```json title="modules/lightness/package.json"
+"sveltynx": { "android": "android", "ios": { "path": "ios", "infoPlist": { "SveltynxFrameProcessors": { "lightness": "Lightness" } } } }
 ```
 
 ```svelte
-<CameraView frameProcessor="brightness" onframeresult={(result) => (light = result.brightness)} />
+<CameraView frameProcessor="lightness" onframeresult={(result) => (light = result.lightness)} />
 ```
 
-`examples/native/modules/brightness` is a whole one. A name the app does not have makes `onmounterror` say so.
+`examples/native/modules/lightness` is a whole one. A name the app does not have makes `onmounterror` say so.
 
 <Aside type="caution">
 Photos, videos and frame processors on iOS are written but not yet built or tested.

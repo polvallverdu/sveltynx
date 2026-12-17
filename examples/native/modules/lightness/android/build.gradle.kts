@@ -1,7 +1,7 @@
 plugins { id("com.android.library") }
 
 android {
-	namespace = "dev.sveltynx.brightness"
+	namespace = "dev.sveltynx.lightness"
 	compileSdk = 37
 	defaultConfig { minSdk = 24 }
 }

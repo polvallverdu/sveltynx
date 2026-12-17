@@ -1,5 +1,5 @@
 {
-  "name": "brightness",
+  "name": "lightness",
   "private": true,
   "sveltynx": {
     "android": "android",
@@ -7,7 +7,7 @@
       "path": "ios",
       "infoPlist": {
         "SveltynxFrameProcessors": {
-          "brightness": "Brightness"
+          "lightness": "Lightness"
         }
       }
     }

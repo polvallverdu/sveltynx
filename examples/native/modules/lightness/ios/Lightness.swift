@@ -1,8 +1,8 @@
 import AVFoundation
 
-/// How bright the camera's picture is, from 0 to 255, twice a second: the example of a frame processor.
-@objc(Brightness)
-final class Brightness: NSObject {
+/// How light the camera's picture is, from 0 to 255, twice a second: the example of a frame processor.
+@objc(Lightness)
+final class Lightness: NSObject {
 	private var told = 0.0
 
 	@objc func processFrame(_ frame: CMSampleBuffer) -> NSDictionary? {
@@ -25,6 +25,6 @@ final class Brightness: NSObject {
 				count += 1
 			}
 		}
-		return ["brightness": Double(sum) / Double(max(count, 1)), "width": width, "height": height] as NSDictionary
+		return ["lightness": Double(sum) / Double(max(count, 1)), "width": width, "height": height] as NSDictionary
 	}
 }

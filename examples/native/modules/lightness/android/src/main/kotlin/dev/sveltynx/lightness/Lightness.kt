@@ -1,11 +1,11 @@
-package dev.sveltynx.brightness
+package dev.sveltynx.lightness
 
 import android.os.SystemClock
 import androidx.camera.core.ImageProxy
 import dev.sveltynx.camera.FrameProcessor
 
-/** How bright the camera's picture is, from 0 to 255, twice a second: the example of a frame processor. */
-class Brightness : FrameProcessor {
+/** How light the camera's picture is, from 0 to 255, twice a second: the example of a frame processor. */
+class Lightness : FrameProcessor {
 	private var told = 0L
 
 	override fun process(frame: ImageProxy): Map<String, Any?>? {
@@ -23,6 +23,6 @@ class Brightness : FrameProcessor {
 				count++
 			}
 		}
-		return mapOf("brightness" to sum.toDouble() / count, "width" to frame.width, "height" to frame.height)
+		return mapOf("lightness" to sum.toDouble() / count, "width" to frame.width, "height" to frame.height)
 	}
 }

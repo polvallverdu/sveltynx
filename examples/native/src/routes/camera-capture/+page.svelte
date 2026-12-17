@@ -6,7 +6,7 @@
 	import { equal, fails } from '#lib/checks.ts';
 	import Checks from '#lib/Checks.svelte';
 
-	// Photos, films, zoom, focus, flash and the app's own frame processor (modules/brightness).
+	// Photos, films, zoom, focus, flash and the app's own frame processor (modules/lightness).
 	let view: ReturnType<typeof Camera.CameraView> | undefined = $state();
 	let mode = $state<Camera.CameraMode>('picture');
 	let zoom = $state(0);
@@ -113,13 +113,13 @@
 		},
 		"the app's own frame processor tells how bright the picture is": async () => {
 			if (device.platform === 'web') return;
-			await open('picture', 'brightness');
+			await open('picture', 'lightness');
 			await until('two results', () => frames.length >= 2, 5000);
-			const [first] = frames as { brightness: number; width: number }[];
-			if (!(first.brightness > 0 && first.brightness < 255 && first.width > 0)) {
+			const [first] = frames as { lightness: number; width: number }[];
+			if (!(first.lightness > 0 && first.lightness < 255 && first.width > 0)) {
 				throw new Error(JSON.stringify(first));
 			}
-			console.info(`CHECK NOTE camera-capture: brightness ${JSON.stringify(first)}`);
+			console.info(`CHECK NOTE camera-capture: lightness ${JSON.stringify(first)}`);
 		},
 		'a frame processor that is not there fails with its name': async () => {
 			if (device.platform === 'web') return;
