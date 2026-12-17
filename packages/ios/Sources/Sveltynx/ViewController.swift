@@ -16,6 +16,11 @@ open class SveltynxViewController: UIViewController {
 	private var keyboardHeight: CGFloat = 0
 	private var laidOut = CGSize.zero
 	private var ready = false
+	private let updates = Updates.shared
+	private let pictures = Pictures()
+	private let fonts = Fonts()
+	/// Where the page on the screen came from.
+	private var server: String?
 
 	public init(link: String?, history: String?) {
 		self.link = link
@@ -64,8 +69,15 @@ open class SveltynxViewController: UIViewController {
 
 	// MARK: Loading
 
+	/// Shows the newest bundle that the app has, from its start.
+	func reload() {
+		// Not inside the call from JavaScript, as that goes away.
+		DispatchQueue.main.async { self.load(server: self.server) }
+	}
+
 	/// Shows the app from the start, from the development server's address or from the app itself.
 	func load(server: String?) {
+		self.server = server
 		if let old = lynxView {
 			old.removeFromSuperview()
 			old.clearForDestroy()
@@ -73,6 +85,7 @@ open class SveltynxViewController: UIViewController {
 		modules?.destroy()
 		let freshModules = ModuleHost(controller: self)
 		modules = freshModules
+		updates?.launch()
 		let provider = BundleProvider(server: server)
 		let fresh = LynxView { [weak self] builder in
 			guard let self else { return }
@@ -82,6 +95,9 @@ open class SveltynxViewController: UIViewController {
 			Elements.register(in: config)
 			builder.config = config
 			builder.enableMTSModule = true
+			builder.enableGenericResourceFetcher = .true
+			builder.mediaResourceFetcher = self.pictures
+			builder.addLynxResourceProvider(LYNX_PROVIDER_TYPE_FONT, provider: self.fonts)
 			builder.frame = self.view.bounds
 			builder.fontScale = UIFontMetrics.default.scaledValue(for: 1)
 			builder.screenSize = UIScreen.main.bounds.size
@@ -89,7 +105,7 @@ open class SveltynxViewController: UIViewController {
 		fresh.layoutWidthMode = .exact
 		fresh.layoutHeightMode = .exact
 		fresh.backgroundColor = .clear
-		let lifecycle = Lifecycle(self)
+		let lifecycle = Lifecycle(self, link: link)
 		fresh.addLifecycleClient(lifecycle)
 		self.lifecycle = lifecycle
 		lynxView = fresh
@@ -112,6 +128,13 @@ open class SveltynxViewController: UIViewController {
 			return
 		}
 		lynxView.updateGlobalProps(with: ["openedLink": link, "openedAt": String(DispatchTime.now().uptimeNanoseconds)])
+	}
+
+	func frameOf(_ element: Int, in view: UIView) -> CGRect? {
+		guard let lynxView, let index = Int32(exactly: element),
+			let element = lynxView.findUI(by: index), lynxView.window === view.window, view.window != nil
+		else { return nil }
+		return lynxView.convert(element.getBoundingClientRect(), to: view)
 	}
 
 	func hideSplash() {
@@ -148,9 +171,16 @@ open class SveltynxViewController: UIViewController {
 		return style == .dark ? .dark : .light
 	}
 
+	static var interfaceStyle: UIUserInterfaceStyle {
+		switch Storage.colorScheme {
+		case "dark": return .dark
+		case "light": return .light
+		default: return .unspecified
+		}
+	}
+
 	func updateProps() {
-		let chosen = Storage.colorScheme
-		let style: UIUserInterfaceStyle = chosen == "dark" ? .dark : chosen == "light" ? .light : .unspecified
+		let style = Self.interfaceStyle
 		if view.window?.overrideUserInterfaceStyle != style { view.window?.overrideUserInterfaceStyle = style }
 		lynxView?.updateGlobalProps(with: shellProps())
 	}
@@ -210,21 +240,77 @@ open class SveltynxViewController: UIViewController {
 
 	// MARK: Lynx's side
 
-	/// What Lynx says about the page. It reports in the order they happen.
+	/// Shows the bundle from before the update, if the update is what failed. The link that opened the
+	/// app is for that one then.
+	private func goBack(_ reason: String, link: String?) -> Bool {
+		guard updates?.failed(reason) == true else { return false }
+		self.link = link
+		// Not inside the call from Lynx, as its view goes away.
+		DispatchQueue.main.async { self.load(server: nil) }
+		return true
+	}
+
+	/// What Lynx says about one page. It reports in the order they happen.
 	private final class Lifecycle: NSObject, LynxViewLifecycle {
 		private weak var controller: SveltynxViewController?
-		init(_ controller: SveltynxViewController) { self.controller = controller }
+		private let link: String?
+		private var error = ""
+		private var isShown = false
+
+		init(_ controller: SveltynxViewController, link: String?) {
+			self.controller = controller
+			self.link = link
+		}
+
+		/// On the main thread, and not for a page that another one has replaced.
+		private func report(_ view: LynxView, _ body: @escaping (SveltynxViewController) -> Void) {
+			DispatchQueue.main.async { [weak view] in
+				guard let controller = self.controller, let view, controller.lynxView === view else { return }
+				body(controller)
+			}
+		}
 
 		func lynxViewDidFirstScreen(_ view: LynxView!) {
-			DispatchQueue.main.async { self.controller?.hideSplash() }
+			report(view) { controller in
+				self.isShown = true
+				// The page threw before it drew anything. Lynx calls this then too.
+				if controller.lynxView?.subviews.isEmpty != false, controller.goBack(self.error, link: self.link) { return }
+				controller.hideSplash()
+				controller.updates?.succeeded()
+				controller.updates?.lookOnce()
+			}
+		}
+
+		/// The bundle is not there, or is no bundle.
+		func lynxView(_ view: LynxView!, didLoadFailedWithUrl url: String!, error: Error!) {
+			let message = Self.message(error)
+			report(view) { controller in
+				if controller.goBack(message, link: self.link) { return }
+				controller.hideSplash()
+				controller.devServer?.showOverlay(title: "The app did not load", message: message)
+			}
 		}
 
 		func lynxView(_ view: LynxView!, didRecieveError error: Error!) {
-			DispatchQueue.main.async {
-				self.controller?.hideSplash()
+			let message = Self.message(error)
+			report(view) { controller in
+				if controller.updates?.running == nil { controller.hideSplash() }
 				guard let lynxError = error as? LynxError, lynxError.level == LynxErrorLevelError else { return }
-				self.controller?.devServer?.show(error: lynxError)
+				// An update that never gets to a first screen must not leave the user with the splash.
+				if controller.updates?.running != nil, !self.isShown {
+					DispatchQueue.main.asyncAfter(deadline: .now() + 2) {
+						self.report(view) { controller in
+							if !self.isShown, !controller.goBack(message, link: self.link) { controller.hideSplash() }
+						}
+					}
+				}
+				self.error = message
+				controller.devServer?.show(error: lynxError)
 			}
+		}
+
+		private static func message(_ error: Error?) -> String {
+			(error as? LynxError)?.summaryMessage ?? error?.localizedDescription ?? ""
 		}
 	}
 }
@@ -242,10 +328,7 @@ private final class BundleProvider: NSObject, LynxTemplateProvider {
 					guard let address = URL(string: "\(server)/\(url!)") else { throw URLError(.badURL) }
 					data = try Data(contentsOf: address)
 				} else {
-					guard let file = Bundle.main.url(forResource: "bundle/\(url!)", withExtension: nil) else {
-						throw CocoaError(.fileNoSuchFile)
-					}
-					data = try Data(contentsOf: file)
+					data = try Data(contentsOf: Assets.file(url))
 				}
 				callback(data, nil)
 			} catch {

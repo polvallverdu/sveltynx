@@ -65,6 +65,8 @@ Colors are variables in `src/app.css`, under `.light` and `.dark`. `tailwind.con
 | `--border` | Outlines |
 | `--input` | The off state of a `Switch`, the handle of a `Sheet`, and the empty part of a `Progress` and a `Skeleton` |
 
+[The phone's own dialogs](/guides/dialogs/#colors) use these colors too, if they are written as `#c2410c`.
+
 A few variables have a meaning of their own.
 
 | Variable | Colors or sizes |
@@ -72,6 +74,7 @@ A few variables have a meaning of their own.
 | `--screen-background`, `--screen-color` | Every screen, and its text |
 | `--tab-bar-background`, `--tab-bar-border`, `--tab-color`, `--tab-active-color` | The tabs |
 | `--drawer-width`, `--drawer-background`, `--drawer-backdrop` | The menu of `Drawer`, and what is around the page while it is smaller |
+| `--slider-color`, `--slider-track-color` | The chosen part and the rest of a [`Slider`](/components/slider/) |
 | `--safe-top`, `--safe-right`, `--safe-bottom`, `--safe-left` | The status bar, the notch and the home line |
 | `--screen-bottom` | The bottom edge, for what covers the tab bar |
 
@@ -114,10 +117,6 @@ Put the font file in `src` and name it in a style. `.ttf` and `.otf` work on all
 	font-family: "Inter";
 }
 ```
-
-<Aside>
-On iOS, fonts from a file were not tried yet.
-</Aside>
 
 ## Dark mode
 

@@ -44,15 +44,18 @@ class Icon(context: LynxContext) : LynxUI<Icon.Lines>(context) {
 
 	@LynxProp(name = "color")
 	fun setColor(color: Dynamic?) {
-		mView.paint.color = when (color?.type) {
-			ReadableType.Int, ReadableType.Long, ReadableType.Number -> color.asDouble().toLong().toInt()
-			ReadableType.String -> Color.parseColor(color.asString())
-			else -> Color.BLACK
-		}
+		mView.paint.color = colorOf(color)
 		mView.invalidate()
 	}
 
 	private companion object {
 		const val GRID = 24f
 	}
+}
+
+/** The CSS `color` of an element. */
+internal fun colorOf(color: Dynamic?): Int = when (color?.type) {
+	ReadableType.Int, ReadableType.Long, ReadableType.Number -> color.asDouble().toLong().toInt()
+	ReadableType.String -> Color.parseColor(color.asString())
+	else -> Color.BLACK
 }

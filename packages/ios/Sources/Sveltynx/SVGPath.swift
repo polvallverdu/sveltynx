@@ -2,8 +2,8 @@ import CoreGraphics
 import Foundation
 
 /// The `d` of an SVG `<path>`, as a `CGPath`. Icon sets such as Lucide are written in it.
-enum SVGPath {
-	static func parse(_ data: String) -> CGPath? {
+public enum SVGPath {
+	public static func parse(_ data: String) -> CGPath? {
 		var scanner = Scanner(data)
 		let path = CGMutablePath()
 		var current = CGPoint.zero

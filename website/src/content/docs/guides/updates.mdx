@@ -3,13 +3,7 @@ title: Updates
 description: Give installed apps new pages from your website, without the store.
 ---
 
-import { Aside } from '@astrojs/starlight/components';
-
 Most of an app is not native code but your pages: Svelte, styles, pictures and fonts. An installed app can take new ones from your website. You deploy the website as always, and the apps follow.
-
-<Aside type="caution">
-So far only Android apps take updates.
-</Aside>
 
 ```js title="sveltynx.config.js"
 export default defineConfig({
@@ -46,7 +40,7 @@ An update cannot bring native code. If you add a native module, update Sveltynx,
 You do not have to keep track of that. `sveltynx build` names the native code of the app by what is in it, the **runtime version**:
 
 ```
-Updates reach Android apps 13665d44912db9df and iOS apps 024ea8da4e611170
+Updates reach Android apps 065150ed906da870 and iOS apps 024ea8da4e611170
 ```
 
 An app only takes updates made for its own. Those with older native code stay with what they have until the user updates them in the store. To see whether a deploy reaches the app in the store, compare the line with the one of the build that you uploaded.

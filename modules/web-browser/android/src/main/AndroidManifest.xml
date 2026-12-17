@@ -1,0 +1,25 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+	<!-- Android hides other apps from this one, unless it says which it looks for. -->
+	<queries>
+		<intent>
+			<action android:name="android.support.customtabs.action.CustomTabsService" />
+		</intent>
+		<intent>
+			<action android:name="android.intent.action.VIEW" />
+			<category android:name="android.intent.category.BROWSABLE" />
+			<data android:scheme="https" />
+		</intent>
+	</queries>
+	<application>
+		<meta-data android:name="dev.sveltynx.module.WebBrowser" android:value="dev.sveltynx.webbrowser.WebBrowserModule" />
+		<meta-data android:name="dev.sveltynx.links.WebBrowser" android:value="dev.sveltynx.webbrowser.AuthRedirect" />
+		<meta-data android:name="dev.sveltynx.scheme" android:value="${scheme}" />
+		<activity
+			android:name=".BrowserActivity"
+			android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboard|keyboardHidden|uiMode|density"
+			android:exported="false"
+			android:launchMode="singleTask"
+			android:taskAffinity="${applicationId}.browser"
+			android:theme="@android:style/Theme.Translucent.NoTitleBar" />
+	</application>
+</manifest>

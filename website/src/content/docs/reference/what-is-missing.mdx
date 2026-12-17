@@ -14,6 +14,7 @@ Nothing is published on npm. Android, iOS and the website work. All measurements
 - **iOS on a real iPhone.** `sveltynx ios` installs the app only in the simulator. It builds for real iPhones too, but nobody has run that build. Signing, installing on a device and universal links (links on your own domain that open the app) were not tried. The custom scheme link opens the app in the simulator. Rotation was checked by the layout the app reports, not by a screenshot.
 - **A real phone.** All measurements are from an emulator, which draws without a graphics card. Smoothness on a real phone is not known.
 - **Parts of the native modules.** The app cannot follow the location while it is closed. Push notifications work on Android, and were not tried on an iPhone. `@sveltynx/sqlite` has neither SQLCipher nor libSQL. A camera view inside a page is missing: `@sveltynx/image-picker` opens the phone's own camera.
+- **Signing in on iOS.** [Signing in](/guides/sign-in/) with the browser or with Google works on Android and the website. The native parts for iOS are not written yet, and neither is the one for Sign in with Apple. Google's own window was not tried with a real Google project.
 - **Some of the modules on a real iPhone.** They pass their checks in the simulator, where a photo from the camera and secrets behind Face ID could not be tried.
 - **VoiceOver, heard.** Apps tell iOS what each thing is, which was checked in the simulator. Nobody has used one with VoiceOver on a phone yet.
 - **Parts of `Intl`.** `Segmenter` and `DurationFormat`, and a few options on Android. See [Languages and regions](/guides/languages/#what-does-not-work).
@@ -22,7 +23,6 @@ Nothing is published on npm. Android, iOS and the website work. All measurements
 - **Moving an app's heavy work to the background thread**, with a `background()`.
 - **An app in a store.** Signed builds for Google Play work, but none was uploaded yet. `sveltynx ios --store` builds and checks the app for the App Store, but its signature was never tried, as that needs a paid Apple account. [Apple could still refuse](/guides/release/#what-apple-could-still-refuse) a library that comes with Lynx.
 - **A development app for phones,** to try your app without building it. It is part of the plan.
-- **Updates without the store on iOS.** [Android has them](/guides/updates/).
 
 ## Known problems
 
