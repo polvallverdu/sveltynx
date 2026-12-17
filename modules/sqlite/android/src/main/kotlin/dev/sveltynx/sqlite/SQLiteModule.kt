@@ -152,11 +152,23 @@ class SQLiteModule : Module() {
 
 	override fun onDestroy() {
 		synchronized(this) { isDestroyed = true }
-		for (database in databases.values) {
-			// The page is gone, and so is whoever waits for a long query.
-			runCatching { database.interrupt() }
-			runCatching { database.lock.withLock { database.close(finalize = true) } }
-		}
+		val left = databases.values.toMutableList()
 		databases.clear()
+		// The screen waits here, so it does not wait for one database while that one waits for another.
+		while (left.isNotEmpty()) {
+			left.removeAll { database ->
+				// The page is gone, and so is whoever waits for a long query. One that was about to start
+				// does not see the first interrupt.
+				runCatching { database.interrupt() }
+				if (!database.lock.tryLock()) return@removeAll false
+				try {
+					runCatching { database.close(finalize = true) }
+				} finally {
+					database.lock.unlock()
+				}
+				true
+			}
+			if (left.isNotEmpty()) Thread.sleep(1)
+		}
 	}
 }
