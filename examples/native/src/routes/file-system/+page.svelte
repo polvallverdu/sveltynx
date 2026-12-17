@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { Directory, type DownloadPauseState, DownloadTask, File, FileHandle, Paths, type WatchEvent } from '@sveltynx/file-system';
+	import { device } from 'sveltynx/device';
 	import { sharedObjectCount } from 'sveltynx/module';
 	import * as Legacy from '@sveltynx/file-system/legacy';
 	import Checks from '#lib/Checks.svelte';
@@ -120,11 +121,17 @@
 			await later();
 			file.delete();
 			await later();
-			equal(heard, ['created a.txt', 'modified a.txt', 'created b/', 'renamed a.txt c.txt', 'deleted c.txt']);
+			const before = heard.slice();
 			watching.remove();
 			folder.createFile('d.txt');
 			await later();
-			equal([heard.length, sharedObjectCount()], [5, 0]);
+			equal([heard, sharedObjectCount()], [before, 0]);
+			// iOS only tells that a folder changed.
+			if (device.platform === 'ios') {
+				equal([...new Set(heard)], ['modified watched/']);
+			} else {
+				equal(heard, ['created a.txt', 'modified a.txt', 'created b/', 'renamed a.txt c.txt', 'deleted c.txt']);
+			}
 
 			const one: string[] = [];
 			const own = new File(folder, 'd.txt');

@@ -25,8 +25,12 @@ final class Watcher: SharedObject {
 
 	override func onObserve(_ event: String, observed: Bool) {
 		guard event == "change" else { return }
-		// Events come on the main thread, and the source tells it too.
-		DispatchQueue.main.async { observed ? self.start() : self.stop() }
+		// At once on the main thread, where JavaScript asks, so a write right after `watch()` is seen.
+		if Thread.isMainThread {
+			observed ? start() : stop()
+		} else {
+			DispatchQueue.main.async { observed ? self.start() : self.stop() }
+		}
 	}
 
 	override func onRelease() {
