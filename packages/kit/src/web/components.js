@@ -4,6 +4,7 @@ export { getDrawer } from "../drawer.js";
 export const controls = { native: true };
 
 export { default as BackHandler } from "./BackHandler.svelte";
+export { default as Blur } from "./Blur.svelte";
 export { default as DrawerHost } from "./DrawerHost.svelte";
 export { default as Icon } from "./Icon.svelte";
 export { default as List } from "./List.svelte";

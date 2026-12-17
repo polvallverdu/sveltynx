@@ -1,5 +1,6 @@
 <script>
 	import { device } from 'sveltynx/device';
+	import Row from './ComposeRow.svelte';
 	import Stack from './SwiftHStack.svelte';
 	import { enterUi } from './ui-context.js';
 
@@ -11,6 +12,11 @@
 
 {#if device.platform === 'ios'}
 	<Stack alignment={swift[alignment]} {spacing} {modifiers}>{@render children?.()}</Stack>
+{:else if device.platform === 'android'}
+	<Row
+		verticalAlignment={{ start: 'top', center: 'center', end: 'bottom' }[alignment]}
+		horizontalArrangement={{ spacedBy: spacing ?? 8 }}
+	>{@render children?.()}</Row>
 {:else}
 	<view
 		class={className}

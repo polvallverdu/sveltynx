@@ -1,6 +1,6 @@
 <script lang="ts">
-	import { device, theme } from 'sveltynx/device';
-	import * as material from '@sveltynx/kit/material';
+	import { device } from 'sveltynx/device';
+	import * as compose from '@sveltynx/kit/jetpack-compose';
 	import * as swiftUI from '@sveltynx/kit/swift-ui';
 
 	let { items, active, onSelect, floating = false }: {
@@ -9,6 +9,7 @@
 		floating?: boolean;
 		onSelect: (href: string) => void;
 	} = $props();
+	const colors = compose.available ? compose.useMaterialColors() : undefined;
 </script>
 
 {#if !device.keyboard}
@@ -20,16 +21,14 @@
 			{floating}
 			style={floating ? 'position: absolute; left: 0; right: 0; bottom: 0; z-index: 1' : undefined}
 		/>
-	{:else if material.available}
-		<view style="padding-bottom: var(--safe-bottom)">
-			<native-navigation-bar
-				flatten={false}
-				{items}
-				{active}
-				scheme={theme.current}
-				class="h-20"
-				onselect={(event: CustomEvent<{ href: string }>) => onSelect(event.detail.href)}
-			></native-navigation-bar>
+	{:else if compose.available}
+		<!-- Material's own bar. Its color goes on under the system's bar below it. -->
+		<view style="padding-bottom: var(--safe-bottom); background-color: {colors?.current.surfaceContainer}">
+			<compose.NavigationBar
+				items={items.map((item) => ({ label: item.label, path: item.iconPath }))}
+				selected={items.findIndex((item) => item.href === active)}
+				onSelect={(index) => onSelect(items[index].href)}
+			/>
 		</view>
 	{:else}
 		<view class="flex flex-row border-t border-border bg-background" role="tablist">

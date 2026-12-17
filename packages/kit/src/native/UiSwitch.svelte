@@ -1,7 +1,6 @@
 <script>
 	import { device } from 'sveltynx/device';
-	import MaterialSwitch from './MaterialSwitch.svelte';
-	import MaterialText from './MaterialText.svelte';
+	import ComposeSwitch from './ComposeSwitch.svelte';
 	import SwiftToggle from './SwiftToggle.svelte';
 	import { disabled as off, labelsHidden } from '../swift-ui-modifiers.js';
 
@@ -16,10 +15,7 @@
 {#if device.platform === 'ios'}
 	<SwiftToggle {label} isOn={value} onIsOnChange={set} modifiers={[off(disabled), !label && labelsHidden(), modifiers]} />
 {:else if device.platform === 'android'}
-	<view class={className} style="display: flex; flex-direction: row; align-items: center; gap: 12px; min-height: 48px">
-		{#if label}<MaterialText style="flex: 1; font-size: 16px">{label}</MaterialText>{/if}
-		<MaterialSwitch {value} enabled={!disabled} aria-label={label} onCheckedChange={set} />
-	</view>
+	<ComposeSwitch checked={value} onCheckedChange={set} {label} enabled={!disabled} />
 {:else}
 	<button
 		type="button"

@@ -207,6 +207,12 @@ internal class DrawerFrame(context: Context) : ScreenFrame(context) {
 	private var startY = 0f
 	private var startPosition = 0f
 
+	/** A slider or a pager under the finger says the drag is its own. */
+	override fun requestDisallowInterceptTouchEvent(disallow: Boolean) {
+		if (disallow && touch == Touch.WAITS && !isOutside) touch = Touch.IS_OF_THE_PAGE
+		super.requestDisallowInterceptTouchEvent(disallow)
+	}
+
 	/** Sees a touch before the page does, and takes it away from the page when it becomes a drag. */
 	override fun dispatchTouchEvent(event: MotionEvent): Boolean {
 		when (event.actionMasked) {

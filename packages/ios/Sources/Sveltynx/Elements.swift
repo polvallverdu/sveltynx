@@ -13,6 +13,7 @@ enum Elements {
 		config.registerUI(Drawer.self, withName: "native-drawer")
 		config.registerUI(BackHandler.self, withName: "native-back")
 		config.registerUI(Icon.self, withName: "native-icon")
+		config.registerUI(Blur.self, withName: "native-blur")
 		config.registerUI(SwiftHost.self, withName: "native-swift-host")
 		config.registerShadowNode(SwiftHostShadow.self, withName: "native-swift-host")
 		config.registerUI(SwiftNode.self, withName: "native-swift-node")

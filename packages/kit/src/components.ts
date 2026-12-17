@@ -105,6 +105,21 @@ export declare const Icon: Component<{
 	style?: string;
 }>;
 
+export interface BlurProps {
+	children?: Snippet;
+	/** How many pixels of blur. 20, unless you say otherwise. */
+	radius?: number;
+	class?: string;
+	style?: string;
+}
+
+/**
+ * A view that blurs what is behind it, for bars that float over a page. Its background color is the
+ * tint over the blur, so give it one that is partly clear. On the web it is `backdrop-filter`. On
+ * the phone it is the system's blur, as Lynx has none. Before Android 12 only the tint shows.
+ */
+export declare const Blur: Component<BlurProps>;
+
 /**
  * Whether the copied-in components use the platform's own controls where it has them: Material's on
  * Android and SwiftUI's on iOS. Set `controls.native = false` once, in the outermost layout,

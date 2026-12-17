@@ -1,7 +1,6 @@
 <script>
 	import { device } from 'sveltynx/device';
-	import MaterialCheckbox from './MaterialCheckbox.svelte';
-	import MaterialText from './MaterialText.svelte';
+	import ComposeCheckbox from './ComposeCheckbox.svelte';
 	import SwiftToggle from './SwiftToggle.svelte';
 	import SwiftLabel from './SwiftLabel.svelte';
 	import { buttonStyle, disabled as off, toggleStyle } from '../swift-ui-modifiers.js';
@@ -19,10 +18,7 @@
 		<SwiftLabel title={label ?? ''} systemImage={value ? 'checkmark.square.fill' : 'square'} />
 	</SwiftToggle>
 {:else if device.platform === 'android'}
-	<view class={className} style="display: flex; flex-direction: row; align-items: center; gap: 12px; min-height: 48px">
-		<MaterialCheckbox {value} enabled={!disabled} aria-label={label} onCheckedChange={set} />
-		{#if label}<MaterialText style="flex: 1; font-size: 16px">{label}</MaterialText>{/if}
-	</view>
+	<ComposeCheckbox checked={value} onCheckedChange={set} {label} enabled={!disabled} />
 {:else}
 	<button
 		type="button"

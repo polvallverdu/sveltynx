@@ -1,5 +1,7 @@
 <script>
 	import { device } from 'sveltynx/device';
+	import ComposeHost from './ComposeHost.svelte';
+	import TopAppBar from './ComposeTopAppBar.svelte';
 	import Icon from './Icon.svelte';
 
 	// `items` are the buttons on the right: { label, systemImage, icon, onPress, menu }. `systemImage`
@@ -7,6 +9,12 @@
 	let { title = '', large = false, onBack, items = [], leadingItems = [], tint, class: className = '' } = $props();
 
 	const back = 'M15 5l-7 7 7 7';
+	const compose = ({ onPress, icon, systemImage, menu, ...item }) => ({
+		...item,
+		path: icon,
+		onClick: onPress,
+		...(menu && { menu: menu.map(compose) })
+	});
 	let open = $state();
 
 	// The phone answers with an id, as it cannot keep a function.
@@ -33,6 +41,17 @@
 	></native-screen-header>
 	<!-- The page starts under the bar, and scrolls behind it. -->
 	<view style="height: {large ? 96 : 44}px; margin-top: var(--safe-top); flex-shrink: 0"></view>
+{:else if device.platform === 'android'}
+	<!-- Material's own bar. `icon` is the path of each button, and `onPress` its `onClick`. -->
+	<ComposeHost style="margin-top: var(--safe-top)" class={className}>
+		<TopAppBar
+			{title}
+			{large}
+			{onBack}
+			items={items.map(compose)}
+			leadingItems={leadingItems.map(compose)}
+		/>
+	</ComposeHost>
 {:else}
 	<view
 		class={className}

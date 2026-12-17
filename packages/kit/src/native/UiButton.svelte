@@ -1,22 +1,22 @@
 <script>
 	import { device } from 'sveltynx/device';
-	import MaterialButton from './MaterialButton.svelte';
-	import MaterialOutlinedButton from './MaterialOutlinedButton.svelte';
-	import MaterialTextButton from './MaterialTextButton.svelte';
+	import ComposeButton from './ComposeButton.svelte';
+	import ComposeOutlinedButton from './ComposeOutlinedButton.svelte';
+	import ComposeTextButton from './ComposeTextButton.svelte';
 	import SwiftButton from './SwiftButton.svelte';
 	import { buttonStyle, disabled as off } from '../swift-ui-modifiers.js';
 
 	let { children, label, variant = 'filled', disabled = false, onPress, modifiers, class: className = '', style = '' } = $props();
 
 	const swift = { filled: 'borderedProminent', outlined: 'bordered', text: 'borderless' };
-	const material = { filled: MaterialButton, outlined: MaterialOutlinedButton, text: MaterialTextButton };
+	const material = { filled: ComposeButton, outlined: ComposeOutlinedButton, text: ComposeTextButton };
 	const Material = $derived(material[variant]);
 </script>
 
 {#if device.platform === 'ios'}
 	<SwiftButton {label} {onPress} {children} modifiers={[buttonStyle(swift[variant]), off(disabled), modifiers]} />
 {:else if device.platform === 'android'}
-	<Material {label} {children} enabled={!disabled} onClick={onPress} class={className} {style} />
+	<Material {label} {children} enabled={!disabled} onClick={onPress} />
 {:else}
 	<button
 		type="button"

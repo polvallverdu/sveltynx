@@ -113,10 +113,9 @@ function nativeOf(node: LynxNode): NativeElement {
 }
 
 /** Our own elements: the phone's half reads `role` and `aria-*` there itself. */
-// `native-button` is a `<view>` that Android draws as Material's button.
-const SEMANTIC = new Set(["view", "text", "a", "button", "form", "native-button"]);
+const SEMANTIC = new Set(["view", "text", "a", "button", "form"]);
 /** What they are to a screen reader, unless the page says otherwise. */
-const ROLES: Record<string, string> = { a: "link", button: "button", "native-button": "button" };
+const ROLES: Record<string, string> = { a: "link", button: "button" };
 /** The names a screen reader's attributes have on the web, and Lynx's. */
 const ACCESSIBILITY: Record<string, string> = {
 	"aria-label": "accessibility-label",
@@ -179,11 +178,11 @@ function setAttribute(element: LynxNode, name: string, value: unknown): void {
 	scheduleFlush();
 }
 
-/** A SwiftUI view. SwiftUI draws its words, so it gets them as an attribute. */
-const SWIFT_NODE = "native-swift-node";
+/** A SwiftUI or a Jetpack Compose view. They draw their own words, so they get them as an attribute. */
+const DRAWN = new Set(["native-swift-node", "native-compose-node"]);
 
 function syncWords(parent: LynxNode | null): void {
-	if (parent?.data !== SWIFT_NODE || !parent.native) return;
+	if (!parent || !DRAWN.has(parent.data) || !parent.native) return;
 	let words = "";
 	for (let node = parent.first; node; node = node.next)
 		if (node.type === "text") words += node.data;
@@ -208,7 +207,7 @@ function insert(parent: LynxNode, node: LynxNode, anchor: LynxNode | null): void
 		node.type === "text" &&
 		parent.type === "element" &&
 		parent.data !== "text" &&
-		parent.data !== SWIFT_NODE &&
+		!DRAWN.has(parent.data) &&
 		node.data.trim()
 	) {
 		throw new Error(

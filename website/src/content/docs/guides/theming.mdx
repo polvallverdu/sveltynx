@@ -104,7 +104,7 @@ Buttons and fields are `rounded-lg`, cards are `rounded-xl`, and dialogs and she
 
 ## Native controls
 
-On Android, `Button`, `Switch`, `Checkbox`, `Progress` and `Spinner` use [Material 3 controls](/components/material/). On iOS, they use [SwiftUI controls](/components/swift-ui/), and `Tabs` uses a UIKit tab bar. These controls take colors from `src/theme.json` and switch with light and dark. The website draws the cross-platform versions.
+On Android, `Button`, `Switch`, `Checkbox`, `Progress` and `Spinner` use Material 3's own, from [Jetpack Compose](/components/jetpack-compose/). On iOS, they use [SwiftUI controls](/components/swift-ui/), and `Tabs` uses a UIKit tab bar. These controls take colors from `src/theme.json` and switch with light and dark. The website draws the cross-platform versions.
 
 | Component | On Android | On iOS |
 | --------- | ---------- | ------ |
@@ -128,15 +128,15 @@ To draw one yourself, give it `native={false}`. To draw all of them, as an app w
 
 A component's own `native` prop wins over `controls.native`.
 
-For Material as Android has it, in the phone's own colors (Material You) or made from one `seedColor`, use [`@sveltynx/kit/material`](/components/material/) directly. For the iOS system appearance and tint, use [`@sveltynx/kit/swift-ui`](/components/swift-ui/) directly.
+For Material as Android has it, in the phone's own colors (Material You) or made from one `seedColor`, use [`@sveltynx/kit/jetpack-compose`](/components/jetpack-compose/) directly. For the iOS system appearance and tint, use [`@sveltynx/kit/swift-ui`](/components/swift-ui/) directly.
 
 ## Glass
 
-A floating bar over a page looks best when it is tinted and blurs what is behind it. [`Glass`](/components/glass/) has the tint from `glass` and asks for the blur with `backdrop-filter`.
+A floating bar over a page looks best when it is tinted and blurs what is behind it. [`Glass`](/components/glass/) has the tint from `glass` and blurs with `Blur` from `@sveltynx/kit/components`.
 
-- On the website the blur works.
-- On Android the phone draws the tint and ignores the blur. Lynx 4 has no backdrop blur there, which was tried on an Android 16 emulator. `filter: blur` works on an element itself, but that does not blur what is behind it.
-- On iOS it was not tried.
+- On the website the blur is `backdrop-filter`.
+- On iOS and on Android 12 and later it is the system's blur, as Lynx has no backdrop blur of its own.
+- Before Android 12 the phone draws only the tint.
 
 So the tint has to be opaque enough to read on its own. The presets use 72%.
 

@@ -57,6 +57,6 @@ import Glass from '#lib/components/ui/Glass.svelte';
 ## Good to know
 
 - The tint is the `glass` color of your [theme](/guides/theming/), so it follows light and dark.
-- The blur is `backdrop-filter`. It works on the website. On Android the phone draws only the tint, as Lynx has no backdrop blur there. iOS was not tried. See [Theming](/guides/theming/#glass).
+- On the website the blur is `backdrop-filter`. On the phone it is `Blur` from `@sveltynx/kit/components`, which uses the system's blur, as Lynx has no backdrop blur. Before Android 12 the phone draws only the tint.
 - It is only a surface. A bar that floats at the top or the bottom needs `absolute` and a place, as in the example.
 - [`Button`](/components/button/) has a `glass` look for a button on it.

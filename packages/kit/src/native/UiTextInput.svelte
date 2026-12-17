@@ -1,5 +1,7 @@
 <script>
 	import { device } from 'sveltynx/device';
+	import ComposeTextField from './ComposeOutlinedTextField.svelte';
+	import { fillMaxWidth } from '../jetpack-compose-modifiers.js';
 	import SwiftTextField from './SwiftTextField.svelte';
 
 	let { value = $bindable(''), placeholder, onChangeText, onSubmitEditing, modifiers, class: className = '', style = '' } = $props();
@@ -12,6 +14,8 @@
 
 {#if device.platform === 'ios'}
 	<SwiftTextField text={value} {placeholder} onTextChange={set} onSubmit={() => onSubmitEditing?.(value)} {modifiers} />
+{:else if device.platform === 'android'}
+	<ComposeTextField {value} {placeholder} onValueChange={set} onSubmit={() => onSubmitEditing?.(value)} modifiers={[fillMaxWidth()]} />
 {:else}
 	<input
 		{value}

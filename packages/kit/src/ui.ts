@@ -2,8 +2,8 @@ import type { Component, Snippet } from "svelte";
 import type { Modifiers } from "./swift-ui-modifiers.js";
 
 /*
- * One set of components for every platform, after Expo UI's `@expo/ui`: SwiftUI on iOS, Material on
- * Android and HTML on the website. The same props mean the same everywhere.
+ * One set of components for every platform, after Expo UI's `@expo/ui`: SwiftUI on iOS, Jetpack
+ * Compose's Material 3 on Android and HTML on the website. The same props mean the same everywhere.
  *
  *   <Button label="Save" onPress={save} />
  *

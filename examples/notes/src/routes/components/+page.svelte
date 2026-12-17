@@ -2,7 +2,10 @@
 	import { goto } from '$app/navigation';
 	import { page } from '$app/state';
 	import { getDrawer, Icon } from '@sveltynx/kit/components';
-	import * as material from '@sveltynx/kit/material';
+	import * as compose from '@sveltynx/kit/jetpack-compose';
+	import {
+		background, fillMaxWidth, padding as composePadding, shapes, size, weight, width
+	} from '@sveltynx/kit/jetpack-compose/modifiers';
 	import * as swiftUI from '@sveltynx/kit/swift-ui';
 	import { accessibilityLabel, buttonBorderShape, buttonStyle, controlSize, frame } from '@sveltynx/kit/swift-ui/modifiers';
 	import { alert } from '@sveltynx/dialogs';
@@ -50,12 +53,19 @@
 	const drawer = getDrawer();
 	const moreIcon = 'M5 12h.01M12 12h.01M19 12h.01';
 	const tabs = [
-		{ href: 'controls', label: 'Controls', systemImage: 'slider.horizontal.3' },
-		{ href: 'search', label: 'Search', systemImage: 'magnifyingglass' },
-		{ href: 'more', label: 'More', systemImage: 'gearshape' }
+		{
+			href: 'controls', label: 'Controls', systemImage: 'slider.horizontal.3',
+			iconPath: ['M4 7h9', 'M17 7h3', 'M4 17h3', 'M11 17h9', 'M15 5v4', 'M9 15v4']
+		},
+		{
+			href: 'search', label: 'Search', systemImage: 'magnifyingglass',
+			iconPath: ['M11 4a7 7 0 1 0 0 14a7 7 0 0 0 0-14', 'M20 20l-4-4']
+		},
+		{ href: 'more', label: 'More', systemImage: 'gearshape', iconPath: moreIcon }
 	];
 	let active = $state('controls');
 	let result = $state('');
+	let volume = $state(0.4);
 	let platformQuery = $state('');
 	const floatsTabs = $derived(swiftUI.available && !page.data.user);
 
@@ -139,11 +149,49 @@
 								</swiftUI.GlassEffectContainer>
 							</swiftUI.VStack>
 						</swiftUI.Host>
-					{:else if material.available}
-						<view class="flex flex-row gap-3">
-							<material.FilledTonalButton label="Open drawer" onClick={() => (drawer.open = true)} />
-							<material.Button label="Show dialog" onClick={showDialog} />
-						</view>
+					{:else if compose.available}
+						<!-- One Compose tree: Compose lays these out, with Material's shapes, ripples and shadows. -->
+						<compose.Host>
+							<compose.Column verticalArrangement={{ spacedBy: 16 }} modifiers={[fillMaxWidth()]}>
+								<compose.Row horizontalArrangement={{ spacedBy: 12 }} verticalAlignment="center">
+									<compose.FilledTonalButton onClick={() => (drawer.open = true)}>
+										<compose.Icon name="menu" size={18} />
+										<compose.Spacer modifiers={[width(8)]} />
+										<compose.Text>Open drawer</compose.Text>
+									</compose.FilledTonalButton>
+									<compose.Button label="Show dialog" onClick={showDialog} />
+								</compose.Row>
+								<compose.ElevatedCard modifiers={[fillMaxWidth()]}>
+									<compose.Row
+										verticalAlignment="center"
+										horizontalArrangement={{ spacedBy: 16 }}
+										modifiers={[composePadding(16)]}
+									>
+										<compose.Box
+											contentAlignment="center"
+											modifiers={[size(40), background('primaryContainer', shapes.circle)]}
+										>
+											<compose.Icon name="star" tint="onPrimaryContainer" />
+										</compose.Box>
+										<compose.Column modifiers={[weight(1)]}>
+											<compose.Text style="titleMedium">Jetpack Compose</compose.Text>
+											<compose.Text style="bodyMedium" color="onSurfaceVariant">
+												Material 3, in the colors of this phone
+											</compose.Text>
+										</compose.Column>
+										<compose.DropdownMenu
+											items={[
+												{ label: 'Open drawer', name: 'menu', onClick: () => (drawer.open = true) },
+												{ label: 'Show dialog', name: 'info', onClick: showDialog }
+											]}
+										>
+											<compose.IconButton name="moreVert" contentDescription="More" />
+										</compose.DropdownMenu>
+									</compose.Row>
+								</compose.ElevatedCard>
+								<compose.Slider bind:value={volume} />
+							</compose.Column>
+						</compose.Host>
 					{:else}
 						<view class="flex flex-row gap-3">
 							<Button ontap={() => (drawer.open = true)}>Open drawer</Button>

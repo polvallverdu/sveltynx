@@ -1,7 +1,8 @@
 <!-- A bar that fills up. Without a value it moves by itself. -->
 <script lang="ts">
 	import { controls } from '@sveltynx/kit/components';
-	import * as material from '@sveltynx/kit/material';
+	import * as compose from '@sveltynx/kit/jetpack-compose';
+	import { fillMaxWidth, semantics } from '@sveltynx/kit/jetpack-compose/modifiers';
 	import * as swiftUI from '@sveltynx/kit/swift-ui';
 	import { accessibilityLabel, progressViewStyle, tint } from '@sveltynx/kit/swift-ui/modifiers';
 	import { theme as scheme } from 'sveltynx/device';
@@ -19,8 +20,18 @@
 	let { value, 'aria-label': label = 'Progress', native, class: className = '' }: Props = $props();
 
 	const c = $derived(tokens[scheme.current]);
-	// Android's own, in the colors of theme.json. See @sveltynx/kit/material.
-	const isMaterial = $derived(material.available && (native ?? controls.native));
+	// Android's own, from Jetpack Compose, in the colors of theme.json.
+	// Material's roles, in the colors of theme.json.
+	const roles = $derived({
+		primary: c.primary,
+		onPrimary: c['primary-foreground'],
+		onSurface: c.foreground,
+		onSurfaceVariant: c['muted-foreground'],
+		outline: c['muted-foreground'],
+		surfaceContainerHighest: c.input,
+		secondaryContainer: c.input
+	});
+	const isMaterial = $derived(compose.available && (native ?? controls.native));
 
 	const percent = $derived(Math.round(Math.min(100, Math.max(0, value ?? 0))));
 </script>
@@ -33,13 +44,12 @@
 		/>
 	</swiftUI.Host>
 {:else if isMaterial}
-	<material.LinearProgressIndicator
-		progress={value === undefined ? undefined : percent / 100}
-		color={c.primary}
-		trackColor={c.input}
-		class={className}
-		aria-label={label}
-	/>
+	<compose.Host colorOverrides={roles} class={className} aria-label={label}>
+		<compose.LinearProgressIndicator
+			progress={value === undefined ? undefined : percent / 100}
+			modifiers={[fillMaxWidth(), semantics({ contentDescription: label })]}
+		/>
+	</compose.Host>
 {:else}
 <view
 	class="h-2 w-full overflow-hidden rounded-full bg-input {className}"

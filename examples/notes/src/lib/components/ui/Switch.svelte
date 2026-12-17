@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { controls } from '@sveltynx/kit/components';
-	import * as material from '@sveltynx/kit/material';
+	import * as compose from '@sveltynx/kit/jetpack-compose';
 	import * as swiftUI from '@sveltynx/kit/swift-ui';
 	import { disabled as disabledModifier, labelsHidden, tint } from '@sveltynx/kit/swift-ui/modifiers';
 	import { theme as scheme } from 'sveltynx/device';
@@ -29,8 +29,18 @@
 	}: Props = $props();
 
 	const c = $derived(tokens[scheme.current]);
-	// Android's own control, in the colors of theme.json. See @sveltynx/kit/material.
-	const isMaterial = $derived(material.available && (native ?? controls.native));
+	// Android's own, from Jetpack Compose, in the colors of theme.json.
+	// Material's roles, in the colors of theme.json.
+	const roles = $derived({
+		primary: c.primary,
+		onPrimary: c['primary-foreground'],
+		onSurface: c.foreground,
+		onSurfaceVariant: c['muted-foreground'],
+		outline: c['muted-foreground'],
+		surfaceContainerHighest: c.input,
+		secondaryContainer: c.input
+	});
+	const isMaterial = $derived(compose.available && (native ?? controls.native));
 
 	function toggle() {
 		if (disabled) return;
@@ -52,21 +62,10 @@
 		{#if name}<input type="hidden" {name} value={checked ? 'on' : ''} disabled={!checked} />{/if}
 	</view>
 {:else if isMaterial}
-	<view class="flex min-h-12 flex-row items-center justify-between gap-3 {className}">
-		{#if label}<text class="flex-1 text-base text-foreground" aria-hidden="true" ontap={toggle}>{label}</text>{/if}
-		<material.Switch
-			bind:value={checked}
-			enabled={!disabled}
-			colors={{
-				checkedThumbColor: c['primary-foreground'],
-				checkedTrackColor: c.primary,
-				uncheckedThumbColor: c['muted-foreground'],
-				uncheckedTrackColor: c.input,
-				uncheckedBorderColor: c['muted-foreground']
-			}}
-			aria-label={label}
-			onCheckedChange={onchange}
-		/>
+	<view class={className}>
+		<compose.Host colorOverrides={roles}>
+			<compose.Switch bind:checked {label} enabled={!disabled} onCheckedChange={onchange} />
+		</compose.Host>
 		{#if name}<input type="hidden" {name} value={checked ? 'on' : ''} disabled={!checked} />{/if}
 	</view>
 {:else}

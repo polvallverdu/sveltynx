@@ -1,15 +1,10 @@
 <script lang="ts">
-	import * as material from '@sveltynx/kit/material';
+	import * as compose from '@sveltynx/kit/jetpack-compose';
 	import * as swiftUI from '@sveltynx/kit/swift-ui';
 	import { foregroundStyle, glassEffect, padding } from '@sveltynx/kit/swift-ui/modifiers';
-	import { theme } from 'sveltynx/device';
 	import Search from './ui/Search.svelte';
 
 	let { value = $bindable(''), placeholder = 'Search' } = $props();
-
-	function change(event: CustomEvent<{ value: string }>) {
-		value = event.detail.value;
-	}
 </script>
 
 {#if swiftUI.available}
@@ -19,15 +14,8 @@
 			<swiftUI.TextField bind:text={value} {placeholder} />
 		</swiftUI.HStack>
 	</swiftUI.Host>
-{:else if material.available}
-	<native-search-bar
-		flatten={false}
-		query={JSON.stringify(value)}
-		{placeholder}
-		scheme={theme.current}
-		class="h-14"
-		onquerychange={change}
-	></native-search-bar>
+{:else if compose.available}
+	<compose.SearchBar bind:value {placeholder} />
 {:else}
 	<Search bind:value {placeholder} />
 {/if}

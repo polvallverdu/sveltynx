@@ -267,6 +267,8 @@ final class DrawerView: UIView, UIGestureRecognizerDelegate {
 		var view = hitTest(point, with: nil)
 		while let now = view, now !== self {
 			if let slider = now as? SliderView, slider.isEnabled { return true }
+			// SwiftUI's slider and toggle are these too, inside a host.
+			if let control = now as? UIControl, control.isEnabled, now is UISlider || now is UISwitch { return true }
 			if let scroll = now as? UIScrollView, scroll.isScrollEnabled {
 				let end = scroll.contentSize.width + scroll.adjustedContentInset.right - scroll.bounds.width
 				let x = scroll.contentOffset.x

@@ -42,11 +42,6 @@
       "svelte-custom-renderer": "./dist/native/components.js",
       "default": "./dist/web/components.js"
     },
-    "./material": {
-      "types": "./dist/material.d.ts",
-      "svelte-custom-renderer": "./dist/native/material.js",
-      "default": "./dist/web/material.js"
-    },
     "./swift-ui": {
       "types": "./dist/swift-ui.d.ts",
       "svelte-custom-renderer": "./dist/native/swift-ui.js",
@@ -56,6 +51,15 @@
       "types": "./dist/ui.d.ts",
       "svelte-custom-renderer": "./dist/native/ui.js",
       "default": "./dist/web/ui.js"
+    },
+    "./jetpack-compose": {
+      "types": "./dist/jetpack-compose.d.ts",
+      "svelte-custom-renderer": "./dist/native/jetpack-compose.js",
+      "default": "./dist/web/jetpack-compose.js"
+    },
+    "./jetpack-compose/modifiers": {
+      "types": "./dist/jetpack-compose-modifiers.d.ts",
+      "default": "./dist/jetpack-compose-modifiers.js"
     },
     "./swift-ui/modifiers": {
       "types": "./dist/swift-ui-modifiers.d.ts",
