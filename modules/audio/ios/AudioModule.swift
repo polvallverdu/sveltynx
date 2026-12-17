@@ -1,130 +1,230 @@
 import AVFoundation
+import MediaPlayer
 import Sveltynx
+import UIKit
 
-/// Players of AVFoundation. JavaScript and they live on the main thread.
+/// What JavaScript can do with the players. They live outside a page, because the one on the lock
+/// screen plays on after its page is gone. All of it runs on the main thread.
 final class AudioModule: NativeModule {
-	private var players: [String: Player] = [:]
-	private var active = true
-
 	override func define() {
+		Audio.page = self
+
 		function("create") { [unowned self] args in
-			let id = try args.string(0)
-			if players[id] != nil { throw ModuleError("ERR_PLAYER_EXISTS", "There is a player \(id) already") }
-			let interval = try args.options(3).doubleOrNil("updateInterval") ?? 500
-			let player = Player(id: id, interval: max(interval, 50) / 1000) { [weak self] event, status in
-				self?.emit(event, status)
-			}
-			players[id] = player
-			try player.replace(try args.stringOrNil(1), headers: try Self.headers(args, 2))
-			Self.startSession()
+			let options = try args.options(1)
+			let interval = try options.doubleOrNil("updateInterval") ?? 500
+			let player = Player(id: Audio.nextId(), interval: max(interval, 50) / 1000, owner: self)
+			Audio.players[player.id] = player
+			if let loop = try options.stringOrNil("loop") { try player.setLoop(loop) }
+			player.replace(try Self.sources(try args.list(0)))
+			Audio.startSession()
+			return player.id
+		}
+		function("status") { args in try Self.player(args).status() }
+		function("play") { args in
+			if Audio.active { try Self.player(args).play() }
 			return nil
 		}
-		function("status") { [unowned self] args in try player(args).status() }
-		function("play") { [unowned self] args in
-			if active { try player(args).play() }
+		function("pause") { args in
+			try Self.player(args).pause()
 			return nil
 		}
-		function("pause") { [unowned self] args in
-			try player(args).av.pause()
-			return nil
-		}
-		asyncFunction("seekTo") { [unowned self] args in
+		asyncFunction("seekTo") { args in
 			let (id, seconds) = (try args.string(0), try args.double(1))
-			let player = try await MainActor.run { try self.player(id) }
+			let player = try await MainActor.run { try Self.player(id) }
 			await player.seek(to: seconds)
 			return nil
 		}
-		function("set") { [unowned self] args in
-			let player = try player(args)
+		function("set") { args in
+			let player = try Self.player(args)
 			let values = try args.options(1)
 			if let volume = try values.doubleOrNil("volume") { player.av.volume = Float(volume) }
 			if let muted = try values.boolOrNil("muted") { player.av.isMuted = muted }
-			if let loop = try values.boolOrNil("loop") { player.loop = loop }
+			if let loop = values["loop"] {
+				try player.setLoop((loop as? Bool).map { $0 ? "single" : "none" } ?? (loop as? String) ?? "")
+			}
 			if let rate = try values.doubleOrNil("rate") { player.rate = Float(rate) }
 			player.update()
 			return nil
 		}
-		function("replace") { [unowned self] args in
-			try player(args).replace(try args.stringOrNil(1), headers: try Self.headers(args, 2))
+		function("replace") { args in
+			try Self.player(args).replace(try Self.sources(try args.list(1)))
 			return nil
 		}
-		function("remove") { [unowned self] args in
-			players.removeValue(forKey: try args.string(0))?.stop()
+		function("add") { args in
+			try Self.player(args).add(try Self.source(try args.options(1)), at: try args.intOrNil(2))
 			return nil
+		}
+		function("removeAt") { args in
+			try Self.player(args).remove(at: try args.int(1))
+			return nil
+		}
+		function("skipTo") { args in
+			try Self.player(args).skip(to: try args.int(1))
+			return nil
+		}
+		function("next") { args in
+			try Self.player(args).next()
+			return nil
+		}
+		function("previous") { args in
+			try Self.player(args).previous()
+			return nil
+		}
+		function("remove") { args in
+			Audio.remove(try args.string(0))
+			return nil
+		}
+		function("lockScreen") { args in
+			let player = try Self.player(args)
+			guard try args.bool(1) else {
+				if LockScreen.player === player { LockScreen.hide() }
+				return nil
+			}
+			guard Audio.backgroundEnabled else {
+				throw ModuleError(
+					"ERR_BACKGROUND_PLAYBACK",
+					"The lock screen needs media: { backgroundPlayback: true } in sveltynx.config.js, and the app built again"
+				)
+			}
+			let options = try args.options(3)
+			LockScreen.show(
+				player, metadata: try Metadata(try args.options(2)),
+				seekForward: try options.boolOrNil("showSeekForward") ?? false,
+				seekBackward: try options.boolOrNil("showSeekBackward") ?? false
+			)
+			return nil
+		}
+		function("lockScreenMetadata") { args in
+			let player = try Self.player(args)
+			if LockScreen.player === player { LockScreen.metadata = try Metadata(try args.options(1)) }
+			return nil
+		}
+		// The player on the lock screen, which may have outlived its page.
+		function("active") { [unowned self] _ in
+			guard let player = LockScreen.player else { return nil }
+			player.owner = self
+			return player.id
 		}
 		asyncFunction("setAudioMode") { args in
-			try await MainActor.run { try Self.setMode(try args.options(0)) }
+			try await MainActor.run { try Audio.setMode(try args.options(0)) }
 			return nil
 		}
-		asyncFunction("setActive") { [unowned self] args in
+		asyncFunction("setActive") { args in
 			let on = try args.bool(0)
 			await MainActor.run {
-				active = on
-				if !on { players.values.forEach { $0.av.pause() } }
+				Audio.active = on
+				if !on { Audio.players.values.forEach { $0.pause() } }
 			}
 			try AVAudioSession.sharedInstance().setActive(on, options: on ? [] : .notifyOthersOnDeactivation)
 			return nil
 		}
 	}
 
-	private func player(_ args: Args) throws -> Player { try player(try args.string(0)) }
+	private static func player(_ args: Args) throws -> Player { try player(try args.string(0)) }
 
-	private func player(_ id: String) throws -> Player {
-		guard let player = players[id] else {
+	private static func player(_ id: String) throws -> Player {
+		guard let player = Audio.players[id] else {
 			throw ModuleError("ERR_PLAYER_REMOVED", "This audio player was removed")
 		}
 		return player
 	}
 
-	private static func headers(_ args: Args, _ index: Int) throws -> [String: String] {
-		let options = try args.options(index)
-		var headers: [String: String] = [:]
-		for key in options.keys { headers[key] = try options.string(key) }
-		return headers
+	private static func source(_ options: Options) throws -> Source {
+		let headers = try options.options("headers")
+		var values: [String: String] = [:]
+		for key in headers.keys { values[key] = try headers.string(key) }
+		let uri = try options.string("uri")
+		guard let url = URL(string: uri) else { throw ModuleError("ERR_INVALID_ARGUMENT", "\"\(uri)\" is not an address") }
+		return Source(url: url, headers: values)
+	}
+
+	private static func sources(_ list: Args) throws -> [Source] {
+		try (0..<list.count).map { try source(try list.options($0)) }
 	}
 
 	override func onObserve(_ event: String, observed: Bool) {
 		guard event.hasPrefix("status:") else { return }
-		players[String(event.dropFirst("status:".count))]?.observed = observed
+		Audio.players[String(event.dropFirst("status:".count))]?.observed = observed
 	}
 
-	// Playing in the background comes with the lock screen.
 	override func onBackground() {
-		players.values.forEach { $0.av.pause() }
+		if Audio.mode.background { return }
+		Audio.players.values.forEach { $0.pause() }
 	}
 
 	override func onDestroy() {
-		players.values.forEach { $0.stop() }
-		players = [:]
+		Audio.pageGone(self)
+	}
+}
+
+struct Source {
+	let url: URL
+	let headers: [String: String]
+}
+
+/// The players of the app, and the session, which belongs to the whole app.
+enum Audio {
+	static var players: [String: Player] = [:]
+	static var active = true
+	static var mode = (silent: true, interruption: "doNotMix", recording: false, background: false)
+	/// The page that is open now. Events go to it.
+	static weak var page: AudioModule? {
+		didSet { players.values.forEach { $0.observed = false } }
+	}
+	private static var count = 0
+
+	static func nextId() -> String {
+		count += 1
+		return "\(count)"
 	}
 
-	/// The session belongs to the whole app. Until JavaScript says otherwise, sound plays also when
-	/// the phone is on silent, as with Expo.
-	private static var mode = (silent: true, interruption: "doNotMix", recording: false)
+	static let backgroundEnabled =
+		(Bundle.main.object(forInfoDictionaryKey: "UIBackgroundModes") as? [String])?.contains("audio") == true
 
-	private static func startSession() {
+	static func emit(_ event: String, _ data: [String: Any?]) {
+		page?.emit(event, data)
+	}
+
+	/// The page is gone. Only the player on the lock screen stays, and only to play in the background.
+	static func pageGone(_ gone: AudioModule) {
+		let stays = mode.background ? LockScreen.player : nil
+		for player in Array(players.values) where player.owner === gone && player !== stays {
+			remove(player.id)
+		}
+	}
+
+	static func remove(_ id: String) {
+		guard let player = players.removeValue(forKey: id) else { return }
+		if LockScreen.player === player { LockScreen.hide() }
+		player.stop()
+	}
+
+	static func startSession() {
 		try? apply()
 	}
 
-	private static func setMode(_ values: Options) throws {
+	static func setMode(_ values: Options) throws {
 		let interruption = try values.stringOrNil("interruptionMode") ?? mode.interruption
 		guard ["mixWithOthers", "doNotMix", "doNotMixPersistent", "duckOthers"].contains(interruption) else {
 			throw ModuleError("ERR_INVALID_ARGUMENT", "There is no interruption mode \"\(interruption)\"")
 		}
-		if try values.boolOrNil("shouldPlayInBackground") == true {
+		let background = try values.boolOrNil("shouldPlayInBackground") ?? mode.background
+		if background && !backgroundEnabled {
 			throw ModuleError(
-				"ERR_UNSUPPORTED",
-				"Playing in the background comes with the lock screen, in a later version of @sveltynx/audio"
+				"ERR_BACKGROUND_PLAYBACK",
+				"To play in the background, set media: { backgroundPlayback: true } in sveltynx.config.js, and build the app again"
 			)
 		}
 		mode = (
 			silent: try values.boolOrNil("playsInSilentMode") ?? mode.silent,
 			interruption: interruption,
-			recording: try values.boolOrNil("allowsRecording") ?? mode.recording
+			recording: try values.boolOrNil("allowsRecording") ?? mode.recording,
+			background: background
 		)
 		try apply()
 	}
 
+	/// Until JavaScript says otherwise, sound plays also when the phone is on silent, as with Expo.
 	private static func apply() throws {
 		var options: AVAudioSession.CategoryOptions = []
 		switch mode.interruption {
@@ -132,42 +232,47 @@ final class AudioModule: NativeModule {
 		case "duckOthers": options.insert(.duckOthers)
 		default: break
 		}
+		// Only these two play in the background, and ambient sound always mixes.
 		let category: AVAudioSession.Category =
-			mode.recording ? .playAndRecord : mode.silent ? .playback : .soloAmbient
+			mode.recording ? .playAndRecord : (mode.silent || mode.background) ? .playback : .soloAmbient
 		if category == .playAndRecord { options.insert(.defaultToSpeaker) }
-		// Ambient sound always mixes, so a mode that does not mix plays on silent.
 		try AVAudioSession.sharedInstance().setCategory(category, mode: .default, options: options)
 		try AVAudioSession.sharedInstance().setActive(true)
 	}
 }
 
-private final class Player: NSObject {
+/// One sound, or a list of them, one after another.
+final class Player: NSObject {
 	let id: String
 	let av = AVPlayer()
+	weak var owner: AudioModule?
 	var observed = false {
 		didSet { observeTime() }
 	}
-	var loop = false
+	var loop = "none"
 	var rate: Float = 1 {
 		didSet { if av.timeControlStatus != .paused { av.rate = rate } }
 	}
+	private(set) var sources: [Source] = []
+	private(set) var index = -1
 	private let interval: Double
-	private let send: (String, [String: Any?]) -> Void
 	private var error: String?
 	private var finished = false
 	private var watching: [NSKeyValueObservation] = []
+	private var itemWatching: [NSKeyValueObservation] = []
 	private var timeObserver: Any?
 	private var ended: NSObjectProtocol?
 	private var interruption: NSObjectProtocol?
 	private var pausedByInterruption = false
 
-	init(id: String, interval: Double, send: @escaping (String, [String: Any?]) -> Void) {
+	init(id: String, interval: Double, owner: AudioModule) {
 		self.id = id
 		self.interval = interval
-		self.send = send
+		self.owner = owner
 		super.init()
-		av.automaticallyWaitsToMinimizeStalling = true
-		watching.append(av.observe(\.timeControlStatus) { [weak self] _, _ in self?.changed() })
+		watching.append(av.observe(\.timeControlStatus) { [weak self] _, _ in
+			DispatchQueue.main.async { self?.changed() }
+		})
 		// A call, or an alarm, pauses the session. Afterwards it plays on if iOS says so.
 		interruption = NotificationCenter.default.addObserver(
 			forName: AVAudioSession.interruptionNotification, object: nil, queue: .main
@@ -188,30 +293,89 @@ private final class Player: NSObject {
 		}
 	}
 
-	func replace(_ uri: String?, headers: [String: String]) throws {
+	func setLoop(_ value: String) throws {
+		guard ["none", "single", "all"].contains(value) else {
+			throw ModuleError("ERR_INVALID_ARGUMENT", "There is no loop \"\(value)\"")
+		}
+		loop = value
+	}
+
+	func replace(_ list: [Source]) {
+		sources = list
+		load(list.isEmpty ? -1 : 0, play: false)
+	}
+
+	func add(_ source: Source, at: Int?) {
+		let place = min(max(at ?? sources.count, 0), sources.count)
+		sources.insert(source, at: place)
+		if index < 0 { load(0, play: false) } else {
+			if place <= index { index += 1 }
+			update()
+		}
+	}
+
+	func remove(at: Int) {
+		guard sources.indices.contains(at) else { return }
+		sources.remove(at: at)
+		if at == index {
+			load(min(index, sources.count - 1), play: isPlaying)
+		} else {
+			if at < index { index -= 1 }
+			update()
+		}
+	}
+
+	func skip(to at: Int) {
+		if sources.indices.contains(at) { load(at, play: isPlaying) }
+	}
+
+	func next() {
+		let next = loop == "all" && !sources.isEmpty ? (index + 1) % sources.count : index + 1
+		if sources.indices.contains(next) { load(next, play: isPlaying) }
+	}
+
+	/// As on Android: back to the start first, unless it has only just started.
+	func previous() {
+		if av.currentTime().seconds > 3 || index <= 0 {
+			av.seek(to: .zero)
+			update()
+		} else {
+			load(index - 1, play: isPlaying)
+		}
+	}
+
+	private var isPlaying: Bool { av.timeControlStatus != .paused }
+
+	private func load(_ at: Int, play: Bool) {
 		error = nil
 		if let ended { NotificationCenter.default.removeObserver(ended) }
-		watching.removeSubrange(1...)
-		guard let uri else {
+		ended = nil
+		itemWatching = []
+		index = sources.isEmpty ? -1 : at
+		guard sources.indices.contains(index) else {
 			av.replaceCurrentItem(with: nil)
 			update()
 			return
 		}
-		guard let url = URL(string: uri) else {
-			throw ModuleError("ERR_INVALID_ARGUMENT", "\"\(uri)\" is not an address")
-		}
-		let asset = AVURLAsset(url: url, options: headers.isEmpty ? nil : ["AVURLAssetHTTPHeaderFieldsKey": headers])
+		let source = sources[index]
+		let asset = AVURLAsset(
+			url: source.url, options: source.headers.isEmpty ? nil : ["AVURLAssetHTTPHeaderFieldsKey": source.headers]
+		)
 		let item = AVPlayerItem(asset: asset)
-		watching.append(item.observe(\.status) { [weak self] item, _ in
-			if item.status == .failed { self?.error = item.error?.localizedDescription ?? "The sound cannot be played" }
-			self?.changed()
+		itemWatching.append(item.observe(\.status) { [weak self] item, _ in
+			DispatchQueue.main.async {
+				if item.status == .failed { self?.error = item.error?.localizedDescription ?? "The sound cannot be played" }
+				self?.changed()
+			}
 		})
-		watching.append(item.observe(\.duration) { [weak self] _, _ in self?.changed() })
+		itemWatching.append(item.observe(\.duration) { [weak self] _, _ in DispatchQueue.main.async { self?.changed() } })
 		ended = NotificationCenter.default.addObserver(
 			forName: .AVPlayerItemDidPlayToEndTime, object: item, queue: .main
 		) { [weak self] _ in self?.didEnd() }
 		av.replaceCurrentItem(with: item)
+		if play { av.playImmediately(atRate: rate) }
 		update()
+		if LockScreen.player === self { LockScreen.refresh() }
 	}
 
 	func play() throws {
@@ -221,49 +385,66 @@ private final class Player: NSObject {
 		av.playImmediately(atRate: rate)
 	}
 
+	func pause() {
+		av.pause()
+	}
+
 	func seek(to seconds: Double) async {
 		guard let item = await MainActor.run(body: { av.currentItem }) else { return }
 		let time = CMTime(seconds: seconds, preferredTimescale: 1000)
 		_ = await item.seek(to: time, toleranceBefore: .zero, toleranceAfter: .zero)
-		await MainActor.run { update() }
+		await MainActor.run {
+			update()
+			if LockScreen.player === self { LockScreen.refresh() }
+		}
 	}
 
 	private func didEnd() {
 		finished = true
 		update()
 		finished = false
-		if loop {
+		switch loop {
+		case "single":
 			av.seek(to: .zero)
 			av.playImmediately(atRate: rate)
+		case "all":
+			load(sources.isEmpty ? -1 : (index + 1) % sources.count, play: true)
+		default:
+			if index + 1 < sources.count { load(index + 1, play: true) }
 		}
 	}
 
 	func status() -> [String: Any?] {
 		let item = av.currentItem
 		let duration = item?.duration ?? .invalid
+		let time = av.currentTime().seconds
 		return [
 			"id": id,
-			"currentTime": max(0, av.currentTime().seconds.isFinite ? av.currentTime().seconds : 0),
+			"currentTime": time.isFinite ? max(0, time) : 0,
 			"duration": duration.isNumeric ? duration.seconds : 0,
 			"playing": av.timeControlStatus == .playing,
 			"isLoaded": item?.status == .readyToPlay,
 			"isBuffering": av.timeControlStatus == .waitingToPlayAtSpecifiedRate,
 			"didJustFinish": finished,
 			"loop": loop,
-			"mute": av.isMuted,
+			"muted": av.isMuted,
 			"volume": Double(av.volume),
 			"playbackRate": Double(rate),
+			"currentIndex": index,
+			"trackCount": sources.count,
 			"error": error,
 		]
 	}
 
+	/// Tells JavaScript, if somebody listens.
 	func update() {
-		if observed { send("status:\(id)", status()) }
+		if observed { Audio.emit("status:\(id)", status()) }
 	}
 
 	private func changed() {
 		update()
 		observeTime()
+		if LockScreen.player === self { LockScreen.refresh() }
 	}
 
 	/// The time moves while it plays, so it is told every interval, and only to who listens.
@@ -285,8 +466,122 @@ private final class Player: NSObject {
 		if let timeObserver { av.removeTimeObserver(timeObserver) }
 		timeObserver = nil
 		watching.forEach { $0.invalidate() }
+		itemWatching.forEach { $0.invalidate() }
 		watching = []
+		itemWatching = []
 		for observer in [ended, interruption].compactMap({ $0 }) { NotificationCenter.default.removeObserver(observer) }
 		av.replaceCurrentItem(with: nil)
+	}
+}
+
+struct Metadata {
+	var title: String?
+	var artist: String?
+	var album: String?
+	var artwork: URL?
+
+	init(_ options: Options) throws {
+		title = try options.stringOrNil("title")
+		artist = try options.stringOrNil("artist")
+		album = try options.stringOrNil("albumTitle")
+		artwork = try options.stringOrNil("artworkUrl").flatMap(URL.init(string:))
+	}
+}
+
+/// The player that the lock screen, the Control Center and the headphones' buttons drive.
+enum LockScreen {
+	private(set) static weak var player: Player?
+	static var metadata: Metadata? {
+		didSet {
+			artwork = nil
+			loadArtwork()
+			refresh()
+		}
+	}
+	private static var artwork: MPMediaItemArtwork?
+	private static var targets: [(MPRemoteCommand, Any)] = []
+
+	static func show(_ shown: Player, metadata: Metadata, seekForward: Bool, seekBackward: Bool) {
+		if player !== shown { hide() }
+		player = shown
+		self.metadata = metadata
+		let center = MPRemoteCommandCenter.shared()
+		func on(_ command: MPRemoteCommand, _ body: @escaping (Player, MPRemoteCommandEvent) -> Void) {
+			command.isEnabled = true
+			targets.append((command, command.addTarget { event in
+				guard let player = LockScreen.player else { return .noSuchContent }
+				body(player, event)
+				return .success
+			}))
+		}
+		// The buttons may differ from the last time.
+		for (command, target) in targets {
+			command.removeTarget(target)
+			command.isEnabled = false
+		}
+		targets = []
+		on(center.playCommand) { player, _ in try? player.play() }
+		on(center.pauseCommand) { player, _ in player.pause() }
+		on(center.togglePlayPauseCommand) { player, _ in
+			if player.av.timeControlStatus == .paused { try? player.play() } else { player.pause() }
+		}
+		on(center.nextTrackCommand) { player, _ in player.next() }
+		on(center.previousTrackCommand) { player, _ in player.previous() }
+		on(center.changePlaybackPositionCommand) { player, event in
+			guard let event = event as? MPChangePlaybackPositionCommandEvent else { return }
+			Task { await player.seek(to: event.positionTime) }
+		}
+		center.skipForwardCommand.preferredIntervals = [10]
+		center.skipBackwardCommand.preferredIntervals = [10]
+		if seekForward {
+			on(center.skipForwardCommand) { player, _ in
+				Task { await player.seek(to: player.av.currentTime().seconds + 10) }
+			}
+		}
+		if seekBackward {
+			on(center.skipBackwardCommand) { player, _ in
+				Task { await player.seek(to: max(0, player.av.currentTime().seconds - 10)) }
+			}
+		}
+		refresh()
+	}
+
+	static func hide() {
+		for (command, target) in targets {
+			command.removeTarget(target)
+			command.isEnabled = false
+		}
+		targets = []
+		player = nil
+		metadata = nil
+		MPNowPlayingInfoCenter.default().nowPlayingInfo = nil
+	}
+
+	/// What the lock screen shows, again: it does not follow the player by itself.
+	static func refresh() {
+		guard let player, let metadata else { return }
+		let status = player.status()
+		var info: [String: Any] = [
+			MPMediaItemPropertyPlaybackDuration: status["duration"] as? Double ?? 0,
+			MPNowPlayingInfoPropertyElapsedPlaybackTime: status["currentTime"] as? Double ?? 0,
+			MPNowPlayingInfoPropertyPlaybackRate: player.av.timeControlStatus == .playing ? Double(player.rate) : 0,
+		]
+		if let title = metadata.title { info[MPMediaItemPropertyTitle] = title }
+		if let artist = metadata.artist { info[MPMediaItemPropertyArtist] = artist }
+		if let album = metadata.album { info[MPMediaItemPropertyAlbumTitle] = album }
+		if let artwork { info[MPMediaItemPropertyArtwork] = artwork }
+		MPNowPlayingInfoCenter.default().nowPlayingInfo = info
+	}
+
+	private static func loadArtwork() {
+		guard let url = metadata?.artwork else { return }
+		Task {
+			guard let (data, _) = try? await URLSession.shared.data(from: url), let image = UIImage(data: data) else { return }
+			await MainActor.run {
+				guard metadata?.artwork == url else { return }
+				artwork = MPMediaItemArtwork(boundsSize: image.size) { _ in image }
+				refresh()
+			}
+		}
 	}
 }

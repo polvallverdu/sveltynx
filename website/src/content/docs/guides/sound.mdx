@@ -27,7 +27,7 @@ bun run android
 
 A player's properties are reactive, so there is no `useAudioPlayerStatus`: read `player.playing` where you need it. The time changes twice a second while somebody reads it. When nobody reads, nothing comes from the phone.
 
-`useAudioPlayer` stops its player when the component is gone. `createAudioPlayer` makes one that lives until `remove()`, or until the page is gone. When the app goes to the background, its sound pauses.
+`useAudioPlayer` stops its player when the component is gone. `createAudioPlayer` makes one that lives until `remove()`, or until the page is gone. When the app goes to the background, its sound pauses, unless it [plays in the background](#in-the-background-and-on-the-lock-screen).
 
 ## What a player does
 
@@ -60,10 +60,52 @@ await setAudioModeAsync({ interruptionMode: 'duckOthers' });
 
 On iOS sound plays also when the phone is on silent, unless `playsInSilentMode` is `false`. Pulling out the headphones pauses it.
 
+## Lists
+
+```ts
+import { createAudioPlaylist } from '@sveltynx/audio';
+
+const list = createAudioPlaylist({ sources: [first, second], loop: 'all' });
+list.play();
+```
+
+A list plays its sounds one after another, with one player. It has what a player has, and `currentIndex`, `trackCount`, `next()`, `previous()`, `skipTo(index)`, `add(source)`, `insert(source, index)`, `remove(index)` and `clear()`. `loop` is `none`, `single` or `all`. `addListener('trackChanged', listener)` tells when the next sound starts. `useAudioPlaylist` ends it with its component, and `destroy()` ends it by hand.
+
+## In the background and on the lock screen
+
+Sound that plays on with the screen locked, or in another app, has to be turned on, because Google Play and the App Store ask every app that does it what for:
+
+```js
+// sveltynx.config.js
+export default defineConfig({
+	// ...
+	media: { backgroundPlayback: true },
+});
+```
+
+Then build the app again, and show the player on the lock screen:
+
+```ts
+import { setAudioModeAsync } from '@sveltynx/audio';
+
+await setAudioModeAsync({ shouldPlayInBackground: true });
+player.setActiveForLockScreen(true, { title: 'Morning walk', artist: 'Ana', artworkUrl }, { showSeekForward: true });
+```
+
+One player at a time is on the lock screen. It also shows in the notifications on Android and in the Control Center on iOS, with play, pause, the time, and next and previous for a list. It plays on when its page is gone. The next page takes it back with `getActivePlayer()`, which Expo does not have:
+
+```ts
+const player = getActivePlayer() ?? createAudioPlayer(song);
+```
+
+On Android a service keeps the app alive while it plays, and Android 14 and newer mute sound in the background without one. Use the lock screen for all long sound in the background.
+
 <Aside>
-Playing in the background and the controls on the lock screen come in a later version. `shouldPlayInBackground: true` fails until then.
+**For the stores.** On Android the app gets the permissions `FOREGROUND_SERVICE` and `FOREGROUND_SERVICE_MEDIA_PLAYBACK`, and Google Play asks you to describe the service and to show it in a video. On iOS the app gets the background mode `audio`, and Apple rejects an app that has it and plays nothing in the background.
 </Aside>
+
+On the website the player shows in the browser's own controls, through the Media Session API.
 
 ## Not yet
 
-Expo has these and `@sveltynx/audio` does not, yet: playlists, the lock screen, recording, `preload`, and audio samples for JavaScript. Samples will not come: they would slow down the screen, which shares its thread with JavaScript.
+Expo has these and `@sveltynx/audio` does not, yet: recording, `preload`, and audio samples for JavaScript. Samples will not come: they would slow down the screen, which shares its thread with JavaScript.

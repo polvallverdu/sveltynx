@@ -43,12 +43,18 @@ export interface Config {
 	 * native code itself.
 	 */
 	updates?: boolean | { runtimeVersion?: string };
+	/** What sound, video and the camera may do. */
 	media?: {
 		/**
 		 * What reads the codes for `@sveltynx/camera`, on each phone. The app gets only the code of that
 		 * one. `false` leaves it out.
 		 */
 		scanner?: false | { android?: AndroidScanner | false; ios?: "apple" | false };
+		/**
+		 * Sound plays on with the screen locked or in another app, with its controls on the lock screen.
+		 * Google Play and the App Store ask why an app does it.
+		 */
+		backgroundPlayback?: boolean;
 	};
 	android?: {
 		/** The `google-services.json` of the app's Firebase project, for notifications from a server. */
@@ -66,7 +72,10 @@ export interface Config {
 export interface ResolvedConfig
 	extends Required<Omit<Config, "icon" | "splash" | "updates" | "media" | "android" | "ios">> {
 	updates: { runtimeVersion?: string } | undefined;
-	media: { scanner: { android: AndroidScanner | false; ios: "apple" | false } };
+	media: {
+		scanner: { android: AndroidScanner | false; ios: "apple" | false };
+		backgroundPlayback: boolean;
+	};
 	android: { googleServicesFile: string | undefined };
 	ios: Required<NonNullable<Config["ios"]>>;
 	icon: string | undefined;
@@ -135,7 +144,7 @@ export async function readConfig(root: string): Promise<ResolvedConfig> {
 		iconBackground: colors.iconBackground,
 		splash: { background: colors.background, darkBackground: colors.darkBackground },
 		updates,
-		media: { scanner },
+		media: { scanner, backgroundPlayback: config.media?.backgroundPlayback ?? false },
 		android: { googleServicesFile },
 		ios: { infoPlist: {}, entitlements: {}, privacyInfo: {}, ...config.ios },
 	};

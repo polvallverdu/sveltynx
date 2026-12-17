@@ -1,11 +1,12 @@
 import { nativeModule } from "sveltynx/module";
-import { type Backend, nextId, ownedPlayer, Player, sourceOf } from "./player.js";
+import { type Backend, type NativeStatus, owned, Player, Playlist, sourcesOf } from "./player.js";
 import type {
 	AudioMode,
 	AudioPlayer,
 	AudioPlayerOptions,
+	AudioPlaylist,
+	AudioPlaylistOptions,
 	AudioSource,
-	AudioStatus,
 } from "./types.js";
 
 export type * from "./types.js";
@@ -13,29 +14,43 @@ export type * from "./types.js";
 const audio = nativeModule("Audio");
 
 function nativeBackend(id: string): Backend {
+	const call = (method: string, ...args: Parameters<typeof audio.call>[1][]) =>
+		audio.call(method, id, ...args);
 	return {
-		status: () => audio.call<AudioStatus>("status", id),
+		status: () => audio.call<NativeStatus>("status", id),
 		watch(changed) {
-			const subscription = audio.on<AudioStatus>(`status:${id}`, changed);
+			const subscription = audio.on<NativeStatus>(`status:${id}`, changed);
 			return () => subscription.remove();
 		},
-		play: () => audio.call("play", id),
-		pause: () => audio.call("pause", id),
+		play: () => call("play"),
+		pause: () => call("pause"),
 		seekTo: (seconds) => audio.callAsync<void>("seekTo", id, seconds),
-		set: (values) => audio.call("set", id, values),
-		replace: (uri, headers) => audio.call("replace", id, uri, headers),
-		remove: () => audio.call("remove", id),
+		set: (values) => call("set", values),
+		replace: (sources) => call("replace", sources),
+		add: (source, index) => call("add", source, index),
+		removeAt: (index) => call("removeAt", index),
+		skipTo: (index) => call("skipTo", index),
+		next: () => call("next"),
+		previous: () => call("previous"),
+		lockScreen: (active, metadata = {}, options = {}) =>
+			call("lockScreen", active, metadata, options),
+		lockScreenMetadata: (metadata) => call("lockScreenMetadata", metadata),
+		remove: () => call("remove"),
 	};
 }
+
+const create = (sources: AudioSource[], options: AudioPlaylistOptions) =>
+	audio.call<string>("create", sourcesOf(sources), {
+		updateInterval: options.updateInterval ?? 500,
+		loop: options.loop ?? "none",
+	});
 
 /** A player that lives until `remove()`, or until the page is gone. */
 export function createAudioPlayer(
 	source: AudioSource = null,
 	options: AudioPlayerOptions = {},
 ): AudioPlayer {
-	const id = nextId();
-	const { uri, headers } = sourceOf(source);
-	audio.call("create", id, uri, headers, { updateInterval: options.updateInterval ?? 500 });
+	const id = create([source], options);
 	return new Player(id, nativeBackend(id));
 }
 
@@ -44,7 +59,27 @@ export function useAudioPlayer(
 	source: AudioSource = null,
 	options: AudioPlayerOptions = {},
 ): AudioPlayer {
-	return ownedPlayer(createAudioPlayer(source, options) as Player);
+	return owned(createAudioPlayer(source, options), "useAudioPlayer", (player) => player.remove());
+}
+
+/** Sounds one after another. It lives until `destroy()`, or until the page is gone. */
+export function createAudioPlaylist(options: AudioPlaylistOptions = {}): AudioPlaylist {
+	const id = create(options.sources ?? [], options);
+	return new Playlist(id, nativeBackend(id));
+}
+
+/** A list that ends with the component that made it. */
+export function useAudioPlaylist(options: AudioPlaylistOptions = {}): AudioPlaylist {
+	return owned(createAudioPlaylist(options), "useAudioPlaylist", (list) => list.destroy());
+}
+
+/**
+ * The player on the lock screen. It plays on in the background after its page is gone, and the next
+ * page takes it back with this, to show its controls. Expo has no such function.
+ */
+export function getActivePlayer(): AudioPlayer | null {
+	const id = audio.call<string | null>("active");
+	return id ? new Player(id, nativeBackend(id)) : null;
 }
 
 /** Says how the app's sound lives with other apps. It holds for all players. */
