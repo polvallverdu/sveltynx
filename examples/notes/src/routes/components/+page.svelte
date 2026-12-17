@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { Icon } from '@sveltynx/kit/components';
+	import logo from '#lib/assets/logo.png';
 	import Accordion from '#lib/components/ui/Accordion.svelte';
 	import Alert from '#lib/components/ui/Alert.svelte';
 	import Avatar from '#lib/components/ui/Avatar.svelte';
@@ -80,7 +81,7 @@
 				<view class="flex flex-row items-center gap-3">
 					<Avatar name="Ada Lovelace" size="sm" />
 					<Avatar name="Grace Hopper" />
-					<Avatar name="Alan Turing" size="lg" />
+					<Avatar name="Alan Turing" size="lg" src={logo} />
 					<Avatar name="No Picture" src="https://sveltynx.invalid/missing.png" />
 				</view>
 			</view>
