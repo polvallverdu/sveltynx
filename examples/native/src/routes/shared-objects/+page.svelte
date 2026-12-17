@@ -34,7 +34,10 @@
 	const later = () => echo.callAsync('wait', 50);
 
 	// The first run leaves objects and starts the page again, and the second sees that they are gone.
-	const left = isPhone ? localStorage.getItem(LEFT) : null;
+	// The count is from an earlier start of the app when it is above this one's, as the app was closed since.
+	const stored = isPhone ? localStorage.getItem(LEFT) : null;
+	const left = stored !== null && released() >= Number(stored) ? stored : null;
+	if (stored !== null && left === null) localStorage.removeItem(LEFT);
 
 	const onPhone = {
 		'left none after the last page': () => {
