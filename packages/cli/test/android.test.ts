@@ -35,3 +35,29 @@ test("says what is wrong with a config", async () => {
 		"iconBackground",
 	);
 });
+
+test("gives Firebase its project, if it is of this app", async () => {
+	const app = (id: string, name: string) => ({
+		client_info: { mobilesdk_app_id: name, android_client_info: { package_name: id } },
+		api_key: [{ current_key: "key" }],
+	});
+	const google = { project_info: { project_number: "12", project_id: "cafe" } };
+	const write = (folder: string, ...client: object[]) =>
+		fs.writeFileSync(path.join(folder, "google.json"), JSON.stringify({ ...google, client }));
+
+	const folder = configure(
+		`{ name: "A", id: "dev.cafe", android: { googleServicesFile: "google.json" } }`,
+	);
+	expect(readConfig(folder)).rejects.toThrow("google.json");
+	write(folder, app("dev.other", "1:other"), app("dev.cafe", "1:cafe"));
+	const config = await readConfig(folder);
+	syncAndroid(folder, config);
+	expect(read(folder, "app.properties")).toContain("firebase=true\n");
+	const values = read(folder, "res/values/sveltynx_firebase.xml");
+	expect(values).toContain(`<string name="google_app_id" translatable="false">1:cafe</string>`);
+	expect(values).toContain(`name="gcm_defaultSenderId" translatable="false">12<`);
+	expect(values).not.toContain("google_storage_bucket");
+
+	write(folder, app("dev.other", "1:other"));
+	expect(() => syncAndroid(folder, config)).toThrow('for dev.other, not for "dev.cafe"');
+});

@@ -38,6 +38,7 @@ export function syncAndroid(root: string, config: ResolvedConfig): void {
 		devBundle: `http://localhost:${PHONE_PORTS.native}`,
 		devServer: `http://localhost:${PHONE_PORTS.web}`,
 		library: path.dirname(library),
+		firebase: Boolean(config.android.googleServicesFile),
 		// Packages with native code, as `name=folder`. `settings.gradle.kts` adds them to the app.
 		modules: findModules(root)
 			.filter(({ manifest }) => manifest.android)
@@ -62,6 +63,16 @@ export function syncAndroid(root: string, config: ResolvedConfig): void {
 		"res/values/sveltynx_name.xml",
 		`<resources>\n\t<string name="app_name">${escapeXml(config.name)}</string>\n</resources>\n`,
 	);
+	const firebase = firebaseValues(config);
+	write(
+		"res/values/sveltynx_firebase.xml",
+		`<resources>\n${Object.entries(firebase)
+			.map(
+				([name, value]) =>
+					`\t<string name="${name}" translatable="false">${escapeXml(value)}</string>\n`,
+			)
+			.join("")}</resources>\n`,
+	);
 	const icon = `<adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
 	<background android:drawable="@color/sveltynx_icon" />
 	<foreground android:drawable="@drawable/sveltynx_icon" />
@@ -85,6 +96,35 @@ export function syncAndroid(root: string, config: ResolvedConfig): void {
 `,
 		);
 	}
+}
+
+/** What Firebase looks for in the app's texts when it starts. Google's Gradle plugin makes the same. */
+function firebaseValues({ id, android }: ResolvedConfig): Record<string, string> {
+	const file = android.googleServicesFile;
+	if (!file) return {};
+	const { project_info: project, client: apps } = JSON.parse(fs.readFileSync(file, "utf8"));
+	const ids: string[] = (apps ?? []).map(
+		(app: GoogleApp) => app.client_info.android_client_info?.package_name,
+	);
+	const app: GoogleApp | undefined = apps?.[ids.indexOf(id)];
+	if (!project || !app) {
+		throw new Error(
+			`${file} is for ${ids.join(" and ") || "no Android app"}, not for "${id}". Add the app to the Firebase project, and download the file again`,
+		);
+	}
+	const values = {
+		google_app_id: app.client_info.mobilesdk_app_id,
+		gcm_defaultSenderId: project.project_number,
+		google_api_key: app.api_key[0]?.current_key,
+		project_id: project.project_id,
+		google_storage_bucket: project.storage_bucket,
+	};
+	return Object.fromEntries(Object.entries(values).filter(([, value]) => value));
+}
+
+interface GoogleApp {
+	client_info: { mobilesdk_app_id: string; android_client_info?: { package_name: string } };
+	api_key: { current_key: string }[];
 }
 
 /** In a .properties file `\`, `:` and letters outside Latin 1 need a backslash. */

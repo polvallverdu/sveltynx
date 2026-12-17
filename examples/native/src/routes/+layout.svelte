@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { goto } from '$app/navigation';
-	import { addNotificationResponseReceivedListener } from '@sveltynx/notifications';
+	import { addNotificationReceivedListener, addNotificationResponseReceivedListener } from '@sveltynx/notifications';
 	import { onMount } from 'svelte';
 	import '../app.css';
 	import type { LayoutProps } from './$types';
@@ -14,7 +14,13 @@
 			const { url } = notification.request.content.data ?? {};
 			if (typeof url === 'string') goto(url);
 		});
-		return () => taps.remove();
+		const arrivals = addNotificationReceivedListener(({ request: { identifier, content, trigger } }) =>
+			console.info(`CHECK NOTE came ${JSON.stringify({ identifier, title: content.title, data: content.data, trigger })}`)
+		);
+		return () => {
+			taps.remove();
+			arrivals.remove();
+		};
 	});
 </script>
 

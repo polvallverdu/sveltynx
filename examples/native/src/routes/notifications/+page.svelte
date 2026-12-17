@@ -45,6 +45,12 @@
 		const { status, canAskAgain } = await Notifications.requestPermissionsAsync();
 		note(`asked: ${status} ${canAskAgain}`);
 	}
+	async function newToken() {
+		const changes = Notifications.addPushTokenListener(({ type, data }) => console.info(`CHECK NOTE listener ${type} ${data}`));
+		await Notifications.unregisterForNotificationsAsync();
+		note(`new token ${JSON.stringify(await Notifications.getDevicePushTokenAsync())}`);
+		setTimeout(() => changes.remove(), 2000);
+	}
 	async function soon(seconds: number, identifier: string) {
 		await Notifications.scheduleNotificationAsync({
 			identifier,
@@ -296,20 +302,18 @@
 		},
 		'has a token, or says what is missing': async () => {
 			await fails(() => Notifications.getExpoPushTokenAsync(), /Expo's push service/);
-			if (!isIos) return;
 			try {
 				note(`token ${JSON.stringify(await Notifications.getDevicePushTokenAsync())}`);
 			} catch (error) {
 				note(`no token: ${error}`);
-				equal(/aps-environment/.test(String(error)), true);
+				equal(/aps-environment|googleServicesFile/.test(String(error)), true);
 			}
 		},
-		'has no badge of its own on Android, and no push': async () => {
+		'has no badge of its own on Android': async () => {
 			if (isIos) return;
 			equal(await Notifications.setBadgeCountAsync(4), false);
 			equal(await Notifications.setBadgeCountAsync(0), true);
 			equal(await Notifications.getBadgeCountAsync(), 0);
-			await fails(() => Notifications.getDevicePushTokenAsync(), /Firebase/);
 			await fails(() => Notifications.requestExactAlarmPermissionsAsync(), /SCHEDULE_EXACT_ALARM/);
 		},
 		'groups them': async () => {
@@ -328,6 +332,7 @@
 	<Button ontap={ask}>Ask for the permission</Button>
 	<Button ontap={() => soon(20, 'soon')}>In 20 seconds</Button>
 	<Button variant="outline" ontap={() => soon(3600, 'hour')}>In an hour</Button>
+	<Button variant="outline" ontap={newToken}>A new push token</Button>
 	<Button variant="outline" ontap={everyKind}>With every trigger</Button>
 	<text class="text-foreground">{said}</text>
 </Checks>

@@ -54,11 +54,19 @@ and the app cannot dismiss it. Show another one with the same `identifier` to ta
 
 ## From a server
 
-On iOS `getDevicePushTokenAsync()` gives the token for Apple's push service. Add the entitlement in
-your app's configuration, and turn on push notifications for the app at Apple:
+`getDevicePushTokenAsync()` gives the phone's token: for Firebase on Android, and for Apple's push
+service on iOS.
+
+On Android, name the `google-services.json` of your Firebase project in the app's configuration:
 
 ```js
-ios: { entitlements: { 'aps-environment': 'development' } }
+android: {
+	googleServicesFile: "google-services.json";
+}
 ```
 
-On Android it needs Firebase Cloud Messaging, which this package does not have.
+On iOS, add the entitlement, and turn on push notifications for the app at Apple:
+
+```js
+ios: { entitlements: { "aps-environment": "development" } }
+```

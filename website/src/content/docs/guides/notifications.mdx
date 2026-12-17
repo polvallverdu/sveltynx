@@ -1,0 +1,117 @@
+---
+title: Notifications
+description: Show notifications from the app, and send them from a server.
+---
+
+import { Aside } from '@astrojs/starlight/components';
+
+`@sveltynx/notifications` has the functions of [expo-notifications](https://docs.expo.dev/versions/latest/sdk/notifications/).
+
+```sh
+bun add @sveltynx/notifications
+```
+
+There are two kinds. The app's own ones need no account and no server. Those from a server go through Google's service on Android and Apple's on iOS, and need an account at each.
+
+## From the app
+
+```ts
+import * as Notifications from '@sveltynx/notifications';
+
+await Notifications.requestPermissionsAsync();
+await Notifications.scheduleNotificationAsync({
+	content: { title: 'Your tea is ready', data: { url: '/tea/3' } },
+	trigger: { type: Notifications.SchedulableTriggerInputTypes.TIME_INTERVAL, seconds: 180 },
+});
+```
+
+They also come when the app is closed, and after the phone started anew. Android can be late by some minutes, unless the app may use [exact alarms](https://developer.android.com/develop/background-work/services/alarms): see `requestExactAlarmPermissionsAsync`.
+
+## Open a screen with a tap
+
+Listen in the root layout. A tap that started the app comes too, as soon as you listen.
+
+```svelte title="src/routes/+layout.svelte"
+<script lang="ts">
+	import { goto } from '$app/navigation';
+	import { addNotificationResponseReceivedListener } from '@sveltynx/notifications';
+	import { onMount } from 'svelte';
+
+	let { children } = $props();
+
+	onMount(() => {
+		const taps = addNotificationResponseReceivedListener(({ notification }) => {
+			const { url } = notification.request.content.data ?? {};
+			if (typeof url === 'string') goto(url);
+		});
+		return () => taps.remove();
+	});
+</script>
+
+{@render children()}
+```
+
+## From a server, on Android
+
+1. Make a project in the [Firebase console](https://console.firebase.google.com). It is free.
+2. Add an Android app to it. Its package name is the `id` in `sveltynx.config.js`.
+3. Download `google-services.json`, and name it in the config. It is in every copy of the app, so it is not a secret.
+
+```js title="sveltynx.config.js"
+android: { googleServicesFile: 'google-services.json' },
+```
+
+4. Build the app again with `sveltynx android`. Without this file the app has no Firebase in it.
+
+Then ask for the phone's token, and give it to your server each time the app starts, as it can change:
+
+```ts
+await Notifications.requestPermissionsAsync();
+const { type, data: token } = await Notifications.getDevicePushTokenAsync();
+// type is "android" or "ios"
+```
+
+The server sends with a **private key**: in the console, *Project settings*, *Service accounts*, *Generate new private key*. This one is a secret. Keep it on the server, out of the app and out of git. With Google's package `firebase-admin`:
+
+```ts
+import { cert, initializeApp } from 'firebase-admin/app';
+import { getMessaging } from 'firebase-admin/messaging';
+
+initializeApp({ credential: cert('/secrets/firebase.json') });
+await getMessaging().send({
+	token,
+	notification: { title: 'Ana answered', body: 'See you at eight' },
+	data: { url: '/chats/4' },
+	android: { priority: 'high', notification: { channelId: 'chats' } },
+});
+```
+
+What is in `data` comes back in `content.data`, as texts. For other values, put JSON in `data.body`: then that is `content.data`. Other names in `data` do more:
+
+| | |
+| --- | --- |
+| `categoryId` | The buttons of `setNotificationCategoryAsync` |
+| `threadId` | Notifications with the same one are joined in a group |
+| `title`, `message`, `subtitle`, `sound`, `badge`, `color`, `channelId`, `tag`, `image` | The parts of a notification, for a message without `notification` |
+
+A message without any text shows nothing. The app hears of it with `addNotificationReceivedListener`, but only while it runs.
+
+If the server gets the error `UNREGISTERED`, the app is gone from that phone, so forget the token.
+
+<Aside>
+Phones without Google's services, such as new ones of Huawei, get none of these. An app that the user stopped in the phone's settings gets none until they open it again.
+</Aside>
+
+## From a server, on iOS
+
+`getDevicePushTokenAsync()` gives the token for [Apple's service](https://developer.apple.com/documentation/usernotifications/sending-notification-requests-to-apns), not for Firebase. It needs a paid Apple developer account and this entitlement:
+
+```js title="sveltynx.config.js"
+ios: { entitlements: { 'aps-environment': 'development' } },
+```
+
+Put what the app should get in `content.data` under `body`, beside `aps`. This was not tried on an iPhone yet.
+
+## While the app is open
+
+`setNotificationHandler` decides for each notification whether it shows. Without one of your own, all of them show.

@@ -106,6 +106,9 @@ class NotificationsModule : Module() {
 		}
 		asyncFunction("deleteCategory") { args -> categories.delete(args.string(0)) }
 
+		asyncFunction("pushToken") { Push.token() }
+		asyncFunction("unregister") { Push.unregister() }
+
 		function("lastResponse") { Inbox.last }
 		function("clearResponse") { Inbox.clear() }
 	}

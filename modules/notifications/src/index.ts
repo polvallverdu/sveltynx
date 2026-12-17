@@ -269,35 +269,26 @@ export const deleteNotificationCategoryAsync = (identifier: string): Promise<boo
 
 // Notifications from a server
 
-const needPush = (name: string) => {
-	if (device.platform === "android") {
-		throw new Error(
-			`Notifications.${name} is only on iOS. On Android it needs Firebase Cloud Messaging, which @sveltynx/notifications does not have`,
-		);
-	}
-};
-
 /**
- * The token that a server sends notifications to with Apple's service. The app has to have the
- * entitlement `aps-environment`, under `ios.entitlements` in its configuration. iOS only.
+ * The token that a server sends notifications to: with Firebase on Android, and with Apple's service
+ * on iOS. Ask for it each time the app starts, as it can change. Android needs
+ * `android.googleServicesFile` in the app's configuration, and iOS the entitlement `aps-environment`
+ * under `ios.entitlements`.
  */
-export async function getDevicePushTokenAsync(): Promise<DevicePushToken> {
-	needPush("getDevicePushTokenAsync");
-	return { type: "ios", data: await native.callAsync<string>("pushToken") };
-}
-/** iOS only. */
-export async function unregisterForNotificationsAsync(): Promise<void> {
-	needPush("unregisterForNotificationsAsync");
-	await native.callAsync("unregister");
-}
-/** iOS can change the token while the app runs. iOS only. */
-export function addPushTokenListener(listener: PushTokenListener): Subscription {
-	needPush("addPushTokenListener");
-	return native.on<string>("token", (data) => listener({ type: "ios", data }));
-}
+export const getDevicePushTokenAsync = async (): Promise<DevicePushToken> =>
+	pushToken(await native.callAsync("pushToken"));
+/** The token stops working. The next `getDevicePushTokenAsync` gives another one. */
+export const unregisterForNotificationsAsync = (): Promise<void> => native.callAsync("unregister");
+/** The phone can change the token while the app runs. */
+export const addPushTokenListener = (listener: PushTokenListener): Subscription =>
+	native.on<string>("token", (data) => listener(pushToken(data)));
+const pushToken = (data: string): DevicePushToken => ({
+	type: device.platform === "android" ? "android" : "ios",
+	data,
+});
 /** It is always an error: the token is of Expo's own service, which works only for Expo's apps. */
 export async function getExpoPushTokenAsync(_options?: object): Promise<ExpoPushToken> {
 	throw new Error(
-		"Expo's push service is only for Expo's apps. Use getDevicePushTokenAsync, and send with Apple's service",
+		"Expo's push service is only for Expo's apps. Use getDevicePushTokenAsync, and send with Firebase or Apple's service",
 	);
 }

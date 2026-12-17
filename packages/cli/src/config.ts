@@ -22,6 +22,10 @@ export interface Config {
 	iconBackground?: string;
 	/** The screen while the app starts. It shows the icon on these colors. */
 	splash?: { background?: string; darkBackground?: string };
+	android?: {
+		/** The `google-services.json` of the app's Firebase project, for notifications from a server. */
+		googleServicesFile?: string;
+	};
 	ios?: {
 		/** Goes into Info.plist, over what the modules put there, such as `NSCameraUsageDescription`. */
 		infoPlist?: Record<string, unknown>;
@@ -29,7 +33,9 @@ export interface Config {
 	};
 }
 
-export interface ResolvedConfig extends Required<Omit<Config, "icon" | "splash" | "ios">> {
+export interface ResolvedConfig
+	extends Required<Omit<Config, "icon" | "splash" | "android" | "ios">> {
+	android: { googleServicesFile: string | undefined };
 	ios: { infoPlist: Record<string, unknown>; entitlements: Record<string, unknown> };
 	icon: string | undefined;
 	splash: { background: string; darkBackground: string };
@@ -51,6 +57,10 @@ export async function readConfig(root: string): Promise<ResolvedConfig> {
 	const icon = config.icon && path.resolve(root, config.icon);
 	if (icon && !fs.existsSync(icon))
 		throw new Error(`${file} names the icon ${icon}, which is not there`);
+	const google = config.android?.googleServicesFile;
+	const googleServicesFile = google && path.resolve(root, google);
+	if (googleServicesFile && !fs.existsSync(googleServicesFile))
+		throw new Error(`${file} names ${googleServicesFile}, which is not there`);
 	const colors = {
 		iconBackground: config.iconBackground ?? "#ffffff",
 		background: config.splash?.background ?? "#ffffff",
@@ -69,6 +79,7 @@ export async function readConfig(root: string): Promise<ResolvedConfig> {
 		icon,
 		iconBackground: colors.iconBackground,
 		splash: { background: colors.background, darkBackground: colors.darkBackground },
+		android: { googleServicesFile },
 		ios: { infoPlist: {}, entitlements: {}, ...config.ios },
 	};
 }

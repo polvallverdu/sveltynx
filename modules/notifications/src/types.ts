@@ -90,8 +90,27 @@ export type SchedulableNotificationTriggerInput =
 export type NotificationTriggerInput =
 	null | ChannelAwareTriggerInput | SchedulableNotificationTriggerInput;
 
-/** It came from a server. */
-export type PushNotificationTrigger = { type: "push"; payload?: Record<string, unknown> };
+/** What Firebase tells of a message. Times are in milliseconds, and `ttl` in seconds. */
+export interface FirebaseRemoteMessage {
+	data: Record<string, string>;
+	messageId?: string;
+	messageType?: string;
+	from?: string;
+	to?: string;
+	collapseKey?: string;
+	/** 1 is high, 2 is normal, and 0 is not known. */
+	priority: number;
+	originalPriority: number;
+	sentTime: number;
+	ttl: number;
+}
+/** It came from a server. iOS has the `payload`, and Android the `remoteMessage`. */
+export interface PushNotificationTrigger {
+	type: "push";
+	payload?: Record<string, unknown>;
+	remoteMessage?: FirebaseRemoteMessage;
+	channelId?: string;
+}
 export interface CalendarNotificationTrigger {
 	type: "calendar";
 	repeats: boolean;

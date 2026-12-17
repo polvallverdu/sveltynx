@@ -20,6 +20,7 @@ import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import androidx.core.app.RemoteInput
 import androidx.core.content.ContextCompat
+import java.net.URL
 import org.json.JSONObject
 
 internal const val REQUEST = "dev.sveltynx.notifications.REQUEST"
@@ -93,7 +94,14 @@ internal class Presenter(private val context: Context) {
 			setSilent(silent)
 			(request.color ?: defaultColor)?.let(::setColor)
 			if (behavior.setsBadge && content.has("badge")) setNumber(content.getInt("badge"))
-			content.text("image")?.let(::image)?.let(::setLargeIcon)
+			content.text("image")?.let(::image)?.let {
+				setLargeIcon(it)
+				// Opened up, the picture is below the text instead of beside it.
+				setStyle(
+					NotificationCompat.BigPictureStyle().bigPicture(it).bigLargeIcon(null as Bitmap?)
+						.setSummaryText(content.text("body")),
+				)
+			}
 			setContentIntent(answer(request, date, DEFAULT_ACTION, opensApp = true, takesText = false))
 			addExtras(android.os.Bundle().apply { putString(REQUEST, request.json.toString()) })
 			content.text("threadIdentifier")?.let {
@@ -205,13 +213,22 @@ internal class Presenter(private val context: Context) {
 		return soundFile(context, request.content.text("sound"))
 	}
 
+	/** Android gives a message from a server 20 seconds, and the notification has to show without it too. */
+	private fun download(address: String): ByteArray = URL(address).openConnection().run {
+		connectTimeout = 5000
+		readTimeout = 5000
+		getInputStream().use { it.readBytes() }
+	}
+
 	private fun image(address: String): Bitmap? = runCatching {
-		val open = { context.contentResolver.openInputStream(Uri.parse(address)) }
+		val file = Uri.parse(address)
+		// A server's notification can have one from the web.
+		val bytes = if (file.scheme == "https") download(address) else context.contentResolver.openInputStream(file)?.use { it.readBytes() }
 		val size = BitmapFactory.Options().apply { inJustDecodeBounds = true }
-		open()?.use { BitmapFactory.decodeStream(it, null, size) }
-		// Android shrinks it anyway, and a photo would not fit in the notification.
-		val sample = maxOf(1, Integer.highestOneBit(maxOf(size.outWidth, size.outHeight) / 512))
-		open()?.use { BitmapFactory.decodeStream(it, null, BitmapFactory.Options().apply { inSampleSize = sample }) }
+		BitmapFactory.decodeByteArray(bytes!!, 0, bytes.size, size)
+		// A phone's own photo would not fit in the notification.
+		val sample = maxOf(1, Integer.highestOneBit(maxOf(size.outWidth, size.outHeight) / 1024))
+		BitmapFactory.decodeByteArray(bytes, 0, bytes.size, BitmapFactory.Options().apply { inSampleSize = sample })
 	}.onFailure { Log.w("sveltynx", "The notification's image cannot be read: $address", it) }.getOrNull()
 }
 
