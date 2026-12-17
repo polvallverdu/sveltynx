@@ -23,7 +23,7 @@
 	<native-tab-bar
 		flatten={false}
 		{options}
-		style="height: 66px"
+		style="height: 78px"
 		onselect={(event) => onSelect?.(event.detail.href)}
 	></native-tab-bar>
 </view>
