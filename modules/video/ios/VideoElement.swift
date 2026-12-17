@@ -83,6 +83,9 @@ final class VideoElement: LynxUI<VideoBox> {
 final class VideoBox: UIView, AVPlayerViewControllerDelegate {
 	let controller = AVPlayerViewController()
 	var send: (String) -> Void = { _ in }
+	private weak var shown: VideoPlayer?
+	/// The line of a file of subtitles, drawn as AVKit draws those in the film.
+	private let cue = UILabel()
 	private var ready: NSKeyValueObservation?
 
 	init() {
@@ -93,6 +96,22 @@ final class VideoBox: UIView, AVPlayerViewControllerDelegate {
 		controller.view.backgroundColor = .black
 		addSubview(controller.view)
 		controller.delegate = self
+		cue.isHidden = true
+		cue.numberOfLines = 0
+		cue.textAlignment = .center
+		cue.textColor = .white
+		cue.font = .preferredFont(forTextStyle: .body)
+		cue.adjustsFontForContentSizeCategory = true
+		cue.backgroundColor = UIColor.black.withAlphaComponent(0.6)
+		cue.translatesAutoresizingMaskIntoConstraints = false
+		controller.contentOverlayView?.addSubview(cue)
+		if let overlay = controller.contentOverlayView {
+			NSLayoutConstraint.activate([
+				cue.centerXAnchor.constraint(equalTo: overlay.centerXAnchor),
+				cue.bottomAnchor.constraint(equalTo: overlay.bottomAnchor, constant: -16),
+				cue.widthAnchor.constraint(lessThanOrEqualTo: overlay.widthAnchor, constant: -32),
+			])
+		}
 	}
 
 	func playerViewController(
@@ -121,7 +140,13 @@ final class VideoBox: UIView, AVPlayerViewControllerDelegate {
 	required init?(coder: NSCoder) { nil }
 
 	func show(_ player: VideoPlayer?, firstFrame: @escaping () -> Void) {
+		shown?.onCue = nil
+		shown = player
 		controller.player = player?.player
+		player?.onCue = { [weak self] text in
+			self?.cue.text = text
+			self?.cue.isHidden = text == nil
+		}
 		ready = controller.observe(\.isReadyForDisplay, options: [.initial, .new]) { controller, _ in
 			if controller.isReadyForDisplay { DispatchQueue.main.async(execute: firstFrame) }
 		}

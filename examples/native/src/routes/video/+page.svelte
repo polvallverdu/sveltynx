@@ -26,6 +26,12 @@
 	const near = (found: number, wanted: number, by: number) => {
 		if (Math.abs(found - wanted) > by) throw new Error(`found ${found}, wanted ${wanted} ± ${by}`);
 	};
+	const widevineLicence = 'https://proxy.uat.widevine.com/proxy?video_id=2015_tears&provider=widevine_test';
+	const protectedFilm = (licenseServer: string) => ({
+		uri: 'https://storage.googleapis.com/wvmedia/cenc/h264/tears/tears.mpd',
+		contentType: 'dash' as const,
+		drm: { type: 'widevine' as const, licenseServer }
+	});
 	const ready = (player: VideoPlayer) => until('loading', () => player.status === 'readyToPlay');
 
 	// What the screen shows, for a screenshot: second 5 on both kinds of surface, side by side and
@@ -34,7 +40,8 @@
 		player.muted = true;
 		player.currentTime = 5.5;
 	};
-	const texture = useVideoPlayer(film, atFive);
+	const outside = { uri: address('/media/film.vtt'), language: 'en', label: 'English' };
+	const texture = useVideoPlayer({ uri: film, subtitles: [outside] }, atFive);
 	const surface = useVideoPlayer(film, atFive);
 	const captioned = useVideoPlayer(stream, atFive);
 	let faded = $state(false);
@@ -138,11 +145,53 @@
 			await until('the subtitles to hide', () => player.subtitleTrack === null);
 			player.release();
 		},
+		'subtitles from a file of their own': async () => {
+			const player = createVideoPlayer({ uri: film, subtitles: [outside] });
+			await ready(player);
+			await until('the file', () => player.availableSubtitleTracks.some((track) => track.label === 'English'));
+			const track = player.availableSubtitleTracks.find((track) => track.label === 'English') ?? null;
+			equal(track?.language, 'en');
+			player.subtitleTrack = track;
+			await until('the file to show', () => player.subtitleTrack?.label === 'English');
+			player.subtitleTrack = null;
+			await until('the file to hide', () => player.subtitleTrack === null);
+			player.release();
+		},
 		'a missing film fails with an error': async () => {
 			const player = createVideoPlayer(address('/media/nothing.mp4'));
 			await until('the error', () => player.status === 'error');
 			if (!player.error?.message) throw new Error('no message');
 			player.release();
+		},
+		// Google's test film and licence for Widevine; the browser and iOS play other systems.
+		'a Widevine film plays with its licence': async () => {
+			if (device.platform !== 'android') return;
+			const player = createVideoPlayer(protectedFilm(widevineLicence));
+			try {
+				player.muted = true;
+				// The first time, the phone fetches its own Widevine certificate too.
+				await until('loading', () => player.status === 'readyToPlay' || player.status === 'error', 40000);
+				if (player.error) throw new Error(player.error.message);
+				player.play();
+				await until('the time to go on', () => player.currentTime >= 1, 15000);
+			} finally {
+				player.release();
+			}
+		},
+		'a Widevine film without its licence fails with an error': async () => {
+			if (device.platform !== 'android') return;
+			const player = createVideoPlayer(protectedFilm(address('/media/no-licence')));
+			try {
+				player.muted = true;
+				// It loads what it can without the licence, and fails when it needs the key.
+				player.play();
+				await until('the error', () => player.status === 'error', 40000).catch((error) => {
+					throw new Error(`${error.message}, and it is ${player.status}`);
+				});
+				if (!player.error?.message) throw new Error('no message');
+			} finally {
+				player.release();
+			}
 		},
 		'a released player says so': async () => {
 			const player = createVideoPlayer(film);
@@ -152,6 +201,7 @@
 		'the views show their first picture': async () => {
 			await until('both views to show a picture', () => frames >= 2);
 			captioned.subtitleTrack = captioned.availableSubtitleTracks[0] ?? null;
+			texture.subtitleTrack = texture.availableSubtitleTracks.find((track) => track.label === 'English') ?? null;
 		},
 		'full screen and back, and the film goes on without a jump': async () => {
 			// A browser goes full screen only after a tap, so the check is the phone's.

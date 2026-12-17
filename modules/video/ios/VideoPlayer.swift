@@ -6,6 +6,8 @@ struct Source {
 	let uri: String
 	let headers: [String: String]
 	let contentType: String
+	let subtitles: [(uri: String, language: String, label: String?)]
+	let drm: FairPlay.Options?
 
 	init?(_ options: Options?) throws {
 		guard let options, let uri = try options.stringOrNil("uri") else { return nil }
@@ -15,6 +17,15 @@ struct Source {
 		for key in headers.keys { all[key] = try headers.string(key) }
 		self.headers = all
 		contentType = try options.stringOrNil("contentType") ?? "auto"
+		var subtitles: [(uri: String, language: String, label: String?)] = []
+		if let list = try options.listOrNil("subtitles") {
+			for index in 0..<list.count {
+				let item = try list.options(index)
+				subtitles.append((try item.string("uri"), try item.string("language"), try item.stringOrNil("label")))
+			}
+		}
+		self.subtitles = subtitles
+		drm = options["drm"] == nil ? nil : try FairPlay.options(try options.options("drm"))
 	}
 
 	var described: [String: Any] { ["uri": uri, "contentType": contentType] }
@@ -37,6 +48,17 @@ final class VideoPlayer: SharedObject {
 	private var ticker: Any?
 	private var lastTimeUpdate = Date.distantPast
 	private var wasPlaying = false
+	private var fairPlay: FairPlay?
+	/// Why the film failed, when AVFoundation does not say: a licence that did not come.
+	private var failure: String?
+	/// Files of subtitles that are not in the film, and the one shown.
+	private var outside: [OutsideSubtitles] = []
+	private var shownOutside: Int?
+	private var cueTicker: Any?
+	/// Tells the view the line to draw, or nil.
+	var onCue: ((String?) -> Void)? {
+		didSet { showCue() }
+	}
 
 	var volume: Float = 1 {
 		didSet {
@@ -124,6 +146,12 @@ final class VideoPlayer: SharedObject {
 			return
 		}
 		let asset = AVURLAsset(url: url, options: ["AVURLAssetHTTPHeaderFieldsKey": next.headers])
+		failure = nil
+		fairPlay = next.drm.map { FairPlay($0, for: asset) }
+		fairPlay?.failed = { [weak self] message in
+			self?.failure = message
+			self?.updateStatus()
+		}
 		let item = AVPlayerItem(asset: asset)
 		item.audioTimePitchAlgorithm = preservesPitch ? .spectral : .varispeed
 		itemObservations.append(
@@ -132,6 +160,15 @@ final class VideoPlayer: SharedObject {
 			forName: .AVPlayerItemDidPlayToEndTime, object: item, queue: .main
 		) { [weak self] _ in self?.reachedEnd() }
 		player.replaceCurrentItem(with: item)
+		outside = next.subtitles.map { OutsideSubtitles(uri: $0.uri, language: $0.language, label: $0.label) }
+		shownOutside = nil
+		showCue()
+		for subtitles in outside {
+			Task { [weak self] in
+				await subtitles.load(headers: next.headers)
+				self?.changed()
+			}
+		}
 		emit("sourceChange", ["source": next.described, "oldSource": old?.described ?? NSNull()])
 		updateStatus()
 	}
@@ -175,11 +212,19 @@ final class VideoPlayer: SharedObject {
 	}
 
 	func available(_ characteristic: AVMediaCharacteristic) -> [[String: Any]] {
-		guard let group = group(characteristic) else { return [] }
-		return group.options.enumerated().map { describe($1, $0) }
+		let inside = group(characteristic).map { $0.options.enumerated().map { describe($1, $0) } } ?? []
+		guard characteristic == .legible else { return inside }
+		return inside
+			+ outside.enumerated().map { index, subtitles in
+				["id": "outside:\(index)", "language": subtitles.language, "label": subtitles.label ?? NSNull()]
+			}
 	}
 
 	func selected(_ characteristic: AVMediaCharacteristic) -> Any {
+		if characteristic == .legible, let index = shownOutside {
+			let subtitles = outside[index]
+			return ["id": "outside:\(index)", "language": subtitles.language, "label": subtitles.label ?? NSNull()]
+		}
 		guard let group = group(characteristic), let item = player.currentItem,
 			let option = item.currentMediaSelection.selectedMediaOption(in: group),
 			let index = group.options.firstIndex(of: option)
@@ -189,6 +234,17 @@ final class VideoPlayer: SharedObject {
 
 	/// Shows the track with this id. Nil is no subtitles, or the sound AVFoundation picks.
 	func select(_ characteristic: AVMediaCharacteristic, _ id: String?) {
+		if characteristic == .legible {
+			shownOutside = id.flatMap { $0.hasPrefix("outside:") ? Int($0.dropFirst(8)) : nil }
+				.flatMap { outside.indices.contains($0) ? $0 : nil }
+			showCue()
+			if shownOutside != nil, let group = group(.legible) { player.currentItem?.select(nil, in: group) }
+			if shownOutside != nil {
+				emit("subtitleTrackChange", ["subtitleTrack": selected(.legible)])
+				changed()
+				return
+			}
+		}
 		guard let group = group(characteristic), let item = player.currentItem else { return }
 		if let id, let index = Int(id), group.options.indices.contains(index) {
 			item.select(group.options[index], in: group)
@@ -203,13 +259,30 @@ final class VideoPlayer: SharedObject {
 		changed()
 	}
 
+	/// Draws the line of the file shown, ten times a second while there is one.
+	private func showCue() {
+		if let cueTicker { player.removeTimeObserver(cueTicker) }
+		cueTicker = nil
+		guard let index = shownOutside, outside.indices.contains(index) else {
+			onCue?(nil)
+			return
+		}
+		let subtitles = outside[index]
+		onCue?(subtitles.text(at: currentTime))
+		cueTicker = player.addPeriodicTimeObserver(
+			forInterval: CMTime(seconds: 0.1, preferredTimescale: 600), queue: .main
+		) { [weak self] time in
+			self?.onCue?(subtitles.text(at: time.seconds))
+		}
+	}
+
 	// MARK: State
 
 	func state() -> [String: Any] {
 		[
 			"playing": isPlaying,
 			"status": status,
-			"error": player.currentItem?.error?.localizedDescription ?? NSNull(),
+			"error": failure ?? player.currentItem?.error?.localizedDescription ?? NSNull(),
 			"currentTime": currentTime,
 			"duration": duration,
 			"bufferedPosition": bufferedPosition,
@@ -272,7 +345,9 @@ final class VideoPlayer: SharedObject {
 
 	private func updateStatus() {
 		let next: String
-		if let item = player.currentItem {
+		if failure != nil {
+			next = "error"
+		} else if let item = player.currentItem {
 			switch item.status {
 			case .failed: next = "error"
 			case .readyToPlay: next = player.timeControlStatus == .waitingToPlayAtSpecifiedRate ? "loading" : "readyToPlay"
@@ -285,7 +360,7 @@ final class VideoPlayer: SharedObject {
 			let old = status
 			status = next
 			var detail: [String: Any] = ["status": next, "oldStatus": old]
-			if let error = player.currentItem?.error { detail["error"] = ["message": error.localizedDescription] }
+			if let message = failure ?? player.currentItem?.error?.localizedDescription { detail["error"] = ["message": message] }
 			emit("statusChange", detail)
 		}
 		if next == "readyToPlay", !isLoadTold {
@@ -305,6 +380,7 @@ final class VideoPlayer: SharedObject {
 		DispatchQueue.main.async { [self] in
 			onGone?()
 			if let ticker { player.removeTimeObserver(ticker) }
+			if let cueTicker { player.removeTimeObserver(cueTicker) }
 			if let ended { NotificationCenter.default.removeObserver(ended) }
 			observations = []
 			itemObservations = []

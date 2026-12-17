@@ -30,12 +30,39 @@ internal data class Source(
 	val headers: Map<String, String>,
 	val contentType: String,
 	val useCaching: Boolean,
+	val subtitles: List<Subtitles>,
+	val drm: Drm?,
 ) {
+	data class Subtitles(val uri: String, val language: String, val label: String?)
+
+	data class Drm(val type: String, val licenseServer: String, val headers: Map<String, String>, val multiKey: Boolean)
+
 	companion object {
 		fun of(options: Options): Source? {
 			val uri = options.stringOrNull("uri") ?: return null
 			val headers = options.options("headers").let { all -> all.keys.associateWith { all.string(it) } }
-			return Source(uri, headers, options.stringOrNull("contentType") ?: "auto", options.booleanOrNull("useCaching") ?: false)
+			val list = options.listOrNull("subtitles")
+			val subtitles = (0 until (list?.size ?: 0)).map { i ->
+				val item = list!!.options(i)
+				Subtitles(item.string("uri"), item.string("language"), item.stringOrNull("label"))
+			}
+			val drm = if (options.keys.contains("drm") && options["drm"] != null) options.options("drm") else null
+			return Source(
+				uri,
+				headers,
+				options.stringOrNull("contentType") ?: "auto",
+				// A protected film is not kept.
+				(options.booleanOrNull("useCaching") ?: false) && drm == null,
+				subtitles,
+				drm?.let {
+					val type = it.string("type")
+					if (type !in setOf("widevine", "playready", "clearkey")) {
+						throw dev.sveltynx.ModuleError("ERR_DRM_UNSUPPORTED", "Android does not play $type films")
+					}
+					val drmHeaders = it.options("headers").let { all -> all.keys.associateWith { key -> all.string(key) } }
+					Drm(type, it.string("licenseServer"), drmHeaders, it.booleanOrNull("multiKey") ?: false)
+				},
+			)
 		}
 	}
 }
@@ -138,6 +165,30 @@ class VideoPlayer internal constructor(
 				.setAllowCrossProtocolRedirects(true)
 				.setDefaultRequestProperties(next.headers)
 			val item = MediaItem.Builder().setUri(Uri.parse(next.uri))
+			item.setSubtitleConfigurations(
+				next.subtitles.map {
+					MediaItem.SubtitleConfiguration.Builder(Uri.parse(it.uri))
+						.setMimeType(if (it.uri.substringBefore('?').endsWith(".srt")) MimeTypes.APPLICATION_SUBRIP else MimeTypes.TEXT_VTT)
+						.setLanguage(it.language)
+						.setLabel(it.label)
+						.build()
+				},
+			)
+			next.drm?.let { drm ->
+				val scheme = when (drm.type) {
+					"widevine" -> C.WIDEVINE_UUID
+					"playready" -> C.PLAYREADY_UUID
+					"clearkey" -> C.CLEARKEY_UUID
+					else -> C.CLEARKEY_UUID
+				}
+				item.setDrmConfiguration(
+					MediaItem.DrmConfiguration.Builder(scheme)
+						.setLicenseUri(drm.licenseServer)
+						.setLicenseRequestHeaders(drm.headers)
+						.setMultiSession(drm.multiKey)
+						.build(),
+				)
+			}
 			when (next.contentType) {
 				"hls" -> item.setMimeType(MimeTypes.APPLICATION_M3U8)
 				"dash" -> item.setMimeType(MimeTypes.APPLICATION_MPD)

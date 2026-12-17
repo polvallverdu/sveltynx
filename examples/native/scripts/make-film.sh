@@ -26,6 +26,8 @@ chain+="concat=n=${#colours[@]}:v=1:a=0[v]"
 		printf '%02d:%02d.000 --> %02d:%02d.900\nSecond %d\n\n' 0 "$i" 0 "$i" "$i"
 	done
 } >"$work/film.vtt"
+# The same, as a file of its own: subtitles that are not in the film.
+sed 's/^Second /Outside, second /' "$work/film.vtt" >"$out/film.vtt"
 
 ffmpeg -hide_banner -loglevel error -y "${inputs[@]}" -f lavfi -i "sine=frequency=440:duration=12" \
 	-filter_complex "$chain" -map "[v]" -map "${#colours[@]}:a" \
@@ -45,4 +47,4 @@ ticks=$(awk -v s="$start" 'BEGIN { printf "%d", s * 90000 }')
 for part in "$out"/film/main*.vtt; do
 	sed -i "1a X-TIMESTAMP-MAP=MPEGTS:$ticks,LOCAL:00:00:00.000" "$part"
 done
-ls -la "$out/film.mp4" "$out/film"
+ls -la "$out/film.mp4" "$out/film.vtt" "$out/film"

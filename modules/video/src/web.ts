@@ -3,6 +3,7 @@ import { createSubscriber } from "svelte/reactivity";
 import { makePool } from "./pool.js";
 import type {
 	AudioTrack,
+	DRMOptions,
 	SubtitleTrack,
 	VideoPlayer,
 	VideoPlayerEvents,
@@ -35,6 +36,14 @@ const CHANGES = [
 	"error",
 	"emptied",
 ];
+
+/** The names that browsers give the kinds of DRM. */
+const KEY_SYSTEMS = {
+	widevine: "com.widevine.alpha",
+	fairplay: "com.apple.fps",
+	playready: "com.microsoft.playready",
+	clearkey: "org.w3.clearkey",
+} as const;
 
 const isHls = (source: { uri: string; contentType?: string }) =>
 	source.contentType === "hls" ||
@@ -357,6 +366,15 @@ class WebVideoPlayer implements VideoPlayer {
 			} else {
 				video.src = next.uri;
 			}
+			for (const track of [...video.querySelectorAll("track")]) track.remove();
+			for (const subtitles of next?.subtitles ?? []) {
+				const track = document.createElement("track");
+				track.kind = "subtitles";
+				track.src = subtitles.uri;
+				track.srclang = subtitles.language;
+				track.label = subtitles.label ?? subtitles.language;
+				video.append(track);
+			}
 		}
 		this.#emit("sourceChange", { source: next, oldSource: old });
 	}
@@ -366,7 +384,7 @@ class WebVideoPlayer implements VideoPlayer {
 	 */
 	async #playHls(
 		video: HTMLVideoElement,
-		source: { uri: string; headers?: Record<string, string> },
+		source: { uri: string; headers?: Record<string, string>; drm?: DRMOptions },
 	) {
 		const { default: Hls } = await import("hls.js");
 		if (this.#source?.uri !== source.uri || this.#released) return;
@@ -375,10 +393,26 @@ class WebVideoPlayer implements VideoPlayer {
 			return;
 		}
 		const headers = source.headers ?? {};
+		const { drm } = source;
+		const system = drm && KEY_SYSTEMS[drm.type];
 		const hls = new Hls({
 			xhrSetup: (request) => {
 				for (const [name, value] of Object.entries(headers)) request.setRequestHeader(name, value);
 			},
+			// Protected film, with the browser's Encrypted Media Extensions.
+			...(drm && system
+				? {
+						emeEnabled: true,
+						drmSystems: {
+							[system]: { licenseUrl: drm.licenseServer, serverCertificateUrl: drm.certificateUrl },
+						},
+						licenseXhrSetup: (request: XMLHttpRequest) => {
+							for (const [name, value] of Object.entries(drm.headers ?? {})) {
+								request.setRequestHeader(name, value);
+							}
+						},
+					}
+				: {}),
 		});
 		hls.loadSource(source.uri);
 		hls.attachMedia(video);

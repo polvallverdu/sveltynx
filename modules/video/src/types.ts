@@ -33,8 +33,18 @@ export type VideoSource =
 			metadata?: VideoMetadata;
 			/** Keeps what was played on the phone, to play it again without network. */
 			useCaching?: boolean;
+			/** Files of subtitles that are not in the film, which `availableSubtitleTracks` lists too. */
+			subtitles?: SubtitleSource[];
 	  }
 	| null;
+
+/** A file of subtitles: WebVTT, or SubRip on Android. */
+export interface SubtitleSource {
+	uri: string;
+	/** Such as `"en"`. */
+	language: string;
+	label?: string;
+}
 
 export type VideoPlayerStatus = "idle" | "loading" | "readyToPlay" | "error";
 

@@ -96,6 +96,36 @@ player.subtitleTrack = player.availableSubtitleTracks.find((track) => track.lang
 
 The phone draws them with the user's own settings for subtitles. `availableAudioTracks` and `audioTrack` choose the language of the sound the same way.
 
+Subtitles that come in a file of their own, WebVTT or SRT, go with the source. They join the stream's in the same list:
+
+```ts
+const player = createVideoPlayer({
+	uri: 'https://example.com/film.mp4',
+	subtitles: [{ uri: 'https://example.com/film.en.vtt', language: 'en', label: 'English' }]
+});
+```
+
+On iOS the app draws these over the film itself, in a plain style, as AVFoundation shows only the stream's own.
+
+## Protected films
+
+A film with DRM says which system it uses and where its licence comes from:
+
+```ts
+const player = createVideoPlayer({
+	uri: 'https://example.com/film.mpd',
+	drm: { type: 'widevine', licenseServer: 'https://licence.example.com', headers: { authorization: token } }
+});
+```
+
+| | Systems |
+| --- | --- |
+| Android | Widevine, PlayReady and ClearKey |
+| iOS | FairPlay: give `certificateUrl` too, and `contentId` if the stream's `skd://` address does not have it |
+| Website | HLS streams only, with the systems the browser has: Widevine in Chrome, FairPlay in Safari (not yet tested) |
+
+A system the platform does not have fails at once, with the code `ERR_DRM_UNSUPPORTED`. A licence the server refuses makes the player's `status` `'error'` when the film needs the key; a film whose first seconds are clear loads and is `'readyToPlay'` until then. Protected films are not cached.
+
 ## The view
 
 | Property | Default | What it does |
@@ -130,5 +160,5 @@ On iOS, the controls have the buttons for both. `enterFullscreen` works, but `st
 On the website they are the browser's own full screen and picture in picture. A browser goes full screen only after a tap.
 
 <Aside type="caution">
-The iOS half is written but not yet built or tested.
+The iOS half is written but not yet built or tested, FairPlay included.
 </Aside>
