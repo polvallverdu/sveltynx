@@ -161,7 +161,9 @@
 			};
 			equal((await who()).header, 'mine');
 			const { cookie, origin } = await who();
-			equal([cookie.split('; ').sort(), origin], [['login=from-fetch', 'seen=by-socket'], `http://${host}`]);
+			// Other pages leave cookies here too.
+			const ours = cookie.split('; ').filter((one: string) => /^(login|seen)=/.test(one));
+			equal([ours.sort(), origin], [['login=from-fetch', 'seen=by-socket'], `http://${host}`]);
 		},
 		'refuses what the standard does': async () => {
 			await fails(() => new WebSocket('nope:x'), /SyntaxError/);

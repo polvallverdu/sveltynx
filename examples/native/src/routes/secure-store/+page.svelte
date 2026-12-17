@@ -1,7 +1,19 @@
 <script lang="ts">
 	import * as SecureStore from '@sveltynx/secure-store';
 	import Checks from '#lib/Checks.svelte';
+	import Button from '#lib/components/ui/Button.svelte';
 	import { equal, fails } from '#lib/checks.ts';
+
+	const locked = { requireAuthentication: true, authenticationPrompt: 'Open the safe' };
+	let said = $state('');
+	async function note(name: string, body: () => Promise<unknown>) {
+		try {
+			said = `${name}: ${JSON.stringify((await body()) ?? null)}`;
+		} catch (error) {
+			said = `${name}: ${error}`;
+		}
+		console.info(`CHECK NOTE ${said}`);
+	}
 
 	const text = 'café "quotes" 🔑';
 	const checks = {
@@ -37,4 +49,12 @@
 	};
 </script>
 
-<Checks title="secure-store" {checks} />
+<Checks title="secure-store" {checks}>
+	<Button ontap={() => note('kept', () => SecureStore.setItemAsync('locked', `at ${Date.now()}`, locked))}>
+		Keep behind the face or finger
+	</Button>
+	<Button variant="outline" ontap={() => note('read', () => SecureStore.getItemAsync('locked', locked))}>
+		Read it
+	</Button>
+	<text class="text-foreground">{said}</text>
+</Checks>

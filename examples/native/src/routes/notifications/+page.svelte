@@ -1,10 +1,12 @@
 <script lang="ts">
 	import * as Notifications from '@sveltynx/notifications';
+	import { device } from 'sveltynx/device';
 	import Checks from '#lib/Checks.svelte';
 	import Button from '#lib/components/ui/Button.svelte';
 	import { equal, fails } from '#lib/checks.ts';
 
 	const Trigger = Notifications.SchedulableTriggerInputTypes;
+	const isIos = device.platform === 'ios';
 	let granted = false;
 	let said = $state('');
 	const note = (text: string) => {
@@ -50,6 +52,38 @@
 			trigger: { type: Trigger.TIME_INTERVAL, seconds }
 		});
 		note(`scheduled ${identifier}`);
+	}
+	/** One with each trigger that has a time, all for the start of the next minute. */
+	async function everyKind() {
+		const at = new Date(Date.now() + 60_000);
+		at.setSeconds(0, 0);
+		const time = { hour: at.getHours(), minute: at.getMinutes() };
+		const [day, month] = [at.getDate(), at.getMonth()];
+		const triggers: Notifications.SchedulableNotificationTriggerInput[] = [
+			{ type: Trigger.TIME_INTERVAL, seconds: 60, repeats: true },
+			{ type: Trigger.DATE, date: at },
+			{ type: Trigger.DAILY, ...time },
+			{ type: Trigger.WEEKLY, weekday: at.getDay() + 1, ...time },
+			{ type: Trigger.MONTHLY, day, ...time },
+			{ type: Trigger.YEARLY, month, day, ...time }
+		];
+		if (isIos) triggers.push({ type: Trigger.CALENDAR, ...time, second: 5 });
+		const wanted = new Set(triggers.map(({ type }) => `kind ${type}`));
+		const listening = Notifications.addNotificationReceivedListener(({ request }) => {
+			if (!wanted.delete(request.identifier)) return;
+			note(`came: ${request.identifier}, ${wanted.size} to come`);
+			if (wanted.size) return;
+			listening.remove();
+			Notifications.cancelAllScheduledNotificationsAsync();
+		});
+		for (const trigger of triggers) {
+			await Notifications.scheduleNotificationAsync({
+				identifier: `kind ${trigger.type}`,
+				content: { title: trigger.type },
+				trigger
+			});
+		}
+		note(`${triggers.length} for ${at}`);
 	}
 
 	const checks = {
@@ -131,6 +165,8 @@
 			await Notifications.dismissAllNotificationsAsync();
 		},
 		'keeps those for later': async () => {
+			// iOS forgets them if the user did not say yes.
+			if (isIos && !granted) return;
 			const own = await Notifications.scheduleNotificationAsync({
 				content: { title: 'Later', data },
 				trigger: { type: Trigger.DATE, date: new Date(Date.now() + 3_600_000) }
@@ -161,7 +197,9 @@
 			const monthly = await next({ type: Trigger.MONTHLY, day: 31, hour: 0, minute: 0 });
 			equal(monthly.getDate(), 31);
 			const yearly = await next({ type: Trigger.YEARLY, month: 1, day: 29, hour: 12, minute: 0 });
-			equal([yearly.getMonth(), yearly.getDate(), yearly.getFullYear() % 4], [1, 29, 0]);
+			// iOS takes the day after in a year without it.
+			const isLeap = yearly.getFullYear() % 4 === 0;
+			equal([yearly.getMonth(), yearly.getDate()], isIos && !isLeap ? [2, 1] : [1, 29]);
 			equal(await Notifications.getNextTriggerDateAsync({ type: Trigger.DATE, date: 1000 }), null);
 		},
 		'refuses wrong triggers': async () => {
@@ -172,12 +210,30 @@
 			await fails(schedule({ type: 'daily', hour: 24, minute: 0 }), /between 0 and 23/);
 			await fails(schedule({ type: 'daily', hour: 2 }), /minute parameter needs/);
 			await fails(schedule({ type: 'yearly', month: 1, day: 30, hour: 1, minute: 1 }), /between 1 and 29/);
+			await fails(schedule({ type: 'timeInterval', seconds: 'x' }), /should be a number/);
+			if (isIos) {
+				await fails(schedule({ type: 'timeInterval', seconds: 5, repeats: true }), /every 60 seconds/);
+				await fails(schedule({ type: 'calendar', hour: 1, timezone: 'Nowhere' }), /no time zone/);
+				return;
+			}
 			await fails(schedule({ type: 'calendar', day: 1 }), /not supported on Android/);
 			await fails(
 				() => Notifications.scheduleNotificationAsync({ content: { title: 'x', color: 'nice' }, trigger: null }),
 				/not a color/
 			);
 			equal(await Notifications.getAllScheduledNotificationsAsync(), []);
+		},
+		'takes the parts of a calendar': async () => {
+			if (!isIos) return;
+			const trigger = { type: Trigger.CALENDAR, weekday: 2, hour: 7, minute: 5, second: 9, repeats: true } as const;
+			const next = new Date((await Notifications.getNextTriggerDateAsync(trigger)) ?? 0);
+			equal([next.getDay(), next.getHours(), next.getMinutes(), next.getSeconds()], [1, 7, 5, 9]);
+			if (!granted) return;
+			await Notifications.scheduleNotificationAsync({ identifier: 'calendar', content: { title: 'x' }, trigger });
+			const [kept] = await Notifications.getAllScheduledNotificationsAsync();
+			note(`calendar ${JSON.stringify(kept?.trigger)}`);
+			equal(kept?.trigger && 'dateComponents' in kept.trigger && kept.trigger.dateComponents.weekday, 2);
+			await Notifications.cancelAllScheduledNotificationsAsync();
 		},
 		'has channels': async () => {
 			const made = await Notifications.setNotificationChannelAsync('news', {
@@ -189,6 +245,10 @@
 				sound: null,
 				lockscreenVisibility: Notifications.AndroidNotificationVisibility.PRIVATE
 			});
+			if (isIos) {
+				equal([made, await Notifications.getNotificationChannelsAsync()], [null, []]);
+				return;
+			}
 			equal(
 				[made?.id, made?.name, made?.importance, made?.description, made?.lightColor, made?.sound],
 				['news', 'News', 6, 'What is new', '#FF00FF00', null]
@@ -207,7 +267,11 @@
 			equal(await Notifications.getNotificationChannelAsync('news'), null);
 		},
 		'has buttons': async () => {
-			await fails(() => Notifications.setNotificationCategoryAsync('empty', []), /needs an action/);
+			const empty = () => Notifications.setNotificationCategoryAsync('empty', []);
+			if (isIos) {
+				equal((await empty()).actions, []);
+				equal(await Notifications.deleteNotificationCategoryAsync('empty'), true);
+			} else await fails(empty, /needs an action/);
 			const category = await Notifications.setNotificationCategoryAsync('answers', [
 				{ identifier: 'open', buttonTitle: 'Open' },
 				{ identifier: 'quiet', buttonTitle: 'Quiet', options: { opensAppToForeground: false } },
@@ -222,12 +286,30 @@
 			equal((await Notifications.getNotificationCategoriesAsync()).map(({ identifier }) => identifier), ['answers']);
 			equal(await Notifications.deleteNotificationCategoryAsync('none'), false);
 		},
-		'has no badge of its own, and no push': async () => {
+		'has a badge': async () => {
+			if (!isIos) return;
+			equal(await Notifications.setBadgeCountAsync(4), granted);
+			if (!granted) return;
+			equal(await Notifications.getBadgeCountAsync(), 4);
+			equal(await Notifications.setBadgeCountAsync(0), true);
+			equal(await Notifications.getBadgeCountAsync(), 0);
+		},
+		'has a token, or says what is missing': async () => {
+			await fails(() => Notifications.getExpoPushTokenAsync(), /Expo's push service/);
+			if (!isIos) return;
+			try {
+				note(`token ${JSON.stringify(await Notifications.getDevicePushTokenAsync())}`);
+			} catch (error) {
+				note(`no token: ${error}`);
+				equal(/aps-environment/.test(String(error)), true);
+			}
+		},
+		'has no badge of its own on Android, and no push': async () => {
+			if (isIos) return;
 			equal(await Notifications.setBadgeCountAsync(4), false);
 			equal(await Notifications.setBadgeCountAsync(0), true);
 			equal(await Notifications.getBadgeCountAsync(), 0);
 			await fails(() => Notifications.getDevicePushTokenAsync(), /Firebase/);
-			await fails(() => Notifications.getExpoPushTokenAsync(), /Expo's push service/);
 			await fails(() => Notifications.requestExactAlarmPermissionsAsync(), /SCHEDULE_EXACT_ALARM/);
 		},
 		'groups them': async () => {
@@ -246,5 +328,6 @@
 	<Button ontap={ask}>Ask for the permission</Button>
 	<Button ontap={() => soon(20, 'soon')}>In 20 seconds</Button>
 	<Button variant="outline" ontap={() => soon(3600, 'hour')}>In an hour</Button>
+	<Button variant="outline" ontap={everyKind}>With every trigger</Button>
 	<text class="text-foreground">{said}</text>
 </Checks>

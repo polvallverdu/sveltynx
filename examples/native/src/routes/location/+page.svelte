@@ -65,9 +65,15 @@
 			equal(await Location.getLastKnownPositionAsync({ maxAge: -1 }), null);
 		},
 		'reads the compass': async () => {
-			const heading = await Location.getHeadingAsync();
-			equal(heading.magHeading >= 0 && heading.magHeading <= 360, true);
-			note(`heading ${JSON.stringify(heading)}`);
+			try {
+				const heading = await Location.getHeadingAsync();
+				equal(heading.magHeading >= 0 && heading.magHeading <= 360, true);
+				note(`heading ${JSON.stringify(heading)}`);
+			} catch (error) {
+				// The iOS simulator has none.
+				if (!/no compass/.test(String(error))) throw error;
+				note(`compass: ${error}`);
+			}
 		},
 		'finds an address': async () => {
 			try {
@@ -99,6 +105,6 @@
 
 <Checks title="location" {checks}>
 	<Button ontap={ask}>Ask for the permission</Button>
-	<Button variant="outline" ontap={watch}>Watch</Button>
+	<Button variant="outline" ontap={() => watch().catch((error) => note(String(error)))}>Watch</Button>
 	<text class="text-foreground">{said}</text>
 </Checks>
