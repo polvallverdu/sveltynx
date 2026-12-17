@@ -1,0 +1,16 @@
+@sveltynx/audio-api contains other projects' code, under these licences.
+
+cpp/engine and cpp/android and cpp/ios: the sound engine of react-native-audio-api
+https://github.com/software-mansion/react-native-audio-api
+MIT License, Copyright (c) 2024 Software Mansion. The full text is in cpp/engine/LICENSE.
+Its own parts keep their notices: miniaudio (public domain or MIT No Attribution), r8brain-free-src
+(MIT), PFFFT (BSD-like), moodycamel's concurrentqueue (BSD or Boost) and base64 (zlib).
+
+cpp/jsi: the JavaScript Interface of React Native
+https://github.com/facebook/react-native
+MIT License, Copyright (c) Meta Platforms, Inc. and affiliates. The full text is in cpp/jsi/LICENSE.
+
+src/web-audio: the Web Audio classes of react-native-audio-api, as above.
+
+The built engine contains Oboe, https://github.com/google/oboe
+Apache License 2.0, Copyright 2016 The Android Open Source Project.

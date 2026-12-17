@@ -11,6 +11,9 @@
       "!**/*.svelte",
       "!**/CHANGELOG.md",
       "!packages/kit/src/native/routing.js",
+      "!modules/audio-api/src/web-audio",
+      "!modules/audio-api/cpp/engine",
+      "!modules/audio-api/cpp/jsi",
       "!.changeset/*.md"
     ]
   },

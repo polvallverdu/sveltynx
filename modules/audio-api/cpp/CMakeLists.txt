@@ -1,0 +1,54 @@
+cmake_minimum_required(VERSION 3.22)
+project(sveltynx_audio_api)
+
+# The sound engine of react-native-audio-api (engine/, android/ and jsi/, copied by
+# scripts/sync-engine.sh) with Sveltynx's bridge (sveltynx/) in place of React Native.
+
+set(CMAKE_CXX_STANDARD 20)
+set(CMAKE_CXX_STANDARD_REQUIRED ON)
+string(APPEND CMAKE_CXX_FLAGS " -fexceptions -frtti -fno-omit-frame-pointer")
+
+set(ENGINE ${CMAKE_CURRENT_SOURCE_DIR}/engine)
+set(PLATFORM ${CMAKE_CURRENT_SOURCE_DIR}/android)
+set(OURS ${CMAKE_CURRENT_SOURCE_DIR}/sveltynx)
+
+file(GLOB_RECURSE ENGINE_SOURCES CONFIGURE_DEPENDS "${ENGINE}/audioapi/*.cpp" "${ENGINE}/audioapi/*.c")
+# FFmpeg is not built; recording is @sveltynx/audio's; the thread guard is for upstream's debug builds.
+list(FILTER ENGINE_SOURCES EXCLUDE REGEX ".*(FfmpegDecoder|AudioRecorderHostObject|AudioThreadGuard)\\.cpp$|.*miniaudio_lib(opus|vorbis)\\.c$")
+file(GLOB_RECURSE PLATFORM_SOURCES CONFIGURE_DEPENDS "${PLATFORM}/audioapi/*.cpp")
+file(GLOB DSP_SOURCES CONFIGURE_DEPENDS "${ENGINE}/audioapi/dsp/*.cpp" "${ENGINE}/audioapi/dsp/**/*.cpp")
+set_source_files_properties(${DSP_SOURCES} "${ENGINE}/audioapi/utils/MiniaudioImplementation.cpp" PROPERTIES COMPILE_FLAGS "-O3")
+# Newer Android functions are looked up when the library loads, and each call checks that it is there.
+set_source_files_properties(${PLATFORM_SOURCES} PROPERTIES COMPILE_FLAGS "-O3 -D__ANDROID_UNAVAILABLE_SYMBOLS_ARE_WEAK__ -Werror=unguarded-availability")
+
+add_library(sveltynx-audio-api SHARED
+  ${ENGINE_SOURCES}
+  ${PLATFORM_SOURCES}
+  ${CMAKE_CURRENT_SOURCE_DIR}/jsi/jsi/jsi.cpp
+  ${OURS}/Runtime.cpp
+  ${OURS}/Bridge.cpp
+  ${OURS}/android/Engine.cpp
+  ${OURS}/android/NativeFileInfo.cpp)
+
+# The shims come first: they stand in for fbjni, and for the NativeFileInfo that needs it.
+target_include_directories(sveltynx-audio-api PRIVATE
+  ${OURS}/shim
+  ${ENGINE}
+  ${PLATFORM}
+  ${CMAKE_CURRENT_SOURCE_DIR}/jsi)
+
+target_compile_definitions(sveltynx-audio-api PRIVATE
+  RN_AUDIO_API_STATIC_EXTERNAL_LIBS_DISABLED=1
+  RN_AUDIO_API_AUDIO_RECORDER_DISABLED=1
+  MA_NO_LIBOPUS=1
+  MA_NO_LIBVORBIS=1)
+if(CMAKE_SYSTEM_PROCESSOR MATCHES "aarch64|arm64")
+  target_compile_definitions(sveltynx-audio-api PRIVATE HAVE_ARM_NEON_INTRINSICS=1)
+elseif(CMAKE_SYSTEM_PROCESSOR MATCHES "x86_64|amd64")
+  target_compile_definitions(sveltynx-audio-api PRIVATE HAVE_X86_SSE2=1)
+endif()
+
+find_package(oboe REQUIRED CONFIG)
+target_link_libraries(sveltynx-audio-api oboe::oboe android log mediandk z)
+# Google Play wants 16 KB pages from Android 15.
+target_link_options(sveltynx-audio-api PRIVATE "-Wl,-z,max-page-size=16384")
