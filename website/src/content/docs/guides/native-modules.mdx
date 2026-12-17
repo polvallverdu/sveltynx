@@ -7,8 +7,18 @@ A native module is a package with Kotlin and Swift in it. Its functions have the
 
 | Package | Expo's | What it does |
 | ------- | ------ | ------------ |
+| `@sveltynx/clipboard` | `expo-clipboard` | Copy and paste texts, links and pictures |
+| `@sveltynx/crypto` | `expo-crypto` | Hashes, random values and AES |
+| `@sveltynx/file-system` | `expo-file-system` | Read, write, download and upload files |
 | `@sveltynx/haptics` | `expo-haptics` | Short vibrations that answer a touch |
+| `@sveltynx/image-picker` | `expo-image-picker` | Pick photos and videos, or take new ones |
+| `@sveltynx/local-authentication` | `expo-local-authentication` | Ask for the fingerprint, the face or the phone's code |
+| `@sveltynx/location` | `expo-location` | Where the phone is, and where it points |
+| `@sveltynx/network` | `expo-network` | The state of the network |
+| `@sveltynx/notifications` | `expo-notifications` | Notifications from the app itself, now or later |
 | `@sveltynx/secure-store` | `expo-secure-store` | Secrets in the Keychain and the Android Keystore |
+| `@sveltynx/sharing` | `expo-sharing` | The phone's share sheet |
+| `@sveltynx/sqlite` | `expo-sqlite` | [SQLite databases](/guides/sqlite/) |
 
 ## Use one
 
@@ -30,7 +40,7 @@ The same import works on the website, where the module uses what the browser has
 
 ### Packages made for Expo
 
-On the phone, a package that imports `expo-haptics` gets `@sveltynx/haptics`, if the app has it. So a library that only needs Expo's modules, and neither React nor React Native, can work as it is.
+A package that imports `expo-sqlite` gets `@sveltynx/sqlite`, if the app has it, on the phone and on the website. So a library that only needs Expo's modules, and neither React nor React Native, can work as it is. [Drizzle, TanStack DB and Zero](/guides/sqlite/) do.
 
 ### Texts and permissions on iOS
 

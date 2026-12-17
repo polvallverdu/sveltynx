@@ -33,9 +33,19 @@
         "@sveltejs/kit": "catalog:",
         "@sveltejs/vite-plugin-svelte": "catalog:",
         "@sveltynx/cli": "workspace:^",
+        "@sveltynx/clipboard": "workspace:^",
+        "@sveltynx/crypto": "workspace:^",
+        "@sveltynx/file-system": "workspace:^",
         "@sveltynx/haptics": "workspace:^",
+        "@sveltynx/image-picker": "workspace:^",
         "@sveltynx/kit": "workspace:^",
+        "@sveltynx/local-authentication": "workspace:^",
+        "@sveltynx/location": "workspace:^",
+        "@sveltynx/network": "workspace:^",
+        "@sveltynx/notifications": "workspace:^",
         "@sveltynx/secure-store": "workspace:^",
+        "@sveltynx/sharing": "workspace:^",
+        "@sveltynx/sqlite": "workspace:^",
         "postcss": "^8.5.0",
         "svelte": "catalog:",
         "svelte-check": "^4.8.1",
@@ -97,8 +107,96 @@
         "vite": "catalog:",
       },
     },
+    "modules/clipboard": {
+      "name": "@sveltynx/clipboard",
+      "version": "0.0.0",
+      "devDependencies": {
+        "sveltynx": "workspace:^",
+        "typescript": "catalog:",
+      },
+      "peerDependencies": {
+        "sveltynx": "workspace:^",
+      },
+    },
+    "modules/crypto": {
+      "name": "@sveltynx/crypto",
+      "version": "0.0.0",
+      "devDependencies": {
+        "sveltynx": "workspace:^",
+        "typescript": "catalog:",
+      },
+      "peerDependencies": {
+        "sveltynx": "workspace:^",
+      },
+    },
+    "modules/file-system": {
+      "name": "@sveltynx/file-system",
+      "version": "0.0.0",
+      "devDependencies": {
+        "sveltynx": "workspace:^",
+        "typescript": "catalog:",
+      },
+      "peerDependencies": {
+        "sveltynx": "workspace:^",
+      },
+    },
     "modules/haptics": {
       "name": "@sveltynx/haptics",
+      "version": "0.0.0",
+      "devDependencies": {
+        "sveltynx": "workspace:^",
+        "typescript": "catalog:",
+      },
+      "peerDependencies": {
+        "sveltynx": "workspace:^",
+      },
+    },
+    "modules/image-picker": {
+      "name": "@sveltynx/image-picker",
+      "version": "0.0.0",
+      "devDependencies": {
+        "sveltynx": "workspace:^",
+        "typescript": "catalog:",
+      },
+      "peerDependencies": {
+        "sveltynx": "workspace:^",
+      },
+    },
+    "modules/local-authentication": {
+      "name": "@sveltynx/local-authentication",
+      "version": "0.0.0",
+      "devDependencies": {
+        "sveltynx": "workspace:^",
+        "typescript": "catalog:",
+      },
+      "peerDependencies": {
+        "sveltynx": "workspace:^",
+      },
+    },
+    "modules/location": {
+      "name": "@sveltynx/location",
+      "version": "0.0.0",
+      "devDependencies": {
+        "sveltynx": "workspace:^",
+        "typescript": "catalog:",
+      },
+      "peerDependencies": {
+        "sveltynx": "workspace:^",
+      },
+    },
+    "modules/network": {
+      "name": "@sveltynx/network",
+      "version": "0.0.0",
+      "devDependencies": {
+        "sveltynx": "workspace:^",
+        "typescript": "catalog:",
+      },
+      "peerDependencies": {
+        "sveltynx": "workspace:^",
+      },
+    },
+    "modules/notifications": {
+      "name": "@sveltynx/notifications",
       "version": "0.0.0",
       "devDependencies": {
         "sveltynx": "workspace:^",
@@ -111,6 +209,31 @@
     "modules/secure-store": {
       "name": "@sveltynx/secure-store",
       "version": "0.0.0",
+      "devDependencies": {
+        "sveltynx": "workspace:^",
+        "typescript": "catalog:",
+      },
+      "peerDependencies": {
+        "sveltynx": "workspace:^",
+      },
+    },
+    "modules/sharing": {
+      "name": "@sveltynx/sharing",
+      "version": "0.0.0",
+      "devDependencies": {
+        "sveltynx": "workspace:^",
+        "typescript": "catalog:",
+      },
+      "peerDependencies": {
+        "sveltynx": "workspace:^",
+      },
+    },
+    "modules/sqlite": {
+      "name": "@sveltynx/sqlite",
+      "version": "0.0.0",
+      "dependencies": {
+        "@sqlite.org/sqlite-wasm": "^3.55.0-build1",
+      },
       "devDependencies": {
         "sveltynx": "workspace:^",
         "typescript": "catalog:",
@@ -675,6 +798,8 @@
 
     "@sinclair/typebox": ["@sinclair/typebox@0.34.52", "", {}, "sha512-XiMQh7qqVlxZzcVD+kkGMNGMzcTrDMLWI7S4x7z1MkCkbDPrekpZXEUK0eZqZFMuHQg2a2DZOcDIh9o5v3Gonw=="],
 
+    "@sqlite.org/sqlite-wasm": ["@sqlite.org/sqlite-wasm@3.55.0-build1", "", {}, "sha512-2ajHNbyUy2uYQRSRJzHOV/AofeV2Cf0EuXg/3oCvlvJa7QXurx2BEn5YiDsCpnUcilXbtc178Tf5um1ZpYZ5BA=="],
+
     "@standard-schema/spec": ["@standard-schema/spec@1.1.0", "", {}, "sha512-l2aFy5jALhniG5HgqrD6jXLi/rUWrKvqN/qJx6yoJsgKhblVd+iqqU4RCXavm/jPityDo5TCvKMnpjKnOriy0w=="],
 
     "@sveltejs/acorn-typescript": ["@sveltejs/acorn-typescript@1.0.13", "", { "peerDependencies": { "acorn": "^8.9.0" } }, "sha512-wgKggnhZVL9Bfx1OaKKTrYY9BFRk6C8UAkQNUcIv1+llzYrIqy+RZm5HPKzn0NpEBvTVhTqB4kQyllZywsRBRQ=="],
@@ -711,13 +836,33 @@
 
     "@sveltynx/cli": ["@sveltynx/cli@workspace:packages/cli"],
 
+    "@sveltynx/clipboard": ["@sveltynx/clipboard@workspace:modules/clipboard"],
+
+    "@sveltynx/crypto": ["@sveltynx/crypto@workspace:modules/crypto"],
+
+    "@sveltynx/file-system": ["@sveltynx/file-system@workspace:modules/file-system"],
+
     "@sveltynx/haptics": ["@sveltynx/haptics@workspace:modules/haptics"],
+
+    "@sveltynx/image-picker": ["@sveltynx/image-picker@workspace:modules/image-picker"],
 
     "@sveltynx/ios": ["@sveltynx/ios@workspace:packages/ios"],
 
     "@sveltynx/kit": ["@sveltynx/kit@workspace:packages/kit"],
 
+    "@sveltynx/local-authentication": ["@sveltynx/local-authentication@workspace:modules/local-authentication"],
+
+    "@sveltynx/location": ["@sveltynx/location@workspace:modules/location"],
+
+    "@sveltynx/network": ["@sveltynx/network@workspace:modules/network"],
+
+    "@sveltynx/notifications": ["@sveltynx/notifications@workspace:modules/notifications"],
+
     "@sveltynx/secure-store": ["@sveltynx/secure-store@workspace:modules/secure-store"],
+
+    "@sveltynx/sharing": ["@sveltynx/sharing@workspace:modules/sharing"],
+
+    "@sveltynx/sqlite": ["@sveltynx/sqlite@workspace:modules/sqlite"],
 
     "@swc/helpers": ["@swc/helpers@0.5.24", "", {}, "sha512-6tcXo4kA8HgGO7AVmawB57RYi/piBPYVHVcO6dXjX+SZw8GoHmi262sp4v2Ha2kNP9Cx84qei27yT+fjS1lxgg=="],
 

@@ -1,0 +1,73 @@
+---
+title: SQLite and local-first data
+description: Keep data on the phone with SQLite, and use Drizzle, TanStack DB or Zero on top of it.
+---
+
+import { Aside } from '@astrojs/starlight/components';
+
+`@sveltynx/sqlite` has the functions of [`expo-sqlite`](https://docs.expo.dev/versions/latest/sdk/sqlite/), so what is made for that works with it. SQLite itself comes with the app: every phone has the same version, with full-text search and JSON.
+
+```sh
+bun add @sveltynx/sqlite
+bun run android
+```
+
+```ts
+import * as SQLite from '@sveltynx/sqlite';
+
+const db = await SQLite.openDatabaseAsync('notes.db');
+await db.execAsync('CREATE TABLE IF NOT EXISTS note (id INTEGER PRIMARY KEY, text TEXT NOT NULL)');
+await db.runAsync('INSERT INTO note (text) VALUES (?)', 'Buy milk');
+const notes = await db.getAllAsync<{ id: number; text: string }>('SELECT * FROM note');
+```
+
+The `Async` functions run away from the screen. The `Sync` ones are right for something short: the screen waits for them.
+
+`@sveltynx/sqlite/kv-store` keeps texts by name, with the functions of AsyncStorage.
+
+## Drizzle
+
+```ts
+import { drizzle } from 'drizzle-orm/expo-sqlite';
+import { openDatabaseSync } from '@sveltynx/sqlite';
+
+const db = drizzle(openDatabaseSync('app.db'));
+```
+
+## Zero
+
+[Zero](https://zero.rocicorp.dev) syncs with Postgres. It keeps its data in SQLite on the phone and in IndexedDB on the website:
+
+```ts
+import { Zero } from '@rocicorp/zero';
+import { expoSQLiteStoreProvider } from '@rocicorp/zero/expo-sqlite';
+import { device } from 'sveltynx/device';
+
+const zero = new Zero({
+	schema,
+	mutators,
+	server: 'https://zero.example.com',
+	userID,
+	kvStore: device.platform === 'web' ? 'idb' : expoSQLiteStoreProvider(),
+});
+```
+
+Make it in `onMount`, since the server also renders the page. The phone needs the full address of the server. In the Android emulator, your computer is `10.0.2.2`.
+
+What was written without a connection stays when the app closes, and is sent when the server is back. Version 1.13 was tested on the Android emulator and in Chrome.
+
+## TanStack DB
+
+[`@tanstack/expo-db-sqlite-persistence`](https://tanstack.com/db) keeps its collections in a database of `@sveltynx/sqlite`. Give it the one that `openDatabaseAsync` opens.
+
+<Aside type="caution">
+It works on the phone only. On the website it needs `withExclusiveTransactionAsync`, which SQLite in a browser does not have here. Use one of TanStack's packages for the browser there.
+</Aside>
+
+## On the website
+
+The same import runs SQLite's WebAssembly build in a worker, and keeps the files in the browser.
+
+- The `Sync` functions need the headers `Cross-Origin-Opener-Policy: same-origin` and `Cross-Origin-Embedder-Policy: require-corp`, and one `openDatabaseAsync` before them.
+- One tab at a time can have a database open, with one connection.
+- `interruptSync`, extensions and `withExclusiveTransactionAsync` throw.
