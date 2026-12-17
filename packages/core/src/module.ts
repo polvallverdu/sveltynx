@@ -4,7 +4,7 @@
  * call returns its value like any other function.
  */
 import { fromBase64, toBase64 } from "./bytes.js";
-import { reportError } from "./shell.js";
+import { reportError, startProps } from "./shell.js";
 
 export { fromBase64, toBase64 };
 
@@ -75,6 +75,10 @@ declare const lynx: Engine | undefined;
 const BYTES = "$bytes";
 /** The engine ends a text at its first zero character, so one that has some goes as what is between them. */
 const TEXT = "$text";
+/** On iOS the engine takes one byte order mark off the start of a text, so a text with one gets another. */
+const losesMark = startProps().platform === "ios";
+const keepMark = (text: string) =>
+	losesMark && text.startsWith("\ufeff") ? `\ufeff${text}` : text;
 
 const isPlain = (value: object) => {
 	const prototype = Object.getPrototypeOf(value);
@@ -83,7 +87,9 @@ const isPlain = (value: object) => {
 
 function encode(value: NativeValue): unknown {
 	if (value === undefined) return null;
-	if (typeof value === "string" && value.includes("\0")) return { [TEXT]: value.split("\0") };
+	if (typeof value === "string") {
+		return value.includes("\0") ? { [TEXT]: value.split("\0").map(keepMark) } : keepMark(value);
+	}
 	if (typeof value !== "object" || value === null) return value;
 	if (value instanceof Uint8Array) return { [BYTES]: toBase64(value) };
 	if (value instanceof ArrayBuffer) return { [BYTES]: toBase64(new Uint8Array(value)) };

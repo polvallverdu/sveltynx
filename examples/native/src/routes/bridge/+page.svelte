@@ -8,6 +8,7 @@
 		text: 'café 🔑 "quotes"\n',
 		empty: '',
 		'zero characters': '\0a\0\0b',
+		'a byte order mark': '\ufeffa\0\ufeff',
 		whole: 42,
 		negative: -7,
 		large: Number.MAX_SAFE_INTEGER,
