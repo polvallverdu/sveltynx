@@ -27,9 +27,12 @@ final class BackHandler: LynxUI<BackView> {
 		if BackHandler.handlers.isEmpty { BackHandler.recognizer.remove() }
 	}
 
-	fileprivate static func back() {
-		guard let handler = handlers.last else { return }
+	/// Gives false if nothing on the page wants it.
+	@discardableResult
+	static func back() -> Bool {
+		guard let handler = handlers.last else { return false }
 		handler.context?.eventEmitter?.send(LynxDetailEvent(name: "back", targetSign: handler.sign, detail: nil))
+		return true
 	}
 }
 
