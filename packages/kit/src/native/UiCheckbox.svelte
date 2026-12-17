@@ -1,5 +1,6 @@
 <script>
 	import { device } from 'sveltynx/device';
+	import { isGlass } from './controls.svelte.js';
 	import ComposeCheckbox from './ComposeCheckbox.svelte';
 	import SwiftToggle from './SwiftToggle.svelte';
 	import SwiftLabel from './SwiftLabel.svelte';
@@ -17,7 +18,7 @@
 	<SwiftToggle isOn={value} onIsOnChange={set} modifiers={[toggleStyle('button'), buttonStyle('plain'), off(disabled), modifiers]}>
 		<SwiftLabel title={label ?? ''} systemImage={value ? 'checkmark.square.fill' : 'square'} />
 	</SwiftToggle>
-{:else if device.platform === 'android'}
+{:else if device.platform === 'android' && !isGlass()}
 	<ComposeCheckbox checked={value} onCheckedChange={set} {label} enabled={!disabled} />
 {:else}
 	<button
@@ -27,7 +28,7 @@
 		aria-label={label}
 		{disabled}
 		class={className}
-		style="display: flex; flex-direction: row; align-items: center; gap: 12px; min-height: 44px; {disabled ? 'opacity: 0.5' : ''}"
+		style="display: flex; flex-direction: row; align-self: stretch; align-items: center; gap: 12px; min-height: 44px; {disabled ? 'opacity: 0.5' : ''}"
 		ontap={() => set(!value)}
 	>
 					<view style="width: 22px; height: 22px; border-radius: 5px; border: 2px solid {value ? '#007aff' : '#8e8e93'}; background-color: {value ? '#007aff' : 'transparent'}"></view>

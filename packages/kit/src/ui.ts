@@ -1,4 +1,5 @@
 import type { Component, Snippet } from "svelte";
+import type { IconName } from "./jetpack-compose.js";
 import type { Modifiers } from "./swift-ui-modifiers.js";
 
 /*
@@ -129,3 +130,117 @@ export declare const TextInput: Component<TextInputProps, Record<string, never>,
  * first in the page, inside what scrolls.
  */
 export declare const NavigationBar: Component<NavigationBarProps>;
+
+export interface SliderProps extends View {
+	value?: number;
+	onValueChange?: (value: number) => void;
+	min?: number;
+	max?: number;
+	/** The distance between the values it stops at. Without it, anywhere. */
+	step?: number;
+	disabled?: boolean;
+}
+
+export interface PickerOption {
+	value: string;
+	label?: string;
+}
+export interface PickerProps extends View {
+	options: readonly PickerOption[];
+	value?: string;
+	onValueChange?: (value: string) => void;
+	/** What a screen reader calls it, and what a menu shows above its field on Android. */
+	label?: string;
+	/** `segmented` shows every option side by side. `menu` opens a list of them. */
+	variant?: "segmented" | "menu";
+	disabled?: boolean;
+}
+
+export interface BottomSheetProps extends View {
+	/** Views of this set, such as a `Column` of `Text` and `Button`. */
+	children?: Snippet;
+	isPresented?: boolean;
+	/** The user closed it. */
+	onDismiss?: () => void;
+	/** Where it rests. Without `medium`, it opens at its full height. */
+	detents?: readonly ("medium" | "large")[];
+}
+
+export interface DateTimePickerProps extends View {
+	/** A moment, in milliseconds since 1970: what `Date.now()` gives. */
+	value?: number;
+	onValueChange?: (value: number) => void;
+	mode?: "date" | "time" | "datetime";
+	label?: string;
+	disabled?: boolean;
+}
+
+export interface CollapsibleProps extends View {
+	/** What it hides until it is opened. */
+	children?: Snippet;
+	label: string;
+	isExpanded?: boolean;
+	onIsExpandedChange?: (isExpanded: boolean) => void;
+}
+
+export interface MenuItem {
+	label: string;
+	onPress?: () => void;
+	/** An SF Symbol, on iOS. */
+	systemImage?: string;
+	/** One of Material's icons, on Android. */
+	icon?: IconName;
+	destructive?: boolean;
+	disabled?: boolean;
+}
+export interface MenuProps extends View {
+	/** What opens it, in place of a button that says `label`. */
+	children?: Snippet;
+	items: readonly MenuItem[];
+	label?: string;
+	systemImage?: string;
+}
+
+export declare const Slider: Component<SliderProps, Record<string, never>, "value">;
+export declare const Picker: Component<PickerProps, Record<string, never>, "value">;
+export declare const BottomSheet: Component<BottomSheetProps, Record<string, never>, "isPresented">;
+export declare const DateTimePicker: Component<DateTimePickerProps, Record<string, never>, "value">;
+export declare const Collapsible: Component<CollapsibleProps, Record<string, never>, "isExpanded">;
+export declare const Menu: Component<MenuProps>;
+
+export interface TabBarItem {
+	/** What `active` and `onSelect` call it. */
+	href: string;
+	label: string;
+	/** An SF Symbol, on iOS. */
+	systemImage?: string;
+	/** A path on a 24 by 24 grid, as `Icon` takes it, on Android. */
+	iconPath?: string | readonly string[];
+}
+export interface TabBarProps {
+	items: readonly TabBarItem[];
+	/** The `href` of the open tab. */
+	active: string;
+	onSelect?: (href: string) => void;
+	/** Floats over the page on iOS, which then scrolls behind it. Glass on Android always floats. */
+	floating?: boolean;
+	class?: string;
+}
+export declare const TabBar: Component<TabBarProps>;
+
+/**
+ * How these components look on Android. `native` is Material 3. `glass` is after iOS: translucent
+ * surfaces that blur the page behind them, a centered title, round buttons that grow under the finger,
+ * menus that grow out of their button and a tab bar that floats. Set it once, before the first page:
+ *
+ *   controls.style = 'glass';
+ *
+ * It changes `Button`, `NavigationBar`, `Menu` and `TabBar`. iOS and the website keep their own look.
+ */
+export declare const controls: {
+	style: "native" | "glass";
+	/** The color of the page as `#rrggbb`, which the bars fade into. Without it, white or black. */
+	background?: string;
+	/** The color of what is chosen or prominent, as `#rrggbb`. Without it, iOS's blue. */
+	accent?: string;
+};

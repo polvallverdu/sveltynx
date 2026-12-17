@@ -1,8 +1,10 @@
 <script>
-	let { children, radius = 20, class: className = '', style = '', ...rest } = $props();
+	import View from './View.svelte';
+
+	let { children, radius = 20, style = '', ...rest } = $props();
 	const blur = $derived(`blur(${radius}px)`);
 </script>
 
-<x-view class={className} style="backdrop-filter: {blur}; -webkit-backdrop-filter: {blur}; {style}" {...rest}>
+<View style="backdrop-filter: {blur}; -webkit-backdrop-filter: {blur}; {style}" {...rest}>
 	{@render children?.()}
-</x-view>
+</View>

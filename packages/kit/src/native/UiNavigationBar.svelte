@@ -2,7 +2,9 @@
 	import { device } from 'sveltynx/device';
 	import ComposeHost from './ComposeHost.svelte';
 	import TopAppBar from './ComposeTopAppBar.svelte';
+	import GlassNavigationBar from './GlassNavigationBar.svelte';
 	import Icon from './Icon.svelte';
+	import { isGlass } from './controls.svelte.js';
 
 	// `items` are the buttons on the right: { label, systemImage, icon, onPress, menu }. `systemImage`
 	// is an SF Symbol for iOS, and `icon` a path for the other platforms. A `menu` is a list of the same.
@@ -41,6 +43,8 @@
 	></native-screen-header>
 	<!-- The page starts under the bar, and scrolls behind it. -->
 	<view style="height: {large ? 96 : 44}px; margin-top: var(--safe-top); flex-shrink: 0"></view>
+{:else if isGlass()}
+	<GlassNavigationBar {title} {onBack} {items} {leadingItems} class={className} />
 {:else if device.platform === 'android'}
 	<!-- Material's own bar. `icon` is the path of each button, and `onPress` its `onClick`. -->
 	<ComposeHost style="margin-top: var(--safe-top)" class={className}>

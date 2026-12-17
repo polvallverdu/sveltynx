@@ -19,6 +19,8 @@ export type { Color, Modifier, Modifiers, Shape } from "./jetpack-compose-modifi
 
 interface View {
 	modifiers?: Modifiers;
+	/** Its place in a parent that has several, such as the ends of a `ListItem`. */
+	placement?: "leading" | "trailing";
 }
 
 /** One of Material's icons by `name`, or one of your own: a path on a 24 by 24 grid. */
@@ -387,3 +389,225 @@ export interface MaterialThemeProps {
  * phone's colors, light or dark as the app is, or its own `seedColor`.
  */
 export declare const MaterialTheme: Component<MaterialThemeProps>;
+
+/*
+ * More of Material 3. A dialog or a sheet is a window of its own over the page: it shows while
+ * `visible` is true, which binds, and is false again once it is dismissed.
+ */
+
+interface Shown extends View {
+	children?: Snippet;
+	visible?: boolean;
+	/** A tap outside it, or the back button. */
+	onDismissRequest?: () => void;
+}
+
+export interface AlertDialogProps extends Shown, IconSource {
+	title?: string;
+	/** What it says, where it has no children. */
+	text?: string;
+	confirmButtonText?: string;
+	dismissButtonText?: string;
+	onConfirm?: () => void;
+	onDismiss?: () => void;
+}
+export interface ModalBottomSheetProps extends Shown {
+	/** Opens at its full height, without stopping half way. */
+	skipPartiallyExpanded?: boolean;
+}
+
+export interface ChipProps extends View, IconSource {
+	children?: Snippet;
+	label?: string;
+	onClick?: () => void;
+	enabled?: boolean;
+}
+export interface SelectableChipProps extends ChipProps {
+	selected?: boolean;
+}
+export interface InputChipProps extends SelectableChipProps {
+	/** Gives the chip a cross, which calls this. */
+	onDismiss?: () => void;
+}
+
+export interface RadioButtonProps extends View {
+	selected?: boolean;
+	onClick?: () => void;
+	enabled?: boolean;
+	/** Words beside it. The whole row is then the control. */
+	label?: string;
+}
+
+export interface SegmentedButtonRowProps extends View {
+	/** Its `SegmentedButton`s. */
+	children?: Snippet;
+}
+export interface SegmentedButtonProps {
+	children?: Snippet;
+	label?: string;
+	selected?: boolean;
+	onClick?: () => void;
+	enabled?: boolean;
+}
+
+export interface ListItemProps extends View, IconSource {
+	/** Views for its ends: give each `placement="leading"` or `placement="trailing"`. */
+	children?: Snippet;
+	headline: string;
+	overline?: string;
+	supporting?: string;
+	/** Words at its end, where no child has `placement="trailing"`. */
+	trailing?: string;
+	onClick?: () => void;
+	enabled?: boolean;
+}
+
+export interface BadgeProps extends View {
+	children?: Snippet;
+	/** A number or a word. Without it, a dot. */
+	label?: string;
+}
+export interface BadgedBoxProps extends View {
+	/** What the badge sits on, such as an `Icon`. */
+	children?: Snippet;
+	badge?: string;
+	visible?: boolean;
+}
+
+export interface FlowRowProps extends View {
+	children?: Snippet;
+	horizontalArrangement?: Arrangement<"start" | "end">;
+	verticalArrangement?: Arrangement<"top" | "bottom">;
+}
+export interface LazyColumnProps extends View {
+	children?: Snippet;
+	verticalArrangement?: Arrangement<"top" | "bottom">;
+	horizontalAlignment?: "start" | "center" | "end";
+}
+export interface LazyRowProps extends View {
+	children?: Snippet;
+	horizontalArrangement?: Arrangement<"start" | "end">;
+	verticalAlignment?: "top" | "center" | "bottom";
+}
+
+export interface HorizontalPagerProps extends View {
+	/** Each child is a page. */
+	children?: Snippet;
+	currentPage?: number;
+	onPageChange?: (page: number) => void;
+}
+export interface CarouselProps extends View {
+	/** Each child is an item. */
+	children?: Snippet;
+	preferredItemWidth?: number;
+	itemSpacing?: number;
+}
+
+export interface SnackbarProps extends View {
+	children?: Snippet;
+	message?: string;
+	actionLabel?: string;
+	onAction?: () => void;
+}
+export interface TooltipProps extends View {
+	/** What a long press on shows the tooltip for. */
+	children?: Snippet;
+	text: string;
+}
+
+export interface DropdownOption {
+	value: string;
+	label?: string;
+}
+export interface ExposedDropdownMenuBoxProps extends View {
+	options: readonly DropdownOption[];
+	value?: string;
+	onValueChange?: (value: string) => void;
+	label?: string;
+	enabled?: boolean;
+}
+
+export interface DatePickerProps extends View {
+	/** The day, as milliseconds since 1970 at midnight UTC. */
+	value?: number;
+	onValueChange?: (value: number) => void;
+	/** A calendar to tap, or a field to type in. */
+	variant?: "picker" | "input";
+	showModeToggle?: boolean;
+}
+export interface DatePickerDialogProps extends Omit<Shown, "children"> {
+	value?: number;
+	onValueChange?: (value: number) => void;
+	confirmButtonText?: string;
+	dismissButtonText?: string;
+}
+export interface TimePickerProps extends View {
+	hour?: number;
+	minute?: number;
+	onValueChange?: (time: { hour: number; minute: number }) => void;
+	is24Hour?: boolean;
+	/** A clock face to turn, or fields to type in. */
+	variant?: "picker" | "input";
+}
+
+export interface PullToRefreshBoxProps extends View {
+	/** What scrolls, such as a `LazyColumn`. */
+	children?: Snippet;
+	isRefreshing: boolean;
+	onRefresh?: () => void;
+}
+export interface ExtendedFloatingActionButtonProps extends FloatingActionButtonProps {
+	label?: string;
+	/** Shows the label beside the icon. */
+	expanded?: boolean;
+}
+
+export declare const AlertDialog: Component<AlertDialogProps, Record<string, never>, "visible">;
+export declare const BasicAlertDialog: Component<Shown, Record<string, never>, "visible">;
+export declare const ModalBottomSheet: Component<
+	ModalBottomSheetProps,
+	Record<string, never>,
+	"visible"
+>;
+export declare const AssistChip: Component<ChipProps>;
+export declare const SuggestionChip: Component<ChipProps>;
+export declare const FilterChip: Component<SelectableChipProps>;
+export declare const InputChip: Component<InputChipProps>;
+export declare const RadioButton: Component<RadioButtonProps>;
+export declare const SingleChoiceSegmentedButtonRow: Component<SegmentedButtonRowProps>;
+export declare const MultiChoiceSegmentedButtonRow: Component<SegmentedButtonRowProps>;
+export declare const SegmentedButton: Component<SegmentedButtonProps>;
+export declare const ListItem: Component<ListItemProps>;
+export declare const Badge: Component<BadgeProps>;
+export declare const BadgedBox: Component<BadgedBoxProps>;
+export declare const FlowRow: Component<FlowRowProps>;
+export declare const LazyColumn: Component<LazyColumnProps>;
+export declare const LazyRow: Component<LazyRowProps>;
+export declare const HorizontalPager: Component<
+	HorizontalPagerProps,
+	Record<string, never>,
+	"currentPage"
+>;
+export declare const Carousel: Component<CarouselProps>;
+export declare const Snackbar: Component<SnackbarProps>;
+export declare const Tooltip: Component<TooltipProps>;
+export declare const ExposedDropdownMenuBox: Component<
+	ExposedDropdownMenuBoxProps,
+	Record<string, never>,
+	"value"
+>;
+export declare const DatePicker: Component<DatePickerProps, Record<string, never>, "value">;
+export declare const DatePickerDialog: Component<
+	DatePickerDialogProps,
+	Record<string, never>,
+	"visible" | "value"
+>;
+export declare const TimePicker: Component<
+	TimePickerProps,
+	Record<string, never>,
+	"hour" | "minute"
+>;
+export declare const PullToRefreshBox: Component<PullToRefreshBoxProps>;
+export declare const SmallFloatingActionButton: Component<FloatingActionButtonProps>;
+export declare const LargeFloatingActionButton: Component<FloatingActionButtonProps>;
+export declare const ExtendedFloatingActionButton: Component<ExtendedFloatingActionButtonProps>;

@@ -4,7 +4,7 @@
 	import { inHost, requireCompose } from './compose-context.js';
 
 	// One composable. The <Host> around it draws it: this element only describes it.
-	let { kind, props, modifiers, children, onpress, onchange, oncommit, onselect, onback } = $props();
+	let { kind, props, modifiers, children, onpress, onchange, oncommit, onselect, onback, ondismiss, onrefresh } = $props();
 	// svelte-ignore state_referenced_locally
 	requireCompose(kind);
 	const hosted = inHost();
@@ -14,10 +14,13 @@
 	// Alone on a page, these are as wide as what they show. The others fill the width they are given.
 	const HUGS = new Set([
 		'Button', 'FilledTonalButton', 'OutlinedButton', 'ElevatedButton', 'TextButton', 'IconButton',
-		'FloatingActionButton', 'Text', 'Icon', 'CircularProgressIndicator', 'DropdownMenu'
+		'FloatingActionButton', 'Text', 'Icon', 'CircularProgressIndicator', 'DropdownMenu', 'AssistChip',
+		'SuggestionChip', 'FilterChip', 'InputChip', 'Badge', 'BadgedBox', 'Tooltip',
+		'SmallFloatingActionButton', 'LargeFloatingActionButton', 'ExtendedFloatingActionButton',
+		'AlertDialog', 'BasicAlertDialog', 'ModalBottomSheet', 'DatePickerDialog'
 	]);
 	// A switch or a checkbox with a label is a row, and takes the width.
-	const hugs = $derived(HUGS.has(kind) || ((kind === 'Switch' || kind === 'Checkbox') && !props?.label));
+	const hugs = $derived(HUGS.has(kind) || ((kind === 'Switch' || kind === 'Checkbox' || kind === 'RadioButton') && !props?.label));
 </script>
 
 {#if hosted}
@@ -32,11 +35,13 @@
 		oncommit={(event) => oncommit?.(event)}
 		onselect={(event) => onselect?.(event)}
 		onback={(event) => onback?.(event)}
+		ondismiss={(event) => ondismiss?.(event)}
+		onrefresh={(event) => onrefresh?.(event)}
 		onmodifier={(event) => given[event.detail.id]?.handler?.()}
 	>{@render children?.()}</native-compose-node>
 {:else}
 	<!-- No <Host> around it, so it gets one of its own. -->
 	<Host matchContents={hugs}>
-		<Self {kind} {props} {modifiers} {children} {onpress} {onchange} {oncommit} {onselect} {onback} />
+		<Self {kind} {props} {modifiers} {children} {onpress} {onchange} {oncommit} {onselect} {onback} {ondismiss} {onrefresh} />
 	</Host>
 {/if}

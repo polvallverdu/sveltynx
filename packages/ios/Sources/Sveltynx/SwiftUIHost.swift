@@ -306,7 +306,7 @@ struct NodeView: View {
 		case "Slider": slider
 		case "TextField": field
 		case "Menu": menu
-		default: EmptyView()
+		default: MoreNodeView(node: node)
 		}
 	}
 
@@ -436,7 +436,7 @@ struct NodeView: View {
 	}
 }
 
-private func vertical(_ name: String?) -> VerticalAlignment {
+func vertical(_ name: String?) -> VerticalAlignment {
 	switch name {
 	case "top": return .top
 	case "bottom": return .bottom
@@ -446,7 +446,7 @@ private func vertical(_ name: String?) -> VerticalAlignment {
 	}
 }
 
-private func horizontal(_ name: String?) -> HorizontalAlignment {
+func horizontal(_ name: String?) -> HorizontalAlignment {
 	switch name {
 	case "leading": return .leading
 	case "trailing": return .trailing

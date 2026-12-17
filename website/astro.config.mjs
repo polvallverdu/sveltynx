@@ -91,6 +91,7 @@ export default defineConfig({
 								"components/slider",
 								"components/back-handler",
 								"components/swift-ui",
+								"components/universal",
 								"components/jetpack-compose",
 							],
 						},

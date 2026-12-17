@@ -26,4 +26,41 @@ Import `Host`, `Button`, `Toggle`, `Text` and `ProgressView` from `@sveltynx/kit
 - `Text` takes a `text` string for SwiftUI text or a Svelte child snippet for inline content.
 - `TabBar` renders an iOS tab bar. Each item has `href`, `label`, and optionally `systemImage` and `iconPath` (a path on a 24 × 24 grid). Pass the open route as `active` and handle `onSelect(href)` to open a route. Color props are `backgroundColor`, `borderColor`, `selectedColor` and `unselectedColor`.
 
+## Lists, pickers and what is presented
+
+```svelte
+<script>
+	import { Alert, BottomSheet, Button, Host, Picker, Text, VStack } from '@sveltynx/kit/swift-ui';
+	let asks = $state(false);
+	let sheet = $state(false);
+	let size = $state('medium');
+</script>
+
+<Host>
+	<VStack spacing={12}>
+		<Picker
+			pickerStyle="segmented"
+			options={[{ value: 'small', label: 'Small' }, { value: 'medium', label: 'Medium' }]}
+			bind:selection={size}
+		/>
+		<Alert
+			bind:isPresented={asks}
+			title="Delete this note?"
+			actions={[{ label: 'Delete', role: 'destructive', onPress: remove }, { label: 'Cancel', role: 'cancel' }]}
+		>
+			<Button label="Delete" onPress={() => (asks = true)} />
+		</Alert>
+		<BottomSheet bind:isPresented={sheet} detents={['medium', 'large']}>
+			<Text>What the sheet shows.</Text>
+		</BottomSheet>
+	</VStack>
+</Host>
+```
+
+- `Alert`, `ConfirmationDialog`, `BottomSheet` and `Popover` show while `isPresented` is true, which binds, and is false again once the user closes them. The first two take a `title`, a `message` and `actions`: `{ label, role, onPress }`. Their children are what they are attached to. A `Popover` points at its children and shows its `content` snippet. A `BottomSheet` shows its children, and rests at its `detents`.
+- `ContextMenu` opens its `menu` snippet of `Button`s on a long press of its children.
+- `Picker` takes `options`, binds `selection` and has a `pickerStyle`: `menu`, `segmented`, `wheel` or `inline`. `DatePicker` binds `value`, a moment in milliseconds since 1970. `ColorPicker` binds `selection`, a color as `#rrggbbaa`. `Stepper` binds `value` between `min` and `max`. `SecureField` binds `text`. `Gauge` shows a `value` in a `gaugeStyle`.
+- `List`, `Form` and `ScrollView` scroll, so they have no height of their own: give their `Host` one, as in `<Host style="height: 320px">`. `Section` takes a `title` and a `footer`. `SwipeActions` goes around a row, with the `Button`s that a swipe uncovers in its `actions` snippet.
+- `DisclosureGroup` takes a `label` and binds `isExpanded`. `LazyVStack` and `LazyHStack` make their views as they scroll into sight. `ControlGroup` joins buttons, and `Link` opens its `destination`.
+
 For a component that also runs on Android and the website, use the [copy-in components](/guides/theming/#native-controls). They choose the control for the platform and take their colors from your theme.

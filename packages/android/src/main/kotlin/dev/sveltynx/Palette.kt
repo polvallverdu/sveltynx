@@ -62,6 +62,8 @@ class Palette internal constructor(context: Context, dark: Boolean, seed: Int?) 
 	fun role(name: String): Int {
 		val seeded = ROLES[name] ?: throw IllegalArgumentException("Material has no color $name")
 		scheme?.let { return dynamic.seeded().getArgb(it) }
+		// Material's theme has no scrim of its own: it is black in every scheme.
+		if (name == "scrim") return android.graphics.Color.BLACK
 		val attribute = when (name) {
 			"background" -> android.R.attr.colorBackground
 			else -> theme.resources.getIdentifier(ATTRIBUTES[name] ?: "color${name.replaceFirstChar(Char::uppercase)}", "attr", theme.packageName)
@@ -129,7 +131,6 @@ class Palette internal constructor(context: Context, dark: Boolean, seed: Int?) 
 			"inversePrimary" to "colorPrimaryInverse",
 			"inverseSurface" to "colorSurfaceInverse",
 			"inverseOnSurface" to "colorOnSurfaceInverse",
-			"scrim" to "colorScrim",
 		)
 	}
 }

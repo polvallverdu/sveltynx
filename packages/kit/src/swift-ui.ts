@@ -153,3 +153,159 @@ export declare const Slider: Component<SliderProps, Record<string, never>, "valu
 export declare const TextField: Component<TextFieldProps, Record<string, never>, "text">;
 export declare const Menu: Component<MenuProps>;
 export declare const TabBar: Component<TabBarProps>;
+
+/*
+ * More of SwiftUI. An alert, a dialog, a sheet or a popover shows while `isPresented` is true, which
+ * binds, and is false again once the user closes it. A `List`, a `Form` or a `ScrollView` scrolls, so
+ * it has no height of its own: give its `Host` one.
+ */
+
+export interface ContainerProps extends View {
+	children?: Snippet;
+}
+export interface ListProps extends ContainerProps {
+	listStyle?: "automatic" | "plain" | "inset" | "grouped" | "insetGrouped" | "sidebar";
+}
+export interface SectionProps extends ContainerProps {
+	title?: string;
+	footer?: string;
+}
+export interface ScrollViewProps extends ContainerProps {
+	axes?: "vertical" | "horizontal";
+	showsIndicators?: boolean;
+}
+export interface LazyVStackProps extends StackProps {
+	alignment?: "leading" | "center" | "trailing";
+}
+export interface LazyHStackProps extends StackProps {
+	alignment?: "top" | "center" | "bottom";
+}
+export interface DisclosureGroupProps extends ContainerProps {
+	label: string;
+	isExpanded?: boolean;
+	onIsExpandedChange?: (isExpanded: boolean) => void;
+}
+export interface LinkProps extends ContainerProps {
+	/** Where it goes: a URL that the phone opens. */
+	destination: string;
+	label?: string;
+}
+
+export interface PickerOption {
+	value: string;
+	label?: string;
+	systemImage?: string;
+}
+export interface PickerProps extends View {
+	options: readonly PickerOption[];
+	selection?: string;
+	onSelectionChange?: (selection: string) => void;
+	label?: string;
+	pickerStyle?: "automatic" | "menu" | "segmented" | "wheel" | "inline";
+}
+export interface DatePickerProps extends View {
+	/** The moment, as milliseconds since 1970: what `Date.now()` counts. */
+	value?: number;
+	onValueChange?: (value: number) => void;
+	label?: string;
+	displayedComponents?: "date" | "hourAndMinute" | "dateAndTime";
+	datePickerStyle?: "automatic" | "compact" | "graphical" | "wheel";
+}
+export interface ColorPickerProps extends View {
+	/** A color as `#rrggbb` or `#rrggbbaa`. It answers with `#rrggbbaa`. */
+	selection?: string;
+	onSelectionChange?: (selection: string) => void;
+	label?: string;
+	supportsOpacity?: boolean;
+}
+export interface StepperProps extends View {
+	value?: number;
+	onValueChange?: (value: number) => void;
+	label?: string;
+	min?: number;
+	max?: number;
+	step?: number;
+}
+export interface GaugeProps extends View {
+	value: number;
+	min?: number;
+	max?: number;
+	label?: string;
+	currentValueLabel?: string;
+	gaugeStyle?: "automatic" | "circular" | "circularCapacity" | "linear" | "linearCapacity";
+}
+
+interface Presented extends View {
+	isPresented?: boolean;
+	/** The user closed it. */
+	onDismiss?: () => void;
+}
+export interface AlertAction {
+	label: string;
+	role?: "cancel" | "destructive";
+	onPress?: () => void;
+}
+export interface AlertProps extends Presented {
+	/** What it is attached to, if anything. */
+	children?: Snippet;
+	title?: string;
+	message?: string;
+	actions?: readonly AlertAction[];
+}
+export interface BottomSheetProps extends Presented {
+	/** What the sheet shows. */
+	children?: Snippet;
+	/** Where it rests: `medium`, `large`, a part of the screen up to 1, or a height in points. */
+	detents?: readonly ("medium" | "large" | number)[];
+	showDragIndicator?: boolean;
+}
+export interface PopoverProps extends Presented {
+	/** What it points at. */
+	children?: Snippet;
+	/** What it shows. */
+	content?: Snippet;
+}
+export interface ContextMenuProps extends View {
+	/** What a long press opens the menu of. */
+	children?: Snippet;
+	/** Its items: `Button`s, `Toggle`s and `Divider`s. */
+	menu?: Snippet;
+}
+export interface SwipeActionsProps extends View {
+	/** A row of a `List`. */
+	children?: Snippet;
+	/** The `Button`s a swipe uncovers. */
+	actions?: Snippet;
+	edge?: "leading" | "trailing";
+	allowsFullSwipe?: boolean;
+}
+
+export declare const Form: Component<ContainerProps>;
+export declare const List: Component<ListProps>;
+export declare const Section: Component<SectionProps>;
+export declare const ScrollView: Component<ScrollViewProps>;
+export declare const LazyVStack: Component<LazyVStackProps>;
+export declare const LazyHStack: Component<LazyHStackProps>;
+export declare const ControlGroup: Component<ContainerProps>;
+export declare const DisclosureGroup: Component<
+	DisclosureGroupProps,
+	Record<string, never>,
+	"isExpanded"
+>;
+export declare const Link: Component<LinkProps>;
+export declare const Picker: Component<PickerProps, Record<string, never>, "selection">;
+export declare const DatePicker: Component<DatePickerProps, Record<string, never>, "value">;
+export declare const ColorPicker: Component<ColorPickerProps, Record<string, never>, "selection">;
+export declare const SecureField: Component<TextFieldProps, Record<string, never>, "text">;
+export declare const Stepper: Component<StepperProps, Record<string, never>, "value">;
+export declare const Gauge: Component<GaugeProps>;
+export declare const Alert: Component<AlertProps, Record<string, never>, "isPresented">;
+export declare const ConfirmationDialog: Component<
+	AlertProps,
+	Record<string, never>,
+	"isPresented"
+>;
+export declare const BottomSheet: Component<BottomSheetProps, Record<string, never>, "isPresented">;
+export declare const Popover: Component<PopoverProps, Record<string, never>, "isPresented">;
+export declare const ContextMenu: Component<ContextMenuProps>;
+export declare const SwipeActions: Component<SwipeActionsProps>;

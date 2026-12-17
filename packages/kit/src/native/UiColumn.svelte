@@ -1,5 +1,6 @@
 <script>
 	import { device } from 'sveltynx/device';
+	import { isGlass } from './controls.svelte.js';
 	import Column from './ComposeColumn.svelte';
 	import Stack from './SwiftVStack.svelte';
 	import { enterUi } from './ui-context.js';
@@ -12,7 +13,7 @@
 
 {#if device.platform === 'ios'}
 	<Stack alignment={swift[alignment]} {spacing} {modifiers}>{@render children?.()}</Stack>
-{:else if device.platform === 'android'}
+{:else if device.platform === 'android' && !isGlass()}
 	<Column horizontalAlignment={alignment} verticalArrangement={{ spacedBy: spacing ?? 8 }}>{@render children?.()}</Column>
 {:else}
 	<view

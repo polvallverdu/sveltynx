@@ -3,7 +3,9 @@
 	import ComposeButton from './ComposeButton.svelte';
 	import ComposeOutlinedButton from './ComposeOutlinedButton.svelte';
 	import ComposeTextButton from './ComposeTextButton.svelte';
+	import GlassButton from './GlassButton.svelte';
 	import SwiftButton from './SwiftButton.svelte';
+	import { isGlass } from './controls.svelte.js';
 	import { buttonStyle, disabled as off } from '../swift-ui-modifiers.js';
 
 	let { children, label, variant = 'filled', disabled = false, onPress, modifiers, class: className = '', style = '' } = $props();
@@ -15,6 +17,8 @@
 
 {#if device.platform === 'ios'}
 	<SwiftButton {label} {onPress} {children} modifiers={[buttonStyle(swift[variant]), off(disabled), modifiers]} />
+{:else if isGlass()}
+	<GlassButton {label} {variant} {disabled} {onPress} {children} class={className} {style} />
 {:else if device.platform === 'android'}
 	<Material {label} {children} enabled={!disabled} onClick={onPress} />
 {:else}

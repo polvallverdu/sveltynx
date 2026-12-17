@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { goto } from '$app/navigation';
 	import { page } from '$app/state';
-	import { getDrawer, Icon } from '@sveltynx/kit/components';
+	import { getDrawer, Icon, ScrollView, View } from '@sveltynx/kit/components';
 	import * as compose from '@sveltynx/kit/jetpack-compose';
 	import {
 		background, fillMaxWidth, padding as composePadding, shapes, size, weight, width
@@ -10,9 +10,11 @@
 	import { accessibilityLabel, buttonBorderShape, buttonStyle, controlSize, frame } from '@sveltynx/kit/swift-ui/modifiers';
 	import { alert } from '@sveltynx/dialogs';
 	import * as ui from '@sveltynx/kit/ui';
-	import { Column, Host, NavigationBar, Row, Spacer, Text } from '@sveltynx/kit/ui';
+	import { Column, controls, Host, NavigationBar, Row, Spacer, TabBar, Text } from '@sveltynx/kit/ui';
+	import ComposeGallery from '#lib/components/ComposeGallery.svelte';
+	import UniversalGallery from '#lib/components/UniversalGallery.svelte';
+	import SwiftGallery from '#lib/components/SwiftGallery.svelte';
 	import PlatformSearch from '#lib/components/PlatformSearch.svelte';
-	import PlatformTabBar from '#lib/components/PlatformTabBar.svelte';
 	import logo from '#lib/assets/logo.png';
 	import Accordion from '#lib/components/ui/Accordion.svelte';
 	import Alert from '#lib/components/ui/Alert.svelte';
@@ -67,7 +69,8 @@
 	let result = $state('');
 	let volume = $state(0.4);
 	let platformQuery = $state('');
-	const floatsTabs = $derived(swiftUI.available && !page.data.user);
+	const glassy = $derived(compose.available && controls.style === 'glass');
+	const floatsTabs = $derived((swiftUI.available || glassy) && !page.data.user);
 
 	function back() {
 		if (history.length > 1) history.back();
@@ -97,8 +100,8 @@
 	let query = $state('Milk');
 </script>
 
-<view class="relative flex h-full flex-col">
-	<scroll-view scroll-orientation="vertical" class="flex-1">
+<View class="relative flex h-full flex-col">
+	<ScrollView orientation="vertical" class="flex-1">
 		<!-- The system's bar on iOS, which the page scrolls behind. Drawn here on Android and the website. -->
 		<NavigationBar
 			title="Components"
@@ -222,7 +225,24 @@
 					</Host>
 					<!-- Outside a Host, a view makes its own. -->
 					<ui.Button label="A button on its own" variant="outlined" onPress={() => (result = 'On its own')} />
+					{#if compose.available}
+						<!-- Android drawn after iOS: glass that blurs the page, in place of Material. -->
+						<ui.Switch
+							label="Liquid Glass"
+							value={glassy}
+							onValueChange={(on) => (controls.style = on ? 'glass' : 'native')}
+						/>
+					{/if}
 				</view>
+			{/if}
+
+			{#if active === 'more' && compose.available}
+				<ComposeGallery />
+			{:else if active === 'more' && swiftUI.available}
+				<SwiftGallery />
+			{/if}
+			{#if active === 'more'}
+				<UniversalGallery />
 			{/if}
 
 			{#if active === 'controls'}
@@ -367,8 +387,8 @@
 		{#if floatsTabs}
 			<view style="height: 78px; margin-bottom: var(--safe-bottom); flex-shrink: 0"></view>
 		{/if}
-	</scroll-view>
+	</ScrollView>
 	{#if !page.data.user && (!swiftUI.available || !drawer.open)}
-		<PlatformTabBar items={tabs} {active} floating={floatsTabs} onSelect={(href) => (active = href)} />
+		<TabBar items={tabs} {active} floating={floatsTabs} onSelect={(href) => (active = href)} />
 	{/if}
-</view>
+</View>

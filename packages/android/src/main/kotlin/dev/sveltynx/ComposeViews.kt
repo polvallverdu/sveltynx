@@ -131,7 +131,7 @@ internal fun Children(model: ComposeModel, scope: Any?) {
 
 /** The words of a button, or the views the page put in it. */
 @Composable
-private fun Content(model: ComposeModel, scope: Any?) {
+internal fun Content(model: ComposeModel, scope: Any?) {
 	if (model.children.isEmpty()) {
 		Text(model.props.string("label") ?: model.text)
 	} else {
@@ -140,7 +140,7 @@ private fun Content(model: ComposeModel, scope: Any?) {
 }
 
 @Composable
-private fun color(value: Any?): Color? = MaterialTheme.colorScheme.named(value)
+internal fun color(value: Any?): Color? = MaterialTheme.colorScheme.named(value)
 
 @Composable
 internal fun Node(model: ComposeModel, scope: Any?) {
@@ -273,7 +273,7 @@ internal fun Node(model: ComposeModel, scope: Any?) {
 		"DropdownMenu" -> Menu(model, modifier)
 		"NavigationBar" -> Tabs(model, modifier)
 		"TopAppBar" -> Bar(model, modifier)
-		else -> Unit
+		else -> More(model, modifier, enabled, press)
 	}
 }
 
@@ -364,7 +364,7 @@ private val DRAWN = HashMap<String, ImageVector>()
  * An icon of Material's by its `name`, or one the page draws: `path` is one path or a list of them on a
  * 24 by 24 grid, drawn as lines, or filled in with `filled`.
  */
-private fun iconOf(spec: Map<*, *>): ImageVector? {
+internal fun iconOf(spec: Map<*, *>): ImageVector? {
 	spec.string("name")?.let { name -> NAMED[name]?.let { return it } }
 	val paths = when (val path = spec["path"] ?: spec["icon"]) {
 		is String -> listOf(path)
@@ -394,7 +394,7 @@ private fun iconOf(spec: Map<*, *>): ImageVector? {
  * says otherwise.
  */
 @Composable
-private fun <T> chosen(given: T): MutableState<T> = remember(given) { mutableStateOf(given) }
+internal fun <T> chosen(given: T): MutableState<T> = remember(given) { mutableStateOf(given) }
 
 @Composable
 private fun Toggle(model: ComposeModel, modifier: Modifier, enabled: Boolean, switch: Boolean) {

@@ -2,8 +2,9 @@ import Lynx
 import UIKit
 
 /**
- A menu that comes from the left, over the page. It has two `<native-screen>`s: the page, and then
- the menu. It moves both itself, so they follow the finger, and tells Svelte where they end up.
+ A menu on the left. It has two `<native-screen>`s: the page, and then the menu. Either the menu
+ comes over the page, or, with `reveals`, the page slides away as a card and the menu is under it.
+ It moves both itself, so they follow the finger, and tells Svelte where they end up.
  */
 final class Drawer: LynxUI<DrawerView> {
 	override func createView() -> DrawerView? {
@@ -28,6 +29,12 @@ final class Drawer: LynxUI<DrawerView> {
 
 	@objc(__lynx_prop_config__drawer_shrinks)
 	class func shrinksConfig() -> [String] { ["shrinks", "setShrinks", "BOOL"] }
+
+	@objc(__lynx_prop_config__drawer_reveals)
+	class func revealsConfig() -> [String] { ["reveals", "setReveals", "BOOL"] }
+
+	@objc(setReveals:requestReset:)
+	func setReveals(_ value: Bool, requestReset: Bool) { view().reveals = value && !requestReset }
 
 	@objc(setOpen:requestReset:)
 	func setOpen(_ value: Bool, requestReset: Bool) {
@@ -91,10 +98,15 @@ final class DrawerView: UIView, UIGestureRecognizerDelegate {
 	private static let shrink: CGFloat = 0.07
 	private static let shade: CGFloat = 0.4
 	private static let fast: CGFloat = 400
+	/// How far the menu under the page lags behind it, and how little the page darkens.
+	private static let lag: CGFloat = 0.12
+	private static let veil: CGFloat = 0.06
 
 	let page = UIView()
 	let panel = UIView()
 	private let dim = UIView()
+	/// The shadow of the page when it is a card, which a view that clips cannot have itself.
+	private let card = UIView()
 	private lazy var pan = UIPanGestureRecognizer(target: self, action: #selector(dragged))
 	private lazy var tap = UITapGestureRecognizer(target: self, action: #selector(tapped))
 
@@ -103,6 +115,7 @@ final class DrawerView: UIView, UIGestureRecognizerDelegate {
 	var onWindowChange: () -> Void = {}
 	var canDrag = true
 	var shrinks = true { didSet { place() } }
+	var reveals = false { didSet { if reveals != oldValue { order(); place() } } }
 	var panelWidth: CGFloat = 0 { didSet { if panelWidth != oldValue { place() } } }
 
 	/// Where it is, or where it is moving to.
@@ -117,7 +130,14 @@ final class DrawerView: UIView, UIGestureRecognizerDelegate {
 		super.init(frame: frame)
 		dim.backgroundColor = .black
 		page.layer.cornerCurve = .continuous
-		for view in [page, dim, panel] { addSubview(view) }
+		card.layer.cornerCurve = .continuous
+		card.layer.shadowColor = UIColor.black.cgColor
+		card.layer.shadowOpacity = 0.18
+		card.layer.shadowRadius = 24
+		card.backgroundColor = .systemBackground
+		card.isUserInteractionEnabled = false
+		dim.layer.cornerCurve = .continuous
+		for view in [card, page, dim, panel] { addSubview(view) }
 		pan.delegate = self
 		addGestureRecognizer(pan)
 		dim.addGestureRecognizer(tap)
@@ -125,6 +145,11 @@ final class DrawerView: UIView, UIGestureRecognizerDelegate {
 	}
 
 	required init?(coder: NSCoder) { nil }
+
+	/// The menu is over everything, or under the page.
+	private func order() {
+		if reveals { sendSubviewToBack(panel) } else { bringSubviewToFront(panel) }
+	}
 
 	func show(_ view: UIView, in frame: UIView) {
 		guard view.superview !== frame else { return }
@@ -152,7 +177,7 @@ final class DrawerView: UIView, UIGestureRecognizerDelegate {
 
 	override func layoutSubviews() {
 		super.layoutSubviews()
-		for view in [page, dim, panel] {
+		for view in [card, page, dim, panel] {
 			view.bounds = CGRect(origin: .zero, size: bounds.size)
 			view.center = CGPoint(x: bounds.midX, y: bounds.midY)
 		}
@@ -160,14 +185,37 @@ final class DrawerView: UIView, UIGestureRecognizerDelegate {
 	}
 
 	private func place() {
+		card.isHidden = !reveals || !(position > 0 || isMoving)
+		if reveals { return placeRevealed() }
+		dim.transform = .identity
+		dim.layer.cornerRadius = 0
 		let scale = shrinks ? 1 - Self.shrink * position : 1
 		page.transform = CGAffineTransform(scaleX: scale, y: scale)
 		page.layer.cornerRadius = shrinks ? corners * position : 0
 		dim.alpha = Self.shade * position
 		panel.transform = CGAffineTransform(translationX: (position - 1) * panelWidth, y: 0)
+		panel.alpha = 1
 		// On its way to the end `position` is there already, and neither of these moves slowly.
 		let isShown = position > 0 || isMoving
 		page.clipsToBounds = shrinks && isShown
+		panel.isHidden = !isShown
+		page.accessibilityElementsHidden = isOpen
+		panel.accessibilityElementsHidden = !isOpen
+	}
+
+	/// The page is a card that slides to the right, and the menu waits under it, a little behind.
+	private func placeRevealed() {
+		let isShown = position > 0 || isMoving
+		let slide = CGAffineTransform(translationX: position * panelWidth, y: 0)
+		for view in [card, page, dim] {
+			view.transform = slide
+			view.layer.cornerRadius = isShown ? corners : 0
+		}
+		page.clipsToBounds = isShown
+		dim.clipsToBounds = true
+		dim.alpha = Self.veil * position
+		panel.transform = CGAffineTransform(translationX: (position - 1) * panelWidth * Self.lag, y: 0)
+		panel.alpha = 0.4 + 0.6 * position
 		panel.isHidden = !isShown
 		page.accessibilityElementsHidden = isOpen
 		panel.accessibilityElementsHidden = !isOpen
@@ -221,10 +269,11 @@ final class DrawerView: UIView, UIGestureRecognizerDelegate {
 	/// Stops where it is now, for a finger that catches it on its way.
 	private func stop() {
 		guard let animator else { return }
-		let x = panel.layer.presentation()?.affineTransform().tx ?? panel.transform.tx
+		let moved = reveals ? page : panel
+		let x = moved.layer.presentation()?.affineTransform().tx ?? moved.transform.tx
 		self.animator = nil
 		animator.stopAnimation(true)
-		position = min(max(1 + x / max(panelWidth, 1), 0), 1)
+		position = min(max((reveals ? 0 : 1) + x / max(panelWidth, 1), 0), 1)
 	}
 
 	// MARK: The finger

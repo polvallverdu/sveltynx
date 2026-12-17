@@ -1,0 +1,83 @@
+---
+title: Universal components
+description: One set of components that is SwiftUI on iOS, Material 3 on Android and HTML on the website.
+---
+
+`@sveltynx/kit/ui` is one set of components for every platform, after Expo UI: SwiftUI on iOS, Jetpack Compose's Material 3 on Android and HTML on the website. The same props mean the same everywhere.
+
+```svelte
+<script>
+	import { BottomSheet, Button, Column, DateTimePicker, Host, Picker, Slider, Text } from '@sveltynx/kit/ui';
+	let size = $state('medium');
+	let volume = $state(0.4);
+	let when = $state(Date.now());
+	let sheet = $state(false);
+</script>
+
+<Host>
+	<Column spacing={12}>
+		<Picker
+			label="Size"
+			options={[{ value: 'small', label: 'Small' }, { value: 'medium', label: 'Medium' }]}
+			bind:value={size}
+		/>
+		<Slider bind:value={volume} />
+		<DateTimePicker label="When" mode="datetime" bind:value={when} />
+		<Button label="More" onPress={() => (sheet = true)} />
+		<BottomSheet bind:isPresented={sheet}>
+			<Text>What the sheet shows.</Text>
+		</BottomSheet>
+	</Column>
+</Host>
+```
+
+- `Host` starts a tree. Put views that belong together in one, in a `Row` or a `Column` with a `Spacer` between them. A view outside a `Host` makes its own.
+- `Button` takes `label`, `variant` (`filled`, `outlined` or `text`) and `onPress`. `Switch` and `Checkbox` bind `value`, and take a `label`. `TextInput` binds `value`.
+- `Slider` binds `value` between `min` and `max`, with an optional `step`.
+- `Picker` takes `options` (`{ value, label }`) and binds `value`. Its `variant` is `segmented`, which shows them side by side, or `menu`, which opens a list.
+- `DateTimePicker` binds `value`, a moment in milliseconds since 1970, as `Date.now()` gives. Its `mode` is `date`, `time` or `datetime`.
+- `BottomSheet` shows its children while `isPresented` is true, which binds.
+- `Collapsible` takes a `label` and binds `isExpanded`.
+- `Menu` takes `items` (`{ label, onPress, systemImage, icon, destructive }`) and a `label`, or children that open it.
+- `NavigationBar` is the system's bar on iOS, Material's top app bar on Android and a header on the website.
+- `TabBar` takes `items` (`{ href, label, systemImage, iconPath }`), the `active` one and `onSelect`. It is the system's tab bar on iOS and Material's navigation bar on Android.
+
+## Liquid Glass on Android
+
+By default Android gets Material 3. Set `controls.style` to `glass` and the same components are drawn after iOS in place of it:
+
+```js
+import { controls } from '@sveltynx/kit/ui';
+
+controls.style = 'glass';
+controls.background = '#f8f9ff'; // the color of your page, which the bars fade into
+```
+
+- `NavigationBar` has its title in the middle and round buttons of glass. It stays in place while the page scrolls under it and fades out. An item with a `menu` opens it as a sheet of glass that grows out of the button.
+- `TabBar` is a capsule of glass that floats over the page, which fades out under it. Leave room for it at the end of the page, as for a floating tab bar on iOS.
+- `Button` is glass that grows under the finger: tinted for `filled`, clear for `outlined`. `Menu` opens the same sheet of glass.
+- Glass moves like something soft. A button lights up and grows under the finger and springs back. The menu grows out of its button and goes back into it, and its items come in one after another. In the tab bar one drop slides to the chosen tab, stretching on its way. The thumb of `Switch` widens while it is held.
+- `Host`, `Row`, `Column`, `Spacer`, `Text`, `Switch`, `Checkbox` and `TextInput` are drawn by the page, in iOS's shapes. The pickers, the slider and the bottom sheet stay Material's.
+
+The glass blurs what is behind it on Android 12 and later. Before that it is a tint. Set the style once, before the first page: iOS and the website keep their own look, whatever it is set to.
+
+## The page's own elements
+
+`<view>`, `<text>`, `<image>` and `<scroll-view>` are Lynx's elements. `@sveltynx/kit/components` has them as components with typed props, which read better in a Svelte file and complete in the editor:
+
+```svelte
+<script>
+	import { Image, ScrollView, Text, View } from '@sveltynx/kit/components';
+</script>
+
+<ScrollView orientation="vertical" class="flex-1" onscrolltolower={more}>
+	<View class="flex flex-row gap-3 p-4">
+		<Image src={logo} alt="Notes" class="size-10" />
+		<Text maxLines={2} class="text-foreground">Laid out with flexbox, drawn by Lynx.</Text>
+	</View>
+</ScrollView>
+```
+
+They lay out with CSS, as the elements do. `Row` and `Column` from `@sveltynx/kit/ui` are something else: SwiftUI and Compose lay those out, and only their own views go inside them.
+
+When a component of this set is not enough, use the platform's own: [SwiftUI](/components/swift-ui/) and [Jetpack Compose](/components/jetpack-compose/).

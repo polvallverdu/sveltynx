@@ -1,5 +1,6 @@
 <script>
 	import { device } from 'sveltynx/device';
+	import { isGlass } from './controls.svelte.js';
 	import ComposeTextField from './ComposeOutlinedTextField.svelte';
 	import { fillMaxWidth } from '../jetpack-compose-modifiers.js';
 	import SwiftTextField from './SwiftTextField.svelte';
@@ -14,7 +15,7 @@
 
 {#if device.platform === 'ios'}
 	<SwiftTextField text={value} {placeholder} onTextChange={set} onSubmit={() => onSubmitEditing?.(value)} {modifiers} />
-{:else if device.platform === 'android'}
+{:else if device.platform === 'android' && !isGlass()}
 	<ComposeTextField {value} {placeholder} onValueChange={set} onSubmit={() => onSubmitEditing?.(value)} modifiers={[fillMaxWidth()]} />
 {:else}
 	<input

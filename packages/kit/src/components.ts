@@ -1,4 +1,5 @@
 import type { Component, ComponentConstructorOptions, Snippet, SvelteComponent } from "svelte";
+import type { HTMLAttributes } from "svelte/elements";
 
 export interface TabItem {
 	/** The tab's first page. Pages under this address open inside the tab. */
@@ -46,6 +47,11 @@ export interface DrawerHostProps {
 	open?: boolean;
 	/** On the phone, the page behind gets smaller while the menu is open. `false` only darkens it. */
 	shrink?: boolean;
+	/**
+	 * The page slides to the right as a card, and the menu is under it, in place of coming over the
+	 * page. The default on iOS, and only there for now.
+	 */
+	reveal?: boolean;
 	/** What is in the menu. */
 	drawer: Snippet;
 	children: Snippet;
@@ -155,3 +161,66 @@ export interface SliderProps {
  * Colors: `--slider-color`, or else `--primary`, and `--slider-track-color`, or else `--input`.
  */
 export declare const Slider: Component<SliderProps, object, "value">;
+
+/** What every element of a page takes: `class`, `style`, `ontap`, `role`, `aria-*` and the rest. */
+type ElementProps = Omit<HTMLAttributes<HTMLElement>, "children">;
+
+export interface ViewProps extends ElementProps {
+	children?: Snippet;
+}
+
+/**
+ * Lynx's `<view>` as a component, with its props typed: a box that lays its children out with
+ * flexbox, in a column unless its style says otherwise. It is the same element, so use whichever
+ * reads better.
+ */
+export declare const View: Component<ViewProps>;
+
+export interface TextProps extends ElementProps {
+	children?: Snippet;
+	/** The most lines it has. What is longer ends in three dots. */
+	maxLines?: number;
+	/** Lets the user select the words. */
+	selectable?: boolean;
+}
+
+/** Lynx's `<text>` as a component. Words on a page are always inside one. */
+export declare const Text: Component<TextProps>;
+
+export interface ImageProps extends Omit<ElementProps, "onload" | "onerror"> {
+	/** An imported picture, an address, or a path such as `/logo.png` for a file in `static`. */
+	src: string;
+	/** How the picture fits its box. `aspectFill` unless you say otherwise, which covers the box. */
+	mode?: "scaleToFill" | "aspectFit" | "aspectFill" | "center";
+	/** What a screen reader says. Without it the picture is decoration. */
+	alt?: string;
+	onload?: (event: { detail: { width: number; height: number } }) => void;
+	onerror?: (event: { detail: { errMsg: string } }) => void;
+}
+
+/** Lynx's `<image>` as a component. It needs a width and a height from its style. */
+export declare const Image: Component<ImageProps>;
+
+interface ScrollEvent {
+	detail: { scrollTop: number; scrollLeft: number; scrollHeight: number; scrollWidth: number };
+}
+
+export interface ScrollViewProps extends Omit<ElementProps, "onscroll"> {
+	children?: Snippet;
+	/** `vertical` unless you say otherwise. */
+	orientation?: "vertical" | "horizontal" | "both";
+	scrollEnabled?: boolean;
+	showsScrollBar?: boolean;
+	/** Whether it stretches past its ends, as iOS does. */
+	bounces?: boolean;
+	/** How near the start, in pixels, `onscrolltoupper` runs. */
+	upperThreshold?: number;
+	/** How near the end, in pixels, `onscrolltolower` runs. */
+	lowerThreshold?: number;
+	onscroll?: (event: ScrollEvent) => void;
+	onscrolltoupper?: (event: ScrollEvent) => void;
+	onscrolltolower?: (event: ScrollEvent) => void;
+}
+
+/** Lynx's `<scroll-view>` as a component. It needs a height, or `flex: 1` in a column. */
+export declare const ScrollView: Component<ScrollViewProps>;
