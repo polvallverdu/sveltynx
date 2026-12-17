@@ -10,6 +10,28 @@ export default defineConfig({
 	updates: true,
 	// "google" or "google-bundled", to try the other readers of codes.
 	media: { scanner: { android: process.env.MODULES_SCANNER } },
+	// Google Play services, for the steps of the past. MODULES_PLAY_SERVICES=false leaves them out.
+	sensors: { pedometerPlayServicesEnabled: process.env.MODULES_PLAY_SERVICES !== "false" },
+	// The same, for what the user is doing.
+	location: { motionActivityPlayServicesEnabled: process.env.MODULES_PLAY_SERVICES !== "false" },
+	// What other apps can share with this one. @sveltynx/sharing gives it to the page.
+	sharing: {
+		ios: {
+			activationRule: {
+				supportsText: true,
+				supportsWebUrlWithMaxCount: 1,
+				supportsImageWithMaxCount: 1,
+			},
+		},
+		android: {
+			singleShareMimeTypes: ["text/plain", "image/*"],
+			multipleShareMimeTypes: ["image/*"],
+		},
+	},
 	// The google-services.json of your own Firebase project, to try notifications from a server.
-	android: { googleServicesFile: process.env.MODULES_FIREBASE },
+	android: {
+		googleServicesFile: process.env.MODULES_FIREBASE,
+		// What @sveltynx/store-review opens where the Play Store cannot ask for a rating.
+		playStoreUrl: "https://play.google.com/store/apps/details?id=dev.sveltynx.modules",
+	},
 });

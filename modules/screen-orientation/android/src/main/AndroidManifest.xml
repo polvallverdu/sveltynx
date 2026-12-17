@@ -1,0 +1,5 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+	<application>
+		<meta-data android:name="dev.sveltynx.module.ScreenOrientation" android:value="dev.sveltynx.screenorientation.ScreenOrientationModule" />
+	</application>
+</manifest>

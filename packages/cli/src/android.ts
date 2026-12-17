@@ -42,6 +42,13 @@ export function syncAndroid(root: string, config: ResolvedConfig): void {
 		firebase: Boolean(config.android.googleServicesFile),
 		// What `@sveltynx/camera` reads codes with.
 		scanner: config.media.scanner.android || "none",
+		// Whether `@sveltynx/sensors` gets Google Play services, for the past steps.
+		pedometerPlayServices: config.sensors.pedometerPlayServicesEnabled,
+		// Whether `@sveltynx/location` gets Google Play services, for what the user is doing.
+		motionActivityPlayServices: config.location.motionActivityPlayServicesEnabled,
+		// What `@sveltynx/sharing` lets other apps share with this one.
+		shareSingle: config.sharing.android.singleShareMimeTypes.join(","),
+		shareMultiple: config.sharing.android.multipleShareMimeTypes.join(","),
 		// Packages with native code, as `name=folder`. `settings.gradle.kts` adds them to the app.
 		modules: findModules(root)
 			.filter(({ manifest }) => manifest.android)
@@ -96,6 +103,16 @@ export function syncAndroid(root: string, config: ResolvedConfig): void {
 					`\t<string name="${name}" translatable="false">${escapeXml(value)}</string>\n`,
 			)
 			.join("")}</resources>\n`,
+	);
+	// What `@sveltynx/store-review` opens. Empty when the config has none.
+	write(
+		"res/values/sveltynx_store.xml",
+		`<resources>\n\t<string name="sveltynx_play_store_url" translatable="false">${escapeXml(config.android.playStoreUrl ?? "")}</string>\n</resources>\n`,
+	);
+	// The module finds it by its name, which the shrinking of a release build does not see.
+	write(
+		"res/raw/sveltynx_keep.xml",
+		`<resources xmlns:tools="http://schemas.android.com/tools" tools:keep="@string/sveltynx_play_store_url" />\n`,
 	);
 	const icon = `<adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
 	<background android:drawable="@color/sveltynx_icon" />

@@ -1,20 +1,30 @@
 import { nativeModule } from "sveltynx/module";
+import { IncomingShareBase } from "./incoming.js";
 import {
 	checkContent,
 	dismissedAction,
+	type ResolvedSharePayload,
 	type ShareAction,
 	type ShareContent,
 	type ShareOptions,
+	type SharePayload,
 	type SharingOptions,
 	sharedAction,
 } from "./types.js";
 
 export type {
 	Anchor,
+	BaseResolvedSharePayload,
+	ContentType,
+	ResolvedSharePayload,
 	ShareAction,
 	ShareContent,
 	ShareOptions,
+	SharePayload,
+	ShareType,
 	SharingOptions,
+	TextBasedResolvedSharePayload,
+	UriBasedResolvedSharePayload,
 } from "./types.js";
 
 const sharing = nativeModule("Sharing");
@@ -51,3 +61,30 @@ export const Share = {
 	sharedAction,
 	dismissedAction,
 } as const;
+
+/**
+ * What another app shared with this one, which `sharing` in sveltynx.config.js allows. Empty
+ * otherwise. Experimental in Expo too.
+ */
+export const getSharedPayloads = (): SharePayload[] => sharing.call("sharedPayloads");
+
+/** The same, read: each file is copied to the cache, and each link is asked what it leads to. */
+export const getResolvedSharedPayloadsAsync = (): Promise<ResolvedSharePayload[]> =>
+	sharing.callAsync("resolvedSharedPayloads");
+
+/** Forgets what was shared, and deletes the copies of its files. */
+export const clearSharedPayloads = (): void => {
+	sharing.call("clearSharedPayloads");
+};
+
+/** What another app shared, which updates when another share comes. Expo's `useIncomingShare`. */
+export class IncomingShare extends IncomingShareBase {
+	constructor() {
+		super({
+			getSharedPayloads,
+			getResolvedSharedPayloadsAsync,
+			clearSharedPayloads,
+			addShareListener: (listener) => sharing.on("share", listener),
+		});
+	}
+}

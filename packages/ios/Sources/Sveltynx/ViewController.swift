@@ -5,6 +5,12 @@ private let bundleName = "main.lynx.bundle"
 
 /// The app's only screen. It shows the bundle that `sveltynx build` made.
 open class SveltynxViewController: UIViewController {
+	public static let interfaceGeometryDidChange = Notification.Name("SveltynxInterfaceGeometryDidChange")
+	public var interfaceOrientationMask: UIInterfaceOrientationMask?
+	open override var supportedInterfaceOrientations: UIInterfaceOrientationMask {
+		interfaceOrientationMask ?? super.supportedInterfaceOrientations
+	}
+
 	/// The screens that are open, so a reload or a restart by iOS comes back to them.
 	var history: String?
 	private var link: String?
@@ -206,6 +212,7 @@ open class SveltynxViewController: UIViewController {
 
 	open override func viewDidLayoutSubviews() {
 		super.viewDidLayoutSubviews()
+		NotificationCenter.default.post(name: Self.interfaceGeometryDidChange, object: self)
 		layoutLynx(force: false)
 	}
 

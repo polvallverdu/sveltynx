@@ -11,7 +11,7 @@ open class SveltynxSceneDelegate: UIResponder, UIWindowSceneDelegate {
 	) {
 		guard let windowScene = scene as? UIWindowScene else { return }
 		let link =
-			connectionOptions.urlContexts.first?.url.absoluteString
+			connectionOptions.urlContexts.first(where: { !Self.isIncomingShare($0.url) })?.url.absoluteString
 			?? connectionOptions.userActivities.first(where: { $0.activityType == NSUserActivityTypeBrowsingWeb })?
 			.webpageURL?.absoluteString
 		let history = session.stateRestorationActivity?.userInfo?["history"] as? String
@@ -22,7 +22,18 @@ open class SveltynxSceneDelegate: UIResponder, UIWindowSceneDelegate {
 	}
 
 	open func scene(_ scene: UIScene, openURLContexts contexts: Set<UIOpenURLContext>) {
-		if let url = contexts.first?.url { controller?.open(link: url.absoluteString) }
+		for context in contexts {
+			if Self.isIncomingShare(context.url) {
+				NotificationCenter.default.post(name: Notification.Name("SveltynxIncomingShare"), object: nil)
+			} else {
+				controller?.open(link: context.url.absoluteString)
+			}
+		}
+	}
+
+	private static func isIncomingShare(_ url: URL) -> Bool {
+		url.host == "sveltynx-incoming-share" &&
+			url.scheme == Bundle.main.object(forInfoDictionaryKey: "SveltynxShareAppScheme") as? String
 	}
 
 	open func scene(_ scene: UIScene, continue userActivity: NSUserActivity) {

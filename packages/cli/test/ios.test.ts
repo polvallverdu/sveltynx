@@ -34,6 +34,7 @@ test("hands the config to the Xcode project", async () => {
 	expect(info).toContain("<string>cafe</string>");
 	expect(info).toContain("<string>https://cafe.example</string>");
 	expect(read(folder, "App.entitlements")).toContain("applinks:cafe.example");
+	expect(info).not.toContain("SveltynxAppStoreUrl");
 	expect(read(folder, "Assets.xcassets/SveltynxSplash.colorset/Contents.json")).toContain('"0x10"');
 	// A default icon is drawn when the config has none.
 	expect(
@@ -136,4 +137,52 @@ test("tells the app when it has no scanner", async () => {
 	expect(await info(`, media: { scanner: { ios: false } }`)).toMatch(
 		/<key>SveltynxScanner<\/key>\s*<false\/>/,
 	);
+});
+
+test("adds and removes a configured iOS Share Extension", async () => {
+	const folder = configure(`{ name: "Shares", id: "com.example.shares", sharing: { ios: {} } }`);
+	const project = path.join(folder, "ios/App.xcodeproj/project.pbxproj");
+	fs.mkdirSync(path.dirname(project), { recursive: true });
+	const template = fs.readFileSync(
+		new URL("../../create/template/ios/App.xcodeproj/project.pbxproj", import.meta.url),
+		"utf8",
+	);
+	fs.writeFileSync(project, template);
+	const config = await readConfig(folder);
+	syncIos(folder, config);
+	const generated = fs.readFileSync(project, "utf8");
+	expect(generated).toContain("com.apple.product-type.app-extension");
+	expect(generated).toContain("com.example.shares.expo-sharing-extension");
+	expect(generated).toContain("Embed Share Extension");
+	const rootId = /rootObject = ([A-F\d]+)/.exec(template)?.[1];
+	expect(rootId).toBeDefined();
+	expect(generated).toContain(`containerPortal = ${rootId};`);
+	expect(read(folder, "Info.plist")).toContain("group.com.example.shares");
+	expect(read(folder, "App.entitlements")).toContain("group.com.example.shares");
+	expect(read(folder, "share/Share.entitlements")).toContain("group.com.example.shares");
+	expect(read(folder, "share/Info.plist")).toContain("NSExtensionActivationSupportsText");
+	expect(read(folder, "share/Info.plist")).toContain(
+		"NSExtensionActivationSupportsWebURLWithMaxCount",
+	);
+	expect(read(folder, "share/ShareViewController.swift")).toContain("IncomingShare.json");
+	syncIos(folder, config);
+	expect(fs.readFileSync(project, "utf8")).toBe(generated);
+
+	const ios = {
+		appGroupId: "group.com.example.custom",
+		extensionBundleIdentifier: "com.example.shares.custom",
+		activationRule: { supportsImageWithMaxCount: 3 },
+	};
+	syncIos(folder, { ...config, sharing: { ...config.sharing, ios } });
+	expect(read(folder, "share/Info.plist")).toContain(
+		"NSExtensionActivationSupportsImageWithMaxCount",
+	);
+	expect(read(folder, "share/Info.plist")).not.toContain("NSExtensionActivationSupportsText");
+	expect(read(folder, "App.entitlements")).toContain(ios.appGroupId);
+	expect(fs.readFileSync(project, "utf8")).toContain(ios.extensionBundleIdentifier);
+
+	syncIos(folder, { ...config, sharing: { android: config.sharing.android } });
+	expect(fs.readFileSync(project, "utf8")).toBe(template);
+	expect(read(folder, "App.entitlements")).not.toContain("application-groups");
+	expect(fs.existsSync(path.join(folder, ".sveltynx/ios/share"))).toBe(false);
 });

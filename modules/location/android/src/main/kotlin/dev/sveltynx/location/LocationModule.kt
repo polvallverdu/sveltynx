@@ -1,7 +1,9 @@
 package dev.sveltynx.location
 
+import android.Manifest.permission.ACCESS_BACKGROUND_LOCATION
 import android.Manifest.permission.ACCESS_COARSE_LOCATION
 import android.Manifest.permission.ACCESS_FINE_LOCATION
+import android.Manifest.permission.ACTIVITY_RECOGNITION
 import android.annotation.SuppressLint
 import android.content.Intent
 import android.content.pm.PackageManager
@@ -61,6 +63,18 @@ class LocationModule : Module() {
 			requestPermissions(ACCESS_FINE_LOCATION, ACCESS_COARSE_LOCATION)
 			permission()
 		}
+		// Android 10 asks for it on its own. Before, the location while open is the location always.
+		asyncFunction("getBackgroundPermissions") { background() }
+		asyncFunction("requestBackgroundPermissions") {
+			// Android 11 sends the user to the settings for it, and only once the app has the location.
+			if (Build.VERSION.SDK_INT >= 29 && background()["granted"] != true) requestPermissions(ACCESS_BACKGROUND_LOCATION)
+			background()
+		}
+		asyncFunction("getMotionPermissions") { motion() }
+		asyncFunction("requestMotionPermissions") {
+			if (Build.VERSION.SDK_INT >= 29) requestPermissions(ACTIVITY_RECOGNITION)
+			motion()
+		}
 		asyncFunction("status") {
 			mapOf(
 				"locationServicesEnabled" to isOn(),
@@ -88,8 +102,12 @@ class LocationModule : Module() {
 		}
 		asyncFunction("watch", Dispatchers.Main) { args ->
 			val id = args.int(0)
-			val watch = if (args.string(1) == "heading") headingWatch(id) else positionWatch(id, args.options(2))
-			watch.start()
+			val watch = when (args.string(1)) {
+				"heading" -> headingWatch(id)
+				"motion" -> motionWatch(id)
+				else -> positionWatch(id, args.options(2))
+			}
+			if (watch is MotionWatch) watch.begin() else watch.start()
 			watches[id] = watch
 		}
 		function("unwatch") { args -> watches.remove(args.int(0))?.stop() }
@@ -130,6 +148,23 @@ class LocationModule : Module() {
 		}
 		return permissions(ACCESS_COARSE_LOCATION) + ("android" to mapOf("accuracy" to accuracy))
 	}
+
+	private fun background(): Map<String, Any?> {
+		if (Build.VERSION.SDK_INT < 29) return permission()
+		val requested = context.packageManager.getPackageInfo(context.packageName, PackageManager.GET_PERMISSIONS)
+			.requestedPermissions.orEmpty()
+		// Not in this package's manifest: an app that has it must say so to the Play Store.
+		if (ACCESS_BACKGROUND_LOCATION !in requested) {
+			throw ModuleError(
+				"ERR_NO_PERMISSION_IN_MANIFEST",
+				"You need to add `ACCESS_BACKGROUND_LOCATION` to the AndroidManifest",
+			)
+		}
+		return permissions(ACCESS_BACKGROUND_LOCATION)
+	}
+
+	private fun motion() =
+		if (Build.VERSION.SDK_INT < 29) permissionResponse("granted", true) else permissions(ACTIVITY_RECOGNITION)
 
 	private fun needPermission() {
 		if (has(ACCESS_COARSE_LOCATION) || has(ACCESS_FINE_LOCATION)) return
@@ -236,6 +271,38 @@ class LocationModule : Module() {
 			override fun start() = compass.start()
 			override fun stop() = compass.stop()
 		}
+	}
+
+	private fun motionWatch(id: Int): Watch {
+		val motion = motionActivity(context, id) { emit("motion", mapOf("id" to id, "data" to it)) } ?: throw ModuleError(
+			"ERR_UNAVAILABLE",
+			"The motion activity needs Google Play services: set location.motionActivityPlayServicesEnabled in sveltynx.config.js",
+		)
+		if (motion()["granted"] != true) {
+			throw ModuleError("ERR_MOTION_ACTIVITY_UNAUTHORIZED", "It needs the permission ACTIVITY_RECOGNITION")
+		}
+		return MotionWatch(id, motion)
+	}
+
+	private inner class MotionWatch(private val id: Int, private val motion: MotionActivity) : Watch {
+		/** The first time it waits for Google Play services, so that a refusal is an error of the function. */
+		suspend fun begin() = suspendCancellableCoroutine { waiting ->
+			waiting.invokeOnCancellation { motion.stop() }
+			motion.start { error ->
+				if (!waiting.isActive) return@start
+				if (error == null) waiting.resume(Unit) else waiting.resumeWithException(refused(error))
+			}
+		}
+
+		override fun start() = motion.start { error -> if (error != null) fail(id, refused(error).message.orEmpty()) }
+
+		override fun stop() = motion.stop()
+
+		private fun refused(error: Throwable) = ModuleError(
+			"ERR_MOTION_ACTIVITY_UNAVAILABLE",
+			"Activity recognition is not available. Is Google Play services installed and up to date? ${error.message.orEmpty()}",
+			error,
+		)
 	}
 
 	/** The North Pole is not where a compass points to, and the difference depends on the place. */

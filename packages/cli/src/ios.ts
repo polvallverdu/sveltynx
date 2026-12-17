@@ -6,6 +6,7 @@ import path from "node:path";
 import zlib from "node:zlib";
 import { readColors } from "./colors.js";
 import type { ResolvedConfig } from "./config.js";
+import { syncIosSharing } from "./ios-sharing.js";
 import { findModules, swiftPackage } from "./modules.js";
 import { PHONE_PORTS, type Ports } from "./ports.js";
 
@@ -312,10 +313,18 @@ CURRENT_PROJECT_VERSION = ${config.build}
 		SveltynxElements: classes("elements"),
 		...(config.media.scanner.ios === false && { SveltynxScanner: false }),
 		SveltynxServer: config.server,
+		// What `@sveltynx/store-review` opens.
+		...(config.ios.appStoreUrl && { SveltynxAppStoreUrl: config.ios.appStoreUrl }),
 		SveltynxDevBundle: `http://localhost:${PHONE_PORTS.native}`,
 		SveltynxDevServer: `http://localhost:${PHONE_PORTS.web}`,
 	});
 	merge(info, config.ios.infoPlist);
+	const sharing = config.sharing.ios;
+	if (sharing) {
+		info.SveltynxShareAppGroup = sharing.appGroupId;
+		info.SveltynxShareAppScheme = config.scheme;
+	}
+	syncIosSharing(root, config, w, plistFile);
 	for (const [key, value] of Object.entries(info)) {
 		if (typeof value === "string") info[key] = value.replaceAll("$(PRODUCT_NAME)", config.name);
 	}
@@ -326,6 +335,8 @@ CURRENT_PROJECT_VERSION = ${config.build}
 		});
 	}
 	merge(entitlements, config.ios.entitlements);
+	if (sharing)
+		merge(entitlements, { "com.apple.security.application-groups": [sharing.appGroupId] });
 	w("App.entitlements", plistFile(entitlements));
 	w(
 		"PrivacyInfo.xcprivacy",

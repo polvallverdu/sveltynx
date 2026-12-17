@@ -1,6 +1,8 @@
 import { nativeModule } from "sveltynx/module";
+import { createTracker, UpdatesBase } from "./state.js";
 import type { Manifest, UpdateCheckResult, UpdateFetchResult } from "./types.js";
 
+export type { CurrentlyRunningInfo, UpdateInfo } from "./state.js";
 export type { Manifest, UpdateCheckResult, UpdateFetchResult } from "./types.js";
 
 interface About {
@@ -49,7 +51,7 @@ const manifest = (found: Found): Manifest | undefined =>
 		: undefined;
 
 /** Asks the website whether it has another version. It downloads nothing. */
-export async function checkForUpdateAsync(): Promise<UpdateCheckResult> {
+async function checkNow(): Promise<UpdateCheckResult> {
 	const found = await updates.callAsync<Found>("check");
 	const update = manifest(found);
 	if (update) return { isAvailable: true, isRollBackToEmbedded: false, manifest: update };
@@ -57,7 +59,7 @@ export async function checkForUpdateAsync(): Promise<UpdateCheckResult> {
 }
 
 /** Downloads the website's version. The app uses it from its next start, or from `reloadAsync`. */
-export async function fetchUpdateAsync(): Promise<UpdateFetchResult> {
+async function fetchNow(): Promise<UpdateFetchResult> {
 	const found = await updates.callAsync<Found>("fetch");
 	const update = manifest(found);
 	if (update) return { isNew: true, isRollBackToEmbedded: false, manifest: update };
@@ -65,6 +67,37 @@ export async function fetchUpdateAsync(): Promise<UpdateFetchResult> {
 }
 
 /** Starts the app's pages again, with the newest version that was downloaded. */
-export async function reloadAsync(): Promise<void> {
+async function reloadNow(): Promise<void> {
 	updates.call("reload");
+}
+
+const tracker = createTracker({
+	updateId,
+	createdAt,
+	runtimeVersion,
+	isEmbeddedLaunch,
+	isEmergencyLaunch,
+});
+
+/** Asks the website whether it has another version. It downloads nothing. */
+export const checkForUpdateAsync = (): Promise<UpdateCheckResult> => tracker.check(checkNow);
+
+/** Downloads the website's version. The app uses it from its next start, or from `reloadAsync`. */
+export const fetchUpdateAsync = (): Promise<UpdateFetchResult> => tracker.fetch(fetchNow);
+
+/** Starts the app's pages again, with the newest version that was downloaded. */
+export async function reloadAsync(): Promise<void> {
+	tracker.restarting();
+	await reloadNow();
+}
+
+/**
+ * What the app has done with updates since it started, for a component to read, as Expo's
+ * `useUpdates`: `isChecking`, `isUpdateAvailable`, `availableUpdate`, `isDownloading`,
+ * `isUpdatePending`, the errors and more. It follows the calls of this module's functions.
+ */
+export class Updates extends UpdatesBase {
+	constructor() {
+		super(tracker);
+	}
 }

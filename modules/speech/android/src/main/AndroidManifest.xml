@@ -1,0 +1,10 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+	<queries>
+		<intent>
+			<action android:name="android.intent.action.TTS_SERVICE" />
+		</intent>
+	</queries>
+	<application>
+		<meta-data android:name="dev.sveltynx.module.Speech" android:value="dev.sveltynx.speech.SpeechModule" />
+	</application>
+</manifest>

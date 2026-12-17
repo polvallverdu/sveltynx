@@ -1,0 +1,7 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+	<!-- Only for the pedometer. The others need no permission. -->
+	<uses-permission android:name="android.permission.ACTIVITY_RECOGNITION" />
+	<application>
+		<meta-data android:name="dev.sveltynx.module.Sensors" android:value="dev.sveltynx.sensors.SensorsModule" />
+	</application>
+</manifest>

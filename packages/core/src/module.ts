@@ -53,6 +53,61 @@ export const PermissionStatus = {
 } as const;
 export type PermissionStatus = (typeof PermissionStatus)[keyof typeof PermissionStatus];
 
+/**
+ * A permission that a component can read, made of a module's two functions. Each module has its
+ * own, such as `CalendarPermission`, as each module asks only for its own permissions.
+ *
+ * ```ts
+ * const permission = new CalendarPermission();
+ * // {#if !permission.granted}<button ontap={() => permission.request()}>...
+ * ```
+ */
+export class Permission<Response extends PermissionResponse = PermissionResponse> {
+	#current: Response | null = null;
+	#update: (() => void) | undefined;
+	#methods: { get: () => Promise<Response>; request: () => Promise<Response> };
+	// Each time a component starts to read it, it asks the phone again, as the user may have changed
+	// the answer in the settings. A function that a platform does not have throws: it stays unknown.
+	#subscribe = createSubscriber((update) => {
+		this.#update = update;
+		this.refresh().catch(() => {});
+		return () => {
+			this.#update = undefined;
+		};
+	});
+
+	constructor(methods: { get: () => Promise<Response>; request: () => Promise<Response> }) {
+		this.#methods = methods;
+	}
+
+	/** The phone's answer, `null` until it gives one. */
+	get current(): Response | null {
+		this.#subscribe();
+		return this.#current;
+	}
+
+	/** Whether the app has it. `false` until the phone answers. */
+	get granted(): boolean {
+		return this.current?.granted ?? false;
+	}
+
+	/** Asks the user, if the phone still may, and keeps the answer. */
+	request(): Promise<Response> {
+		return this.#methods.request().then((response) => this.#keep(response));
+	}
+
+	/** Asks the phone for the answer it has, and keeps it. */
+	refresh(): Promise<Response> {
+		return this.#methods.get().then((response) => this.#keep(response));
+	}
+
+	#keep(response: Response): Response {
+		this.#current = response;
+		this.#update?.();
+		return response;
+	}
+}
+
 export interface NativeModule {
 	/** Whether the installed app has the module. */
 	readonly isAvailable: boolean;

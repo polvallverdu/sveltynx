@@ -4,7 +4,7 @@
 	import { device } from 'sveltynx/device';
 	import Checks from '#lib/Checks.svelte';
 	import Button from '#lib/components/ui/Button.svelte';
-	import { equal, fails } from '#lib/checks.ts';
+	import { equal, fails, waitFor } from '#lib/checks.ts';
 
 	let assets = $state.raw<ImagePicker.ImagePickerAsset[]>([]);
 	let said = $state('Nothing picked yet');
@@ -45,6 +45,30 @@
 	}
 
 	const checks = {
+		'the permission classes give the same as the functions': async () => {
+			const permission0 = new ImagePicker.CameraPermission();
+			equal(permission0.current, null);
+			const permission1 = new ImagePicker.MediaLibraryPermission(true);
+			equal(permission1.current, null);
+			const stop = $effect.root(() => {
+				$effect(() => {
+					void permission0.current;
+					void permission1.current;
+				});
+			});
+			try {
+				await waitFor('the permission 0', () => permission0.current);
+				const answer0 = await ImagePicker.getCameraPermissionsAsync();
+				equal(permission0.current, answer0);
+				equal(permission0.granted, answer0.granted);
+				await waitFor('the permission 1', () => permission1.current);
+				const answer1 = await ImagePicker.getMediaLibraryPermissionsAsync(true);
+				equal(permission1.current, answer1);
+				equal(permission1.granted, answer1.granted);
+			} finally {
+				stop();
+			}
+		},
 		'says what the app may do': async () => {
 			const { status, granted, canAskAgain } = await ImagePicker.getCameraPermissionsAsync();
 			equal(['granted', 'undetermined', 'denied'].includes(status), true);
