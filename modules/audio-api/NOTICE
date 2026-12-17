@@ -12,5 +12,7 @@ MIT License, Copyright (c) Meta Platforms, Inc. and affiliates. The full text is
 
 src/web-audio: the Web Audio classes of react-native-audio-api, as above.
 
-The built engine contains Oboe, https://github.com/google/oboe
-Apache License 2.0, Copyright 2016 The Android Open Source Project.
+The built engine for Android contains Oboe 1.11.2, https://github.com/google/oboe
+Apache License 2.0, Copyright 2016 The Android Open Source Project. CMake downloads it when it builds
+the engine; its licence is at https://github.com/google/oboe/blob/1.11.2/LICENSE.
+It also contains LLVM's libc++ (Apache License 2.0 with LLVM Exceptions), from the Android NDK.

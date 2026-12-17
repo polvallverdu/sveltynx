@@ -6,7 +6,9 @@ project(sveltynx_audio_api)
 
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
-string(APPEND CMAKE_CXX_FLAGS " -fexceptions -frtti -fno-omit-frame-pointer")
+string(APPEND CMAKE_CXX_FLAGS " -fexceptions -frtti -fno-omit-frame-pointer -fvisibility=hidden -fvisibility-inlines-hidden")
+# Only the JNI functions are visible outside the library, so the linker can drop what nothing uses.
+string(APPEND CMAKE_C_FLAGS " -fvisibility=hidden")
 
 set(ENGINE ${CMAKE_CURRENT_SOURCE_DIR}/engine)
 set(PLATFORM ${CMAKE_CURRENT_SOURCE_DIR}/android)
@@ -19,6 +21,12 @@ file(GLOB_RECURSE PLATFORM_SOURCES CONFIGURE_DEPENDS "${PLATFORM}/audioapi/*.cpp
 file(GLOB DSP_SOURCES CONFIGURE_DEPENDS "${ENGINE}/audioapi/dsp/*.cpp" "${ENGINE}/audioapi/dsp/**/*.cpp")
 set_source_files_properties(${DSP_SOURCES} "${ENGINE}/audioapi/utils/MiniaudioImplementation.cpp" "${OURS}/nodes/DynamicsCompressorNode.cpp" PROPERTIES COMPILE_FLAGS "-O3")
 # Newer Android functions are looked up when the library loads, and each call checks that it is there.
+# What runs only when the page calls, not for each block of sound, is built for size.
+file(GLOB_RECURSE COLD_SOURCES CONFIGURE_DEPENDS "${ENGINE}/audioapi/HostObjects/*.cpp" "${ENGINE}/audioapi/encoding/*.cpp"
+  "${ENGINE}/audioapi/events/*.cpp" "${ENGINE}/audioapi/jsi/*.cpp")
+list(APPEND COLD_SOURCES ${CMAKE_CURRENT_SOURCE_DIR}/jsi/jsi/jsi.cpp ${OURS}/Bridge.cpp ${OURS}/Runtime.cpp
+  ${OURS}/nodes/DynamicsCompressorNodeHostObject.cpp ${OURS}/nodes/ProcessorNode.cpp)
+set_source_files_properties(${COLD_SOURCES} PROPERTIES COMPILE_OPTIONS "-Oz")
 set_source_files_properties(${PLATFORM_SOURCES} PROPERTIES COMPILE_FLAGS "-O3 -D__ANDROID_UNAVAILABLE_SYMBOLS_ARE_WEAK__ -Werror=unguarded-availability")
 
 add_library(sveltynx-audio-api SHARED
@@ -52,7 +60,20 @@ elseif(CMAKE_SYSTEM_PROCESSOR MATCHES "x86_64|amd64")
   target_compile_definitions(sveltynx-audio-api PRIVATE HAVE_X86_SSE2=1)
 endif()
 
-find_package(oboe REQUIRED CONFIG)
-target_link_libraries(sveltynx-audio-api oboe::oboe android log mediandk z)
+# Oboe plays the sound. It is built here and linked in, as is the C++ library (c++_static), so the
+# app gets one library and nothing that can clash with another package's copy.
+# SVELTYNX_OBOE_SOURCE names a checkout to use instead of downloading one.
+if(DEFINED SVELTYNX_OBOE_SOURCE)
+  add_subdirectory(${SVELTYNX_OBOE_SOURCE} ${CMAKE_CURRENT_BINARY_DIR}/oboe)
+else()
+  include(FetchContent)
+  FetchContent_Declare(oboe
+    URL https://github.com/google/oboe/archive/refs/tags/1.11.2.tar.gz
+    URL_HASH SHA256=fcd94c23221770dd720c458c0f49794c4adbb94568ccdf5aaa05a3bcb1e46bf6
+    DOWNLOAD_EXTRACT_TIMESTAMP TRUE)
+  FetchContent_MakeAvailable(oboe)
+endif()
+target_link_libraries(sveltynx-audio-api oboe android log mediandk z)
+target_link_options(sveltynx-audio-api PRIVATE "-Wl,--gc-sections" "-Wl,--exclude-libs,ALL")
 # Google Play wants 16 KB pages from Android 15.
 target_link_options(sveltynx-audio-api PRIVATE "-Wl,-z,max-page-size=16384")

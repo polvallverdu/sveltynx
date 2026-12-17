@@ -16,7 +16,7 @@ android {
 		minSdk = 24
 		consumerProguardFiles("consumer-rules.pro")
 		if (!prebuilt.exists()) {
-			externalNativeBuild { cmake { arguments += listOf("-DANDROID_STL=c++_shared") } }
+			externalNativeBuild { cmake { arguments += listOf("-DANDROID_STL=c++_static") } }
 			ndk { abiFilters += abis }
 		}
 	}
@@ -24,13 +24,9 @@ android {
 		sourceSets["main"].jniLibs.directories.add(prebuilt.path)
 	} else {
 		ndkVersion = "30.0.16248370"
-		buildFeatures { prefab = true }
 		externalNativeBuild { cmake { path = file("../cpp/CMakeLists.txt"); version = "4.1.2" } }
 	}
 }
 
-dependencies {
-	implementation(project(":sveltynx"))
-	// Oboe plays the sound. Its library also ships with the prebuilt engine.
-	implementation("com.google.oboe:oboe:1.10.0")
-}
+// Oboe, which plays the sound, is built into the engine's library (see ../cpp/CMakeLists.txt).
+dependencies { implementation(project(":sveltynx")) }

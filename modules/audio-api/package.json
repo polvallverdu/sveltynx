@@ -17,6 +17,8 @@
     "!android/.cxx",
     "cpp",
     "!cpp/engine/test",
+    "!cpp/test",
+    "!cpp/build-release-*",
     "ios",
     "NOTICE"
   ],
