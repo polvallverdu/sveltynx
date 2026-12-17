@@ -2,7 +2,7 @@
 	import Button from '#lib/components/ui/Button.svelte';
 	import Header from '#lib/components/ui/Header.svelte';
 
-	const pages = ['bridge', 'fetch', 'websocket', 'crypto', 'network', 'haptics', 'secure-store', 'local-authentication', 'location', 'notifications', 'clipboard', 'sharing', 'image-picker', 'file-system'];
+	const pages = ['bridge', 'fetch', 'websocket', 'crypto', 'network', 'haptics', 'secure-store', 'local-authentication', 'location', 'notifications', 'clipboard', 'sharing', 'image-picker', 'file-system', 'sqlite', 'kv-store'];
 </script>
 
 <view class="flex h-full flex-col">

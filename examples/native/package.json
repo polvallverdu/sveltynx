@@ -30,6 +30,7 @@
     "@sveltynx/notifications": "workspace:^",
     "@sveltynx/secure-store": "workspace:^",
     "@sveltynx/sharing": "workspace:^",
+    "@sveltynx/sqlite": "workspace:^",
     "postcss": "^8.5.0",
     "svelte": "catalog:",
     "svelte-check": "^4.8.1",
