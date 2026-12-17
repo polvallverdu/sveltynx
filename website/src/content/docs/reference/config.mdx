@@ -31,6 +31,7 @@ export default defineConfig({
 | `iconBackground` | `string` | `"#ffffff"` | The color behind the icon |
 | `splash` | `{ background?: string; darkBackground?: string }` | `"#ffffff"` and `"#000000"` | The screen while the app starts. It shows the icon on these colors, for light and for dark |
 | `updates` | `boolean \| { runtimeVersion?: string }` | `false` | Installed apps take new versions of the pages from the website. See [Updates](/guides/updates/) |
+| `media` | `{ scanner?: false \| { android?: "zxing" \| "google" \| "google-bundled" \| false; ios?: "apple" \| false } }` | `"zxing"` and `"apple"` | What reads codes for [`@sveltynx/camera`](/guides/camera/#the-scanner). Only the chosen one goes into the app |
 | `android` | `{ googleServicesFile?: string }` | none | The `google-services.json` of your Firebase project, for [notifications from a server](/guides/notifications/#from-a-server-on-android) |
 | `ios` | `{ infoPlist?: object; entitlements?: object; privacyInfo?: object }` | none | Goes into the iOS app's `Info.plist`, entitlements and [privacy manifest](/guides/release/#what-your-app-does-with-data), over what the [native modules](/guides/native-modules/#texts-and-permissions-on-ios) put there |
 

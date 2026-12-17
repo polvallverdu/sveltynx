@@ -2,6 +2,16 @@ import fs from "node:fs";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
 
+/**
+ * `zxing` is open source and sends nothing. `google` is ML Kit, which Google Play services fetches
+ * for the app, and `google-bundled` is ML Kit inside the app. ML Kit tells Google how it is used.
+ */
+export type AndroidScanner = "zxing" | "google" | "google-bundled";
+const SCANNERS = {
+	android: ["zxing", "google", "google-bundled", false],
+	ios: ["apple", false],
+} as const;
+
 /** What `sveltynx.config.js` exports. */
 export interface Config {
 	/** The name under the icon. */
@@ -28,6 +38,13 @@ export interface Config {
 	 * native code itself.
 	 */
 	updates?: boolean | { runtimeVersion?: string };
+	media?: {
+		/**
+		 * What reads the codes for `@sveltynx/camera`, on each phone. The app gets only the code of that
+		 * one. `false` leaves it out.
+		 */
+		scanner?: false | { android?: AndroidScanner | false; ios?: "apple" | false };
+	};
 	android?: {
 		/** The `google-services.json` of the app's Firebase project, for notifications from a server. */
 		googleServicesFile?: string;
@@ -42,8 +59,9 @@ export interface Config {
 }
 
 export interface ResolvedConfig
-	extends Required<Omit<Config, "icon" | "splash" | "updates" | "android" | "ios">> {
+	extends Required<Omit<Config, "icon" | "splash" | "updates" | "media" | "android" | "ios">> {
 	updates: { runtimeVersion?: string } | undefined;
+	media: { scanner: { android: AndroidScanner | false; ios: "apple" | false } };
 	android: { googleServicesFile: string | undefined };
 	ios: Required<NonNullable<Config["ios"]>>;
 	icon: string | undefined;
@@ -74,6 +92,17 @@ export async function readConfig(root: string): Promise<ResolvedConfig> {
 	if (updates?.runtimeVersion !== undefined && !/^[\w.-]+$/.test(updates.runtimeVersion)) {
 		throw new Error(`runtimeVersion in ${file} can only have letters, digits, ".", "_" and "-"`);
 	}
+	const chosen = config.media?.scanner;
+	const scanner: ResolvedConfig["media"]["scanner"] =
+		chosen === false
+			? { android: false, ios: false }
+			: { android: chosen?.android ?? "zxing", ios: chosen?.ios ?? "apple" };
+	for (const platform of ["android", "ios"] as const) {
+		const known: readonly unknown[] = SCANNERS[platform];
+		if (known.includes(scanner[platform])) continue;
+		const names = known.map((one) => JSON.stringify(one)).join(", ");
+		throw new Error(`media.scanner.${platform} in ${file} has to be one of ${names}`);
+	}
 	const colors = {
 		iconBackground: config.iconBackground ?? "#ffffff",
 		background: config.splash?.background ?? "#ffffff",
@@ -93,6 +122,7 @@ export async function readConfig(root: string): Promise<ResolvedConfig> {
 		iconBackground: colors.iconBackground,
 		splash: { background: colors.background, darkBackground: colors.darkBackground },
 		updates,
+		media: { scanner },
 		android: { googleServicesFile },
 		ios: { infoPlist: {}, entitlements: {}, privacyInfo: {}, ...config.ios },
 	};

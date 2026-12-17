@@ -23,8 +23,8 @@ No iOS code here has been compiled, as there was no Mac. Nothing has run on an e
 5. A module can bring its own element. Sveltynx cannot do this yet, so it is step 1.
 6. JavaScript gives orders and hears results. Sound, pictures and frames never pass through it.
 7. Low level means your own Kotlin and Swift for frames, and the Web Audio API for sound.
-8. The scanner is zxing-cpp on Android, not Google's ML Kit: smaller, and it sends nothing to
-   Google.
+8. The developer chooses the scanner for each platform. The default is zxing-cpp on Android, not
+   Google's ML Kit: smaller, and it sends nothing to Google. ML Kit is a choice, and iOS uses Apple's.
 9. Playing in the background is off until the app turns it on, because Google Play asks questions
    about it.
 10. The camera with the scanner is built first. Our development app needs it.
@@ -105,7 +105,11 @@ interface AudioPlayer {
 	seekTo(seconds: number): Promise<void>;
 	replace(source: AudioSource): void;
 	setPlaybackRate(rate: number): void;
-	setActiveForLockScreen(active: boolean, metadata?: AudioMetadata, options?: LockScreenOptions): void;
+	setActiveForLockScreen(
+		active: boolean,
+		metadata?: AudioMetadata,
+		options?: LockScreenOptions,
+	): void;
 	on(event: "ended" | "error", listener: (event: unknown) => void): () => void;
 	remove(): void;
 }
@@ -167,7 +171,12 @@ interface CameraViewProps {
 	active?: boolean;
 	enableTorch?: boolean;
 	barcodeScannerSettings?: { barcodeTypes: BarcodeType[] };
-	onbarcodescanned?(code: { type: BarcodeType; data: string; cornerPoints: Point[]; bounds: Bounds }): void;
+	onbarcodescanned?(code: {
+		type: BarcodeType;
+		data: string;
+		cornerPoints: Point[];
+		bounds: Bounds;
+	}): void;
 	oncameraready?(): void;
 	onmounterror?(error: { message: string }): void;
 	// Later
@@ -182,7 +191,10 @@ interface CameraViewProps {
 
 function requestCameraPermissionsAsync(): Promise<PermissionResponse>;
 function getCameraPermissionsAsync(): Promise<PermissionResponse>;
-function scanFromURLAsync(url: string, barcodeTypes?: BarcodeType[]): Promise<BarcodeScanningResult[]>;
+function scanFromURLAsync(
+	url: string,
+	barcodeTypes?: BarcodeType[],
+): Promise<BarcodeScanningResult[]>;
 ```
 
 ### How it differs from Expo, and why
@@ -504,10 +516,42 @@ add well under 1 MB **[assumed]**.
 | Sends data         | No         | No              | Usage numbers to Google, and the app must say so |
 | Licence            | Apache-2.0 | Apache-2.0      | Google's terms                                   |
 
-zxing-cpp is the choice. The web's fallback is the same library, so both read alike. It should read
-poor codes better than the Java one **[assumed]**, and step 2 compares them on the same pictures. If
-there is no difference, take the Java one. Use version 3.1.1: 3.2.2 needs a newer Kotlin than our
-build has **[measured]**. An app that wants no scanner turns it off, and the 0.74 MB goes.
+zxing-cpp is the choice **[measured]**. Both read the same 804 pictures of 1280×720: a QR code of a
+dev server's address and an EAN-13, drawn small, turned, tilted, blurred, moved, with low contrast,
+dark, noisy, shaded and inverted, 12 of each level. With the options the camera uses (`tryHarder`,
+`tryRotate`, `tryInvert`, `tryDownscale`) zxing-cpp read 536 and the Java ZXing at its hardest 381.
+The rows the Android emulator finished gave the same counts as the computer.
+
+| Picture                    | zxing-cpp | ZXing, Java |
+| -------------------------- | --------- | ----------- |
+| Modules of 2 px            | 12 of 12  | 0           |
+| Tilted 55° / 65°           | 11 / 9    | 2 / 0       |
+| Blurred 1.5 px             | 12        | 4           |
+| Moved 5 px while taken     | 12        | 7           |
+| Contrast 15% / 10%         | 12 / 12   | 0 / 0       |
+| Noise 30 / 45              | 11 / 5    | 5 / 0       |
+| Inverted, modules of 2 px  | 11        | 0           |
+| EAN-13 with 1.5 px bars    | 8         | 0           |
+| EAN-13 turned 30°          | 0         | 12          |
+
+The median time for a frame was 5 ms for zxing-cpp (in WebAssembly on the computer) and 7.5 ms for
+Java. Neither read a code with everything at once, nor one blurred by 2 px or more. zxing-cpp misses
+a barcode turned by 30° that Java reads. Use version 3.1.1: 3.2.2 needs a newer Kotlin than our
+build has **[measured]**. The web reads with zxing-wasm 3.1.9, the same C++.
+
+**The developer chooses the scanner**, for each platform, in `media.scanner`. Each choice is a source
+folder and a dependency of the package, so an app has the code of only one:
+
+| `media.scanner.android` | What                                                   | Adds    |
+| ----------------------- | ------------------------------------------------------ | ------- |
+| `"zxing"` (default)     | zxing-cpp                                              | 0.74 MB |
+| `"google"`              | ML Kit, loaded by Google Play services at install time | 0.32 MB |
+| `"google-bundled"`      | ML Kit inside the app                                  | 3.40 MB |
+| `false`                 | None                                                   | 0       |
+
+On iOS it is `"apple"` (default) or `false`. Google documents ML Kit for iOS only with CocoaPods.
+Until Play services has loaded `"google"`, frames give `onmounterror` once and `scanFromURLAsync`
+fails with `ERR_SCANNER_NOT_READY`.
 
 **Permissions and settings**
 
@@ -516,7 +560,7 @@ build has **[measured]**. An app that wants no scanner turns it off, and the 0.7
 media: {
 	backgroundPlayback: true, // default false
 	backgroundRecording: false,
-	scanner: true, // when @sveltynx/camera is installed
+	scanner: { android: "zxing", ios: "apple" }, // or false
 }
 ```
 

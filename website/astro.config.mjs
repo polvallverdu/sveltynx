@@ -33,6 +33,7 @@ export default defineConfig({
 						"guides/pictures-and-icons",
 						"guides/screen-readers",
 						"guides/native-modules",
+						"guides/camera",
 						"guides/notifications",
 						"guides/sqlite",
 						"guides/release",

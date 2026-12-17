@@ -303,6 +303,7 @@ CURRENT_PROJECT_VERSION = ${config.build}
 		// The Swift class of each native module and element, which the app looks up by name.
 		SveltynxModules: classes("modules"),
 		SveltynxElements: classes("elements"),
+		...(config.media.scanner.ios === false && { SveltynxScanner: false }),
 		SveltynxServer: config.server,
 		SveltynxDevBundle: `http://localhost:${PHONE_PORTS.native}`,
 		SveltynxDevServer: `http://localhost:${PHONE_PORTS.web}`,

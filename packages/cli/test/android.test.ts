@@ -61,3 +61,18 @@ test("gives Firebase its project, if it is of this app", async () => {
 	write(folder, app("dev.other", "1:other"));
 	expect(() => syncAndroid(folder, config)).toThrow('for dev.other, not for "dev.cafe"');
 });
+
+test("tells the camera's package which scanner to build", async () => {
+	const scanner = async (media: string) => {
+		const folder = configure(`{ name: "A", id: "a.b"${media} }`);
+		syncAndroid(folder, await readConfig(folder));
+		return read(folder, "app.properties").match(/^scanner=(.*)$/m)?.[1];
+	};
+	expect(await scanner("")).toBe("zxing");
+	expect(await scanner(`, media: { scanner: { android: "google" } }`)).toBe("google");
+	expect(await scanner(`, media: { scanner: { android: false } }`)).toBe("none");
+	expect(await scanner(`, media: { scanner: false }`)).toBe("none");
+	expect(
+		readConfig(configure(`{ name: "A", id: "a.b", media: { scanner: { ios: "zxing" } } }`)),
+	).rejects.toThrow(/media.scanner.ios in .* has to be one of "apple", false/);
+});

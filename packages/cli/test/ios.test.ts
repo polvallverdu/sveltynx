@@ -114,3 +114,15 @@ test("puts an icon that can be seen through on its background", async () => {
 	const [blue = 0, green = 0, red = 0] = bytes.subarray(middle);
 	expect([red, green, blue].map((value) => Math.round(value / 10))).toEqual([13, 0, 13]);
 });
+
+test("tells the app when it has no scanner", async () => {
+	const info = async (media: string) => {
+		const folder = configure(`{ name: "A", id: "a.b"${media} }`);
+		syncIos(folder, await readConfig(folder));
+		return read(folder, "Info.plist");
+	};
+	expect(await info("")).not.toContain("SveltynxScanner");
+	expect(await info(`, media: { scanner: { ios: false } }`)).toMatch(
+		/<key>SveltynxScanner<\/key>\s*<false\/>/,
+	);
+});
