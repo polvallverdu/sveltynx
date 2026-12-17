@@ -35,6 +35,7 @@ open class SveltynxActivity : FragmentActivity() {
 	private lateinit var root: FrameLayout
 	private var view: LynxView? = null
 	private var modules: ModuleHost? = null
+	private var screenReader: ScreenReader? = null
 	private var devServer: DevServer? = null
 	private var insets = mapOf("top" to 0, "right" to 0, "bottom" to 0, "left" to 0)
 	private var keyboardOpen = false
@@ -77,6 +78,7 @@ open class SveltynxActivity : FragmentActivity() {
 			all
 		}
 
+		screenReader = ScreenReader(this) { view?.lynxContext?.uiBody }
 		val isDebug = applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE != 0
 		if (isDebug) devServer = DevServer(this, root, ::load)
 		root.post { devServer?.start() ?: load(null) }
@@ -199,6 +201,7 @@ open class SveltynxActivity : FragmentActivity() {
 	}
 
 	override fun onDestroy() {
+		screenReader?.stop()
 		devServer?.stop()
 		view?.destroy()
 		modules?.destroy()

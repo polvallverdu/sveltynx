@@ -112,6 +112,10 @@ function nativeOf(node: LynxNode): NativeElement {
 	return node.native;
 }
 
+/** Our own elements: the phone's half reads `role` and `aria-*` there itself. */
+const SEMANTIC = new Set(["view", "text", "a", "button", "form"]);
+/** What they are to a screen reader, unless the page says otherwise. */
+const ROLES: Record<string, string> = { a: "link", button: "button" };
 /** The names a screen reader's attributes have on the web, and Lynx's. */
 const ACCESSIBILITY: Record<string, string> = {
 	"aria-label": "accessibility-label",
@@ -145,7 +149,20 @@ function setAttribute(element: LynxNode, name: string, value: unknown): void {
 	else if (name === "style") __SetInlineStyles(native, value == null ? "" : String(value));
 	else if (name === "id") __SetID(native, value == null ? null : String(value));
 	else if (name.startsWith("data-")) __AddDataset(native, name.slice(5), value ?? null);
-	else if (name === "role") {
+	else if (SEMANTIC.has(element.data) && (name === "role" || name.startsWith("aria-"))) {
+		// Lynx would draw it into the view around it, where a screen reader does not find it.
+		__SetAttribute(native, "flatten", false);
+		const usual = name === "role" ? ROLES[element.data] : undefined;
+		__SetAttribute(
+			native,
+			name === "aria-label" ? "accessibility-label" : name,
+			value ?? usual ?? null,
+		);
+	} else if (name === "alt") {
+		// An empty one says that the picture adds nothing.
+		__SetAttribute(native, "accessibility-label", value || null);
+		__SetAttribute(native, "accessibility-element", Boolean(value));
+	} else if (name === "role") {
 		__SetAttribute(native, "accessibility-traits", value ?? null);
 		__SetAttribute(native, "accessibility-element", value != null);
 	} else if (name === "aria-checked" || name === "aria-selected") {
@@ -238,6 +255,7 @@ function createElement(name: string): LynxNode {
 		// The value is needed for `FormData`, whether or not the page listens.
 		updateListener(node, "input");
 	}
+	if (name in ROLES) setAttribute(node, "role", null);
 	for (const source of ["tap", "confirm"])
 		if (hasDefault(node, source)) updateListener(node, source);
 	return node;

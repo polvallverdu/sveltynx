@@ -1,0 +1,5 @@
+<resources>
+	<!-- What a screen reader calls them. -->
+	<string name="sveltynx_link">链接</string>
+	<string name="sveltynx_tab">标签页</string>
+</resources>
