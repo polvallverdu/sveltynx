@@ -21,10 +21,26 @@ android {
 		manifestPlaceholders["cleartext"] = app.getProperty("server").startsWith("http:").toString()
 	}
 
+	// The key of "sveltynx key". "sveltynx android --store" hands it over.
+	val store = System.getenv("SVELTYNX_KEYSTORE")?.let { keystore ->
+		signingConfigs.create("store") {
+			storeFile = file(keystore)
+			storePassword = System.getenv("SVELTYNX_KEYSTORE_PASSWORD")
+			keyAlias = System.getenv("SVELTYNX_KEY_ALIAS")
+			keyPassword = System.getenv("SVELTYNX_KEY_PASSWORD")
+		}
+	}
+
 	buildTypes {
 		debug { manifestPlaceholders["cleartext"] = "true" }
-		// Signed for trying it out. A store wants a key of your own here.
-		release { signingConfig = signingConfigs["debug"] }
+		release {
+			// Without a key of your own it is signed for trying it out, which a store refuses.
+			signingConfig = store ?: signingConfigs["debug"]
+			// Leaves out the code and pictures that the app does not use.
+			isMinifyEnabled = true
+			isShrinkResources = true
+			proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
+		}
 	}
 
 	// The bundle, the icon, the colors and the name that "sveltynx android" makes.

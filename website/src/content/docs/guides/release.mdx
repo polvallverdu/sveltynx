@@ -6,7 +6,7 @@ description: Build the website and the Android app for release.
 import { Aside } from '@astrojs/starlight/components';
 
 <Aside type="caution">
-Nothing of Sveltynx itself is published yet, and no iOS app was ever built for a device. This page covers Android and the website. `sveltynx ios --release` builds the app as users get it, for the simulator. Signed store builds and updates without the store are still on the [plan](https://github.com/polvallverdu/sveltynx/blob/main/docs/PLAN.md).
+Nothing of Sveltynx itself is published yet, and no iOS app was ever built for a device. This page covers Android and the website. `sveltynx ios --release` builds the app as users get it, for the simulator. Signed builds for the App Store and updates without the store are still on the [plan](https://github.com/polvallverdu/sveltynx/blob/main/docs/PLAN.md).
 </Aside>
 
 ```sh
@@ -29,9 +29,53 @@ Before a release, set these in [`sveltynx.config.js`](/reference/config/):
 
 `sveltynx android --release` builds the app as users get it, installs it on the phone or emulator and opens it. It does not start `dev`. Add `--device <id>` if several are connected.
 
-## The Play Store
+## Google Play
 
-The release app is signed with a debug key, which is fine for trying it. For the Play Store, set a key of your own in `android/app/build.gradle.kts` and run `./gradlew bundleRelease` in `android/`.
+Make a key for the app, once:
+
+```sh
+bunx sveltynx key
+```
+
+It goes into `credentials/`, a folder that git leaves out. The key proves that an update comes from you, so **keep a copy somewhere safe**, such as a password manager. Anyone who builds the app for the store needs this folder.
+
+Then build:
+
+```sh
+bunx sveltynx android --store
+```
+
+That puts two signed files in `store/`:
+
+- the `.aab` is what you upload to Google Play, which makes a smaller app of it for each kind of phone;
+- the `.apk` is the same app as one file, to send to people who try it.
+
+Before and after the build it checks what Google Play would refuse: an id that starts with `com.example`, a `server` without https, a missing signature, and native libraries that do not fit memory pages of 16 KB.
+
+Google Play takes each `build` number once, so raise it for every upload.
+
+In the [Play Console](https://play.google.com/console) you need a developer account, which Google asks for money for once. The first upload of a new app is by hand. Google then signs the app for users with a key of its own, and yours only proves that the upload is from you. If you lose it, Google can let you use a new one.
+
+<Aside title="What has been tried">
+The signed files were made, cut up with Google's own tool as the store does, and installed on an emulator. None was uploaded to Google Play yet.
+</Aside>
+
+### On a build server
+
+Keep the files of `credentials/` as secrets there, and set these instead of the folder:
+
+| | |
+| --- | --- |
+| `SVELTYNX_KEYSTORE` | The path of the keystore |
+| `SVELTYNX_KEYSTORE_PASSWORD` | Its password |
+| `SVELTYNX_KEY_ALIAS` | The key's name in it, `upload` if `sveltynx key` made it |
+| `SVELTYNX_KEY_PASSWORD` | The key's own password, if it has another one |
+
+This also works with a key you have from before.
+
+### Code that is left out
+
+Release apps leave out the Android code that nothing uses, which makes them smaller and start faster. Code of your own in `android/` that is only found by its name has to be listed in `android/app/proguard-rules.pro`. Try the app with `sveltynx android --release` before you upload it.
 
 ## After the release
 

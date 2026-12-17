@@ -20,14 +20,14 @@ Nothing is published on npm. Android, iOS and the website work. All measurements
 - **`pushState`, remote functions and promises that a server `load` streams.**
 - **Keeping `$state` when you save.** The app loads again from the start. Svelte's hot reload expects a browser.
 - **Moving an app's heavy work to the background thread**, with a `background()`.
-- **Store builds and updates.** Release apps are signed with a debug key. Signed store builds, updates without the store and a development app for phones are part of the plan, not built.
+- **Signed builds for the App Store, and updates without the store.** Both are part of the plan, as is a development app for phones. Signed builds for Google Play work, but none was uploaded yet.
 
 ## Known problems
 
 - On Android, an element that gets `display: none` after it was drawn leaves its text on the screen (Lynx Explorer 4.3.0). That includes Tailwind's `hidden`. `{#if}` works.
 - Lynx's own `<svg>` has no build for x86_64 emulators, so it draws nothing there. `Icon` works everywhere.
 - Rules in `@media` do nothing on the phone.
-- Pictures that move, such as GIF, have not been tried.
+- GIF pictures do not show on Android.
 - Lynx's Tailwind preset is for Tailwind 3. Tailwind 4 is untested.
 - Svelte's renderer API is experimental. Its version is pinned.
 

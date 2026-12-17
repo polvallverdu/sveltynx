@@ -25,12 +25,14 @@ dependencies {
 	implementation("org.lynxsdk.lynx:xelement-overlay:$lynx")
 	implementation("org.lynxsdk.lynx:xelement-svg:$lynx")
 	// Lynx loads images with it, and does not fit a newer one. Its native parts are not made for the
-	// 16 KB memory pages that Google Play asks for. It works without them.
+	// 16 KB memory pages that Google Play asks for. It works without them, with
+	// our own `Bitmaps`.
 	val fresco = "2.6.0"
-	implementation("com.facebook.fresco:animated-base:$fresco")
-	implementation("com.facebook.fresco:fresco:$fresco") {
-		for (part in listOf("imagepipeline-native", "nativeimagefilters", "nativeimagetranscoder")) {
-			exclude("com.facebook.fresco", part)
+	for (name in listOf("animated-base", "fresco")) {
+		implementation("com.facebook.fresco:$name:$fresco") {
+			for (part in listOf("imagepipeline-native", "nativeimagefilters", "nativeimagetranscoder")) {
+				exclude("com.facebook.fresco", part)
+			}
 		}
 	}
 	implementation("androidx.core:core-splashscreen:1.2.0")

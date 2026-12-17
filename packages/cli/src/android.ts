@@ -94,7 +94,7 @@ const escapeProperty = (text: string) =>
 		.replace(/[^\x20-\x7e]/g, (c) => `\\u${c.charCodeAt(0).toString(16).padStart(4, "0")}`);
 
 /** The tools' usual places, for a terminal that was not set up for Android. */
-function environment(): NodeJS.ProcessEnv {
+export function environment(): NodeJS.ProcessEnv {
 	const exists = (candidates: (string | undefined)[]) =>
 		candidates.find((candidate) => candidate && fs.existsSync(candidate));
 	const home = os.homedir();
@@ -162,6 +162,16 @@ export function connectPhones(ports: Ports): void {
 	}
 }
 
+/** Runs tasks of the app's own Gradle project. */
+export function gradle(root: string, tasks: string[], env: NodeJS.ProcessEnv): void {
+	const project = path.join(root, "android");
+	if (!fs.existsSync(project)) throw new Error(`There is no Android project in ${project}`);
+	const file = path.join(project, process.platform === "win32" ? "gradlew.bat" : "gradlew");
+	// Some package managers lose the mark that it can run.
+	if (process.platform !== "win32") fs.chmodSync(file, 0o755);
+	run(file, ["-q", ...tasks], { cwd: project, env });
+}
+
 /** Builds the app, and installs and opens it on the connected phone or emulator. */
 export function runAndroid(
 	root: string,
@@ -172,8 +182,6 @@ export function runAndroid(
 		ports,
 	}: { release: boolean; device?: string | undefined; ports?: Ports | undefined },
 ): void {
-	const project = path.join(root, "android");
-	if (!fs.existsSync(project)) throw new Error(`There is no Android project in ${project}`);
 	const env = environment();
 	const found = devices(env);
 	const serial = device ?? found[0];
@@ -183,10 +191,7 @@ export function runAndroid(
 		);
 	}
 	const type = release ? "release" : "debug";
-	const gradle = path.join(project, process.platform === "win32" ? "gradlew.bat" : "gradlew");
-	// Some package managers lose the mark that it can run.
-	if (process.platform !== "win32") fs.chmodSync(gradle, 0o755);
-	run(gradle, ["-q", release ? "assembleRelease" : "assembleDebug"], { cwd: project, env });
+	gradle(root, [release ? "assembleRelease" : "assembleDebug"], env);
 	const adb = adbOf(env);
 	run(
 		adb,
@@ -195,7 +200,7 @@ export function runAndroid(
 			serial,
 			"install",
 			"-r",
-			path.join(project, `app/build/outputs/apk/${type}/app-${type}.apk`),
+			path.join(root, `android/app/build/outputs/apk/${type}/app-${type}.apk`),
 		],
 		{ env },
 	);

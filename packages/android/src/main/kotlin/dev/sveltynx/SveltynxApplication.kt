@@ -3,6 +3,7 @@ package dev.sveltynx
 import android.app.Application
 import com.facebook.drawee.backends.pipeline.Fresco
 import com.facebook.imagepipeline.core.ImagePipelineConfig
+import com.facebook.imagepipeline.core.MemoryChunkType
 import com.lynx.service.image.LynxImageService
 import com.lynx.service.log.LynxLogService
 import com.lynx.tasm.LynxEnv
@@ -13,7 +14,11 @@ open class SveltynxApplication : Application() {
 		super.onCreate()
 		Fresco.initialize(
 			this,
-			ImagePipelineConfig.newBuilder(this).experiment().setNativeCodeDisabled(true).build(),
+			// Its native code is left out, see build.gradle.kts.
+			ImagePipelineConfig.newBuilder(this)
+				.setMemoryChunkType(MemoryChunkType.BUFFER_MEMORY)
+				.experiment().setNativeCodeDisabled(true)
+				.build(),
 			null,
 			false,
 		)

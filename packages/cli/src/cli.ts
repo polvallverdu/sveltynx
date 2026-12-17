@@ -6,6 +6,7 @@ import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
 import { addComponents } from "./add.js";
 import { connectPhones, runAndroid, syncAndroid } from "./android.js";
+import { buildForStore, checkStore, createKey } from "./android-store.js";
 import { readConfig } from "./config.js";
 import { runIos, syncIos } from "./ios.js";
 import { type Ports, runningPorts, takePorts } from "./ports.js";
@@ -16,9 +17,11 @@ const HELP = `sveltynx <command>
   android             Builds the app, installs it on a phone or emulator, and starts dev
     --release         The app as users get it. It does not start dev
     --device <id>     Which one, if several are connected. "adb devices" lists them
+    --store           Only builds it, signed for Google Play, into store/
   ios                 Builds the app, installs it in the iOS Simulator, and starts dev
     --release         The app as users get it. It does not start dev
     --device <id>     Which simulator, by name or id. "xcrun simctl list devices" lists them
+  key                 Makes the key that --store signs the app with. Once for each app
   build               Builds the website and the phone's bundle
   add <name...>       Copies components into src/lib/components/ui. Without a name it lists them
     --force           Writes over files that are there
@@ -91,6 +94,7 @@ async function main(): Promise<void> {
 		allowPositionals: true,
 		options: {
 			release: { type: "boolean", default: false },
+			store: { type: "boolean", default: false },
 			device: { type: "string" },
 			force: { type: "boolean", default: false },
 			help: { type: "boolean", short: "h", default: false },
@@ -100,6 +104,7 @@ async function main(): Promise<void> {
 	if (values.help || !command) return console.log(HELP);
 	if (command === "add") return addComponents(root, names, values.force);
 	const config = await readConfig(root);
+	if (command === "key") return createKey(root, config);
 	if (["dev", "build", "android", "ios"].includes(command)) await sync();
 	if (command === "dev") return dev();
 	if (command === "build") {
@@ -107,13 +112,15 @@ async function main(): Promise<void> {
 		return finish(rspeedy("build"));
 	}
 	if (command === "android") {
+		const key = values.store && checkStore(root, config);
 		syncAndroid(root, config);
-		if (values.release && !config.server) {
+		if ((values.release || values.store) && !config.server) {
 			console.warn(
 				'The app has no "server" in sveltynx.config.js, so it can only show what needs none.',
 			);
 		}
 		await finish(rspeedy("build"));
+		if (key) return buildForStore(root, config, key);
 		const { release, device } = values;
 		const ports = runningPorts(root);
 		if (release || ports) return runAndroid(root, config, { release, device, ports });
@@ -123,6 +130,7 @@ async function main(): Promise<void> {
 		if (process.platform !== "darwin") {
 			throw new Error("iOS apps can only be built on a Mac, with Xcode");
 		}
+		if (values.store) throw new Error("Signed builds for the App Store are not there yet");
 		syncIos(root, config);
 		if (values.release && !config.server) {
 			console.warn(
