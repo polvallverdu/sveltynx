@@ -72,14 +72,19 @@ class Bitcrusher(options: AudioProcessorOptions) : AudioProcessor {
 }
 ```
 
-The module's `build.gradle.kts` depends on `project(":sveltynx_audio_api")`. `process` runs on the sound thread for each 128 frames: it must not allocate, lock or wait. Kotlin's garbage collector can still pause it, which is a click, so for an instrument write it in C: name `native:<library>:<function>` instead of a class, with the function from `sveltynx_audio_processor.h`. On iOS a processor is a Swift subclass of `AudioProcessor`, named under `SveltynxAudioProcessors` in the Info.plist.
+The module's `build.gradle.kts` depends on `project(":sveltynx_audio_api")`. `process` runs on the sound thread for each 128 frames: it must not allocate, lock or wait. Kotlin's garbage collector can still pause it, which is a click, so for an instrument write it in C: name `native:<library>:<function>` instead of a class, with the function from `sveltynx_audio_processor.h`. On iOS a processor is a Swift subclass of `AudioProcessor`, named under `SveltynxAudioProcessors`. The module has `@sveltynx/audio-api` in its `dependencies`, so that its Swift can `import sveltynx_audio_api`:
+
+```json title="package.json"
+"dependencies": { "@sveltynx/audio-api": "^0.1.0" },
+"sveltynx": { "ios": { "path": "ios", "infoPlist": { "SveltynxAudioProcessors": { "bitcrusher": "bitcrusher.Bitcrusher" } } } }
+```
 
 A processor has one input and one output with as many channels as its input, up to eight. It has no `parameters` or `port`: pass what it needs in `processorOptions`.
 
 [`examples/web-audio`](https://github.com/polvallverdu/sveltynx/tree/main/examples/web-audio) has this processor, five sound effects, and checks that run on a phone and in a browser.
 
 <Aside type="caution">
-The iOS half is written but not yet built or tested.
+The iOS half passes these checks in the iOS Simulator. It has not been tried on an iPhone, nor with calls and headphones.
 </Aside>
 
 ## Size

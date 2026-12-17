@@ -1,4 +1,4 @@
-// The app's own processing for `new AudioWorkletNode(context, "name")` on iOS. Not compiled yet.
+// The app's own processing for `new AudioWorkletNode(context, "name")` on iOS.
 import Foundation
 import SveltynxAudioApi
 

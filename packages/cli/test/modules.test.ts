@@ -55,6 +55,24 @@ const files = {
 	"modules/own/package.json": { name: "own", sveltynx: { android: "android" } },
 };
 
+test("lets a module import the Swift of the packages it depends on", async () => {
+	const folder = app({
+		...files,
+		"package.json": { dependencies: { "@acme/camera": "1" } },
+		"modules/own/package.json": {
+			name: "own",
+			dependencies: { "@acme/camera": "1", plain: "1" },
+			sveltynx: { ios: { path: "ios" } },
+		},
+	});
+	syncIos(folder, await readConfig(folder));
+	const swift = fs.readFileSync(path.join(folder, ".sveltynx/ios/modules/Package.swift"), "utf8");
+	// The first is the target of the camera itself, the second what "own" depends on.
+	expect(swift).toContain('\t\t\t\t"acme_camera",\n');
+	expect(swift.slice(swift.lastIndexOf('name: "own"'))).toContain('"acme_camera"');
+	expect(swift).not.toContain('"plain"');
+});
+
 test("finds the packages with native code", () => {
 	const folder = app(files);
 	expect(findModules(folder).map(({ id, folder: at }) => [id, path.relative(folder, at)])).toEqual([

@@ -6,8 +6,8 @@ import Sveltynx
 /// while it is busy are dropped. What it returns, unless nil, goes to `onframeresult`: return nil
 /// for most frames, as each result wakes JavaScript.
 ///
-/// A module of the app cannot import this one, so the class is found by its Objective-C name and
-/// has the method `processFrame:`:
+/// The class is found by its Objective-C name, so its module need not import this one. It has the
+/// method `processFrame:`:
 ///
 /// ```swift
 /// @objc(Brightness) final class Brightness: NSObject {

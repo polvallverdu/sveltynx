@@ -1,5 +1,5 @@
 // The Web Audio API on iOS: the page's operations go to the engine (cpp/sveltynx/ios/Engine.mm), as on
-// Android. Not compiled yet: the iOS half waits for a Mac to build and test it.
+// Android.
 import AVFoundation
 import Sveltynx
 import SveltynxAudioApi

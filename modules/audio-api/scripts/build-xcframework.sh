@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Builds the engine for iOS into xcframework/SveltynxAudioApi.xcframework, which a published package ships.
-# On a Mac with Xcode and CMake. Not run yet: the iOS half waits for a Mac to build and test it.
+# On a Mac with Xcode and CMake.
 set -euo pipefail
 here=$(cd "$(dirname "$0")/.." && pwd)
 out=$here/cpp/build-ios

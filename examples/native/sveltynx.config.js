@@ -9,8 +9,12 @@ export default defineConfig({
 	icon: "icon.png",
 	updates: true,
 	// "google" or "google-bundled", to try the other readers of codes. The recording page records
-	// the microphone.
-	media: { scanner: { android: process.env.MODULES_SCANNER }, recording: true },
+	// the microphone. MODULES_BACKGROUND=true lets sound go on in the background, with the lock screen.
+	media: {
+		scanner: { android: process.env.MODULES_SCANNER },
+		recording: true,
+		backgroundPlayback: process.env.MODULES_BACKGROUND === "true",
+	},
 	// Google Play services, for the steps of the past. MODULES_PLAY_SERVICES=false leaves them out.
 	sensors: { pedometerPlayServicesEnabled: process.env.MODULES_PLAY_SERVICES !== "false" },
 	// The same, for what the user is doing.

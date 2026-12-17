@@ -9,7 +9,8 @@ How sure each statement is:
 - **[assumed]**: known from experience or worked out, and not checked. The step that builds it has
   to.
 
-No iOS code here has been compiled, as there was no Mac. Nothing has run on an emulator or a phone.
+No iOS code here had been compiled when this was written, as there was no Mac, and nothing had run on
+an emulator or a phone. [What building it changed](#what-building-it-changed) says what has since.
 
 ## The decisions
 
@@ -297,7 +298,7 @@ class VideoElement(context: LynxContext) : Element<PlayerView>(context) {
 Lynx seems to call `createView` while `LynxUI` is still being made, so a field of your class is not
 there yet. Keep such fields in the view.
 
-**iOS.** Not compiled.
+**iOS.** Not compiled when this was written. The app does it this way now.
 
 ```swift
 // packages/ios/Sources/Sveltynx/Elements.swift, at the end of register(in:)
@@ -693,8 +694,9 @@ HDR.
 
 ## What building it changed
 
-Steps 3 to 14 are built, Android and the web checked on an emulator and in Chrome, iOS written but
-not compiled. Where the plan above and the code differ, the code is right:
+Steps 3 to 14 are built, Android and the web checked on an emulator and in Chrome, iOS in
+the Simulator (iOS 26.5, Debug and Release). Not tried on iOS: a real iPhone, the camera itself,
+recording, FairPlay, and the lock screen's buttons, which the Simulator does not show. Where the plan above and the code differ, the code is right:
 
 - **Sound.** A player's id comes from Kotlin and Swift, not from JavaScript. A bridge call took 0.34
   to 0.53 ms on the emulator **[measured]**, so `currentTime` is kept for 2 ms instead of asking
@@ -721,13 +723,17 @@ not compiled. Where the plan above and the code differ, the code is right:
   on iOS uses `AVContentKeySession` and has never run.
 - **Camera.** Photos are drawn again upright, as an orientation flag is not read everywhere. A frame
   processor is named in the manifest (`dev.sveltynx.camera.processor.<name>`) or in the Info.plist
-  (`SveltynxFrameProcessors`). On iOS one module cannot import another's Swift, so the camera calls
-  the class's `processFrame:` by its Objective-C name instead of through a protocol.
+  (`SveltynxFrameProcessors`). On iOS the camera calls the class's
+  `processFrame:` by its Objective-C name instead of through a protocol, so the module needs no import.
+- **iOS.** A module's Swift can import that of the packages it depends on, which processors for Web
+  Audio need. AVPlayer keeps what it has loaded when the quality changes, so the player loads the film
+  again at the same time. A playlist gives AVQueuePlayer the next sound early, so there is no gap.
+  AVFoundation takes a file for a live stream, without a duration, when the server ignores `Range`.
 
 ## The biggest risks
 
-1. **iOS is designed, not tried.** Step 1 on a Mac is the first real test. If a module's class
-   cannot be registered, `sveltynx ios` can write a Swift file that names the classes.
+1. **iOS is tried only in the Simulator.** Classes found by name survive a Release build there. A real
+   iPhone, its camera and FairPlay are still to come.
 2. **Web Audio is a fork of C++ code.** It needs an owner, builds for two systems, and its crashes
    in decoding explained. The rest does not depend on it.
 3. **Phones differ.** Background sound and the number of decoders depend on the maker. Emulators do

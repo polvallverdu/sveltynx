@@ -171,7 +171,7 @@ Its `build.gradle.kts` has `implementation(project(":sveltynx_camera"))`. On iOS
 `examples/native/modules/lightness` is a whole one. A name the app does not have makes `onmounterror` say so.
 
 <Aside type="caution">
-Photos, videos and frame processors on iOS are written but not yet built or tested.
+On iOS, photos, videos and frame processors are built but not tested with a camera, as the iOS Simulator has none.
 </Aside>
 
 On the website, photos come from the `<video>` as data addresses and videos from `MediaRecorder`, in WebM or, in Safari, MP4. Both work in either `mode`. The browser has no flash and no frame processors. Zoom and focus work where the browser has them.

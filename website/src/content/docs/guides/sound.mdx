@@ -42,7 +42,7 @@ A player's properties are reactive, so there is no `useAudioPlayerStatus`: read 
 | `addListener('playbackStatusUpdate', listener)` | Each change. `didJustFinish` says the end, also of each loop |
 | `remove()` | Frees it |
 
-A source is an address, `https://` or `file://`, or `{ uri, headers }`. HLS and DASH streams play on Android, and HLS on iOS. On the website a source with headers is fetched whole before it plays, and the server has to allow it with CORS.
+A source is an address, `https://` or `file://`, or `{ uri, headers }`. HLS and DASH streams play on Android, and HLS on iOS. On the website a source with headers is fetched whole before it plays, and the server has to allow it with CORS. On iOS the server has to answer `Range` requests, or the sound has no `duration`.
 
 `currentStatus.error` tells why a sound does not play.
 
