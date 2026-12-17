@@ -25,6 +25,7 @@
     "@sveltynx/image-picker": "workspace:^",
     "@sveltynx/kit": "workspace:^",
     "@sveltynx/local-authentication": "workspace:^",
+    "@sveltynx/localization": "workspace:^",
     "@sveltynx/location": "workspace:^",
     "@sveltynx/network": "workspace:^",
     "@sveltynx/notifications": "workspace:^",

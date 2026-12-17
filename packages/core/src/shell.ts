@@ -4,6 +4,8 @@
  */
 export interface ShellProps {
 	platform: string;
+	/** The language tag that `Intl` takes when it is given none. */
+	locale: string;
 	safeArea: { top: number; right: number; bottom: number; left: number };
 	/** Whether the on-screen keyboard is open. */
 	keyboard: boolean;

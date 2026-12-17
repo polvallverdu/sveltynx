@@ -35,6 +35,7 @@ export default defineConfig({
 						"guides/native-modules",
 						"guides/notifications",
 						"guides/sqlite",
+						"guides/languages",
 						"guides/release",
 						"guides/updates",
 					],

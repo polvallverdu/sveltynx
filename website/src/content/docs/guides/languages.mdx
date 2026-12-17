@@ -1,0 +1,153 @@
+---
+title: Languages and regions
+description: The phone's language and region, Intl for numbers and dates, right-to-left, and translated texts with Paraglide.
+---
+
+import { Aside } from '@astrojs/starlight/components';
+
+## The phone's settings
+
+`@sveltynx/localization` has the functions of [`expo-localization`](https://docs.expo.dev/versions/latest/sdk/localization/).
+
+```sh
+bun add @sveltynx/localization
+bun run android
+```
+
+```svelte
+<script lang="ts">
+	import { getCalendars, getLocales } from '@sveltynx/localization';
+
+	const locale = $derived(getLocales()[0]);
+	const calendar = $derived(getCalendars()[0]);
+</script>
+
+<text>{locale.languageTag}, {locale.measurementSystem}, {calendar.timeZone}</text>
+```
+
+`getLocales()` gives the languages of the phone's settings, the preferred one first. Each has `languageTag`, `languageCode`, `regionCode`, `languageRegionCode`, `languageScriptCode`, `textDirection`, `decimalSeparator`, `digitGroupingSeparator`, `currencyCode`, `currencySymbol`, `languageCurrencyCode`, `languageCurrencySymbol`, `measurementSystem` and `temperatureUnit`.
+
+`getCalendars()` gives the calendar, `timeZone`, `uses24hourClock` and `firstWeekday`, with `1` for Sunday.
+
+Both are synchronous. In a component, a `$derived` or an `$effect` they are state: when the user changes the language, the clock or the time zone, the page follows while the app runs. Expo's React hooks are not there, as Svelte does not need them.
+
+On the website the same import reads what the browser tells: `navigator.languages`, and `Intl` for the rest. A browser does not tell the currency or the measurement system, so these are `null` there, as with Expo.
+
+## Numbers and dates with Intl
+
+The phone's JavaScript engine has no `Intl` of its own. Sveltynx fills it in, with the phone's own formatters underneath: ICU on Android, and the engine of iOS on an iPhone. So this works as in a browser:
+
+```ts
+new Intl.NumberFormat('de-DE', { style: 'currency', currency: 'EUR' }).format(1234.5); // "1.234,50 €"
+new Intl.DateTimeFormat('es', { dateStyle: 'long' }).format(new Date()); // "17 de diciembre de 2026"
+price.toLocaleString('ja-JP', { style: 'currency', currency: 'JPY' }); // "￥1,235"
+names.sort((a, b) => a.localeCompare(b, 'sv'));
+```
+
+There are `NumberFormat`, `DateTimeFormat`, `PluralRules`, `RelativeTimeFormat`, `ListFormat`, `Collator`, `DisplayNames`, `Locale`, `getCanonicalLocales` and `supportedValuesOf`, with `format`, `formatToParts`, `formatRange` and `resolvedOptions`. `toLocaleString`, `toLocaleDateString`, `toLocaleTimeString` and `localeCompare` use them too. Without a language they take the phone's.
+
+An app that never writes `Intl`, `toLocaleString` or `localeCompare` does not get this code: its bundle stays the same, byte for byte.
+
+### How fast
+
+Each call goes to the phone and back, which takes about 0.2 ms. The phone keeps one formatter for all `Intl` objects with the same options. On the Android emulator, with a debug build and also with a release build:
+
+| 1,000 times | Time |
+| ----------- | ---- |
+| `format` of a number | 130–220 ms |
+| `format` of a number, with a new `NumberFormat` each time | 180–240 ms |
+| `format` of a date | 150–200 ms |
+| `toLocaleString` of a number | 190–230 ms |
+| Sorting 1,000 texts with a `Collator` | 160–250 ms |
+
+That is fine for a list, which draws only the rows on the screen. For thousands of values at once, format them on the server, or once and keep the texts.
+
+### What does not work
+
+An option that the phone cannot do throws a `RangeError`, which says so. It never formats in another way. An option that the standard does not know is left out, as in a browser.
+
+- `Intl.Segmenter` and `Intl.DurationFormat` are not there.
+- `roundingIncrement` other than 1, `roundingPriority`, `trailingZeroDisplay: "stripIfInteger"`, and `roundingMode` `halfCeil` and `halfFloor`, on Android.
+- `DisplayNames` of the types `calendar` and `dateTimeField`, on Android.
+- On older Android versions: `RelativeTimeFormat` needs Android 9. `ListFormat` needs Android 8, and other `type` and `style` than the usual ones need Android 13. `formatRange` of numbers, `formatToParts` of units and short numbers, and `notation` `compact` or `scientific` with a unit, need Android 11. `signDisplay: "negative"` needs Android 14. `PluralRules` with `minimumIntegerDigits` or significant digits needs Android 12.
+- Android's ICU writes Thai dates with the Gregorian calendar, where a browser takes the Buddhist one. Ask for it: `th-TH-u-ca-buddhist`.
+
+The texts come from the phone, so they can differ a little from one Android version to another, and from a browser. Japanese yen is `￥` there, as in Chrome.
+
+## Right to left
+
+With Arabic or Hebrew as the phone's language, the app's layout stays left to right. Each text finds its own direction, so Arabic is still written right to left and starts on the right.
+
+To turn the whole layout around, set `direction: rtl` on the outermost element. Rows then start on the right, and `margin-inline-start` and `inset-inline-end` follow:
+
+```svelte
+<script lang="ts">
+	import { getLocales } from '@sveltynx/localization';
+
+	let { children } = $props();
+</script>
+
+<view class="h-full" style="direction: {getLocales()[0].textDirection}">
+	{@render children()}
+</view>
+```
+
+<Aside>
+In `direction: rtl`, a full stop at the end of an English text moves to its left, as it does in a browser. Give such a text `direction: ltr`.
+</Aside>
+
+`left`, `right`, `margin-left` and the like do not turn around. Use the `inline-start` and `inline-end` ones.
+
+## Translated texts
+
+Sveltynx has no library for translations of its own: use one made for SvelteKit. [Paraglide](https://inlang.com/m/gerre34r/library-inlang-paraglideJs), which `npx sv add paraglide` sets up, works as it is. Its messages are small functions, so the phone's bundle has only the ones that a page uses.
+
+Paraglide chooses the language from a cookie, the URL or the browser. A phone has none of these, so give it the phone's languages, and keep what the user chooses in `localStorage`:
+
+```ts title="src/lib/language.svelte.ts"
+import { getLocales } from '@sveltynx/localization';
+import { device } from 'sveltynx/device';
+import { baseLocale, type Locale, overwriteGetLocale, overwriteSetLocale, toLocale } from '#lib/paraglide/runtime.js';
+
+/** The first of the phone's languages that the app has texts in. */
+function phoneLocale(): Locale {
+	for (const { languageTag, languageCode } of getLocales()) {
+		const locale = toLocale(languageTag) ?? toLocale(languageCode);
+		if (locale) return locale;
+	}
+	return baseLocale;
+}
+
+// The website keeps Paraglide's own way, as its server has to know the language too.
+if (device.platform !== 'web') {
+	let chosen = $state(toLocale(localStorage.getItem('language')));
+	overwriteGetLocale(() => chosen ?? phoneLocale());
+	overwriteSetLocale((locale) => {
+		chosen = locale;
+		localStorage.setItem('language', locale);
+	});
+}
+```
+
+Import it once, in the root `+layout.svelte`. Since `chosen` is state, `setLocale('es')` changes the texts on the screen at once, without loading the page again. Plurals and dates in messages use `Intl`, so they work too.
+
+The app sends the phone's languages in `Accept-Language`, as a browser does. So with the `preferredLanguage` strategy, texts from a server `load` come in the phone's language. A language chosen in the app does not reach the server by itself: send it in a header or a search parameter if the server needs it.
+
+This was tried with Paraglide 3.2 in English, Spanish and Arabic, on the Android emulator and on the website.
+
+### Languages in the phone's settings
+
+Name the languages that the app has texts in, the main one first:
+
+```js title="sveltynx.config.js"
+export default defineConfig({
+	// …
+	languages: ['en', 'es', 'ar'],
+});
+```
+
+On Android 13 and later, the app's page in the settings then lets the user choose one of them for this app. `getLocales()` gives that one first. On iOS they go into `CFBundleLocalizations`, so that the App Store lists them and Settings offers them for the app.
+
+<Aside>
+An app made before Sveltynx had this needs one line in `android/app/src/main/AndroidManifest.xml`, as Android takes it only from the app itself: `android:localeConfig="@xml/sveltynx_languages"` on `<application>`.
+</Aside>

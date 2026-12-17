@@ -214,6 +214,7 @@ open class SveltynxActivity : FragmentActivity() {
 		val system = if (night == Configuration.UI_MODE_NIGHT_YES) "dark" else "light"
 		return mapOf(
 			"platform" to "android",
+			"locale" to resources.configuration.locales[0].toLanguageTag(),
 			"safeArea" to insets,
 			"keyboard" to keyboardOpen,
 			"colorSchemeChoice" to chosen,

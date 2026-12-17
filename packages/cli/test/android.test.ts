@@ -28,6 +28,21 @@ test("hands the config to the Android project", async () => {
 	expect(read(folder, "res/values-night/sveltynx.xml")).toContain("#101010");
 });
 
+test("tells Android the app's languages", async () => {
+	const folder = configure(`{ name: "A", id: "a.b", languages: ["en", "pt-br"] }`);
+	const config = await readConfig(folder);
+	syncAndroid(folder, config);
+	const file = "res/xml/sveltynx_languages.xml";
+	expect(read(folder, file)).toContain(
+		`\t<locale android:name="en" />\n\t<locale android:name="pt-BR" />`,
+	);
+	syncAndroid(folder, { ...config, languages: [] });
+	expect(() => read(folder, file)).toThrow();
+	expect(readConfig(configure(`{ name: "A", id: "a.b", languages: ["en_US"] }`))).rejects.toThrow(
+		'"en_US"',
+	);
+});
+
 test("says what is wrong with a config", async () => {
 	expect(readConfig(configure(`{ name: "A", id: "cafe" }`))).rejects.toThrow("is not an app id");
 	expect(readConfig(configure(`{ name: "A", id: "a.b", icon: "x.png" }`))).rejects.toThrow("x.png");

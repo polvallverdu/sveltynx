@@ -63,6 +63,18 @@ export function syncAndroid(root: string, config: ResolvedConfig): void {
 		"res/values/sveltynx_name.xml",
 		`<resources>\n\t<string name="app_name">${escapeXml(config.name)}</string>\n</resources>\n`,
 	);
+	// The library's own one, which is empty, stands in for it.
+	const languages = path.join(folder, "res/xml/sveltynx_languages.xml");
+	if (config.languages.length) {
+		write(
+			"res/xml/sveltynx_languages.xml",
+			`<locale-config xmlns:android="http://schemas.android.com/apk/res/android">\n${config.languages
+				.map((tag) => `\t<locale android:name="${tag}" />\n`)
+				.join("")}</locale-config>\n`,
+		);
+	} else {
+		fs.rmSync(languages, { force: true });
+	}
 	const firebase = firebaseValues(config);
 	write(
 		"res/values/sveltynx_firebase.xml",

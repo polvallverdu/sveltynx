@@ -267,6 +267,12 @@ CURRENT_PROJECT_VERSION = ${config.build}
 	);
 	merge(info, {
 		CFBundleDisplayName: config.name,
+		// The App Store lists these, and the app's page in Settings offers them.
+		...(config.languages.length && {
+			CFBundleDevelopmentRegion: config.languages[0],
+			CFBundleLocalizations: config.languages,
+			UIPrefersShowingLanguageSettings: true,
+		}),
 		// Links that start with the scheme open the app.
 		CFBundleURLTypes: [
 			{ CFBundleURLName: bundleId(config.id), CFBundleURLSchemes: [config.scheme] },
