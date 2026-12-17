@@ -62,6 +62,7 @@ final class VideoPlayer: SharedObject {
 	private var outside: [OutsideSubtitles] = []
 	private var shownOutside: Int?
 	private var cueTicker: Any?
+	private var toldSubtitles: [String: Any]?
 	/// The qualities of the film, the one that plays, and the one that JavaScript chose.
 	private(set) var videoTracks: [VideoTrack] = []
 	private(set) var videoTrack: VideoTrack?
@@ -74,6 +75,7 @@ final class VideoPlayer: SharedObject {
 		}
 	}
 	private var qualityLog: NSObjectProtocol?
+	private var selection: NSObjectProtocol?
 	/// Tells the view the line to draw, or nil.
 	var onCue: ((String?) -> Void)? {
 		didSet { showCue() }
@@ -193,6 +195,7 @@ final class VideoPlayer: SharedObject {
 		outside = next.subtitles.map { OutsideSubtitles(uri: $0.uri, language: $0.language, label: $0.label) }
 		shownOutside = nil
 		showCue()
+		tracksChanged()
 		for subtitles in outside {
 			Task { [weak self] in
 				await subtitles.load(headers: next.headers)
@@ -205,7 +208,8 @@ final class VideoPlayer: SharedObject {
 
 	private func watched(_ asset: AVURLAsset) -> AVPlayerItem {
 		unwatch()
-		let item = AVPlayerItem(asset: asset)
+		let item = AVPlayerItem(
+			asset: asset, automaticallyLoadedAssetKeys: ["duration", "availableMediaCharacteristicsWithMediaSelectionOptions"])
 		item.audioTimePitchAlgorithm = preservesPitch ? .spectral : .varispeed
 		limitQuality(of: item)
 		itemObservations.append(
@@ -216,15 +220,19 @@ final class VideoPlayer: SharedObject {
 		qualityLog = NotificationCenter.default.addObserver(
 			forName: AVPlayerItem.newAccessLogEntryNotification, object: item, queue: .main
 		) { [weak self] _ in self?.findQuality() }
+		selection = NotificationCenter.default.addObserver(
+			forName: AVPlayerItem.mediaSelectionDidChangeNotification, object: item, queue: .main
+		) { [weak self] _ in self?.chosenInControls() }
 		return item
 	}
 
 	private func unwatch() {
 		itemObservations = []
 		endedAt = nil
-		for observer in [ended, qualityLog].compactMap({ $0 }) { NotificationCenter.default.removeObserver(observer) }
+		for observer in [ended, qualityLog, selection].compactMap({ $0 }) { NotificationCenter.default.removeObserver(observer) }
 		ended = nil
 		qualityLog = nil
+		selection = nil
 	}
 
 	func play() {
@@ -310,7 +318,11 @@ final class VideoPlayer: SharedObject {
 	// MARK: Tracks
 
 	private func group(_ characteristic: AVMediaCharacteristic) -> AVMediaSelectionGroup? {
-		player.currentItem?.asset.mediaSelectionGroup(forMediaCharacteristic: characteristic)
+		// Asked before they are there, the film would stop the screen until it has loaded them.
+		guard let asset = player.currentItem?.asset,
+			case .loaded = asset.status(of: .availableMediaCharacteristicsWithMediaSelectionOptions)
+		else { return nil }
+		return asset.mediaSelectionGroup(forMediaCharacteristic: characteristic)
 	}
 
 	private func describe(_ subtitles: OutsideSubtitles, _ index: Int) -> [String: Any] {
@@ -347,11 +359,7 @@ final class VideoPlayer: SharedObject {
 				.flatMap { outside.indices.contains($0) ? $0 : nil }
 			showCue()
 			if shownOutside != nil, let group = group(.legible) { player.currentItem?.select(nil, in: group) }
-			if shownOutside != nil {
-				emit("subtitleTrackChange", ["subtitleTrack": selected(.legible)])
-				changed()
-				return
-			}
+			if shownOutside != nil { return tracksChanged() }
 		}
 		guard let group = group(characteristic), let item = player.currentItem else { return }
 		if let id, let index = Int(id), group.options.indices.contains(index) {
@@ -361,10 +369,31 @@ final class VideoPlayer: SharedObject {
 		} else {
 			item.selectMediaOptionAutomatically(in: group)
 		}
-		if characteristic == .legible {
-			emit("subtitleTrackChange", ["subtitleTrack": selected(.legible)])
+		tracksChanged()
+	}
+
+	/// JavaScript chose a track, or somebody did in the controls of the system.
+	private func tracksChanged() {
+		let subtitles = selected(.legible) as? [String: Any]
+		if subtitles?["id"] as? String != toldSubtitles?["id"] as? String {
+			let old = toldSubtitles
+			toldSubtitles = subtitles
+			emit(
+				"subtitleTrackChange",
+				["subtitleTrack": subtitles as Any? ?? NSNull(), "oldSubtitleTrack": old as Any? ?? NSNull()])
 		}
 		changed()
+	}
+
+	/// The controls know only the tracks in the film, so one chosen there takes the place of a file's.
+	private func chosenInControls() {
+		if shownOutside != nil, let group = group(.legible),
+			player.currentItem?.currentMediaSelection.selectedMediaOption(in: group) != nil
+		{
+			shownOutside = nil
+			showCue()
+		}
+		tracksChanged()
 	}
 
 	/// Draws the line of the file shown, ten times a second while there is one.
@@ -478,6 +507,7 @@ final class VideoPlayer: SharedObject {
 			if let message = failure ?? player.currentItem?.error?.localizedDescription { detail["error"] = ["message": message] }
 			emit("statusChange", detail)
 		}
+		if next == "readyToPlay" { tracksChanged() }
 		if next == "readyToPlay", !isLoadTold {
 			isLoadTold = true
 			emit(

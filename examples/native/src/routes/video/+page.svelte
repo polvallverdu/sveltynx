@@ -47,6 +47,9 @@
 	// What somebody chooses in the controls comes as an event too.
 	let speed = $state(1);
 	captioned.addListener('playbackRateChange', ({ playbackRate }) => (speed = playbackRate));
+	captioned.addListener('subtitleTrackChange', ({ subtitleTrack }) =>
+		console.info(`CHECK NOTE video: subtitles ${subtitleTrack?.label ?? 'off'}`)
+	);
 	let faded = $state(false);
 	let big: ReturnType<typeof VideoView> | undefined = $state();
 	const shownEvents: string[] = [];
