@@ -77,7 +77,9 @@ internal class Semantics(private val ui: LynxUI<*>) {
 			role == null && !ui.accessibilityLabel.isNullOrEmpty() -> View.IMPORTANT_FOR_ACCESSIBILITY_YES
 			else -> View.IMPORTANT_FOR_ACCESSIBILITY_AUTO
 		}
-		if (view.importantForAccessibility != importance) view.importantForAccessibility = importance
+		// Behind a dialog it stays out of reach until that closes.
+		if (view in covered) covered[view] = importance
+		else if (view.importantForAccessibility != importance) view.importantForAccessibility = importance
 		if (changed) {
 			changed = false
 			// The screen reader goes into a dialog when it opens, and says its name.
@@ -157,10 +159,12 @@ internal class Semantics(private val ui: LynxUI<*>) {
 	// A dialog, and a message that shows by itself.
 
 	private var isAnnounced = false
-	private val covered = mutableMapOf<View, Int>()
 
 	fun attached() {
-		if (role in DIALOGS) cover()
+		if (role in DIALOGS) {
+			dialogs += ui.view
+			cover()
+		}
 		if (role in ANNOUNCED && !isAnnounced) {
 			// Lynx can put a new view in twice.
 			isAnnounced = true
@@ -169,13 +173,14 @@ internal class Semantics(private val ui: LynxUI<*>) {
 	}
 
 	fun detached() {
-		for ((view, importance) in covered) view.importantForAccessibility = importance
-		covered.clear()
+		if (dialogs.remove(ui.view)) cover()
 	}
 
-	/** Keeps a screen reader inside: everything around the dialog is out of reach while it is open. */
+	/** Keeps a screen reader in the last dialog: everything around it is out of reach. */
 	private fun cover() {
-		var view: View = ui.view
+		for ((view, importance) in covered) view.importantForAccessibility = importance
+		covered.clear()
+		var view: View = dialogs.lastOrNull() ?: return
 		while (view.id != android.R.id.content) {
 			val parent = view.parent as? ViewGroup ?: return
 			for (other in parent.children) {
@@ -195,6 +200,10 @@ internal class Semantics(private val ui: LynxUI<*>) {
 	}
 
 	private companion object {
+		/** The open ones, with the last on top, and how what is around them was before. */
+		val dialogs = mutableListOf<View>()
+		val covered = mutableMapOf<View, Int>()
+
 		/** Lynx puts another element around one with a shadow. */
 		val LynxBaseUI.real get() = (this as? UIShadowProxy)?.child ?: this
 		val LynxBaseUI.semantics get() = (this as? HasSemantics)?.semantics

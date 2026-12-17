@@ -3,6 +3,8 @@ title: Screen readers
 description: Make an app that can be used without seeing it
 ---
 
+import { Aside } from '@astrojs/starlight/components';
+
 TalkBack on Android and VoiceOver on iOS read an app aloud. You describe your page as you would on the web, with `role` and `aria-*`, and the app hands it to the phone. The phone then says it in the user's language, so there is nothing to translate.
 
 ## What works without doing anything
@@ -65,4 +67,8 @@ An `aria-label` replaces the text inside. Leave it out when that text already sa
 
 On Android, turn on TalkBack in **Settings → Accessibility**. Swipe right to go to the next thing, and tap twice to use it. The emulator has it when its image comes with Google Play.
 
-On an iPhone, VoiceOver is in **Settings → Accessibility**. The simulator does not have it. Use Accessibility Inspector, which comes with Xcode.
+On an iPhone, VoiceOver is in **Settings → Accessibility**. Try it on a real phone.
+
+<Aside type="caution" title="What has been tried">
+TalkBack was used on a whole app, in the emulator. On iOS, what the app tells the phone was checked in the simulator, but nobody has listened to VoiceOver yet.
+</Aside>

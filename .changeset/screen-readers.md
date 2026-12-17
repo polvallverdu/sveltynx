@@ -1,5 +1,6 @@
 ---
 "sveltynx": minor
+"@sveltynx/kit": minor
 "@sveltynx/android": minor
 "@sveltynx/ios": minor
 ---

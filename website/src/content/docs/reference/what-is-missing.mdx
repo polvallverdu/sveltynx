@@ -15,6 +15,7 @@ Nothing is published on npm. Android, iOS and the website work. All measurements
 - **A real phone.** All measurements are from an emulator, which draws without a graphics card. Smoothness on a real phone is not known.
 - **Parts of the native modules.** The app cannot get push notifications on Android yet, nor follow the location while it is closed. `@sveltynx/sqlite` has neither SQLCipher nor libSQL. A camera view inside a page is missing: `@sveltynx/image-picker` opens the phone's own camera.
 - **Some of the modules on a real iPhone.** They pass their checks in the simulator, where a photo from the camera and secrets behind Face ID could not be tried.
+- **VoiceOver, heard.** Apps tell iOS what each thing is, which was checked in the simulator. Nobody has used one with VoiceOver on a phone yet.
 - **`Intl`.** The phone's engine does not have it. Format dates and numbers by hand, or with a library that does not use it.
 - **`pushState`, remote functions and promises that a server `load` streams.**
 - **Keeping `$state` when you save.** The app loads again from the start. Svelte's hot reload expects a browser.
