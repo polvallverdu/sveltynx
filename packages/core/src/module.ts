@@ -127,8 +127,8 @@ const missing = (module: string) => ({
 });
 
 /**
- * The number by which native code finds an element. It takes the event of a tap, or an element from
- * `bind:this`.
+ * The number by which native code finds an element, with `frameOf`. It takes the event of a tap, or
+ * an element from `bind:this`.
  */
 export function elementId(target: unknown): number {
 	const { currentTarget } = target as { currentTarget?: unknown };

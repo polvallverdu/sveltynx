@@ -11,6 +11,7 @@ TalkBack on Android and VoiceOver on iOS read an app aloud. You describe your pa
 
 - `<a>` is a link and `<button>` is a button. All the text inside is read as one.
 - The components you copy into your app, such as `Switch`, `Dialog`, `Input` and `Tabs`, have their roles and labels.
+- [`Slider`](/components/slider/) can be changed by a screen reader, as far as its steps go. Give it an `aria-label`.
 - A screen reader stays inside an open dialog, sheet or menu, and goes back to where it was when that closes.
 - It scrolls lists and pages by itself when it gets to the end of what is on the screen.
 
@@ -61,7 +62,7 @@ An `aria-label` replaces the text inside. Leave it out when that text already sa
 | Over the page | `dialog`, `alertdialog`, with an `aria-label` |
 | Read when they show | `alert`, `status` |
 
-`aria-label`, `aria-valuetext`, `aria-hidden`, `aria-disabled` and `disabled` work on all of these. Other roles do no harm, and the phone says nothing of them.
+`aria-label`, `aria-valuetext`, `aria-hidden`, `aria-disabled` and `disabled` work on all of these. Other roles do no harm, and the phone says nothing of them. That includes `role="slider"`: use [`Slider`](/components/slider/), which is the phone's own.
 
 ## Try it
 

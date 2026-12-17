@@ -1,0 +1,19 @@
+<resources>
+	<!-- The app's own colors. "sveltynx android" writes those that src/app.css has over these. -->
+	<color name="sveltynx_light_primary">@color/m3_sys_color_light_primary</color>
+	<color name="sveltynx_light_primary_foreground">@color/m3_sys_color_light_on_primary</color>
+	<color name="sveltynx_light_card">@color/m3_sys_color_light_surface_container_high</color>
+	<color name="sveltynx_light_foreground">@color/m3_sys_color_light_on_surface</color>
+	<color name="sveltynx_light_secondary">@color/m3_sys_color_light_surface_container_highest</color>
+	<color name="sveltynx_light_muted_foreground">@color/m3_sys_color_light_on_surface_variant</color>
+	<color name="sveltynx_light_border">@color/m3_sys_color_light_outline_variant</color>
+	<color name="sveltynx_light_destructive">@color/m3_sys_color_light_error</color>
+	<color name="sveltynx_dark_primary">@color/m3_sys_color_dark_primary</color>
+	<color name="sveltynx_dark_primary_foreground">@color/m3_sys_color_dark_on_primary</color>
+	<color name="sveltynx_dark_card">@color/m3_sys_color_dark_surface_container_high</color>
+	<color name="sveltynx_dark_foreground">@color/m3_sys_color_dark_on_surface</color>
+	<color name="sveltynx_dark_secondary">@color/m3_sys_color_dark_surface_container_highest</color>
+	<color name="sveltynx_dark_muted_foreground">@color/m3_sys_color_dark_on_surface_variant</color>
+	<color name="sveltynx_dark_border">@color/m3_sys_color_dark_outline_variant</color>
+	<color name="sveltynx_dark_destructive">@color/m3_sys_color_dark_error</color>
+</resources>

@@ -1,0 +1,325 @@
+---
+title: Sign in
+description: Sign in with Google, Apple or any other login server, and have a session on your own server.
+---
+
+import { Aside } from '@astrojs/starlight/components';
+
+A form with an email address and a password needs nothing from here: see [Login and cookies](/guides/data-and-your-server/#login-and-cookies). This page is about signing in with somebody else, such as Google.
+
+| Package | Follows | What it does |
+| ------- | ------- | ------------ |
+| `@sveltynx/auth-session` | [expo-auth-session](https://docs.expo.dev/versions/latest/sdk/auth-session/) | OAuth and OpenID Connect, with the phone's browser |
+| `@sveltynx/web-browser` | [expo-web-browser](https://docs.expo.dev/versions/latest/sdk/webbrowser/) | Opens the browser over the app. The one above uses it |
+| `@sveltynx/google-sign-in` | [@react-native-google-signin](https://react-native-google-signin.github.io/docs/original) | The Google accounts of an Android phone, without a browser |
+| `@sveltynx/apple-authentication` | [expo-apple-authentication](https://docs.expo.dev/versions/latest/sdk/apple-authentication/) | Apple's own window on an iPhone |
+
+On iOS none of these has its native part yet, so for now they work on Android and the website.
+
+## How a login ends
+
+The app's `fetch` and the phone's browser each have their own cookies. If your website sets the session while the browser is open, the browser is signed in and the app is not. So the app always makes the last step itself:
+
+1. The browser, or Google's window, gives the app a **code** or an **ID token**.
+2. The app sends it to its own server with `fetch`.
+3. The server checks it and sets a cookie. `fetch` keeps that cookie, as it does for a form.
+4. `invalidateAll()` asks each `load` again, which now has a user.
+
+The same code works on the website.
+
+<Aside type="caution">
+A client secret must never be in an app or on a website, as everybody can read what is in there. `AuthRequest` refuses one, and `exchangeCodeAsync` takes one only on your server.
+</Aside>
+
+## With a code
+
+Tell the login server where it may send the user back to. For an app with `scheme: "my-app"` in `sveltynx.config.js` that is `my-app://auth`, and for the website `https://example.com/auth`.
+
+Some login servers, Google among them, take no address like `my-app://` for a client of the type "Web". Use a [login library](#with-better-auth-or-authjs), or on Android [Google's accounts](#google-on-android).
+
+```svelte title="src/routes/sign-in/+page.svelte"
+<script lang="ts">
+	import { goto } from '$app/navigation';
+	import * as AuthSession from '@sveltynx/auth-session';
+	import { onMount } from 'svelte';
+
+	let request = $state.raw<AuthSession.AuthRequest>();
+
+	async function load() {
+		request = await AuthSession.loadAsync(
+			{
+				clientId: 'my-client',
+				redirectUri: AuthSession.makeRedirectUri({ path: 'auth' }),
+				scopes: ['openid', 'email'],
+			},
+			'https://login.example.com',
+		);
+	}
+
+	async function finish(from: AuthSession.AuthRequest, result: AuthSession.AuthSessionResult) {
+		if (result.type !== 'success') return;
+		const answer = await fetch('/api/session', {
+			method: 'POST',
+			headers: { 'content-type': 'application/json' },
+			body: JSON.stringify({
+				code: result.params.code,
+				codeVerifier: from.codeVerifier,
+				redirectUri: from.redirectUri,
+			}),
+		});
+		if (answer.ok) await goto('/', { replaceState: true, invalidateAll: true });
+	}
+
+	async function signIn() {
+		if (!request) return;
+		const mine = request;
+		await finish(mine, await mine.promptAsync({}));
+		await load();
+	}
+
+	onMount(() => {
+		load();
+		// Android may have closed the app while the browser was open.
+		AuthSession.getPendingAuthRequestAsync().then((pending) => {
+			if (pending) finish(pending.request, pending.result);
+		});
+	});
+</script>
+
+<text ontap={signIn}>Sign in</text>
+```
+
+- Make the request before the tap, as here. A website may open a window only right after a tap.
+- A request is for one login. Make a new one for the next.
+- Each request has a random `state` and a PKCE code. `promptAsync` checks the `state` that comes back, and answers with `type: 'error'` if it is another one.
+- The other answers are `cancel` if the user closed the browser, `dismiss` if the app did, and `locked` if a login is open already.
+
+The server has the secret, if the login server gave you one:
+
+```ts title="src/routes/api/session/+server.ts"
+import { error, json } from '@sveltejs/kit';
+import { CLIENT_SECRET } from '$env/static/private';
+import * as AuthSession from '@sveltynx/auth-session';
+import { startSession } from '#lib/server/session.ts';
+import type { RequestHandler } from './$types';
+
+export const POST: RequestHandler = async ({ request, cookies }) => {
+	const { code, codeVerifier, redirectUri } = await request.json();
+	const server = await AuthSession.fetchDiscoveryAsync('https://login.example.com');
+	const tokens = await AuthSession.exchangeCodeAsync(
+		{ clientId: 'my-client', clientSecret: CLIENT_SECRET, code, codeVerifier, redirectUri },
+		server,
+	).catch(() => error(401, 'Try it again'));
+	const user = await AuthSession.fetchUserInfoAsync(tokens, server);
+	cookies.set('session', await startSession(user), { path: '/', maxAge: 60 * 60 * 24 * 90 });
+	return json({});
+};
+```
+
+`startSession` is your own code, which saves the user and makes a random session id. The tokens stay on the server. An app without a server can call `exchangeCodeAsync` itself, without a secret, and keep the tokens in `@sveltynx/secure-store`.
+
+On the website the login opens in a small window, which needs a page to come back to. The app never shows it.
+
+```svelte title="src/routes/auth/+page.svelte"
+<script lang="ts">
+	import { maybeCompleteAuthSession } from '@sveltynx/web-browser';
+	import { onMount } from 'svelte';
+
+	onMount(() => {
+		maybeCompleteAuthSession();
+	});
+</script>
+
+<text>You can close this window.</text>
+```
+
+## With an ID token
+
+Google on Android and Apple on an iPhone give the app an ID token: a text with who the user is, which Google or Apple signed. The app could change what it says about the user, so the server has to check the token itself. The [jose](https://github.com/panva/jose) package does it:
+
+```ts title="src/routes/api/session/google/+server.ts"
+import { error, json } from '@sveltejs/kit';
+import { createRemoteJWKSet, jwtVerify } from 'jose';
+import { startSession } from '#lib/server/session.ts';
+import type { RequestHandler } from './$types';
+
+const keys = createRemoteJWKSet(new URL('https://www.googleapis.com/oauth2/v3/certs'));
+
+/** The app asks for this before the login. It comes back inside the token. */
+export const GET: RequestHandler = ({ cookies }) => {
+	const nonce = crypto.randomUUID();
+	cookies.set('nonce', nonce, { path: '/api/session', maxAge: 600 });
+	return json({ nonce });
+};
+
+export const POST: RequestHandler = async ({ request, cookies }) => {
+	const { idToken } = await request.json();
+	const nonce = cookies.get('nonce');
+	cookies.delete('nonce', { path: '/api/session' });
+	const { payload } = await jwtVerify(idToken, keys, {
+		issuer: ['https://accounts.google.com', 'accounts.google.com'],
+		audience: 'YOUR-WEB-CLIENT.apps.googleusercontent.com',
+	}).catch(() => error(401, 'Try it again'));
+	if (!nonce || payload.nonce !== nonce) error(401, 'Try it again');
+	cookies.set('session', await startSession(payload), { path: '/', maxAge: 60 * 60 * 24 * 90 });
+	return json({});
+};
+```
+
+Check all four: the signature, who made it, who it is for, and the nonce. Know the user by `payload.sub`, as an email address can change.
+
+## Google on Android
+
+```sh
+bun add @sveltynx/google-sign-in
+bun run android
+```
+
+```ts
+import { GoogleSignin, isSuccessResponse } from '@sveltynx/google-sign-in';
+
+GoogleSignin.configure({ webClientId: 'YOUR-WEB-CLIENT.apps.googleusercontent.com' });
+
+const { nonce } = await (await fetch('/api/session/google')).json();
+const response = await GoogleSignin.signIn({ nonce });
+if (isSuccessResponse(response)) {
+	await fetch('/api/session/google', {
+		method: 'POST',
+		headers: { 'content-type': 'application/json' },
+		body: JSON.stringify({ idToken: response.data.idToken }),
+	});
+	await invalidateAll();
+}
+```
+
+In the [Google Cloud console](https://console.cloud.google.com/auth/overview), in one project, make:
+
+1. The **consent screen**: the name of the app, and your email address. While it is in testing, add who may sign in.
+2. A client of the type **Web application**. Its ID is the `webClientId`. Its secret is not needed for this.
+3. A client of the type **Android**, with the `id` of `sveltynx.config.js` and the SHA-1 of the key that signs the app. You need one for each key: the one for trying things out, yours, and the one of Google Play, which signs your app again. Play shows it under **App integrity**. For the other two:
+
+```sh
+keytool -list -v -keystore ~/.android/debug.keystore -alias androiddebugkey -storepass android
+```
+
+The app never mentions the Android client, but without it Google says no, and that looks as if the user had closed the window. Where Google's words give it away, the error has the code `DEVELOPER_ERROR`.
+
+`signInSilently` signs in a user who did so before, and `signOut` forgets them. `GoogleSignin.isAvailable` is false on the website and on an iPhone. Google gives this login no access token, so there is no `getTokens` or `addScopes`. To read a calendar, for example, use a login with a code.
+
+Google's window was not tried with a real project yet.
+
+## Apple
+
+Apple wants an app that has Google's login to [have its own or a similar one too](https://developer.apple.com/app-store/review/guidelines/#login-services), on iPhones.
+
+```ts
+import * as AppleAuthentication from '@sveltynx/apple-authentication';
+
+if (await AppleAuthentication.isAvailableAsync()) {
+	const { identityToken } = await AppleAuthentication.signInAsync({
+		requestedScopes: [AppleAuthentication.AppleAuthenticationScope.EMAIL],
+		nonce,
+	});
+}
+```
+
+On Android and on the website `isAvailableAsync` is false. There the user signs in on Apple's page, in the browser. Apple sends the answer only to an https address, and with a form if you ask for the name or the email address. So it cannot come to the app by itself. The easy way is a login library, as below. By hand:
+
+1. Make a **Services ID** at Apple, with the https address of an endpoint of your server, and a **key**. Both need a paid developer account.
+2. Make an `AuthRequest` that comes back to your app, and change the address it starts at, so that Apple sends its answer to the endpoint:
+
+```ts
+const url = new URL(request.url);
+url.searchParams.set('redirect_uri', 'https://example.com/api/apple');
+url.searchParams.set('response_mode', 'form_post');
+await request.promptAsync({}, { url: url.href });
+```
+
+3. The endpoint takes the form, and sends the browser on to `my-app://auth` with the same `code` and `state`. SvelteKit refuses forms from other websites, so add `https://appleid.apple.com` to `csrf.trustedOrigins` in its config.
+4. Your server exchanges the code, with `https://example.com/api/apple` as the `redirectUri`. Apple's client secret is a JWT that you sign with the key.
+
+None of this was tried, as it needs an account.
+
+## With Better Auth or Auth.js
+
+Both work as they are, if the app and not the browser asks for the last step. They keep a secret in a cookie when a login starts, and want it back at the end. So let the app's `fetch` do both:
+
+1. The app asks the library to start a login. Its cookies are now in the app.
+2. The browser shows the address that the library gave. At the end it comes to the library's own address on your website, where it has no such cookie.
+3. Your server sends it on to the app, with all that came along.
+4. The app asks for the same address with `fetch`. The library finds its cookies, and starts the session.
+
+A code that another app got hold of is worth nothing without the cookie.
+
+```ts title="src/hooks.server.ts"
+import type { Handle } from '@sveltejs/kit/hooks';
+
+const CALLBACK = /^\/api\/auth\/callback\//;
+
+/** A login of the app ends in the browser, which did not start it. This hands it to the app. */
+export const handle: Handle = async ({ event, resolve }) => {
+	const { pathname, search } = event.url;
+	const started = event.cookies.getAll().some(({ name }) => name.endsWith('better-auth.state'));
+	if (CALLBACK.test(pathname) && !started) {
+		return new Response(null, { status: 302, headers: { location: `my-app:/${pathname}${search}` } });
+	}
+	return resolve(event);
+};
+```
+
+```ts title="In the app"
+import { invalidateAll } from '$app/navigation';
+import { openAuthSessionAsync } from '@sveltynx/web-browser';
+
+const start = await fetch('/api/auth/sign-in/social', {
+	method: 'POST',
+	headers: { 'content-type': 'application/json' },
+	body: JSON.stringify({ provider: 'github', callbackURL: '/', disableRedirect: true }),
+});
+const { url } = await start.json();
+const result = await openAuthSessionAsync(url, 'my-app://api/auth/callback/github');
+if (result.type === 'success') {
+	await fetch(`/api/auth/callback/github${new URL(result.url).search}`);
+	await invalidateAll();
+}
+```
+
+The website goes on as the library's documentation says. For the app the library needs no plugin and no other setting, and the login server only knows your website's address.
+
+| | Better Auth | Auth.js |
+| - | ----------- | ------- |
+| Start with | `POST /api/auth/sign-in/social`, as above | `POST /auth/signin/github`, a form with `callbackUrl`, and the header `x-auth-return-redirect: 1` |
+| Comes back to | `/api/auth/callback/github` | `/auth/callback/github` |
+| Cookie in the hook | `better-auth.state` | `authjs.state`, or `authjs.pkce.code_verifier` |
+| An ID token | `POST /api/auth/sign-in/social` with `{ provider: 'google', idToken: { token, nonce } }` | A `Credentials` provider, in which you check the token as above |
+
+Both ways were tried with Better Auth 1.7 and Auth.js 0.41, and a login server of our own.
+
+## A page over the app
+
+`openBrowserAsync` shows a web page over the app, and the user closes it when they are done:
+
+```ts
+import * as WebBrowser from '@sveltynx/web-browser';
+
+await WebBrowser.openBrowserAsync('https://example.com/terms', { toolbarColor: '#1d4ed8' });
+```
+
+## What to know about Android
+
+- **Which browser.** The user's own, if it can show a tab over the app, or else another one that can. If none can, the login opens in the browser itself, and coming back to the app without an answer counts as `cancel`.
+- **Who gets the answer.** A new Chrome gives it straight to the app. With others it is a link, and another app can claim the same scheme. This is why there is always a `state` and a PKCE code. Choose a scheme that nobody else has, such as `com.example.cafe`. If two apps on a phone have the same scheme, Android asks which one to open, or the login stays open in Chrome.
+- **The app was closed.** Android may close the app while the browser is open. `getPendingAuthRequestAsync` has the answer when it starts again, for an hour.
+- **The address is no screen.** The app does not open `my-app://auth` while a login waits for it.
+
+## Try it without an account
+
+`examples/native` has a small login server with one user:
+
+```sh
+bun oauth-server.ts
+adb reverse tcp:3200 tcp:3200
+bun run android
+```
+
+`/sign-in` is the login of this page, and `/auth-session` signs in by itself to check the rest.

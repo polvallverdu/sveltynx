@@ -1,0 +1,70 @@
+---
+title: DatePicker
+description: A field that opens the phone's own picker for a day or a time.
+---
+
+import lightShot from '../../../assets/shots/date-picker-light.png';
+import darkShot from '../../../assets/shots/date-picker-dark.png';
+
+A field that opens the phone's own picker for a day, a time, or both. It is made with [`@sveltynx/dialogs`](/guides/dialogs/).
+
+Copy it into your app with `bunx sveltynx add DatePicker`. It is yours from then on. See [`sveltynx add`](/components/sveltynx-add/). It needs the package too:
+
+```sh
+bun add @sveltynx/dialogs
+bun run android
+```
+
+```ts
+import DatePicker from '#lib/components/ui/DatePicker.svelte';
+```
+
+## Example
+
+```svelte title="src/routes/+page.svelte" check="shots/date-picker"
+<script lang="ts">
+	import DatePicker from '#lib/components/ui/DatePicker.svelte';
+
+	let day = $state<Date | null>(new Date(2026, 11, 24));
+	let alarm = $state<Date | null>(null);
+</script>
+
+<view class="flex flex-col gap-4 p-4">
+	<DatePicker
+		name="day"
+		label="Day"
+		bind:value={day}
+		format={(day) => `${day.getDate()}/${day.getMonth() + 1}/${day.getFullYear()}`}
+	/>
+	<DatePicker mode="time" label="Alarm" placeholder="No alarm" bind:value={alarm} />
+</view>
+```
+
+<figure>
+	<img class="only-light" src={lightShot.src} width={lightShot.width / 2} height={lightShot.height / 2} alt="DatePicker in light colors" />
+	<img class="only-dark" src={darkShot.src} width={darkShot.width / 2} height={darkShot.height / 2} alt="DatePicker in dark colors" />
+	<figcaption>The website version, in Chrome. Not a phone.</figcaption>
+</figure>
+
+## Props
+
+| Prop | Type | Default | What it does |
+| ---- | ---- | ------- | ------------ |
+| `value` | `Date \| null` |  | The chosen moment. Use `bind:value` |
+| `mode` | `"date"`, `"time"` or `"datetime"` | `"date"` | What is chosen |
+| `label` | `string` |  | Text above the field, and the picker's title |
+| `placeholder` | `string` | `"Choose"` | Shown while nothing is chosen |
+| `format` | `(value: Date) => string` | `2026-12-24 09:40` | How the value is shown |
+| `name` | `string` |  | Its name in a form |
+| `minimumDate`, `maximumDate` | `Date \| null` |  | The first and the last that can be chosen |
+| `is24Hour` | `boolean` | the user's setting | 24 hours, or 12 with AM and PM |
+| `disabled` | `boolean` | `false` | Dims it and stops taps |
+| `onchange` | `(value: Date) => void` |  | Called after a choice, with the new value |
+| `class` | `string` | `""` | Added to its classes |
+
+## Good to know
+
+- With `name`, a form gets the text that an HTML field of that kind sends: `2026-12-24`, `09:40` or `2026-12-24T09:40`. It is what the user saw, without a time zone.
+- A day is the start of that day in the phone's time zone. See [what a `Date` means](/guides/dialogs/#what-a-date-means) before you send one to a server.
+- The phone's engine has no `Intl`, so `toLocaleDateString()` does not know the user's language there. Write `format` by hand.
+- It is empty at first. The user cannot empty it again, so add a button for that if your form needs one.

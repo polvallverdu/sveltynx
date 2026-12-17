@@ -3,6 +3,7 @@ import fs from "node:fs";
 import { createRequire } from "node:module";
 import os from "node:os";
 import path from "node:path";
+import { readColors } from "./colors.js";
 import type { ResolvedConfig } from "./config.js";
 import { findModules } from "./modules.js";
 import { PHONE_PORTS, type Ports } from "./ports.js";
@@ -65,6 +66,14 @@ export function syncAndroid(root: string, config: ResolvedConfig): void {
 		"res/values/sveltynx_name.xml",
 		`<resources>\n\t<string name="app_name">${escapeXml(config.name)}</string>\n</resources>\n`,
 	);
+	const own = Object.entries(readColors(root)).flatMap(([scheme, colors]) =>
+		Object.entries(colors).map(
+			([name, color]) =>
+				`\t<color name="sveltynx_${scheme}_${name.replaceAll("-", "_")}">${color}</color>\n`,
+		),
+	);
+	// They go over those of `@sveltynx/dialogs`.
+	write("res/values/sveltynx_colors.xml", `<resources>\n${own.join("")}</resources>\n`);
 	const firebase = firebaseValues(config);
 	write(
 		"res/values/sveltynx_firebase.xml",
@@ -191,7 +200,9 @@ export function connectPhones(ports: Ports): void {
 		// Only the website is being worked on.
 		return;
 	}
-	for (const serial of devices(env)) {
+	// With ANDROID_SERIAL set, only that device: dev servers of other projects may own the rest.
+	const only = env.ANDROID_SERIAL;
+	for (const serial of devices(env).filter((serial) => !only || serial === only)) {
 		for (const name of ["web", "native"] as const) {
 			spawnSync(adbOf(env), [
 				"-s",
@@ -226,7 +237,7 @@ export function runAndroid(
 ): void {
 	const env = environment();
 	const found = devices(env);
-	const serial = device ?? found[0];
+	const serial = device ?? env.ANDROID_SERIAL ?? found[0];
 	if (!serial || !found.includes(serial)) {
 		throw new Error(
 			`${device ? `The device ${device} is not connected` : "No phone or emulator is connected"}. Start an emulator in Android Studio, or connect a phone with USB debugging on`,
