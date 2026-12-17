@@ -69,7 +69,8 @@ sveltynx.config.js                name, icon, splash screen, app id
 
 Left from this part:
 
-- iOS on a real iPhone, signing, and universal links. The simulator is all that was tried.
+- iOS on a real iPhone, signing, and universal links. Apps build for real iPhones, but only the
+  simulator has run one.
 - A cheap Android phone. All measurements are from an emulator.
 - Dates and numbers: the phone's engine has no `Intl`.
 - `pushState`, remote functions and promises that a server `load` streams.
@@ -104,8 +105,9 @@ Left from this part:
 
 - **Native screens inside one Lynx view (step 4).** Answered for Android and iOS: it works, tabs too.
 - **Smoothness on a real phone.** The emulator draws without a graphics card, so it cannot tell.
-- **iOS on a device.** Everything was run in the iOS Simulator (iOS 17.0 and 26.5). Signing,
-  universal links and a real iPhone are untried. Lynx 4.3.0 comes from Swift Package Manager, as
+- **iOS on a device.** Everything was run in the iOS Simulator (iOS 17.0 and 26.5). Release builds
+  for real iPhones compile and pass our checks. Signing, universal links and a real iPhone are
+  untried. Apple may want a signature on SDWebImage, which Lynx brings without one. Lynx 4.3.0 comes from Swift Package Manager, as
   CocoaPods has only 4.0.3.
 - **Keeping state on reload.** Svelte's hot reload expects a browser. Until then the app loads again.
 - **Svelte's renderer API is experimental.** Its version stays pinned, and the tests run before each

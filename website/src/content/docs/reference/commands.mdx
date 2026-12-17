@@ -13,7 +13,13 @@ sveltynx <command>
     --release         The app as users get it. It does not start dev
     --device <id>     Which one, if several are connected. "adb devices" lists them
     --store           Only builds it, signed for Google Play, into store/
-  key                 Makes the key that --store signs the app with. Once for each app
+  ios                 Builds the app, installs it in the iOS Simulator, and starts dev
+    --release         The app as users get it. It does not start dev
+    --device <id>     Which simulator, by name or id. "xcrun simctl list devices" lists them
+    --store           Only builds it for real iPhones, signed for the App Store, into store/
+    --store --upload  And sends it to App Store Connect
+    --store --unsigned  All but the signature, to try it without an Apple account
+  key                 Makes the key that android --store signs the app with. Once for each app
   build               Builds the website and the phone's bundle
   add <name...>       Copies components into src/lib/components/ui. Without a name it lists them
     --force           Writes over files that are there
@@ -42,7 +48,7 @@ It needs the Android SDK and Java. See [Create an app](/start/create-an-app/#req
 
 ## `sveltynx key`
 
-Makes the key that `--store` signs the app with, in `credentials/`. It never replaces one that is there.
+Makes the key that `android --store` signs the app with, in `credentials/`. It never replaces one that is there.
 
 ## `sveltynx build`
 
@@ -61,7 +67,9 @@ Copies components into `src/lib/components/ui`. See [`sveltynx add`](/components
 
 It uses the simulator that runs, or else the newest iPhone one. `--device <name or id>` picks another; `xcrun simctl list devices` lists them. `--release` builds the app as users get it and does not start `dev`.
 
-It needs a Mac with Xcode. The first build downloads Lynx's libraries (a few gigabytes) into `~/Library/Caches/sveltynx/ios-packages`, once for all apps. Only simulators are supported. To try a real iPhone, open `ios/App.xcodeproj` in Xcode: that was not tested.
+`--store` builds the app for real iPhones, signs it and puts an `.ipa` in `store/`, without a phone. It needs a key of App Store Connect. `--store --upload` also sends it to Apple. `--store --unsigned` does the same build and the same checks without a key, and leaves nothing in `store/`. See [Release](/guides/release/#app-store).
+
+It needs a Mac with Xcode. The first build downloads Lynx's libraries (a few gigabytes) into `~/Library/Caches/sveltynx/ios-packages`, once for all apps. It installs the app only in simulators. To try a real iPhone, open `ios/App.xcodeproj` in Xcode: that was not tested.
 
 ## `create-sveltynx`
 

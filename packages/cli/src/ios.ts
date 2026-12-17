@@ -18,7 +18,7 @@ export const bundleId = (id: string) => id.replace(/_/g, "-");
 const isLocal = (url: URL) => url.hostname === "localhost" || url.hostname.endsWith(".local");
 
 /** Where the libraries of every app are fetched to, once, since Lynx's are a few gigabytes. */
-const packages = path.join(os.homedir(), "Library/Caches/sveltynx/ios-packages");
+export const packages = path.join(os.homedir(), "Library/Caches/sveltynx/ios-packages");
 
 const color = (hex: string): [number, number, number] => [
 	Number.parseInt(hex.slice(1, 3), 16),
@@ -139,6 +139,42 @@ function resize(from: string, to: string, size: number) {
 		throw new Error(`The icon ${from} could not be resized to ${size} pixels`);
 }
 
+/**
+ * The picture on a color, without its alpha: App Store Connect refuses an icon that can be seen
+ * through. `sips` cannot do that itself, but a BMP from it has the pixels as they are.
+ */
+function flatten(file: string, background: string) {
+	const seen = spawnSync("sips", ["-g", "hasAlpha", file], { encoding: "utf8" });
+	if (!seen.stdout.includes("hasAlpha: yes")) return;
+	const bitmap = `${file}.bmp`;
+	const { status } = spawnSync("sips", ["-s", "format", "bmp", file, "--out", bitmap], {
+		stdio: "ignore",
+	});
+	const bytes = status === 0 ? fs.readFileSync(bitmap) : Buffer.alloc(0);
+	fs.rmSync(bitmap, { force: true });
+	// Blue, green, red and alpha. Rows go from the bottom up, unless the height is negative.
+	if (bytes.length < 54 || bytes.readUInt16LE(28) !== 32)
+		throw new Error(`The icon could not be put on its background. Use a PNG without transparency`);
+	const [start, size, height] = [
+		bytes.readUInt32LE(10),
+		bytes.readInt32LE(18),
+		bytes.readInt32LE(22),
+	];
+	const [r, g, b] = color(background);
+	const mix = (over: number, under: number, alpha: number) =>
+		Math.round(under + ((over - under) * alpha) / 255);
+	const flat = png(
+		size,
+		(x, y) => {
+			const at = start + ((height < 0 ? y : size - 1 - y) * size + x) * 4;
+			const [blue = 0, green = 0, red = 0, alpha = 0] = bytes.subarray(at, at + 4);
+			return [mix(red, r, alpha), mix(green, g, alpha), mix(blue, b, alpha), 255];
+		},
+		false,
+	);
+	fs.writeFileSync(file, flat);
+}
+
 /** A property list's value, in XML. */
 function plist(value: unknown, indent = ""): string {
 	const inner = `${indent}\t`;
@@ -155,13 +191,56 @@ function plist(value: unknown, indent = ""): string {
 		.join("\n")}\n${indent}</dict>`;
 }
 
-const plistFile = (value: Record<string, unknown>) =>
+export const plistFile = (value: Record<string, unknown>) =>
 	`<?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 ${plist(value)}
 </plist>
 `;
+
+/** Why the app uses a part of iOS that Apple wants a reason for. */
+const reason = (category: string, ...reasons: string[]) => ({
+	NSPrivacyAccessedAPIType: `NSPrivacyAccessedAPICategory${category}`,
+	NSPrivacyAccessedAPITypeReasons: reasons,
+});
+
+/**
+ * Apple's privacy manifest. It is one for the whole app, as Lynx and the modules become part of the
+ * app's own program, and Lynx brings none. It says what the app's data is used for too, which only
+ * the app knows, so that part comes from `sveltynx.config.js`.
+ */
+function privacyInfo(parts: (Record<string, unknown> | undefined)[]): Record<string, unknown> {
+	const info: Record<string, unknown> = {
+		NSPrivacyTracking: false,
+		NSPrivacyTrackingDomains: [],
+		NSPrivacyCollectedDataTypes: [],
+	};
+	const reasons = new Map<string, Set<string>>();
+	const ours = {
+		NSPrivacyAccessedAPITypes: [
+			// `localStorage`, and Lynx's settings.
+			reason("UserDefaults", "CA92.1"),
+			// Lynx's engine measures time, and its libraries look at the app's own files.
+			reason("SystemBootTime", "35F9.1"),
+			reason("FileTimestamp", "C617.1"),
+		],
+	};
+	for (const part of [ours, ...parts]) {
+		const { NSPrivacyAccessedAPITypes: used = [], ...rest } = part ?? {};
+		merge(info, rest);
+		for (const one of used as ReturnType<typeof reason>[]) {
+			const known = reasons.get(one.NSPrivacyAccessedAPIType) ?? new Set();
+			for (const why of one.NSPrivacyAccessedAPITypeReasons) known.add(why);
+			reasons.set(one.NSPrivacyAccessedAPIType, known);
+		}
+	}
+	info.NSPrivacyAccessedAPITypes = [...reasons].map(([type, why]) => ({
+		NSPrivacyAccessedAPIType: type,
+		NSPrivacyAccessedAPITypeReasons: [...why],
+	}));
+	return info;
+}
 
 /**
  * Writes what the Xcode project in `ios/` takes from `sveltynx.config.js`, next to the project
@@ -236,6 +315,15 @@ CURRENT_PROJECT_VERSION = ${config.build}
 	}
 	merge(entitlements, config.ios.entitlements);
 	w("App.entitlements", plistFile(entitlements));
+	w(
+		"PrivacyInfo.xcprivacy",
+		plistFile(
+			privacyInfo([
+				...modules.map(({ manifest }) => manifest.ios?.privacyInfo),
+				config.ios.privacyInfo,
+			]),
+		),
+	);
 
 	const catalog = "Assets.xcassets";
 	w(`${catalog}/Contents.json`, json({ info: author }));
@@ -278,6 +366,7 @@ CURRENT_PROJECT_VERSION = ${config.build}
 	const splash = path.join(folder, catalog, "SveltynxSplash.imageset/icon.png");
 	if (config.icon) {
 		resize(config.icon, icon, 1024);
+		flatten(icon, config.iconBackground);
 		resize(config.icon, splash, 360);
 	} else {
 		write(icon, circle(1024, config.iconBackground));

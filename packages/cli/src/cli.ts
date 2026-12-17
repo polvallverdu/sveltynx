@@ -9,6 +9,7 @@ import { connectPhones, runAndroid, syncAndroid } from "./android.js";
 import { buildForStore, checkStore, createKey } from "./android-store.js";
 import { readConfig } from "./config.js";
 import { runIos, syncIos } from "./ios.js";
+import { appleProblems, buildForAppStore, checkAppStore } from "./ios-store.js";
 import { type Ports, runningPorts, takePorts } from "./ports.js";
 
 const HELP = `sveltynx <command>
@@ -21,7 +22,10 @@ const HELP = `sveltynx <command>
   ios                 Builds the app, installs it in the iOS Simulator, and starts dev
     --release         The app as users get it. It does not start dev
     --device <id>     Which simulator, by name or id. "xcrun simctl list devices" lists them
-  key                 Makes the key that --store signs the app with. Once for each app
+    --store           Only builds it for real iPhones, signed for the App Store, into store/
+    --store --upload  And sends it to App Store Connect
+    --store --unsigned  All but the signature, to try it without an Apple account
+  key                 Makes the key that android --store signs the app with. Once for each app
   build               Builds the website and the phone's bundle
   add <name...>       Copies components into src/lib/components/ui. Without a name it lists them
     --force           Writes over files that are there
@@ -95,6 +99,8 @@ async function main(): Promise<void> {
 		options: {
 			release: { type: "boolean", default: false },
 			store: { type: "boolean", default: false },
+			unsigned: { type: "boolean", default: false },
+			upload: { type: "boolean", default: false },
 			device: { type: "string" },
 			force: { type: "boolean", default: false },
 			help: { type: "boolean", short: "h", default: false },
@@ -130,14 +136,20 @@ async function main(): Promise<void> {
 		if (process.platform !== "darwin") {
 			throw new Error("iOS apps can only be built on a Mac, with Xcode");
 		}
-		if (values.store) throw new Error("Signed builds for the App Store are not there yet");
+		const { store, unsigned, upload } = values;
+		if ((unsigned || upload) && (!store || unsigned === upload))
+			throw new Error("--unsigned and --upload go with --store, one at a time");
+		const key = store && !unsigned ? checkAppStore(root, config) : undefined;
+		const found = unsigned ? appleProblems(config) : [];
+		if (found.length) throw new Error(found.join("\n"));
 		syncIos(root, config);
-		if (values.release && !config.server) {
+		if ((values.release || store) && !config.server) {
 			console.warn(
 				'The app has no "server" in sveltynx.config.js, so it can only show what needs none.',
 			);
 		}
 		await finish(rspeedy("build"));
+		if (store) return buildForAppStore(root, config, { key, upload });
 		const { release, device } = values;
 		const ports = runningPorts(root);
 		if (release || ports)
