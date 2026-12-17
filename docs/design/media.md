@@ -691,6 +691,33 @@ how fast and how well the camera works; sound with the screen locked for an hour
 Xiaomi phones; calls, Bluetooth and headphones; the delay of sound; how many videos play at once;
 HDR.
 
+## What building it changed
+
+Steps 3 to 14 are built, Android and the web checked on an emulator and in Chrome, iOS written but
+not compiled. Where the plan above and the code differ, the code is right:
+
+- **Sound.** A player's id comes from Kotlin and Swift, not from JavaScript. A bridge call took 0.34
+  to 0.53 ms on the emulator **[measured]**, so `currentTime` is kept for 2 ms instead of asking
+  each time. The microphone is an opt-in, `media.recording` in `sveltynx.config.js`: without it the
+  app has no `RECORD_AUDIO` and no `NSMicrophoneUsageDescription`, as the stores ask about both. The
+  lock screen's service starts each time a player starts, as Media3 stops it while nothing plays; it
+  exists only in apps with `backgroundPlayback`.
+- **Web Audio.** Upstream's C++ glue runs unchanged on a JSI runtime of our own that has no
+  JavaScript (`modules/audio-api/cpp/ENGINE.md`); the page sends it batches of operations. The engine
+  is 2.2 MB on arm64 (0.9 MB compressed), with Oboe 1.11.2 and the C++ library linked in statically.
+  It has its own example app, `examples/web-audio`. Processors have no parameters or port yet.
+- **Video.** `VideoPlayer` is a shared object, and `<VideoView>` takes its key: a number that the
+  module looks up, so no change to Lynx or to the core was needed. Full screen and picture in picture
+  move the picture to a second `PlayerView` over the activity, without stopping it. The pool of a
+  list takes the player of the row claimed longest ago. On the web hls.js plays every HLS stream,
+  as Chrome's own HLS shows no subtitles. Subtitles in files of their own are drawn by the app on
+  iOS. DRM is Widevine, PlayReady and ClearKey on Android, checked with Google's test film; FairPlay
+  on iOS uses `AVContentKeySession` and has never run.
+- **Camera.** Photos are drawn again upright, as an orientation flag is not read everywhere. A frame
+  processor is named in the manifest (`dev.sveltynx.camera.processor.<name>`) or in the Info.plist
+  (`SveltynxFrameProcessors`). On iOS one module cannot import another's Swift, so the camera calls
+  the class's `processFrame:` by its Objective-C name instead of through a protocol.
+
 ## The biggest risks
 
 1. **iOS is designed, not tried.** Step 1 on a Mac is the first real test. If a module's class
