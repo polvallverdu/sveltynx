@@ -33,6 +33,31 @@ test("gives Sveltynx's module to what asks for Expo's", () => {
 	expect(change("expo-sqlite-other")).toBe("expo-sqlite-other");
 });
 
+test("puts the phone's bundle on the website", () => {
+	const folder = path.join(root, "update");
+	fs.mkdirSync(path.join(folder, "files"), { recursive: true });
+	fs.writeFileSync(path.join(folder, "android-1.json"), "{}");
+	fs.writeFileSync(path.join(folder, "files/abc"), "bundle");
+	const build = (name: string) => {
+		const files: Record<string, string> = {};
+		sveltynx().generateBundle.call({
+			environment: { name },
+			emitFile: ({ fileName, source }) => {
+				files[fileName] = String(source);
+			},
+		});
+		return files;
+	};
+	expect(build("client")).toEqual({});
+	process.env.SVELTYNX_UPDATE = folder;
+	expect(build("ssr")).toEqual({});
+	expect(build("client")).toEqual({
+		"_app/sveltynx/android-1.json": "{}",
+		"_app/sveltynx/files/abc": "bundle",
+	});
+	delete process.env.SVELTYNX_UPDATE;
+});
+
 test("works without a package.json", () => {
 	expect(sveltynx().config({ root: path.join(root, "nothing") }).resolve.alias).toEqual([]);
 });

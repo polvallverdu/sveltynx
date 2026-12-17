@@ -26,6 +26,12 @@ function modules(root: string): { ours: string[]; users: string[] } {
 	return { ours, users };
 }
 
+/** The part of Rollup's that is used here. */
+interface PluginContext {
+	environment: { name: string };
+	emitFile(file: { type: "asset"; fileName: string; source: Uint8Array }): void;
+}
+
 /** The Vite plugin for the website. Put it before `sveltekit()`, so Svelte compiles its output. */
 export function sveltynx() {
 	return {
@@ -49,6 +55,18 @@ export function sveltynx() {
 				// Vite would move its code away from the worker and the WebAssembly next to it.
 				optimizeDeps: { exclude: ["@sveltynx/sqlite", "@sqlite.org/sqlite-wasm"] },
 			};
+		},
+		/** Puts the phone's bundle on the website, where installed apps look for a newer one. */
+		generateBundle(this: PluginContext) {
+			// "sveltynx build" sets it.
+			const folder = process.env.SVELTYNX_UPDATE;
+			if (!folder || this.environment.name !== "client") return;
+			for (const file of fs.readdirSync(folder, { recursive: true, encoding: "utf8" })) {
+				const full = path.join(folder, file);
+				if (fs.statSync(full).isDirectory()) continue;
+				const fileName = `_app/sveltynx/${file.split(path.sep).join("/")}`;
+				this.emitFile({ type: "asset", fileName, source: fs.readFileSync(full) });
+			}
 		},
 		transform: {
 			filter: { id: /\.svelte$/ },

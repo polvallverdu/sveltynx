@@ -7,6 +7,7 @@ export default defineConfig({
 	// Where the released app finds its server. While developing it is this computer.
 	server: process.env.MODULES_SERVER,
 	icon: "icon.png",
+	updates: true,
 	// The google-services.json of your own Firebase project, to try notifications from a server.
 	android: { googleServicesFile: process.env.MODULES_FIREBASE },
 });

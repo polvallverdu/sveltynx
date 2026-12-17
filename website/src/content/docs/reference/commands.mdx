@@ -52,7 +52,7 @@ Makes the key that `android --store` signs the app with, in `credentials/`. It n
 
 ## `sveltynx build`
 
-Builds the website with Vite, then the phone's bundle with Rspeedy. If the first fails, the second does not run. See [Release](/guides/release/).
+Builds the phone's bundle with Rspeedy, then the website with Vite. If the first fails, the second does not run. With `updates` in the config, the website also gets the bundle, for installed apps, and the command prints which apps can use it. See [Release](/guides/release/) and [Updates](/guides/updates/).
 
 ## `sveltynx add`
 

@@ -6,7 +6,7 @@ description: Build the website and the apps for release.
 import { Aside } from '@astrojs/starlight/components';
 
 <Aside type="caution">
-Nothing of Sveltynx itself is published yet, and no app made with it is in a store. `sveltynx ios --store` builds for real iPhones, but signing and uploading were not tried, and no iPhone has run the app. Updates without the store are still on the [plan](https://github.com/polvallverdu/sveltynx/blob/main/docs/PLAN.md).
+Nothing of Sveltynx itself is published yet, and no app made with it is in a store. `sveltynx ios --store` builds for real iPhones, but signing and uploading were not tried, and no iPhone has run the app.
 </Aside>
 
 ```sh
@@ -17,7 +17,7 @@ bunx sveltynx ios --release        # the app, in the iOS Simulator
 
 ## The website
 
-`bun run build` runs `sveltynx build`. It builds the website with Vite and the phone's bundle with Rspeedy. A new app uses `@sveltejs/adapter-node`, so the website and its server end up in `build/`. Run that server where the released app can reach it.
+`bun run build` runs `sveltynx build`. It builds the phone's bundle with Rspeedy and the website with Vite. A new app uses `@sveltejs/adapter-node`, so the website and its server end up in `build/`. Run that server where the released app can reach it.
 
 ## The app
 
@@ -175,5 +175,7 @@ The notes example and the one with all native modules were built for real iPhone
 </Aside>
 
 ## After the release
+
+With [updates](/guides/updates/), installed apps take your new pages from the website, without the store.
 
 The app in the store is older than your server. Do not remove what an installed app still asks for. See [Data and your server](/guides/data-and-your-server/#old-installed-apps).

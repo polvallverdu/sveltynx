@@ -8,4 +8,5 @@ export default defineConfig({
 	server: process.env.NOTES_SERVER,
 	icon: "icon.png",
 	splash: { background: "#ffffff", darkBackground: "#0a0a0a" },
+	updates: true,
 });

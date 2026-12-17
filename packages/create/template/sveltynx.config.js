@@ -9,4 +9,6 @@ export default defineConfig({
 	splash: { background: "#ffffff", darkBackground: "#0a0a0a" },
 	// The released app asks your website for its data. Put its address here before a release.
 	// server: "https://example.com",
+	// Installed apps then take new pages from the website, without the store.
+	// updates: true,
 });

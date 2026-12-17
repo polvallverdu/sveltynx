@@ -100,6 +100,25 @@ const colors = [
 <text class="p-4 text-base font-medium text-success">Saved</text>
 ```
 
+## Fonts
+
+Put the font file in `src` and name it in a style. `.ttf` and `.otf` work on all of them.
+
+```css title="src/app.css"
+@font-face {
+	font-family: "Inter";
+	src: url("./inter.ttf");
+}
+
+.title {
+	font-family: "Inter";
+}
+```
+
+<Aside>
+On iOS, fonts from a file were not tried yet.
+</Aside>
+
 ## Dark mode
 
 The colors under `.dark` apply when the app is dark. `theme` from `sveltynx/device` says which scheme is in use and lets the user choose. The choice is remembered.

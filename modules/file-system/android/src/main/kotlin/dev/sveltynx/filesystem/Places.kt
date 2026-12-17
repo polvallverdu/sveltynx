@@ -7,6 +7,7 @@ import android.provider.DocumentsContract
 import android.provider.OpenableColumns
 import android.webkit.MimeTypeMap
 import dev.sveltynx.ModuleError
+import dev.sveltynx.currentAddress
 import dev.sveltynx.fileOf
 import dev.sveltynx.openFile
 import java.io.File
@@ -25,7 +26,7 @@ internal class Places(private val context: Context) {
 
 	fun stat(uri: String, deep: Boolean): Map<String, Any?> = when {
 		isContent(uri) -> statContent(uri)
-		isAsset(uri) -> statAsset(uri)
+		isAsset(uri) -> currentAddress(uri).let { if (it == uri) statAsset(uri) else stat(it, deep) }
 		else -> {
 			val file = fileOf(uri)
 			val size = when {
@@ -158,13 +159,14 @@ internal class Places(private val context: Context) {
 		if (!isGone) throw ModuleError("ERR_UNABLE_TO_DELETE", "Android did not delete $uri")
 	}
 
-	fun open(uri: String): InputStream = try {
+	fun open(address: String): InputStream = try {
+		val uri = currentAddress(address)
 		if (isAsset(uri)) context.assets.open(assetPath(uri)) else {
 			if (!isContent(uri) && fileOf(uri).isDirectory) throw ModuleError("ERR_INVALID_TYPE_FILE", "$uri is a folder")
 			context.openFile(uri)
 		}
 	} catch (_: FileNotFoundException) {
-		throw missing(uri)
+		throw missing(address)
 	}
 
 	fun read(uri: String, position: Long, length: Long?): ByteArray = open(uri).use { input ->

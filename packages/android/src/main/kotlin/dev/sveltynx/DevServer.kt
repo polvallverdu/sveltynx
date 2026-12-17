@@ -43,6 +43,8 @@ internal class DevServer(
 		}
 	}
 
+	fun reload() = load(address)
+
 	fun stop() {
 		running = false
 	}

@@ -1,0 +1,100 @@
+---
+title: Updates
+description: Give installed apps new pages from your website, without the store.
+---
+
+import { Aside } from '@astrojs/starlight/components';
+
+Most of an app is not native code but your pages: Svelte, styles, pictures and fonts. An installed app can take new ones from your website. You deploy the website as always, and the apps follow.
+
+<Aside type="caution">
+So far only Android apps take updates.
+</Aside>
+
+```js title="sveltynx.config.js"
+export default defineConfig({
+	// …
+	server: "https://example.com",
+	updates: true,
+});
+```
+
+Then release the app once with that. From there on, `sveltynx build` also puts the phone's bundle on the website, under `/_app/sveltynx/`. Build the website with that command, not with `vite build`, or it has no update.
+
+## What the app does
+
+1. It starts with the newest version that it has. It never waits for the network.
+2. After its first screen it asks the website for another one, and downloads only the files that changed.
+3. It shows that version the next time it starts.
+
+So users see a change at the second start after it. To show it sooner, [do it yourself](#from-your-code). An app in development takes no updates, as it has `sveltynx dev`.
+
+The app follows the website, also back: deploy an old version again, and the apps return to it. Only a version older than the one the app was installed with is not used. The app then shows its own.
+
+## When an update is broken
+
+An update that throws before its first screen is dropped at once, and the app shows the version from before. If it freezes or crashes there, that happens at the third start. The app does not try that version again, and takes the next one you deploy.
+
+This only looks at the first screen. An error that comes later is for you to fix with another deploy.
+
+Each file is compared with its SHA-256, so half a download is never used. The list of those comes from your website, so the website's https is what protects the app.
+
+## What needs the store
+
+An update cannot bring native code. If you add a native module, update Sveltynx, or change something in `android/` or `ios/`, installed apps need a new version from the store.
+
+You do not have to keep track of that. `sveltynx build` names the native code of the app by what is in it, the **runtime version**:
+
+```
+Updates reach Android apps 13665d44912db9df and iOS apps 024ea8da4e611170
+```
+
+An app only takes updates made for its own. Those with older native code stay with what they have until the user updates them in the store. To see whether a deploy reaches the app in the store, compare the line with the one of the build that you uploaded.
+
+A name, an icon, a splash color or a `version` in `sveltynx.config.js` also needs the store, but does not keep updates away.
+
+You can name it yourself, with `updates: { runtimeVersion: "1" }`. Then you have to change it whenever the native code does. If you forget, an app may get pages that call native code it does not have.
+
+## From your code
+
+```sh
+bun add @sveltynx/updates
+```
+
+It has the functions of [expo-updates](https://docs.expo.dev/versions/latest/sdk/updates/):
+
+```svelte
+<script lang="ts">
+	import * as Updates from '@sveltynx/updates';
+
+	let isReady = $state(false);
+
+	async function look() {
+		if (!Updates.isEnabled) return;
+		const { isAvailable } = await Updates.checkForUpdateAsync();
+		if (!isAvailable) return;
+		await Updates.fetchUpdateAsync();
+		isReady = true;
+	}
+</script>
+
+{#if isReady}
+	<view ontap={() => Updates.reloadAsync()}><text>Start the new version</text></view>
+{/if}
+```
+
+`reloadAsync` starts the pages again, so what was typed and not saved is lost. Ask the user first.
+
+| | |
+| --- | --- |
+| `isEnabled` | Whether this app takes updates. Not in development, nor on the website |
+| `updateId`, `createdAt` | Which version is on the screen, and when it was built |
+| `runtimeVersion` | Which native code the app has |
+| `isEmbeddedLaunch` | Whether it is the version that the app was installed with |
+| `isEmergencyLaunch` | Whether the app went back just now, as the newest version did not start |
+
+Channels and a service for updates, which Expo has, are not here. The website is the one place they come from.
+
+## The rules of the stores
+
+Both stores allow apps to download JavaScript. Apple wants that it does not change what the app is for, does not get around the phone's protections, and does not open a store of its own: see 3.3.1(B) of [its agreement](https://developer.apple.com/support/terms/apple-developer-program-license-agreement/). Google wants that what comes later keeps to its policies too: see [Device and Network Abuse](https://support.google.com/googleplay/android-developer/answer/9888379).

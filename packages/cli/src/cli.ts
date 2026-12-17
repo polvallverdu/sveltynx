@@ -11,6 +11,7 @@ import { readConfig } from "./config.js";
 import { runIos, syncIos } from "./ios.js";
 import { appleProblems, buildForAppStore, checkAppStore } from "./ios-store.js";
 import { type Ports, runningPorts, takePorts } from "./ports.js";
+import { describeBundle, prepareUpdate } from "./updates.js";
 
 const HELP = `sveltynx <command>
 
@@ -49,8 +50,12 @@ function findManifest(require: NodeJS.Require, name: string): string {
 	throw new Error(`${name} is not installed`);
 }
 
-const start = (file: string, args: string[]): ChildProcess =>
-	spawn(process.execPath, [file, ...args], { cwd: root, stdio: "inherit" });
+const start = (file: string, args: string[], env = {}): ChildProcess =>
+	spawn(process.execPath, [file, ...args], {
+		cwd: root,
+		stdio: "inherit",
+		env: { ...process.env, ...env },
+	});
 
 const finish = (child: ChildProcess) =>
 	new Promise<void>((resolve, reject) => {
@@ -114,8 +119,10 @@ async function main(): Promise<void> {
 	if (["dev", "build", "android", "ios"].includes(command)) await sync();
 	if (command === "dev") return dev();
 	if (command === "build") {
-		await finish(vite("build"));
-		return finish(rspeedy("build"));
+		await finish(rspeedy("build"));
+		// The plugin in the website's vite.config.js takes it from there.
+		const update = prepareUpdate(root, config) ?? "";
+		return finish(start(bin(fromApp, "vite"), ["build"], { SVELTYNX_UPDATE: update }));
 	}
 	if (command === "android") {
 		const key = values.store && checkStore(root, config);
@@ -126,6 +133,7 @@ async function main(): Promise<void> {
 			);
 		}
 		await finish(rspeedy("build"));
+		describeBundle(root, config);
 		if (key) return buildForStore(root, config, key);
 		const { release, device } = values;
 		const ports = runningPorts(root);
@@ -149,6 +157,7 @@ async function main(): Promise<void> {
 			);
 		}
 		await finish(rspeedy("build"));
+		describeBundle(root, config);
 		if (store) return buildForAppStore(root, config, { key, upload });
 		const { release, device } = values;
 		const ports = runningPorts(root);

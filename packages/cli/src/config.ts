@@ -22,6 +22,12 @@ export interface Config {
 	iconBackground?: string;
 	/** The screen while the app starts. It shows the icon on these colors. */
 	splash?: { background?: string; darkBackground?: string };
+	/**
+	 * Installed apps take new versions of the pages from the website, without the store. An app takes
+	 * only those made for its native code, which `runtimeVersion` names. Without one it comes from the
+	 * native code itself.
+	 */
+	updates?: boolean | { runtimeVersion?: string };
 	android?: {
 		/** The `google-services.json` of the app's Firebase project, for notifications from a server. */
 		googleServicesFile?: string;
@@ -36,7 +42,8 @@ export interface Config {
 }
 
 export interface ResolvedConfig
-	extends Required<Omit<Config, "icon" | "splash" | "android" | "ios">> {
+	extends Required<Omit<Config, "icon" | "splash" | "updates" | "android" | "ios">> {
+	updates: { runtimeVersion?: string } | undefined;
 	android: { googleServicesFile: string | undefined };
 	ios: Required<NonNullable<Config["ios"]>>;
 	icon: string | undefined;
@@ -63,6 +70,10 @@ export async function readConfig(root: string): Promise<ResolvedConfig> {
 	const googleServicesFile = google && path.resolve(root, google);
 	if (googleServicesFile && !fs.existsSync(googleServicesFile))
 		throw new Error(`${file} names ${googleServicesFile}, which is not there`);
+	const updates = config.updates === true ? {} : config.updates || undefined;
+	if (updates?.runtimeVersion !== undefined && !/^[\w.-]+$/.test(updates.runtimeVersion)) {
+		throw new Error(`runtimeVersion in ${file} can only have letters, digits, ".", "_" and "-"`);
+	}
 	const colors = {
 		iconBackground: config.iconBackground ?? "#ffffff",
 		background: config.splash?.background ?? "#ffffff",
@@ -81,6 +92,7 @@ export async function readConfig(root: string): Promise<ResolvedConfig> {
 		icon,
 		iconBackground: colors.iconBackground,
 		splash: { background: colors.background, darkBackground: colors.darkBackground },
+		updates,
 		android: { googleServicesFile },
 		ios: { infoPlist: {}, entitlements: {}, privacyInfo: {}, ...config.ios },
 	};

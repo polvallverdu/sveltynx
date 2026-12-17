@@ -46,6 +46,7 @@
         "@sveltynx/secure-store": "workspace:^",
         "@sveltynx/sharing": "workspace:^",
         "@sveltynx/sqlite": "workspace:^",
+        "@sveltynx/updates": "workspace:^",
         "postcss": "^8.5.0",
         "svelte": "catalog:",
         "svelte-check": "^4.8.1",
@@ -234,6 +235,17 @@
       "dependencies": {
         "@sqlite.org/sqlite-wasm": "^3.55.0-build1",
       },
+      "devDependencies": {
+        "sveltynx": "workspace:^",
+        "typescript": "catalog:",
+      },
+      "peerDependencies": {
+        "sveltynx": "workspace:^",
+      },
+    },
+    "modules/updates": {
+      "name": "@sveltynx/updates",
+      "version": "0.0.0",
       "devDependencies": {
         "sveltynx": "workspace:^",
         "typescript": "catalog:",
@@ -863,6 +875,8 @@
     "@sveltynx/sharing": ["@sveltynx/sharing@workspace:modules/sharing"],
 
     "@sveltynx/sqlite": ["@sveltynx/sqlite@workspace:modules/sqlite"],
+
+    "@sveltynx/updates": ["@sveltynx/updates@workspace:modules/updates"],
 
     "@swc/helpers": ["@swc/helpers@0.5.24", "", {}, "sha512-6tcXo4kA8HgGO7AVmawB57RYi/piBPYVHVcO6dXjX+SZw8GoHmi262sp4v2Ha2kNP9Cx84qei27yT+fjS1lxgg=="],
 
