@@ -4,6 +4,7 @@
 	import { controls } from '@sveltynx/kit/components';
 	import * as material from '@sveltynx/kit/material';
 	import * as swiftUI from '@sveltynx/kit/swift-ui';
+	import * as swift from '@sveltynx/kit/swift-ui/modifiers';
 	import { theme as scheme } from 'sveltynx/device';
 	import tokens from '../../../theme.json';
 
@@ -85,6 +86,9 @@
 		default: 'borderedProminent', secondary: 'bordered', destructive: 'borderedProminent',
 		outline: 'bordered', ghost: 'plain', glass: 'glass'
 	} as const;
+	const swiftSizes = { default: 'large', sm: 'regular', lg: 'extraLarge', icon: 'large' } as const;
+	// The label takes the width the button is given, so a wide button is wide to the finger too.
+	const stretch = swift.frame({ maxWidth: Infinity });
 	// The heights of `sizes`, with Material's padding. A small one still takes 48 pixels for the finger.
 	const fits = {
 		default: { height: 48, style: undefined },
@@ -108,20 +112,28 @@
 {/snippet}
 
 {#if isSwiftUI}
-	<swiftUI.Button
-		variant={swiftVariants[variant]}
-		{systemImage}
-		tint={look?.colors.containerColor ?? c.foreground}
-		role={variant === 'destructive' ? 'destructive' : undefined}
-		{disabled}
-		class={className}
-		height={fits[size].height}
-		style={fits[size].style}
-		aria-label={rest['aria-label']}
-		onPress={() => (ontap as (() => void) | undefined)?.()}
-	>
-		{@render content()}
-	</swiftUI.Button>
+	<!-- SwiftUI sizes the button. A class that makes it wider, such as w-full, stretches it. -->
+	<swiftUI.Host matchContents class={className}>
+		<swiftUI.Button
+			role={variant === 'destructive' ? 'destructive' : undefined}
+			onPress={() => (ontap as (() => void) | undefined)?.()}
+			modifiers={[
+				swift.buttonStyle(swiftVariants[variant]),
+				swift.controlSize(swiftSizes[size]),
+				swift.tint(look?.colors.containerColor ?? c.foreground),
+				swift.disabled(disabled),
+				rest['aria-label'] ? swift.accessibilityLabel(rest['aria-label']) : undefined
+			]}
+		>
+			{#if children && systemImage}
+				<swiftUI.Label {systemImage} modifiers={[stretch]}>{@render children()}</swiftUI.Label>
+			{:else if children}
+				<swiftUI.Text modifiers={[stretch]}>{@render children()}</swiftUI.Text>
+			{:else if systemImage}
+				<swiftUI.Image systemName={systemImage} />
+			{/if}
+		</swiftUI.Button>
+	</swiftUI.Host>
 {:else if isMaterial && look}
 	<look.as
 		colors={look.colors}

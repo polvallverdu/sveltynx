@@ -2,6 +2,7 @@
 	import { controls } from '@sveltynx/kit/components';
 	import * as material from '@sveltynx/kit/material';
 	import * as swiftUI from '@sveltynx/kit/swift-ui';
+	import { disabled as disabledModifier, labelsHidden, tint } from '@sveltynx/kit/swift-ui/modifiers';
 	import { theme as scheme } from 'sveltynx/device';
 	import tokens from '../../../theme.json';
 
@@ -40,13 +41,14 @@
 
 {#if swiftUI.available && (native ?? controls.native)}
 	<view class={className}>
-		<swiftUI.Toggle
-			bind:isOn={checked}
-			{label}
-			{disabled}
-			tint={c.primary}
-			onIsOnChange={onchange}
-		/>
+		<swiftUI.Host>
+			<swiftUI.Toggle
+				bind:isOn={checked}
+				{label}
+				onIsOnChange={onchange}
+				modifiers={[tint(c.primary), disabledModifier(disabled), !label && labelsHidden()]}
+			/>
+		</swiftUI.Host>
 		{#if name}<input type="hidden" {name} value={checked ? 'on' : ''} disabled={!checked} />{/if}
 	</view>
 {:else if isMaterial}

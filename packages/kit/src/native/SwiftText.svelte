@@ -1,15 +1,7 @@
 <script>
-	import { requireSwiftUI } from './swift-ui-context.js';
+	import Node from './SwiftNode.svelte';
 
-	let { children, text, tint, 'aria-label': accessibilityLabel, class: className = '', style = '' } = $props();
-	const host = requireSwiftUI('Text');
-	const options = $derived({ kind: 'text', label: text, tint, accessibilityLabel, scheme: host?.() });
+	let { children, modifiers, ...props } = $props();
 </script>
 
-{#if children}
-	<text class={className} style="{tint ? `color: ${tint};` : ''} {style}" aria-label={accessibilityLabel}>{@render children()}</text>
-{:else}
-	<native-swift-ui flatten={false} {options} class={className} {style}>
-		<text style="opacity: 0; font-size: 17px">{text}</text>
-	</native-swift-ui>
-{/if}
+<Node kind="Text" {props} {modifiers} {children} />

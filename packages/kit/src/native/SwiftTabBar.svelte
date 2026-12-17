@@ -2,7 +2,7 @@
 	import { requireSwiftUI } from './swift-ui-context.js';
 
 	let {
-		items, active, onSelect, backgroundColor, borderColor, selectedColor, unselectedColor,
+		items, active, onSelect, backgroundColor, borderColor, selectedColor, unselectedColor, floating = false,
 		class: className = '', style = ''
 	} = $props();
 
@@ -12,7 +12,7 @@
 			href, label, systemImage,
 			iconPath: iconPath == null ? undefined : [iconPath].flat().map((line) => `M0 0${line}`).join('')
 		})),
-		active, backgroundColor, borderColor, selectedColor, unselectedColor
+		active, backgroundColor, borderColor, selectedColor, unselectedColor, floating
 	});
 </script>
 

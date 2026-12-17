@@ -3,6 +3,7 @@
 	import { controls } from '@sveltynx/kit/components';
 	import * as material from '@sveltynx/kit/material';
 	import * as swiftUI from '@sveltynx/kit/swift-ui';
+	import { accessibilityLabel, controlSize, progressViewStyle, tint } from '@sveltynx/kit/swift-ui/modifiers';
 	import { theme as scheme } from 'sveltynx/device';
 	import tokens from '../../../theme.json';
 
@@ -24,7 +25,16 @@
 </script>
 
 {#if swiftUI.available && (native ?? controls.native)}
-	<swiftUI.ProgressView variant="circular" size={pixels[size]} tint={c.primary} class={className} aria-label={label} />
+	<swiftUI.Host matchContents class={className}>
+		<swiftUI.ProgressView
+			modifiers={[
+				progressViewStyle('circular'),
+				controlSize(size === 'sm' ? 'small' : size === 'lg' ? 'large' : 'regular'),
+				tint(c.primary),
+				accessibilityLabel(label)
+			]}
+		/>
+	</swiftUI.Host>
 {:else if isMaterial}
 	<material.CircularProgressIndicator
 		size={pixels[size]}

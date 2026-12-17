@@ -179,10 +179,24 @@ function setAttribute(element: LynxNode, name: string, value: unknown): void {
 	scheduleFlush();
 }
 
+/** A SwiftUI view. SwiftUI draws its words, so it gets them as an attribute. */
+const SWIFT_NODE = "native-swift-node";
+
+function syncWords(parent: LynxNode | null): void {
+	if (parent?.data !== SWIFT_NODE || !parent.native) return;
+	let words = "";
+	for (let node = parent.first; node; node = node.next)
+		if (node.type === "text") words += node.data;
+	__SetAttribute(parent.native, "text", words.replace(/\s+/g, " ").trim());
+	scheduleFlush();
+}
+
 function detach(node: LynxNode): void {
-	const parent = node.parent?.native;
+	const owner = node.parent;
+	const parent = owner?.native;
 	if (parent && node.native) __RemoveElement(parent, node.native);
 	node.unlink();
+	if (node.type === "text") syncWords(owner);
 }
 
 function insert(parent: LynxNode, node: LynxNode, anchor: LynxNode | null): void {
@@ -194,6 +208,7 @@ function insert(parent: LynxNode, node: LynxNode, anchor: LynxNode | null): void
 		node.type === "text" &&
 		parent.type === "element" &&
 		parent.data !== "text" &&
+		parent.data !== SWIFT_NODE &&
 		node.data.trim()
 	) {
 		throw new Error(
@@ -206,6 +221,7 @@ function insert(parent: LynxNode, node: LynxNode, anchor: LynxNode | null): void
 		__InsertElementBefore(parent.native, node.native, node.nextNative());
 		scheduleFlush();
 	}
+	if (node.type === "text") syncWords(parent);
 }
 
 function updateListener(element: LynxNode, source: string): void {
@@ -281,6 +297,7 @@ const renderer = createRenderer<Nodes>({
 			__SetAttribute(node.native, "text", text);
 			scheduleFlush();
 		}
+		syncWords(node.parent);
 	},
 
 	getAttribute: (element, name) => (element.attributes?.get(name) as string) ?? null,

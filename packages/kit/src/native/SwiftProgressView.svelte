@@ -1,19 +1,7 @@
 <script>
-	import { requireSwiftUI } from './swift-ui-context.js';
+	import Node from './SwiftNode.svelte';
 
-	let {
-		label, value, variant = 'automatic', tint, size = 24,
-		'aria-label': accessibilityLabel, class: className = '', style = ''
-	} = $props();
-
-	const host = requireSwiftUI('ProgressView');
-	const options = $derived({ kind: 'progress', label, value, variant, tint, size, accessibilityLabel, scheme: host?.() });
-	const circular = $derived(variant === 'circular' || (variant === 'automatic' && value == null));
+	let { children, modifiers, ...props } = $props();
 </script>
 
-<native-swift-ui
-	flatten={false}
-	{options}
-	class={className}
-	style="{circular ? `width: ${size}px; height: ${size}px;` : 'align-self: stretch; height: 16px;'} {style}"
-></native-swift-ui>
+<Node kind="ProgressView" {props} {modifiers} {children} />

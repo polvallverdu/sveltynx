@@ -40,10 +40,10 @@ import com.lynx.tasm.event.LynxDetailEvent
  */
 
 private val density get() = Resources.getSystem().displayMetrics.density
-private fun dp(value: Float) = value * density
+internal fun dp(value: Float) = value * density
 
 /** Material's controls need its theme, which an app that does not use Material does not have. */
-private fun themed(context: Context): Context =
+internal fun themed(context: Context): Context =
 	ContextThemeWrapper(context, R.style.Theme_Material3_DayNight_NoActionBar)
 
 /**
@@ -71,7 +71,7 @@ internal fun cssColor(text: String?): Int? {
 	}
 }
 
-private fun states(on: Int, off: Int) = ColorStateList(
+internal fun states(on: Int, off: Int) = ColorStateList(
 	arrayOf(intArrayOf(android.R.attr.state_checked), intArrayOf()),
 	intArrayOf(on, off),
 )

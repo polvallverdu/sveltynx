@@ -22,6 +22,8 @@ final class TabBar: LynxUI<TabBarView> {
 
 final class TabBarView: UIView, UITabBarDelegate {
 	private let bar = UITabBar()
+	private var floating = false
+	private var scrollEdgeInteraction: UIInteraction?
 	private var items: [[String: String]] = []
 	var select: ((String) -> Void)?
 
@@ -36,9 +38,12 @@ final class TabBarView: UIView, UITabBarDelegate {
 	override func layoutSubviews() {
 		super.layoutSubviews()
 		bar.frame = bounds
+		if #available(iOS 26.0, *) { connectScrollEdge() }
 	}
 
 	func apply(_ options: [String: Any]) {
+		floating = options["floating"] as? Bool == true
+		setNeedsLayout()
 		let next = options["items"] as? [[String: String]] ?? []
 		if next != items {
 			items = next
@@ -63,6 +68,41 @@ final class TabBarView: UIView, UITabBarDelegate {
 		bar.unselectedItemTintColor = controlColor(options["unselectedColor"])
 		bar.standardAppearance = appearance
 		bar.scrollEdgeAppearance = appearance
+	}
+
+	@available(iOS 26.0, *)
+	private func connectScrollEdge() {
+		guard floating else {
+			if let scrollEdgeInteraction { bar.removeInteraction(scrollEdgeInteraction) }
+			scrollEdgeInteraction = nil
+			return
+		}
+		// Lynx puts the floating bar in a wrapper alongside the page's scroll view.
+		// Search sibling branches up to the nearest ancestor containing that scroll view.
+		var branch: UIView = self
+		var scroll: UIScrollView?
+		while let parent = branch.superview, scroll == nil {
+			scroll = parent.subviews.lazy.filter { $0 !== branch }.compactMap(Self.scrollView).first
+			branch = parent
+		}
+		guard let scroll else { return }
+		let interaction: UIScrollEdgeElementContainerInteraction
+		if let existing = scrollEdgeInteraction as? UIScrollEdgeElementContainerInteraction {
+			interaction = existing
+		} else {
+			interaction = UIScrollEdgeElementContainerInteraction()
+			interaction.edge = .bottom
+			scrollEdgeInteraction = interaction
+			bar.addInteraction(interaction)
+		}
+		guard interaction.scrollView !== scroll else { return }
+		scroll.bottomEdgeEffect.style = .soft
+		interaction.scrollView = scroll
+	}
+
+	private static func scrollView(in view: UIView) -> UIScrollView? {
+		if let scroll = view as? UIScrollView { return scroll }
+		return view.subviews.lazy.compactMap(Self.scrollView).first
 	}
 
 	func tabBar(_ tabBar: UITabBar, didSelect item: UITabBarItem) {

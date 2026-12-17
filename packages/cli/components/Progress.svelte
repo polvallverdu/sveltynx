@@ -3,6 +3,7 @@
 	import { controls } from '@sveltynx/kit/components';
 	import * as material from '@sveltynx/kit/material';
 	import * as swiftUI from '@sveltynx/kit/swift-ui';
+	import { accessibilityLabel, progressViewStyle, tint } from '@sveltynx/kit/swift-ui/modifiers';
 	import { theme as scheme } from 'sveltynx/device';
 	import tokens from '../../../theme.json';
 
@@ -25,13 +26,12 @@
 </script>
 
 {#if swiftUI.available && (native ?? controls.native)}
-	<swiftUI.ProgressView
-		variant="linear"
-		value={value === undefined ? undefined : percent / 100}
-		tint={c.primary}
-		class={className}
-		aria-label={label}
-	/>
+	<swiftUI.Host class={className}>
+		<swiftUI.ProgressView
+			value={value === undefined ? undefined : percent / 100}
+			modifiers={[progressViewStyle('linear'), tint(c.primary), accessibilityLabel(label)]}
+		/>
+	</swiftUI.Host>
 {:else if isMaterial}
 	<material.LinearProgressIndicator
 		progress={value === undefined ? undefined : percent / 100}

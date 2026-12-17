@@ -4,6 +4,7 @@
  * call returns its value like any other function.
  */
 import { fromBase64, toBase64 } from "./bytes.js";
+import { LynxNode } from "./node.js";
 import { reportError, startProps } from "./shell.js";
 
 export { fromBase64, toBase64 };
@@ -124,6 +125,20 @@ const missing = (module: string) => ({
 	code: "ERR_MODULE_MISSING",
 	message: `The installed app does not have the native module ${module}. Build it again with "sveltynx android" or "sveltynx ios"`,
 });
+
+/**
+ * The number by which native code finds an element, with `frameOf`. It takes the event of a tap, or
+ * an element from `bind:this`.
+ */
+export function elementId(target: unknown): number {
+	const { currentTarget } = target as { currentTarget?: unknown };
+	const element = currentTarget ?? target;
+	if (element instanceof LynxNode && element.native) return __GetElementUniqueID(element.native);
+	// What the engine puts into its events.
+	const { uid } = element as { uid?: unknown };
+	if (typeof uid === "number") return uid;
+	throw new TypeError("This is neither an element nor the event of one");
+}
 
 type Listener = (data: never) => void;
 const listeners = new Map<string, Set<Listener>>();
