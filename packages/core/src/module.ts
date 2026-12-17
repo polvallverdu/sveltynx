@@ -247,11 +247,15 @@ const forgotten = canForget
 	? new FinalizationRegistry<{ id: number; ref: WeakRef<SharedObject> }>(({ id, ref }) => {
 			// The number may have a new instance by now, which still holds the object.
 			if (instances.get(id) !== ref) return;
-			instances.delete(id);
-			native()?.invoke("release", id);
+			forget(id);
 		})
 	: undefined;
 
+function forget(id: number): void {
+	instances.delete(id);
+	for (const key of [...listeners.keys()]) if (key.startsWith(`@${id}.`)) listeners.delete(key);
+	native()?.invoke("release", id);
+}
 const released = () => new NativeError("ERR_OBJECT_RELEASED", "This object was released");
 function idOf(object: SharedObject): number {
 	const id = object[ID];
@@ -299,10 +303,8 @@ export class SharedObject {
 		if (id === undefined) return;
 		this[ID] = undefined;
 		const known = instances.get(id);
-		instances.delete(id);
 		if (known && !(known instanceof SharedObject)) forgotten?.unregister(known);
-		for (const key of [...listeners.keys()]) if (key.startsWith(`@${id}.`)) listeners.delete(key);
-		native()?.invoke("release", id);
+		forget(id);
 	}
 
 	/** Listens to what this object tells with `emit`. */

@@ -162,7 +162,8 @@ final class LynxModules: NSObject, LynxModule {
 			"get": "get:name:",
 			"set": "set:name:args:",
 			"observeObject": "observeObject:event:on:",
-			"release": "release:",
+			// Not `release:`, which is too near to the `release` of Objective-C.
+			"release": "releaseObject:",
 			"objectCount": "objectCount",
 		]
 	}
@@ -293,7 +294,7 @@ final class LynxModules: NSObject, LynxModule {
 		}
 	}
 
-	@objc func release(_ id: NSNumber) { objects?.release(id.intValue) }
+	@objc func releaseObject(_ id: NSNumber) { objects?.release(id.intValue) }
 
 	/// How many objects JavaScript holds, in every page. For checks.
 	@objc func objectCount() -> NSNumber { NSNumber(value: SharedObjects.live) }

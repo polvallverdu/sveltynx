@@ -1,5 +1,6 @@
 <script lang="ts">
-	import { Directory, type DownloadPauseState, DownloadTask, File, Paths } from '@sveltynx/file-system';
+	import { Directory, type DownloadPauseState, DownloadTask, File, FileHandle, Paths, type WatchEvent } from '@sveltynx/file-system';
+	import { sharedObjectCount } from 'sveltynx/module';
 	import * as Legacy from '@sveltynx/file-system/legacy';
 	import Checks from '#lib/Checks.svelte';
 	import Button from '#lib/components/ui/Button.svelte';
@@ -97,6 +98,42 @@
 			await fails(() => reader.writeBytesSync(new Uint8Array([1])), /./);
 			reader.close();
 			await fails(() => reader.readBytesSync(1), /closed/);
+			equal([reader instanceof FileHandle, sharedObjectCount()], [true, 2]);
+			handle.release();
+			reader.release();
+			equal(sharedObjectCount(), 0);
+		},
+		'watches': async () => {
+			const later = (time = 400) => new Promise((resolve) => setTimeout(resolve, time));
+			const folder = root.createDirectory('watched');
+			const heard: string[] = [];
+			const show = ({ type, target, newTarget }: WatchEvent<File | Directory>) =>
+				heard.push(`${type} ${target.name}${target instanceof Directory ? '/' : ''}${newTarget ? ` ${newTarget.name}` : ''}`);
+			const watching = folder.watch(show, { debounce: 50 });
+			const file = folder.createFile('a.txt');
+			file.writeSync('one');
+			await later();
+			file.writeSync('two');
+			folder.createDirectory('b');
+			await later();
+			file.rename('c.txt');
+			await later();
+			file.delete();
+			await later();
+			equal(heard, ['created a.txt', 'modified a.txt', 'created b/', 'renamed a.txt c.txt', 'deleted c.txt']);
+			watching.remove();
+			folder.createFile('d.txt');
+			await later();
+			equal([heard.length, sharedObjectCount()], [5, 0]);
+
+			const one: string[] = [];
+			const own = new File(folder, 'd.txt');
+			own.watch(({ type }) => one.push(type), { debounce: 50, events: ['modified', 'deleted'] });
+			own.writeSync('x');
+			await later();
+			own.delete();
+			await later();
+			equal([one, sharedObjectCount()], [['modified', 'deleted'], 0]);
 		},
 		'knows the phone': () => {
 			equal(Paths.availableDiskSpace > 0 && Paths.totalDiskSpace > Paths.availableDiskSpace, true);
