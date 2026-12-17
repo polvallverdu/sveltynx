@@ -133,15 +133,15 @@ final class CameraPreview: UIView, AVCaptureMetadataOutputObjectsDelegate {
 		if wanted.types != nil, Bundle.main.object(forInfoDictionaryKey: "SveltynxScanner") as? Bool == false {
 			return fail(noScanner)
 		}
-		guard
-			let device = AVCaptureDevice.default(.builtInWideAngleCamera, for: .video, position: wanted.isFront ? .front : .back)
-		else { return fail("This phone has no \(wanted.isFront ? "front" : "back") camera") }
 		let processor: FrameProcessor?
 		do {
 			processor = try wanted.processor.map(FrameProcessor.init)
 		} catch {
 			return fail(error.localizedDescription)
 		}
+		guard
+			let device = AVCaptureDevice.default(.builtInWideAngleCamera, for: .video, position: wanted.isFront ? .front : .back)
+		else { return fail("This phone has no \(wanted.isFront ? "front" : "back") camera") }
 		running = wanted
 		self.device = device
 		sightings = Sightings()
