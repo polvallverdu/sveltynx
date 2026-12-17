@@ -19,6 +19,29 @@ final class EchoModule: NativeModule {
 			for at in 0..<(try args.int(0)) { self?.emit("tick", ["at": at, "bytes": Data([UInt8(at)])]) }
 			return nil
 		}
+
+		function("counters") { args in (0..<(try args.int(0))).map { Counter($0) } }
+		function("countOf") { args in try args.sharedObject(0, Counter.self).count }
+		function("released") { _ in Counter.released }
+		sharedClass("Counter", Counter.self) { counter in
+			counter.constructor { args in Counter(try args.intOrNil(0) ?? 0) }
+			counter.function("add") { counter, args in counter.add(try args.int(0)) }
+			counter.asyncFunction("addLater") { counter, args in
+				let (by, time) = (try args.int(0), try args.int(1))
+				try await Task.sleep(nanoseconds: UInt64(time) * 1_000_000)
+				return await MainActor.run { counter.count + by }
+			}
+			counter.function("addFrom") { counter, args in counter.add(try args.sharedObject(0, Counter.self).count) }
+			counter.function("self") { counter, _ in counter }
+			counter.function("copy") { counter, _ in Counter(counter.count) }
+			counter.function("tick") { counter, args in
+				for at in 0..<(try args.int(0)) { counter.emit("tick", at) }
+				return nil
+			}
+			counter.function("watched") { counter, _ in Array(counter.watched) }
+			counter.property("count", get: { $0.count }) { counter, args in counter.count = try args.int(0) }
+			counter.property("name", get: { _ in "counter" })
+		}
 	}
 
 	private static func copy(_ value: Any?) -> Any? {
@@ -28,4 +51,28 @@ final class EchoModule: NativeModule {
 		default: return value
 		}
 	}
+}
+
+/// An object for the checks of shared objects.
+final class Counter: SharedObject {
+	static var released = 0
+	var count: Int
+	var watched: Set<String> = []
+
+	init(_ count: Int) {
+		self.count = count
+		super.init()
+	}
+
+	func add(_ by: Int) -> Int {
+		count += by
+		emit("change", count)
+		return count
+	}
+
+	override func onObserve(_ event: String, observed: Bool) {
+		if observed { watched.insert(event) } else { watched.remove(event) }
+	}
+
+	override func onRelease() { Self.released += 1 }
 }

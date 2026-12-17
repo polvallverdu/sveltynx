@@ -2,7 +2,7 @@
 import { fetchBase } from "sveltynx/globals/fetch";
 import { NativeError, type NativeValue, nativeModule } from "sveltynx/module";
 
-const fileSystem = nativeModule("FileSystem");
+export const fileSystem = nativeModule("FileSystem");
 declare const lynx: unknown;
 export const isBrowser = typeof lynx === "undefined";
 export const hasFolders = !isBrowser && fileSystem.isAvailable;

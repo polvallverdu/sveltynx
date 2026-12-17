@@ -4,9 +4,6 @@ import UIKit
 import UniformTypeIdentifiers
 
 final class FileSystemModule: NativeModule {
-	private let lock = NSLock()
-	private var handles: [Int: OpenFile] = [:]
-	private var lastHandle = 0
 	private var picking: Picking?
 	private lazy var transfers = Transfers { [weak self] id, done, total in
 		self?.emit("progress", ["id": id, "done": done, "total": total])
@@ -97,25 +94,42 @@ final class FileSystemModule: NativeModule {
 			throw ModuleError("ERR_UNAVAILABLE", "Only Android has addresses that start with content://")
 		}
 
-		function("open") { [weak self] args in
-			let file = try OpenFile(args.string(1) == "r" ? readable(args.string(0)) : fileURL(args.string(0)), mode: args.string(1))
-			return self?.add(file)
+		function("open") { args in
+			try OpenFile(args.string(1) == "r" ? readable(args.string(0)) : fileURL(args.string(0)), mode: args.string(1))
 		}
-		function("close") { [weak self] args in
-			try self?.remove(args.int(0))?.close()
-			return nil
+		sharedClass("FileHandle", OpenFile.self) { handle in
+			handle.function("close") { file, _ in
+				try file.close()
+				return nil
+			}
+			handle.function("readBytesSync") { file, args in try file.read(args.int(0)) }
+			handle.asyncFunction("readBytes") { file, args in try file.read(args.int(0)) }
+			handle.function("writeBytesSync") { file, args in
+				try file.write(args.data(0))
+				return nil
+			}
+			handle.asyncFunction("writeBytes") { file, args in
+				try file.write(args.data(0))
+				return nil
+			}
+			// Nil once it is closed.
+			handle.property(
+				"offset",
+				get: { file -> Any? in
+					guard file.isOpen else { return nil }
+					return try file.offset()
+				},
+				set: { file, args in try file.seek(args.int(0)) })
+			handle.property(
+				"size",
+				get: { file -> Any? in
+					guard file.isOpen else { return nil }
+					return try file.size()
+				})
 		}
-		both("readHandle") { [weak self] args in try self?.handle(args).read(args.int(1)) }
-		both("writeHandle") { [weak self] args in
-			try self?.handle(args).write(args.data(1))
-			return nil
-		}
-		function("offset") { [weak self] args in try self?.handle(args).offset() }
-		function("seek") { [weak self] args in
-			try self?.handle(args).seek(args.int(1))
-			return nil
-		}
-		function("handleSize") { [weak self] args in try self?.handle(args).size() }
+
+		function("watch") { args in try Watcher(fileURL(args.string(0)), debounce: args.options(1).intOrNil("debounce") ?? 100) }
+		sharedClass("Watcher", Watcher.self) { _ in }
 
 		asyncFunction("pick") { [weak self] args in
 			let options = try args.options(0)
@@ -139,40 +153,12 @@ final class FileSystemModule: NativeModule {
 
 	override func onDestroy() {
 		transfers.stopAll()
-		lock.lock()
-		defer { lock.unlock() }
-		for handle in handles.values { try? handle.close() }
-		handles = [:]
 	}
 
 	/// For JavaScript's `textSync` and `text`.
 	private func both(_ name: String, _ body: @escaping (Args) throws -> Any?) {
 		function(name, body)
 		asyncFunction(name) { args in try body(args) }
-	}
-
-	// MARK: Open files
-
-	private func add(_ file: OpenFile) -> Int {
-		lock.lock()
-		defer { lock.unlock() }
-		lastHandle += 1
-		handles[lastHandle] = file
-		return lastHandle
-	}
-
-	private func remove(_ id: Int) -> OpenFile? {
-		lock.lock()
-		defer { lock.unlock() }
-		return handles.removeValue(forKey: id)
-	}
-
-	private func handle(_ args: Args) throws -> OpenFile {
-		let id = try args.int(0)
-		lock.lock()
-		defer { lock.unlock() }
-		guard let file = handles[id] else { throw ModuleError("ERR_FILE_CLOSED", "This file was closed") }
-		return file
 	}
 
 	// MARK: The picker
@@ -241,11 +227,18 @@ private func digest<Hash: HashFunction>(_ file: URL, _ start: Hash) throws -> St
 	return hash.finalize().map { String(format: "%02x", $0) }.joined()
 }
 
-/// An open file. The modes are those of `FileMode` in `types.ts`.
-private final class OpenFile {
+/// An open file, JavaScript's `FileHandle`. The modes are those of `FileMode` in `types.ts`.
+private final class OpenFile: SharedObject {
 	private let file: FileHandle
 	private let mode: String
 	private let lock = NSLock()
+	private var closed = false
+
+	var isOpen: Bool {
+		lock.lock()
+		defer { lock.unlock() }
+		return !closed
+	}
 
 	init(_ url: URL, mode: String) throws {
 		guard Places.isFile(url) else { throw ModuleError("ERR_FILE_NOT_FOUND", "There is no file at \(url.absoluteString)") }
@@ -257,6 +250,15 @@ private final class OpenFile {
 		}
 		if mode == "wt" { try file.truncate(atOffset: 0) }
 		if mode == "wa" { try file.seekToEnd() }
+		super.init()
+	}
+
+	/// Runs `body` with the lock, if the file is still open.
+	private func whileOpen<Value>(_ body: () throws -> Value) throws -> Value {
+		lock.lock()
+		defer { lock.unlock() }
+		guard !closed else { throw ModuleError("ERR_FILE_CLOSED", "This file was closed") }
+		return try body()
 	}
 
 	func read(_ length: Int) throws -> Data {
@@ -264,32 +266,38 @@ private final class OpenFile {
 			throw ModuleError("ERR_FILE_MODE", "This file was not opened for reading")
 		}
 		guard length >= 0 else { throw ModuleError("ERR_INVALID_ARGUMENT", "A length cannot be \(length)") }
-		lock.lock()
-		defer { lock.unlock() }
-		return try file.read(upToCount: length) ?? Data()
+		return try whileOpen { try file.read(upToCount: length) ?? Data() }
 	}
 
 	func write(_ data: Data) throws {
 		guard mode != "r" else { throw ModuleError("ERR_FILE_MODE", "This file was not opened for writing") }
-		lock.lock()
-		defer { lock.unlock() }
-		try file.write(contentsOf: data)
+		try whileOpen { try file.write(contentsOf: data) }
 	}
 
-	func offset() throws -> Int { Int(try file.offset()) }
+	func offset() throws -> Int { try whileOpen { Int(try file.offset()) } }
 
 	func seek(_ offset: Int) throws {
 		guard offset >= 0 else { throw ModuleError("ERR_INVALID_ARGUMENT", "An offset cannot be \(offset)") }
-		try file.seek(toOffset: UInt64(offset))
+		try whileOpen { try file.seek(toOffset: UInt64(offset)) }
 	}
 
 	func size() throws -> Int {
-		var info = stat()
-		guard fstat(file.fileDescriptor, &info) == 0 else {
-			throw ModuleError("ERR_FILE_SYSTEM", String(cString: strerror(errno)))
+		try whileOpen {
+			var info = stat()
+			guard fstat(file.fileDescriptor, &info) == 0 else {
+				throw ModuleError("ERR_FILE_SYSTEM", String(cString: strerror(errno)))
+			}
+			return Int(info.st_size)
 		}
-		return Int(info.st_size)
 	}
 
-	func close() throws { try file.close() }
+	func close() throws {
+		lock.lock()
+		defer { lock.unlock() }
+		guard !closed else { return }
+		closed = true
+		try file.close()
+	}
+
+	override func onRelease() { try? close() }
 }

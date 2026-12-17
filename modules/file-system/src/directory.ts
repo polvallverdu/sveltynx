@@ -3,7 +3,14 @@ import { Entry } from "./entry.js";
 import { File } from "./file.js";
 import { call } from "./native.js";
 import * as path from "./path.js";
-import type { DirectoryCreateOptions, DirectoryInfo } from "./types.js";
+import type {
+	DirectoryCreateOptions,
+	DirectoryInfo,
+	WatchEvent,
+	WatchOptions,
+	WatchSubscription,
+} from "./types.js";
+import { watch } from "./watch.js";
 
 /** A folder, which may not be there yet: `new Directory(Paths.document, "notes")`. */
 export class Directory extends Entry {
@@ -48,6 +55,18 @@ export class Directory extends Entry {
 	}
 	list(): (Directory | File)[] {
 		return this.listAsRecords().map(({ isDirectory, uri }) =>
+			isDirectory ? new Directory(uri) : new File(uri),
+		);
+	}
+	/**
+	 * Tells each change to what is in the folder until `remove`, or until it is deleted or moved. iOS
+	 * tells only that the folder changed.
+	 */
+	watch(
+		callback: (event: WatchEvent<File | Directory>) => void,
+		options: WatchOptions = {},
+	): WatchSubscription {
+		return watch(this.uri, callback, options, (uri, isDirectory) =>
 			isDirectory ? new Directory(uri) : new File(uri),
 		);
 	}

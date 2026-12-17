@@ -15,13 +15,9 @@ import dev.sveltynx.contentUri
 import dev.sveltynx.fileOf
 import java.io.IOException
 import java.security.MessageDigest
-import java.util.concurrent.ConcurrentHashMap
-import java.util.concurrent.atomic.AtomicInteger
 
 class FileSystemModule : Module() {
 	private val files by lazy { Places(context) }
-	private val handles = ConcurrentHashMap<Int, Handle>()
-	private val lastHandle = AtomicInteger()
 	private val transfers by lazy {
 		Transfers(context) { id, done, total -> emit("progress", mapOf("id" to id, "done" to done, "total" to total)) }
 	}
@@ -94,15 +90,20 @@ class FileSystemModule : Module() {
 			if (uri.startsWith("content:")) uri else context.contentUri(fileOf(uri)).toString()
 		}
 
-		function("open") { args ->
-			lastHandle.incrementAndGet().also { handles[it] = Handle(context, args.string(0), args.string(1)) }
+		function("open") { args -> told { Handle(context, args.string(0), args.string(1)) } }
+		sharedClass<Handle>("FileHandle") {
+			function("close") { handle, _ -> handle.close() }
+			function("readBytesSync") { handle, args -> told { handle.read(args.int(0)) } }
+			asyncFunction("readBytes") { handle, args -> told { handle.read(args.int(0)) } }
+			function("writeBytesSync") { handle, args -> told { handle.write(args.bytes(0)) } }
+			asyncFunction("writeBytes") { handle, args -> told { handle.write(args.bytes(0)) } }
+			// Null once it is closed.
+			property("offset", { if (it.isOpen) it.offset else null }) { handle, args -> handle.offset = args.long(0) }
+			property("size", { if (it.isOpen) it.size else null })
 		}
-		function("close") { args -> handles.remove(args.int(0))?.close() }
-		both("readHandle") { args -> handle(args).read(args.int(1)) }
-		both("writeHandle") { args -> handle(args).write(args.bytes(1)) }
-		function("offset") { args -> handle(args).offset }
-		function("seek") { args -> handle(args).offset = args.long(1) }
-		function("handleSize") { args -> handle(args).size }
+
+		function("watch") { args -> Watcher(args.string(0), args.options(1)) }
+		sharedClass<Watcher>("Watcher") {}
 
 		asyncFunction("pick") { args ->
 			val options = args.options(0)
@@ -128,29 +129,24 @@ class FileSystemModule : Module() {
 	}
 
 	override fun onDestroy() {
-		for (handle in handles.values) handle.close()
-		handles.clear()
 		// Closing a connection is not for the main thread.
 		Thread { transfers.stopAll() }.start()
 	}
 
 	/** For JavaScript's `textSync` and `text`. */
 	private fun both(name: String, body: (Args) -> Any?) {
-		val told = { args: Args ->
-			try {
-				body(args)
-			} catch (error: IOException) {
-				throw ModuleError("ERR_FILE_SYSTEM", error.message ?: "The phone could not do it", error)
-			} catch (error: SecurityException) {
-				throw ModuleError("ERR_PERMISSION", "The app may not do this: ${error.message}", error)
-			}
-		}
-		function(name, told)
-		asyncFunction(name) { args -> told(args) }
+		function(name) { args -> told { body(args) } }
+		asyncFunction(name) { args -> told { body(args) } }
 	}
 
-	private fun handle(args: Args) =
-		handles[args.int(0)] ?: throw ModuleError("ERR_FILE_CLOSED", "This file was closed")
+	/** Says what failed in words JavaScript has codes for. */
+	private inline fun <Value> told(body: () -> Value): Value = try {
+		body()
+	} catch (error: IOException) {
+		throw ModuleError("ERR_FILE_SYSTEM", error.message ?: "The phone could not do it", error)
+	} catch (error: SecurityException) {
+		throw ModuleError("ERR_PERMISSION", "The app may not do this: ${error.message}", error)
+	}
 
 	private fun decode(text: String) = try {
 		Base64.decode(text, Base64.DEFAULT)

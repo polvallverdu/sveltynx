@@ -13,6 +13,7 @@ import com.lynx.react.bridge.JavaOnlyMap
 import com.lynx.react.bridge.ReadableArray
 import com.lynx.react.bridge.WritableMap
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -38,6 +39,7 @@ class ModuleHost internal constructor(internal val activity: FragmentActivity) {
 	private val events = ArrayDeque<Any>()
 	private var listener: Callback? = null
 	private var isDelivering = false
+	internal val objects = SharedObjects(this)
 
 	private val classes: Map<String, String> = activity.packageManager
 		.getApplicationInfo(activity.packageName, PackageManager.GET_META_DATA)
@@ -48,25 +50,42 @@ class ModuleHost internal constructor(internal val activity: FragmentActivity) {
 
 	internal fun has(name: String) = name in BUILT_IN || name in classes
 
-	internal fun find(name: String): Module = modules.getOrPut(name) {
+	internal fun find(name: String): Module = synchronized(modules) { modules.getOrPut(name) {
 		val module = BUILT_IN[name]?.invoke()
 			?: classes[name]?.let { Class.forName(it).getDeclaredConstructor().newInstance() as Module }
 		module?.also {
 			it.host = this
 			it.name = name
 		}
-	} ?: throw ModuleError(
+	} } ?: throw ModuleError(
 		"ERR_MODULE_MISSING",
 		"The installed app does not have the native module $name. Build it again with \"sveltynx android\"",
 	)
 
 	internal fun nextLaunch() = launches++
 
+	internal fun findClass(module: String, name: String): SharedClass<*> =
+		find(module).classes[name] ?: throw ModuleError("ERR_CLASS_MISSING", "The native module $module has no class $name")
+
+	/** The class that JavaScript knows an object by: the one of its own type, else of a type it extends. */
+	internal fun classOf(target: SharedObject): SharedClass<*> {
+		// An async function can give an object, so this runs on other threads too.
+		val all = synchronized(modules) { modules.values.filterNotNull().flatMap { it.classes.values } }
+		return all.firstOrNull { it.type == target.javaClass }
+			?: all.firstOrNull { it.type.isInstance(target) }
+			?: throw ModuleError("ERR_INVALID_VALUE", "No module declares the class of ${target.javaClass.name}")
+	}
+
 	internal fun emit(module: Module, event: String, data: Any?) {
-		if (!module.isObserved(event)) return
+		if (module.isObserved(event)) send("${module.name}.$event", data)
+	}
+
+	internal fun emit(target: SharedObject, event: String, data: Any?) = send("@${target.id}.$event", data)
+
+	private fun send(name: String, data: Any?) {
 		val fresh = JavaOnlyMap().apply {
-			put("name", "${module.name}.$event")
-			put("data", answer { data })
+			put("name", name)
+			put("data", answer(objects) { data })
 		}
 		activity.runOnUiThread {
 			events.add(fresh)
@@ -103,16 +122,17 @@ class ModuleHost internal constructor(internal val activity: FragmentActivity) {
 	internal fun destroy() {
 		listener = null
 		scope.cancel()
+		objects.releaseAll()
 		each(Module::onDestroy)
 		modules.clear()
 	}
 }
 
 /** Lynx swallows what a module throws, so the answer says it: `{ value }` or `{ error }`. */
-private inline fun answer(body: () -> Any?): JavaOnlyMap {
+private inline fun answer(objects: SharedObjects? = null, body: () -> Any?): JavaOnlyMap {
 	val answer = JavaOnlyMap()
 	try {
-		val encoder = Encoder()
+		val encoder = Encoder(objects)
 		answer["value"] = encoder.encode(body())
 		if (encoder.hasBytes) answer["bytes"] = true
 	} catch (canceled: CancellationException) {
@@ -135,26 +155,90 @@ class LynxModules(context: Context, param: Any) : LynxModule(context, param) {
 	@LynxMethod
 	fun has(module: String): Boolean = host.has(module)
 
+	private val objects get() = host.objects
+
+	private fun valuesOf(args: ReadableArray) = Args(args as List<*>, objects)
+
 	@LynxMethod
-	fun call(module: String, method: String, args: ReadableArray): WritableMap = answer {
+	fun call(module: String, method: String, args: ReadableArray): WritableMap = answer(objects) {
 		val found = host.find(module)
 		val function = found.functions[method] ?: throw noMethod(module, method)
-		function(Args(args as List<*>))
+		function(valuesOf(args))
 	}
 
 	@LynxMethod
 	fun start(module: String, method: String, args: ReadableArray, done: Callback) {
-		val values = Args(args as List<*>)
-		val function = runCatching {
+		val values = valuesOf(args)
+		launch(done) {
 			val found = host.find(module).asyncFunctions[method] ?: throw noMethod(module, method)
-			found.on(values) to found.body
+			found.on(values) to { found.body(values) }
 		}
+	}
+
+	/** Runs what [find] gives on its dispatcher, and calls [done] with the answer on the main thread. */
+	private fun launch(done: Callback, find: () -> Pair<CoroutineDispatcher, suspend () -> Any?>) {
+		val function = runCatching(find)
 		host.scope.launch(function.getOrNull()?.first ?: Dispatchers.Main) {
-			val answer = answer { function.getOrThrow().second(values) }
+			val answer = answer(objects) { function.getOrThrow().second() }
 			// Not inside `start`: the engine would report an error before JavaScript can catch it.
 			withContext(Dispatchers.Main) { done.invoke(answer) }
 		}
 	}
+
+	@LynxMethod
+	fun describe(module: String, name: String): WritableMap = answer {
+		val found = host.findClass(module, name)
+		found.describe() + ("constructor" to (found.make != null))
+	}
+
+	@LynxMethod
+	fun create(module: String, name: String, args: ReadableArray): WritableMap = answer(objects) {
+		val found = host.findClass(module, name)
+		val make = found.make ?: throw ModuleError("ERR_NO_CONSTRUCTOR", "The class $name of $module has no constructor")
+		make(valuesOf(args)).also { it.definition = found }
+	}
+
+	@LynxMethod
+	fun callObject(id: Int, method: String, args: ReadableArray): WritableMap = answer(objects) {
+		val target = objects.find(id)
+		val function = target.definition!!.functions[method] ?: throw noMethod(target, method)
+		function(target, valuesOf(args))
+	}
+
+	@LynxMethod
+	fun startObject(id: Int, method: String, args: ReadableArray, done: Callback) {
+		val values = valuesOf(args)
+		launch(done) {
+			val target = objects.find(id)
+			val found = target.definition!!.asyncFunctions[method] ?: throw noMethod(target, method)
+			found.on(values) to { found.body(target, values) }
+		}
+	}
+
+	@LynxMethod
+	fun get(id: Int, name: String): WritableMap = answer(objects) {
+		val target = objects.find(id)
+		val getter = target.definition!!.getters[name] ?: throw noMethod(target, name)
+		getter(target)
+	}
+
+	@LynxMethod
+	fun set(id: Int, name: String, args: ReadableArray): WritableMap = answer(objects) {
+		val target = objects.find(id)
+		val setter = target.definition!!.setters[name]
+			?: throw ModuleError("ERR_READ_ONLY", "$name of ${target.definition!!.name} cannot be set")
+		setter(target, valuesOf(args))
+	}
+
+	@LynxMethod
+	fun observeObject(id: Int, event: String, on: Boolean): WritableMap = answer { objects.find(id).observe(event, on) }
+
+	@LynxMethod
+	fun release(id: Int) = objects.release(id)
+
+	/** How many objects JavaScript holds, in every page. For checks. */
+	@LynxMethod
+	fun objectCount(): Int = SharedObjects.live.get()
 
 	@LynxMethod
 	fun observe(module: String, event: String, on: Boolean): WritableMap =
@@ -165,6 +249,9 @@ class LynxModules(context: Context, param: Any) : LynxModule(context, param) {
 
 	private fun noMethod(module: String, method: String) =
 		ModuleError("ERR_METHOD_MISSING", "The native module $module has no $method")
+
+	private fun noMethod(target: SharedObject, method: String) =
+		ModuleError("ERR_METHOD_MISSING", "The class ${target.definition!!.name} has no $method")
 }
 
 internal fun ModuleHost.newIntent(intent: Intent) = each { it.onNewIntent(intent) }

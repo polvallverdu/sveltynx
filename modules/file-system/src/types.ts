@@ -149,3 +149,24 @@ export type UploadTaskState = "idle" | "active" | "completed" | "cancelled" | "e
 export type DownloadTaskState = UploadTaskState | "paused";
 
 export type { Directory, File };
+
+/** What changed: `renamed` is also a move. */
+export type WatchEventType = "created" | "modified" | "deleted" | "renamed";
+export interface WatchEvent<Target> {
+	type: WatchEventType;
+	/** What changed. For `renamed`, where it was. */
+	target: Target;
+	/** The flags of Android's `FileObserver`, or of iOS. */
+	nativeEventFlags?: number;
+	/** Android: where it is after `renamed`. */
+	newTarget?: Target;
+}
+export interface WatchOptions {
+	/** Milliseconds a path's changes have to stop before they are told. */
+	debounce?: number;
+	/** The types to tell. All, without it. */
+	events?: WatchEventType[];
+}
+export interface WatchSubscription {
+	remove(): void;
+}

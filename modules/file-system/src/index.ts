@@ -29,4 +29,9 @@ export {
 	type UploadResult,
 	type UploadTaskState,
 	UploadType,
+	type WatchEvent,
+	type WatchEventType,
+	type WatchOptions,
+	type WatchSubscription,
 } from "./types.js";
+export { DEFAULT_DEBOUNCE_MS } from "./watch.js";
