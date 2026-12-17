@@ -33,6 +33,7 @@
         "@sveltejs/kit": "catalog:",
         "@sveltejs/vite-plugin-svelte": "catalog:",
         "@sveltynx/apple-authentication": "workspace:^",
+        "@sveltynx/audio": "workspace:^",
         "@sveltynx/auth-session": "workspace:^",
         "@sveltynx/camera": "workspace:^",
         "@sveltynx/cli": "workspace:^",
@@ -118,6 +119,30 @@
     },
     "modules/apple-authentication": {
       "name": "@sveltynx/apple-authentication",
+      "version": "0.0.0",
+      "devDependencies": {
+        "sveltynx": "workspace:^",
+        "typescript": "catalog:",
+      },
+      "peerDependencies": {
+        "sveltynx": "workspace:^",
+      },
+    },
+    "modules/audio": {
+      "name": "@sveltynx/audio",
+      "version": "0.0.0",
+      "devDependencies": {
+        "svelte": "catalog:",
+        "sveltynx": "workspace:^",
+        "typescript": "catalog:",
+      },
+      "peerDependencies": {
+        "svelte": "^5.0.0",
+        "sveltynx": "workspace:^",
+      },
+    },
+    "modules/audio-api": {
+      "name": "@sveltynx/audio-api",
       "version": "0.0.0",
       "devDependencies": {
         "sveltynx": "workspace:^",
@@ -956,6 +981,10 @@
     "@sveltynx/android": ["@sveltynx/android@workspace:packages/android"],
 
     "@sveltynx/apple-authentication": ["@sveltynx/apple-authentication@workspace:modules/apple-authentication"],
+
+    "@sveltynx/audio": ["@sveltynx/audio@workspace:modules/audio"],
+
+    "@sveltynx/audio-api": ["@sveltynx/audio-api@workspace:modules/audio-api"],
 
     "@sveltynx/auth-session": ["@sveltynx/auth-session@workspace:modules/auth-session"],
 
