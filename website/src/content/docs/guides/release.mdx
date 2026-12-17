@@ -19,6 +19,14 @@ bunx sveltynx ios --release        # the app, in the iOS Simulator
 
 `bun run build` runs `sveltynx build`. It builds the phone's bundle with Rspeedy and the website with Vite. A new app uses `@sveltejs/adapter-node`, so the website and its server end up in `build/`. Run that server where the released app can reach it.
 
+That server needs two settings that `dev` does not:
+
+```sh
+ORIGIN=https://example.com BODY_SIZE_LIMIT=20M node build/index.js
+```
+
+Without `ORIGIN`, its own address, it can refuse forms and uploads from the app. Without `BODY_SIZE_LIMIT` it refuses anything above 512 KB, such as a photo. Both are [adapter-node's](https://svelte.dev/docs/kit/adapter-node#Environment-variables).
+
 ## The app
 
 Before a release, set these in [`sveltynx.config.js`](/reference/config/):
