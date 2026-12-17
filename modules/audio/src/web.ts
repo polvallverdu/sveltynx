@@ -18,7 +18,15 @@ import type {
 	AudioSource,
 } from "./types.js";
 
+export { type PermissionResponse, PermissionStatus } from "sveltynx/module";
+export { AudioQuality, IOSOutputFormat, RecordingPresets } from "./recording.js";
 export type * from "./types.js";
+export {
+	createAudioRecorder,
+	getRecordingPermissionsAsync,
+	requestRecordingPermissionsAsync,
+	useAudioRecorder,
+} from "./web-recorder.js";
 
 const elements = new Set<HTMLAudioElement>();
 let active = true;

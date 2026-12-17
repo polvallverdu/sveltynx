@@ -316,6 +316,7 @@ CURRENT_PROJECT_VERSION = ${config.build}
 		SveltynxDevServer: `http://localhost:${PHONE_PORTS.web}`,
 	});
 	if (config.media.backgroundPlayback) merge(info, { UIBackgroundModes: ["audio"] });
+	if (config.media.recording) merge(info, { NSMicrophoneUsageDescription: config.media.recording });
 	merge(info, config.ios.infoPlist);
 	for (const [key, value] of Object.entries(info)) {
 		if (typeof value === "string") info[key] = value.replaceAll("$(PRODUCT_NAME)", config.name);

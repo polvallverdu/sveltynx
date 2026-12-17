@@ -2,17 +2,34 @@ import java.util.Properties
 
 plugins { id("com.android.library") }
 
+val app = gradle.extra["app"] as Properties
 /** Only an app that plays in the background gets the service and its permissions, as Google Play asks about them. */
-val background = (gradle.extra["app"] as Properties).getProperty("backgroundPlayback").toBoolean()
+val background = app.getProperty("backgroundPlayback").toBoolean()
+/** Only an app that records asks for the microphone. */
+val recording = app.getProperty("recording").toBoolean()
+
+/**
+ * A source set has one manifest, so the parts the app asked for are written into one. `main` keeps its
+ * own manifest, which the build merges with this one.
+ */
+val chosen = layout.buildDirectory.file("generated/sveltynx/AndroidManifest.xml").get().asFile
+chosen.parentFile.mkdirs()
+chosen.writeText(
+	buildString {
+		appendLine("""<manifest xmlns:android="http://schemas.android.com/apk/res/android">""")
+		if (recording) appendLine("""	<uses-permission android:name="android.permission.RECORD_AUDIO" />""")
+		if (background) append(file("src/background/service.xml").readText())
+		appendLine("</manifest>")
+	},
+)
 
 android {
 	namespace = "dev.sveltynx.audio"
 	compileSdk = 37
 	defaultConfig { minSdk = 24 }
-	// Not in "main", which can have only one manifest.
 	for (name in listOf("debug", "release")) sourceSets[name].apply {
 		kotlin.directories.add(if (background) "src/background/kotlin" else "src/withoutBackground/kotlin")
-		if (background) manifest.srcFile("src/background/AndroidManifest.xml")
+		manifest.srcFile(chosen)
 	}
 }
 

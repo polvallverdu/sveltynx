@@ -167,3 +167,78 @@ export interface AudioMode {
  * along with them. `duckOthers` makes them quieter while ours plays.
  */
 export type InterruptionMode = "mixWithOthers" | "doNotMix" | "doNotMixPersistent" | "duckOthers";
+
+export type RecordingOptions = {
+	/** With the dot, such as `.m4a`. */
+	extension: string;
+	sampleRate: number;
+	numberOfChannels: number;
+	bitRate: number;
+	/** `metering` tells the loudness while it records. */
+	isMeteringEnabled?: boolean;
+	android: {
+		extension?: string;
+		sampleRate?: number;
+		outputFormat: "default" | "3gp" | "mpeg4" | "amrnb" | "amrwb" | "aac_adts" | "webm";
+		audioEncoder: "default" | "amr_nb" | "amr_wb" | "aac" | "he_aac" | "aac_eld";
+		maxFileSize?: number;
+	};
+	ios: {
+		extension?: string;
+		sampleRate?: number;
+		outputFormat?: string | number;
+		/** 0 to 127, as `AudioQuality`. */
+		audioQuality: number;
+		linearPCMBitDepth?: number;
+		linearPCMIsBigEndian?: boolean;
+		linearPCMIsFloat?: boolean;
+	};
+	web: { mimeType?: string; bitsPerSecond?: number };
+};
+
+export type RecorderState = {
+	canRecord: boolean;
+	isRecording: boolean;
+	durationMillis: number;
+	/** Loudness in decibels, from -160 to 0, when `isMeteringEnabled`. */
+	metering?: number;
+	/** The file, once it is stopped. */
+	url: string | null;
+};
+
+export type RecordingStatus = {
+	id: string;
+	isFinished: boolean;
+	hasError: boolean;
+	error: string | null;
+	url: string | null;
+};
+
+/**
+ * Records the microphone into a file. Its properties are reactive. The app needs
+ * `media: { recording: true }` in `sveltynx.config.js`, and the user's permission.
+ */
+export interface AudioRecorder {
+	readonly id: string;
+	readonly isRecording: boolean;
+	/** Seconds recorded so far. */
+	readonly currentTime: number;
+	/** Decibels, from -160 to 0, with `isMeteringEnabled`. It changes 10 times a second while somebody reads it. */
+	readonly metering: number | undefined;
+	/** The file, once it is stopped. */
+	readonly uri: string | null;
+	prepareToRecordAsync(options?: Partial<RecordingOptions>): Promise<void>;
+	record(): void;
+	/** Stops after `seconds`. */
+	recordForDuration(seconds: number): void;
+	pause(): void;
+	/** Resolves when the file is complete. */
+	stop(): Promise<void>;
+	getStatus(): RecorderState;
+	addListener(
+		event: "recordingStatusUpdate",
+		listener: (status: RecordingStatus) => void,
+	): { remove(): void };
+	/** Frees the microphone. It cannot be used again. */
+	release(): void;
+}

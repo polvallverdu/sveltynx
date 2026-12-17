@@ -1,4 +1,4 @@
-<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+<!-- Goes into the manifest that build.gradle.kts writes, when the app plays in the background. -->
 	<uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
 	<uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK" />
 	<application>
@@ -11,4 +11,3 @@
 			</intent-filter>
 		</service>
 	</application>
-</manifest>

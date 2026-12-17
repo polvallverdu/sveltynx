@@ -66,6 +66,23 @@ test("tells iOS the app's languages", async () => {
 	);
 });
 
+test("media settings go into Info.plist only when the app asks for them", async () => {
+	const plain = configure(`{ name: "A", id: "a.b" }`);
+	syncIos(plain, await readConfig(plain));
+	expect(read(plain, "Info.plist")).not.toContain("NSMicrophoneUsageDescription");
+	expect(read(plain, "Info.plist")).not.toContain("UIBackgroundModes");
+	const recording = configure(
+		`{ name: "Notes", id: "a.c", media: { recording: true, backgroundPlayback: true } }`,
+	);
+	syncIos(recording, await readConfig(recording));
+	const info = read(recording, "Info.plist");
+	expect(info).toContain("<string>Notes records sound with the microphone.</string>");
+	expect(info).toContain("<string>audio</string>");
+	const told = configure(`{ name: "A", id: "a.d", media: { recording: "For voice notes" } }`);
+	syncIos(told, await readConfig(told));
+	expect(read(told, "Info.plist")).toContain("<string>For voice notes</string>");
+});
+
 test("the privacy manifest joins the reasons of the library, the modules and the app", async () => {
 	const type = "NSPrivacyAccessedAPICategoryFileTimestamp";
 	const reasons = (...why: string[]) =>

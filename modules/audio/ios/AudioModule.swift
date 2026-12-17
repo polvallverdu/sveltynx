@@ -118,6 +118,94 @@ final class AudioModule: NativeModule {
 			try AVAudioSession.sharedInstance().setActive(on, options: on ? [] : .notifyOthersOnDeactivation)
 			return nil
 		}
+
+		asyncFunction("getRecordingPermissions") { _ in
+			try Self.canRecord()
+			return Self.recordingPermission()
+		}
+		asyncFunction("requestRecordingPermissions") { _ in
+			try Self.canRecord()
+			if #available(iOS 17, *) {
+				_ = await AVAudioApplication.requestRecordPermission()
+			} else {
+				_ = await withCheckedContinuation { done in
+					AVAudioSession.sharedInstance().requestRecordPermission { done.resume(returning: $0) }
+				}
+			}
+			return Self.recordingPermission()
+		}
+		function("recorderCreate") { [unowned self] args in
+			try Self.canRecord()
+			let id = "r\(Audio.nextId())"
+			recorders[id] = Recorder(id: id, options: try args.options(0), owner: self)
+			return id
+		}
+		asyncFunction("recorderPrepare") { [unowned self] args in
+			try Self.needPermission()
+			let options = args.count > 1 && args[1] != nil ? try args.options(1) : nil
+			try await MainActor.run { try self.recorder(args).prepare(options) }
+			return nil
+		}
+		function("recorderRecord") { [unowned self] args in
+			try Self.needPermission()
+			try recorder(args).record(for: try args.doubleOrNil(1))
+			return nil
+		}
+		function("recorderPause") { [unowned self] args in
+			try recorder(args).pause()
+			return nil
+		}
+		asyncFunction("recorderStop") { [unowned self] args in
+			let recorder = try await MainActor.run { try self.recorder(args) }
+			return await recorder.stop()
+		}
+		function("recorderStatus") { [unowned self] args in try recorder(args).status() }
+		function("recorderRelease") { [unowned self] args in
+			recorders.removeValue(forKey: try args.string(0))?.release()
+			return nil
+		}
+	}
+
+	/// Recorders belong to their page, and stop with it.
+	private var recorders: [String: Recorder] = [:]
+
+	private func recorder(_ args: Args) throws -> Recorder {
+		guard let recorder = recorders[try args.string(0)] else {
+			throw ModuleError("ERR_RECORDER_RELEASED", "This audio recorder was released")
+		}
+		return recorder
+	}
+
+	/// The app asks for the microphone only with `media: { recording: true }`.
+	private static func canRecord() throws {
+		if Bundle.main.object(forInfoDictionaryKey: "NSMicrophoneUsageDescription") == nil {
+			throw ModuleError(
+				"ERR_RECORDING",
+				"To record, set media: { recording: true } in sveltynx.config.js, and build the app again"
+			)
+		}
+	}
+
+	private static func needPermission() throws {
+		try canRecord()
+		if recordingPermission()["granted"] as? Bool != true {
+			throw ModuleError("ERR_RECORDING_PERMISSION", "The app has no permission to record the microphone")
+		}
+	}
+
+	private static func recordingPermission() -> [String: Any] {
+		if #available(iOS 17, *) {
+			switch AVAudioApplication.shared.recordPermission {
+			case .granted: return permissionResponse("granted")
+			case .denied: return permissionResponse("denied")
+			default: return permissionResponse("undetermined")
+			}
+		}
+		switch AVAudioSession.sharedInstance().recordPermission {
+		case .granted: return permissionResponse("granted")
+		case .denied: return permissionResponse("denied")
+		default: return permissionResponse("undetermined")
+		}
 	}
 
 	private static func player(_ args: Args) throws -> Player { try player(try args.string(0)) }
@@ -143,16 +231,21 @@ final class AudioModule: NativeModule {
 	}
 
 	override func onObserve(_ event: String, observed: Bool) {
+		if event.hasPrefix("recorder:") { recorders[String(event.dropFirst("recorder:".count))]?.observed = observed }
 		guard event.hasPrefix("status:") else { return }
 		Audio.players[String(event.dropFirst("status:".count))]?.observed = observed
 	}
 
 	override func onBackground() {
+		// Recording in the background is not built yet.
+		recorders.values.forEach { $0.pause() }
 		if Audio.mode.background { return }
 		Audio.players.values.forEach { $0.pause() }
 	}
 
 	override func onDestroy() {
+		recorders.values.forEach { $0.release() }
+		recorders.removeAll()
 		Audio.pageGone(self)
 	}
 }
@@ -199,6 +292,20 @@ enum Audio {
 		player.stop()
 	}
 
+	/// Recorders that are ready, which need the microphone in the session.
+	private static var recording = 0
+
+	static func startRecording() throws {
+		recording += 1
+		try apply()
+	}
+
+	static func stopRecording() {
+		guard recording > 0 else { return }
+		recording -= 1
+		try? apply()
+	}
+
 	static func startSession() {
 		try? apply()
 	}
@@ -234,7 +341,7 @@ enum Audio {
 		}
 		// Only these two play in the background, and ambient sound always mixes.
 		let category: AVAudioSession.Category =
-			mode.recording ? .playAndRecord : (mode.silent || mode.background) ? .playback : .soloAmbient
+			mode.recording || recording > 0 ? .playAndRecord : (mode.silent || mode.background) ? .playback : .soloAmbient
 		if category == .playAndRecord { options.insert(.defaultToSpeaker) }
 		try AVAudioSession.sharedInstance().setCategory(category, mode: .default, options: options)
 		try AVAudioSession.sharedInstance().setActive(true)

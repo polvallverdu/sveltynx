@@ -1,14 +1,23 @@
-import { nativeModule } from "sveltynx/module";
+import { device } from "sveltynx/device";
+import { nativeModule, type PermissionResponse } from "sveltynx/module";
 import { type Backend, type NativeStatus, owned, Player, Playlist, sourcesOf } from "./player.js";
+import { Recorder, type RecorderBackend } from "./recorder.js";
+import { optionsFor } from "./recording.js";
 import type {
 	AudioMode,
 	AudioPlayer,
 	AudioPlayerOptions,
 	AudioPlaylist,
 	AudioPlaylistOptions,
+	AudioRecorder,
 	AudioSource,
+	RecorderState,
+	RecordingOptions,
+	RecordingStatus,
 } from "./types.js";
 
+export { type PermissionResponse, PermissionStatus } from "sveltynx/module";
+export { AudioQuality, IOSOutputFormat, RecordingPresets } from "./recording.js";
 export type * from "./types.js";
 
 const audio = nativeModule("Audio");
@@ -91,3 +100,59 @@ export async function setAudioModeAsync(mode: Partial<AudioMode>): Promise<void>
 export async function setIsAudioActiveAsync(active: boolean): Promise<void> {
 	await audio.callAsync("setActive", active);
 }
+
+const platform = (): "android" | "ios" => (device.platform === "ios" ? "ios" : "android");
+
+function recorderBackend(id: string): RecorderBackend {
+	return {
+		status: () => audio.call<RecorderState>("recorderStatus", id),
+		watch(changed) {
+			const subscription = audio.on<RecorderState>(`recorder:${id}`, changed);
+			return () => subscription.remove();
+		},
+		onRecording(listener) {
+			const subscription = audio.on<RecordingStatus>(`recording:${id}`, listener);
+			return () => subscription.remove();
+		},
+		prepare: (options) =>
+			audio.callAsync<void>(
+				"recorderPrepare",
+				id,
+				options ? optionsFor(options, platform()) : null,
+			),
+		record: (seconds) => audio.call("recorderRecord", id, seconds ?? null),
+		pause: () => audio.call("recorderPause", id),
+		stop: () => audio.callAsync<RecorderState>("recorderStop", id),
+		release: () => audio.call("recorderRelease", id),
+	};
+}
+
+/**
+ * Records the microphone. It lives until `release()`, or until the page is gone. The app needs
+ * `media: { recording: true }` in `sveltynx.config.js`.
+ */
+export function createAudioRecorder(
+	options: Partial<RecordingOptions> = {},
+	statusListener?: (status: RecordingStatus) => void,
+): AudioRecorder {
+	const id = audio.call<string>("recorderCreate", optionsFor(options, platform()));
+	const recorder = new Recorder(id, recorderBackend(id));
+	if (statusListener) recorder.addListener("recordingStatusUpdate", statusListener);
+	return recorder;
+}
+
+/** A recorder that ends with the component that made it. */
+export function useAudioRecorder(
+	options: Partial<RecordingOptions> = {},
+	statusListener?: (status: RecordingStatus) => void,
+): AudioRecorder {
+	return owned(createAudioRecorder(options, statusListener), "useAudioRecorder", (recorder) =>
+		recorder.release(),
+	);
+}
+
+export const getRecordingPermissionsAsync = (): Promise<PermissionResponse> =>
+	audio.callAsync("getRecordingPermissions");
+
+export const requestRecordingPermissionsAsync = (): Promise<PermissionResponse> =>
+	audio.callAsync("requestRecordingPermissions");

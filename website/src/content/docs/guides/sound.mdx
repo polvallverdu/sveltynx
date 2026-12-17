@@ -106,6 +106,47 @@ On Android a service keeps the app alive while it plays, and Android 14 and newe
 
 On the website the player shows in the browser's own controls, through the Media Session API.
 
+## Recording
+
+A recorder writes the microphone into a file. The app asks for the microphone only when `sveltynx.config.js` says it records, as the stores ask why an app has the permission:
+
+```js
+// sveltynx.config.js
+export default defineConfig({
+	// ...
+	// iOS shows this text when it asks. `true` shows a plain one.
+	media: { recording: 'Records your voice notes' },
+});
+```
+
+Build the app again after changing it. Without it, a recorder throws an error that says so.
+
+```svelte
+<script lang="ts">
+	import { RecordingPresets, requestRecordingPermissionsAsync, useAudioRecorder } from '@sveltynx/audio';
+
+	const recorder = useAudioRecorder({ ...RecordingPresets.HIGH_QUALITY, isMeteringEnabled: true });
+
+	async function start() {
+		if (!(await requestRecordingPermissionsAsync()).granted) return;
+		await recorder.prepareToRecordAsync();
+		recorder.record();
+	}
+</script>
+
+<button ontap={() => (recorder.isRecording ? recorder.stop() : start())}>
+	<text>{recorder.isRecording ? 'Stop' : 'Record'}</text>
+</button>
+<text>{recorder.currentTime.toFixed(1)} s, {recorder.metering?.toFixed(0)} dB</text>
+{#if recorder.uri}<text>Saved at {recorder.uri}</text>{/if}
+```
+
+`isRecording`, `currentTime`, `metering` and `uri` change by themselves. While a page shows them, the phone sends them 10 times a second, so a level meter moves smoothly. `metering` is the loudness in decibels, from -160 (silence) to 0, and only with `isMeteringEnabled`.
+
+`recordForDuration(seconds)` stops by itself. `pause()` and `record()` go on in the same file. `stop()` resolves when the file is complete, and `uri` then names it: a file in the app's cache on a phone, and a `blob:` address in a browser. A player plays it as it is.
+
+The options and `RecordingPresets` are Expo's. Android records with MediaRecorder, iOS with AVAudioRecorder and the browser with MediaRecorder, in WebM. A recording stops while the app is in the background.
+
 ## Not yet
 
-Expo has these and `@sveltynx/audio` does not, yet: recording, `preload`, and audio samples for JavaScript. Samples will not come: they would slow down the screen, which shares its thread with JavaScript.
+Expo has these and `@sveltynx/audio` does not, yet: recording in the background, choosing the microphone (`getAvailableInputs`), `preload`, and audio samples for JavaScript. Samples will not come: they would slow down the screen, which shares its thread with JavaScript.

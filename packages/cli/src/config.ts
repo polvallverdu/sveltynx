@@ -55,6 +55,11 @@ export interface Config {
 		 * Google Play and the App Store ask why an app does it.
 		 */
 		backgroundPlayback?: boolean;
+		/**
+		 * The app records the microphone, so it asks for the permission. iOS shows `true` as a plain
+		 * reason, or the text given here.
+		 */
+		recording?: boolean | string;
 	};
 	android?: {
 		/** The `google-services.json` of the app's Firebase project, for notifications from a server. */
@@ -75,6 +80,7 @@ export interface ResolvedConfig
 	media: {
 		scanner: { android: AndroidScanner | false; ios: "apple" | false };
 		backgroundPlayback: boolean;
+		recording: string | false;
 	};
 	android: { googleServicesFile: string | undefined };
 	ios: Required<NonNullable<Config["ios"]>>;
@@ -144,8 +150,18 @@ export async function readConfig(root: string): Promise<ResolvedConfig> {
 		iconBackground: colors.iconBackground,
 		splash: { background: colors.background, darkBackground: colors.darkBackground },
 		updates,
-		media: { scanner, backgroundPlayback: config.media?.backgroundPlayback ?? false },
+		media: {
+			scanner,
+			backgroundPlayback: config.media?.backgroundPlayback ?? false,
+			recording: recordingReason(config.media?.recording),
+		},
 		android: { googleServicesFile },
 		ios: { infoPlist: {}, entitlements: {}, privacyInfo: {}, ...config.ios },
 	};
+}
+
+/** What iOS shows when the app asks for the microphone, or false when it does not record. */
+function recordingReason(recording: boolean | string | undefined): string | false {
+	if (typeof recording === "string") return recording;
+	return recording ? "$(PRODUCT_NAME) records sound with the microphone." : false;
 }

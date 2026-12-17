@@ -14,7 +14,8 @@
     "!dist/**/*.map",
     "android",
     "!android/build",
-    "ios"
+    "ios",
+    "NOTICE"
   ],
   "sveltynx": {
     "android": "android",

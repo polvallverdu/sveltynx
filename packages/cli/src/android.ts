@@ -43,6 +43,7 @@ export function syncAndroid(root: string, config: ResolvedConfig): void {
 		// What `@sveltynx/camera` reads codes with.
 		scanner: config.media.scanner.android || "none",
 		backgroundPlayback: config.media.backgroundPlayback,
+		recording: Boolean(config.media.recording),
 		// Packages with native code, as `name=folder`. `settings.gradle.kts` adds them to the app.
 		modules: findModules(root)
 			.filter(({ manifest }) => manifest.android)
