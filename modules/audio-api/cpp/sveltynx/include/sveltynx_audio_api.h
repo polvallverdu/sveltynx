@@ -1,5 +1,4 @@
-/* The engine of @sveltynx/audio-api for Swift (ios/AudioApiModule.swift). Not compiled yet: the
- * iOS half waits for a Mac to build and test it. */
+/* The engine of @sveltynx/audio-api for Swift (ios/AudioApiModule.swift). */
 #ifndef SVELTYNX_AUDIO_API_H
 #define SVELTYNX_AUDIO_API_H
 

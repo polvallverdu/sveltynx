@@ -38,8 +38,8 @@ set(SHARED_SOURCES
 if(APPLE)
   set(PLATFORM ${CMAKE_CURRENT_SOURCE_DIR}/ios)
   file(GLOB_RECURSE PLATFORM_SOURCES CONFIGURE_DEPENDS "${PLATFORM}/audioapi/*.mm")
-  # The lock screen and the microphone are @sveltynx/audio's.
-  list(FILTER PLATFORM_SOURCES EXCLUDE REGEX ".*(SystemNotificationManager|IOSRecorderInput)\\.mm$")
+  # The microphone is @sveltynx/audio's.
+  list(FILTER PLATFORM_SOURCES EXCLUDE REGEX ".*IOSRecorderInput\\.mm$")
   set_source_files_properties(${PLATFORM_SOURCES} ${OURS}/ios/Engine.mm PROPERTIES COMPILE_FLAGS "-fobjc-arc")
   add_library(sveltynx-audio-api STATIC ${SHARED_SOURCES} ${PLATFORM_SOURCES} ${OURS}/ios/Engine.mm)
 else()

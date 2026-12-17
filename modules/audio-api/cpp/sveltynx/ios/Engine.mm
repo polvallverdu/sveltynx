@@ -1,15 +1,26 @@
 // The iOS half of the engine's C API (include/sveltynx_audio_api.h). Everything but the wake-up runs
-// on the main thread, which is also the page's. Not compiled yet: it waits for a Mac.
+// on the main thread, which is also the page's.
 
 #include "../Bridge.h"
 #include "../include/sveltynx_audio_api.h"
 #include "../nodes/ProcessorNode.h"
 
 #import <Foundation/Foundation.h>
+#import <audioapi/ios/AudioAPIModule.h>
+#import <audioapi/ios/system/AudioEngine.h>
+#import <audioapi/ios/system/AudioSessionManager.h>
+#import <audioapi/ios/system/SystemNotificationManager.h>
 
 #include <atomic>
 #include <memory>
 #include <string>
+
+@implementation AudioAPIModule
+
+- (void)invokeHandlerWithEventName:(audioapi::AudioEvent)event payload:(audioapi::AudioEventPayload)payload {
+}
+
+@end
 
 struct SveltynxAudioEngine {
   std::unique_ptr<sveltynx::Bridge> bridge;
@@ -40,11 +51,28 @@ class CProcessor final : public sveltynx::Processor {
   SveltynxAudioProcessor processor_;
 };
 
+/// What every context plays through. Upstream looks for the first two by their `sharedInstance`, which
+/// is nil until somebody makes them. The last one brings the sound back after a call, and when
+/// headphones come or go.
+void startSystem() {
+  static AudioAPIModule *module;
+  static SystemNotificationManager *notifications;
+  static dispatch_once_t once;
+  dispatch_once(&once, ^{
+    module = [AudioAPIModule new];
+    // The engine takes the session's manager when it is made.
+    module.audioSessionManager = [AudioSessionManager new];
+    module.audioEngine = [AudioEngine new];
+    notifications = [[SystemNotificationManager alloc] initWithAudioAPIModule:module];
+  });
+}
+
 } // namespace
 
 extern "C" {
 
 SveltynxAudioEngine *sveltynx_audio_engine_create(SveltynxAudioEvents events, void *context) {
+  startSystem();
   auto *engine = new SveltynxAudioEngine();
   engine->events = events;
   engine->context = context;

@@ -6,4 +6,6 @@ export default defineConfig({
 	name: "Web Audio",
 	id: "dev.sveltynx.webaudio",
 	scheme: "sveltynx-webaudio",
+	// Where the released app finds its server. While developing it is this computer.
+	server: process.env.WEBAUDIO_SERVER,
 });
