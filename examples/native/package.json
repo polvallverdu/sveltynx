@@ -20,6 +20,7 @@
     "@sveltynx/cli": "workspace:^",
     "@sveltynx/clipboard": "workspace:^",
     "@sveltynx/crypto": "workspace:^",
+    "@sveltynx/dialogs": "workspace:^",
     "@sveltynx/file-system": "workspace:^",
     "@sveltynx/haptics": "workspace:^",
     "@sveltynx/image-picker": "workspace:^",

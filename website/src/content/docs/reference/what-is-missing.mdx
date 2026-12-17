@@ -14,6 +14,7 @@ Nothing is published on npm. Android, iOS and the website work. All measurements
 - **iOS on a real iPhone.** `sveltynx ios` installs the app only in the simulator. It builds for real iPhones too, but nobody has run that build. Signing, installing on a device and universal links (links on your own domain that open the app) were not tried. The custom scheme link opens the app in the simulator. Rotation was checked by the layout the app reports, not by a screenshot.
 - **A real phone.** All measurements are from an emulator, which draws without a graphics card. Smoothness on a real phone is not known.
 - **Parts of the native modules.** The app cannot follow the location while it is closed. Push notifications work on Android, and were not tried on an iPhone. `@sveltynx/sqlite` has neither SQLCipher nor libSQL. A camera view inside a page is missing: `@sveltynx/image-picker` opens the phone's own camera.
+- **Dialogs and `Slider` on iOS.** [`@sveltynx/dialogs`](/guides/dialogs/) and [`Slider`](/components/slider/) work on Android and the website. iOS is next.
 - **Some of the modules on a real iPhone.** They pass their checks in the simulator, where a photo from the camera and secrets behind Face ID could not be tried.
 - **VoiceOver, heard.** Apps tell iOS what each thing is, which was checked in the simulator. Nobody has used one with VoiceOver on a phone yet.
 - **`Intl`.** The phone's engine does not have it. Format dates and numbers by hand, or with a library that does not use it.

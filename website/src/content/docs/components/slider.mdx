@@ -1,0 +1,72 @@
+---
+title: Slider
+description: A value between two others, chosen with a drag.
+---
+
+import { Aside } from '@astrojs/starlight/components';
+import lightShot from '../../../assets/shots/slider-light.png';
+import darkShot from '../../../assets/shots/slider-dark.png';
+
+A value between two others, chosen with a drag. On Android it is the phone's own control, so a screen reader can change it.
+
+It comes with `@sveltynx/kit`. You do not copy it.
+
+```ts
+import { Slider } from '@sveltynx/kit/components';
+```
+
+<Aside type="caution" title="Not on iOS yet">
+On an iPhone nothing is drawn. Android and the website have it.
+</Aside>
+
+## Example
+
+```svelte title="src/routes/+page.svelte" check="shots/slider"
+<script lang="ts">
+	import { Slider } from '@sveltynx/kit/components';
+
+	let volume = $state(30);
+	let degrees = $state(19.5);
+</script>
+
+<view class="flex flex-col gap-2 p-4">
+	<text class="text-base text-foreground">Volume {volume}</text>
+	<Slider bind:value={volume} aria-label="Volume" />
+	<text class="text-base text-foreground">{degrees} degrees</text>
+	<Slider
+		bind:value={degrees}
+		min={15}
+		max={25}
+		step={0.5}
+		aria-label="Heating"
+		aria-valuetext="{degrees} degrees"
+		style="--slider-color: #2563eb"
+	/>
+</view>
+```
+
+<figure>
+	<img class="only-light" src={lightShot.src} width={lightShot.width / 2} height={lightShot.height / 2} alt="Slider in light colors" />
+	<img class="only-dark" src={darkShot.src} width={darkShot.width / 2} height={darkShot.height / 2} alt="Slider in dark colors" />
+	<figcaption>The website version, in Chrome. Not a phone.</figcaption>
+</figure>
+
+## Props
+
+| Prop | Type | Default | What it does |
+| ---- | ---- | ------- | ------------ |
+| `value` | `number` | the middle | Use `bind:value`. It changes while the user drags |
+| `min`, `max` | `number` | `0`, `100` | The ends |
+| `step` | `number` | `1` | How far apart two values are |
+| `disabled` | `boolean` | `false` | Dims it and stops drags |
+| `onchange` | `(value: number) => void` |  | Called when the user lets go, or moved it with a key or a screen reader |
+| `aria-label` | `string` |  | What it is for. A screen reader says it |
+| `aria-valuetext` | `string` | a percentage | What a screen reader says of the value |
+| `class`, `style` | `string` |  | Added to it |
+
+## Good to know
+
+- It takes the whole width and is 48 pixels high, so a finger can find it.
+- Its colors are `--slider-color`, or else `--primary`, and `--slider-track-color`, or else `--input`. Set them on the slider or on anything around it.
+- Save the value in `onchange`. With `bind:value` alone you would save on each step of a drag.
+- A drag on it does not scroll the page or open a [`Drawer`](/components/drawer/). A finger that goes up or down still scrolls.

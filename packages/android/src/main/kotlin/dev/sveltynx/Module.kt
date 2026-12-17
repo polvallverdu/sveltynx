@@ -3,6 +3,7 @@ package dev.sveltynx
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.graphics.Rect
 import android.util.Base64
 import androidx.activity.result.contract.ActivityResultContract
 import androidx.activity.result.contract.ActivityResultContracts.RequestMultiplePermissions
@@ -50,6 +51,15 @@ abstract class Module {
 
 	/** The app itself. It outlives the activity. */
 	val context: Context get() = host.activity.applicationContext
+
+	/** Whether the app is dark now. The user can choose that in the app, whatever the phone is. */
+	val isDark: Boolean get() = (activity as SveltynxActivity).isDark
+
+	/**
+	 * Where an element is in the window, in pixels. JavaScript gives its number with `elementId`. Null
+	 * if the element is gone.
+	 */
+	fun frameOf(element: Int): Rect? = (activity as SveltynxActivity).frameOf(element)
 
 	/** Runs until the page is gone. */
 	val scope: CoroutineScope get() = host.scope

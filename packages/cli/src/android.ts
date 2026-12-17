@@ -3,6 +3,7 @@ import fs from "node:fs";
 import { createRequire } from "node:module";
 import os from "node:os";
 import path from "node:path";
+import { readColors } from "./colors.js";
 import type { ResolvedConfig } from "./config.js";
 import { findModules } from "./modules.js";
 import { PHONE_PORTS, type Ports } from "./ports.js";
@@ -63,6 +64,14 @@ export function syncAndroid(root: string, config: ResolvedConfig): void {
 		"res/values/sveltynx_name.xml",
 		`<resources>\n\t<string name="app_name">${escapeXml(config.name)}</string>\n</resources>\n`,
 	);
+	const own = Object.entries(readColors(root)).flatMap(([scheme, colors]) =>
+		Object.entries(colors).map(
+			([name, color]) =>
+				`\t<color name="sveltynx_${scheme}_${name.replaceAll("-", "_")}">${color}</color>\n`,
+		),
+	);
+	// They go over those of `@sveltynx/dialogs`.
+	write("res/values/sveltynx_colors.xml", `<resources>\n${own.join("")}</resources>\n`);
 	const firebase = firebaseValues(config);
 	write(
 		"res/values/sveltynx_firebase.xml",

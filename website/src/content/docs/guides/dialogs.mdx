@@ -1,0 +1,155 @@
+---
+title: Dialogs and pickers
+description: "The phone's own alerts, menus and pickers for a day or a time."
+---
+
+import { Aside } from '@astrojs/starlight/components';
+
+`@sveltynx/dialogs` opens the phone's own dialogs. Each is a function that gives a promise, so you ask and then go on with the answer.
+
+```sh
+bun add @sveltynx/dialogs
+bun run android
+```
+
+```svelte title="src/routes/+page.svelte" check="dialogs-confirm"
+<script lang="ts">
+	import { confirm } from '@sveltynx/dialogs';
+	import Button from '#lib/components/ui/Button.svelte';
+
+	let notes = $state(['Milk', 'Bread']);
+
+	async function clear() {
+		const sure = await confirm('Delete all notes?', 'They cannot be brought back.', {
+			ok: 'Delete',
+			destructive: true
+		});
+		if (sure) notes = [];
+	}
+</script>
+
+<view class="p-4">
+	<Button variant="destructive" ontap={clear}>Delete {notes.length} notes</Button>
+</view>
+```
+
+On Android they are Material 3 dialogs. On the website they are made for the keyboard and screen readers too.
+
+<Aside type="caution" title="Not on iOS yet">
+There the functions throw an error. Android and the website have all of them.
+</Aside>
+
+Going back, the escape key and a tap next to a dialog all cancel it. The answer is then `null`, or `false` for `confirm`.
+
+## An alert
+
+`alert` has one to three buttons and gives the place of the chosen one in the list:
+
+```ts
+import { alert, confirm } from '@sveltynx/dialogs';
+
+await alert('Saved');
+
+const choice = await alert('Save the changes?', 'You changed this note.', [
+	{ text: 'Cancel', style: 'cancel' },
+	{ text: 'Discard', style: 'destructive' },
+	{ text: 'Save' }
+]);
+// null, 1 or 2
+```
+
+A button without `text` is "OK" or "Cancel", on the phone in the user's language. A button with the style `cancel` gives `null`. An alert with several buttons and no `cancel` can only be closed with one of them.
+
+`confirm(title, message, { ok, cancel, destructive })` is the same with two buttons, and gives `true` or `false`.
+
+## An action sheet
+
+A list of things to do, from the bottom of the screen. It has as many as you want:
+
+```ts
+import { showActionSheet } from '@sveltynx/dialogs';
+
+const choice = await showActionSheet(
+	[{ text: 'Share' }, { text: 'Delete', style: 'destructive' }, { style: 'cancel' }],
+	{ title: 'Shopping list' }
+);
+```
+
+## A menu
+
+`showMenu` opens next to what was tapped. Give it the event of the tap, or an element from `bind:this`:
+
+```svelte title="src/routes/menu/+page.svelte" check="dialogs-menu"
+<script lang="ts">
+	import { showMenu } from '@sveltynx/dialogs';
+
+	let sorted = $state(false);
+
+	async function more(event: Event) {
+		const choice = await showMenu(event, [
+			{ text: 'Sort by name', checked: sorted },
+			{ text: 'Move', disabled: true },
+			{ text: 'Delete', style: 'destructive' }
+		]);
+		if (choice === 0) sorted = !sorted;
+	}
+</script>
+
+<button aria-label="More" class="p-4" ontap={more}>
+	<text class="text-base text-foreground">More</text>
+</button>
+```
+
+An item can also have an `icon`, the `path` that [`Icon`](/components/icon/) takes. [`Menu`](/components/menu/) is a button with such a menu.
+
+## A day or a time
+
+```ts
+import { pickDate, pickDateTime, pickTime } from '@sveltynx/dialogs';
+
+const day = await pickDate({ value: birthday, maximumDate: new Date() });
+const time = await pickTime({ is24Hour: true });
+const meeting = await pickDateTime({ title: 'When?' });
+```
+
+| Option | What it does |
+| ------ | ------------ |
+| `value` | What is chosen when the picker opens. Now, without it |
+| `minimumDate`, `maximumDate` | The first and the last that can be chosen |
+| `title` | The text at the top |
+| `is24Hour` | 24 hours, or 12 with AM and PM. The user's own setting, without it. A browser always follows that setting |
+
+[`DatePicker`](/components/date-picker/) is a field for a form with such a picker.
+
+### What a `Date` means
+
+A `Date` is a moment, and the user sees and chooses it in the phone's time zone.
+
+- `pickDate` gives **the start of the day**. Read it with `getFullYear()`, `getMonth()` and `getDate()`.
+- `pickTime` gives the time **on the day of `value`**, or today. Read it with `getHours()` and `getMinutes()`.
+- `pickDateTime` gives both.
+
+Do not use `toISOString()` for a day. It gives the time in UTC: in Madrid, the 24th of December starts at `2026-12-23T23:00:00.000Z`, which is the day before. Use `toLocalText`, and `fromLocalText` for the way back:
+
+```ts
+import { fromLocalText, toLocalText } from '@sveltynx/dialogs';
+
+toLocalText(day, 'date'); // "2026-12-24"
+toLocalText(time, 'time'); // "09:40"
+toLocalText(meeting); // "2026-12-24T09:40"
+fromLocalText('2026-12-24'); // the start of that day, here
+```
+
+When the clocks go forward, an hour does not exist. Choose 02:30 on that night and you get 03:30. When they go back, an hour comes twice, and you get the first.
+
+## Colors
+
+Dialogs are light or dark as [the app is](/guides/styling/#dark-mode), also if the user chose something else than the phone has.
+
+On Android they are drawn before your CSS is read, so `sveltynx android` takes their colors from `.light` and `.dark` in `src/app.css`: `--primary`, `--primary-foreground`, `--card`, `--foreground`, `--secondary`, `--muted-foreground`, `--border` and `--destructive`. They have to be written as `#c2410c`. One that is written another way keeps the color of a new app. Run `bun run android` again after a change.
+
+## What to know
+
+- **A dialog is not part of a page**, so it stays open when your code goes to another one. Call `dismiss()` in `onDestroy`, which closes everything and answers `null`. `DatePicker` and `Menu` do.
+- **When the phone turns**, a dialog stays open, with what was chosen so far. A menu closes.
+- **The limits** count for the answer too. `pickTime` with a `minimumDate` of 09:00 never gives 08:00.
