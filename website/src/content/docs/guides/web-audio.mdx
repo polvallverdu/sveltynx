@@ -1,0 +1,85 @@
+---
+title: Sound effects and synthesizers
+description: The Web Audio API on Android, iOS and the website, so sound code written for a browser plays unchanged.
+---
+
+import { Aside } from '@astrojs/starlight/components';
+
+`@sveltynx/audio-api` is the [Web Audio API](https://developer.mozilla.org/en-US/docs/Web/API/Web_Audio_API) on phones. Sound effects made with a few oscillators and a gain, and the code that AI agents like to write for them, play as they do in a browser. To play files and streams, [`@sveltynx/audio`](/guides/sound/) is simpler.
+
+```sh
+bun add @sveltynx/audio-api
+bun run android
+```
+
+```svelte
+<script lang="ts">
+	import { AudioContext } from '@sveltynx/audio-api';
+
+	const context = new AudioContext();
+
+	function coin() {
+		const at = context.currentTime;
+		const osc = context.createOscillator();
+		const gain = context.createGain();
+		osc.type = 'square';
+		osc.frequency.setValueAtTime(988, at);
+		osc.frequency.setValueAtTime(1319, at + 0.08);
+		gain.gain.setValueAtTime(0.3, at);
+		gain.gain.exponentialRampToValueAtTime(0.001, at + 0.4);
+		osc.connect(gain).connect(context.destination);
+		osc.start(at);
+		osc.stop(at + 0.4);
+	}
+</script>
+
+<button ontap={coin}><text>Coin</text></button>
+```
+
+Once anything imports the package, `AudioContext`, `OfflineAudioContext` and `AudioWorkletNode` are also globals, as in a browser, so a file of sound effects needs no import of its own. On the website the package hands over the browser's own classes.
+
+## What it has
+
+Contexts, `OfflineAudioContext` and `decodeAudioData`; buffers and buffer sources; oscillators with custom waves (`PeriodicWave`); gain, delay, biquad and IIR filters, stereo and 3D panners, wave shapers, convolvers, the analyser, channel splitters and mergers, constant sources, and `DynamicsCompressorNode`; `AudioParam` with its ramps and curves; and `AudioWorkletNode` for [your own processing](#your-own-processing).
+
+The sound engine is [react-native-audio-api](https://github.com/software-mansion/react-native-audio-api)'s, in C++, and its classes are that package's. On Android it plays through Oboe. Recording and the lock screen are `@sveltynx/audio`'s, not this package's.
+
+## Timing
+
+JavaScript and the screen share a thread, so code can be late. The sound engine runs on a thread of its own: what is planned with a time, such as `start(context.currentTime + 0.5)` or a ramp, happens on that sample, whatever JavaScript does meanwhile. Plan a little ahead (0.05 s is plenty) rather than start things "now" from a timer.
+
+## Samples in JavaScript
+
+`getChannelData` gives an array that is a copy: what you write into it goes to the engine when the buffer is next used, as with `source.buffer = buffer`. That suits noise for an explosion or a click made once. Keep such buffers short, make them once, and play them many times. An `AnalyserNode` fills its arrays on each call.
+
+## Your own processing
+
+`new AudioWorkletNode(context, 'bitcrusher', { processorOptions: { bits: 4 } })` makes a processor of your app. In a browser it is an `AudioWorkletProcessor` registered under that name, from `context.audioWorklet.addModule(...)`. On a phone it is a class of a [native module](/guides/native-modules/), named in its manifest:
+
+```xml title="android/src/main/AndroidManifest.xml"
+<meta-data android:name="dev.sveltynx.audio.processor.bitcrusher" android:value="com.example.sounds.Bitcrusher" />
+```
+
+```kotlin title="Bitcrusher.kt"
+class Bitcrusher(options: AudioProcessorOptions) : AudioProcessor {
+	private val steps = 2.0.pow((options.options["bits"] as? Number)?.toInt() ?: 4).toFloat() / 2
+
+	override fun process(input: Array<FloatBuffer>, output: Array<FloatBuffer>, frames: Int) {
+		for (channel in input.indices) {
+			for (i in 0 until frames) output[channel].put(i, (input[channel].get(i) * steps).roundToInt() / steps)
+		}
+	}
+}
+```
+
+The module's `build.gradle.kts` depends on `project(":sveltynx_audio_api")`. `process` runs on the sound thread for each 128 frames: it must not allocate, lock or wait. Kotlin's garbage collector can still pause it, which is a click, so for an instrument write it in C: name `native:<library>:<function>` instead of a class, with the function from `sveltynx_audio_processor.h`. On iOS a processor is a Swift subclass of `AudioProcessor`, named under `SveltynxAudioProcessors` in the Info.plist.
+
+A processor has one input and one output with as many channels as its input, up to eight. It has no `parameters` or `port`: pass what it needs in `processorOptions`.
+
+<Aside type="caution">
+The iOS half is written but not yet built or tested.
+</Aside>
+
+## Size
+
+The engine adds about 2.2 MB to an Android app for each kind of chip it is built for (arm64, and so on), and 0.9 MB to what a phone downloads. A package that you install has it already built, so your app needs no C++ tools.
