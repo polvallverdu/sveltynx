@@ -3,21 +3,16 @@ title: Slider
 description: A value between two others, chosen with a drag.
 ---
 
-import { Aside } from '@astrojs/starlight/components';
 import lightShot from '../../../assets/shots/slider-light.png';
 import darkShot from '../../../assets/shots/slider-dark.png';
 
-A value between two others, chosen with a drag. On Android it is the phone's own control, so a screen reader can change it.
+A value between two others, chosen with a drag. Android and iOS use native controls that a screen reader can adjust.
 
 It comes with `@sveltynx/kit`. You do not copy it.
 
 ```ts
 import { Slider } from '@sveltynx/kit/components';
 ```
-
-<Aside type="caution" title="Not on iOS yet">
-On an iPhone nothing is drawn. Android and the website have it.
-</Aside>
 
 ## Example
 

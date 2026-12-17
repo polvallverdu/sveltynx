@@ -128,6 +128,13 @@ open class SveltynxViewController: UIViewController {
 		lynxView.updateGlobalProps(with: ["openedLink": link, "openedAt": String(DispatchTime.now().uptimeNanoseconds)])
 	}
 
+	func frameOf(_ element: Int, in view: UIView) -> CGRect? {
+		guard let lynxView, let index = Int32(exactly: element),
+			let element = lynxView.findUI(by: index), lynxView.window === view.window, view.window != nil
+		else { return nil }
+		return lynxView.convert(element.getBoundingClientRect(), to: view)
+	}
+
 	func hideSplash() {
 		guard !ready else { return }
 		ready = true
@@ -161,9 +168,16 @@ open class SveltynxViewController: UIViewController {
 		return style == .dark ? .dark : .light
 	}
 
+	static var interfaceStyle: UIUserInterfaceStyle {
+		switch Storage.colorScheme {
+		case "dark": return .dark
+		case "light": return .light
+		default: return .unspecified
+		}
+	}
+
 	func updateProps() {
-		let chosen = Storage.colorScheme
-		let style: UIUserInterfaceStyle = chosen == "dark" ? .dark : chosen == "light" ? .light : .unspecified
+		let style = Self.interfaceStyle
 		if view.window?.overrideUserInterfaceStyle != style { view.window?.overrideUserInterfaceStyle = style }
 		lynxView?.updateGlobalProps(with: shellProps())
 	}

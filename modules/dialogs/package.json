@@ -13,10 +13,17 @@
     "dist",
     "!dist/**/*.map",
     "android",
-    "!android/build"
+    "!android/build",
+    "ios"
   ],
   "sveltynx": {
-    "android": "android"
+    "android": "android",
+    "ios": {
+      "path": "ios",
+      "modules": {
+        "Dialogs": "DialogsModule"
+      }
+    }
   },
   "exports": {
     ".": {

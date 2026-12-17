@@ -253,7 +253,7 @@ final class DrawerView: UIView, UIGestureRecognizerDelegate {
 		guard abs(speed.x) > abs(speed.y) else { return false }
 		if isMoving { return true }
 		guard isOpen ? speed.x < 0 : canDrag && speed.x > 0 else { return false }
-		return !scrollsSideways(at: pan.location(in: self), to: speed.x)
+		return !handlesHorizontalDrag(at: pan.location(in: self), to: speed.x)
 	}
 
 	/// What scrolls sideways waits for the menu to say no. At its end it would only bounce.
@@ -262,10 +262,11 @@ final class DrawerView: UIView, UIGestureRecognizerDelegate {
 		return scroll.contentSize.width > scroll.bounds.width
 	}
 
-	/// Whether something under the finger scrolls sideways itself, and is not at its end.
-	private func scrollsSideways(at point: CGPoint, to direction: CGFloat) -> Bool {
+	/// Whether a control or a scroll view under the finger needs the drag.
+	private func handlesHorizontalDrag(at point: CGPoint, to direction: CGFloat) -> Bool {
 		var view = hitTest(point, with: nil)
 		while let now = view, now !== self {
+			if let slider = now as? SliderView, slider.isEnabled { return true }
 			if let scroll = now as? UIScrollView, scroll.isScrollEnabled {
 				let end = scroll.contentSize.width + scroll.adjustedContentInset.right - scroll.bounds.width
 				let x = scroll.contentOffset.x
