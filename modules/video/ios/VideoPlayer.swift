@@ -55,6 +55,18 @@ final class VideoPlayer: SharedObject {
 	private var outside: [OutsideSubtitles] = []
 	private var shownOutside: Int?
 	private var cueTicker: Any?
+	/// The qualities of the film, the one that plays, and the one that JavaScript chose.
+	private(set) var videoTracks: [VideoTrack] = []
+	private(set) var videoTrack: VideoTrack?
+	private(set) var preferredVideoTrack: VideoTrack?
+	/// The largest picture that AVFoundation picks by itself. Nil is no limit.
+	var maxResolution: CGSize? {
+		didSet {
+			if let size = maxResolution, size.width <= 0 || size.height <= 0 { maxResolution = nil }
+			limitQuality()
+		}
+	}
+	private var qualityLog: NSObjectProtocol?
 	/// Tells the view the line to draw, or nil.
 	var onCue: ((String?) -> Void)? {
 		didSet { showCue() }
@@ -148,6 +160,11 @@ final class VideoPlayer: SharedObject {
 		itemObservations = []
 		if let ended { NotificationCenter.default.removeObserver(ended) }
 		ended = nil
+		if let qualityLog { NotificationCenter.default.removeObserver(qualityLog) }
+		qualityLog = nil
+		videoTracks = []
+		preferredVideoTrack = nil
+		play(quality: nil)
 		guard let next, let url = URL(string: next.uri) else {
 			player.replaceCurrentItem(with: nil)
 			emit("sourceChange", ["source": NSNull(), "oldSource": old?.described ?? NSNull()])
@@ -169,6 +186,17 @@ final class VideoPlayer: SharedObject {
 			forName: .AVPlayerItemDidPlayToEndTime, object: item, queue: .main
 		) { [weak self] _ in self?.reachedEnd() }
 		player.replaceCurrentItem(with: item)
+		limitQuality()
+		qualityLog = NotificationCenter.default.addObserver(
+			forName: AVPlayerItem.newAccessLogEntryNotification, object: item, queue: .main
+		) { [weak self] _ in self?.findQuality() }
+		Task { @MainActor [weak self] in
+			let tracks = await VideoTrack.all(of: asset)
+			guard let self, self.player.currentItem === item else { return }
+			self.videoTracks = tracks
+			self.findQuality()
+			self.changed()
+		}
 		outside = next.subtitles.map { OutsideSubtitles(uri: $0.uri, language: $0.language, label: $0.label) }
 		shownOutside = nil
 		showCue()
@@ -204,6 +232,40 @@ final class VideoPlayer: SharedObject {
 			player.seek(to: .zero)
 			player.playImmediately(atRate: playbackRate)
 		}
+		changed()
+	}
+
+	// MARK: Quality
+
+	/// AVPlayer takes limits and no exact quality, so the chosen one is the most that it plays.
+	private func limitQuality() {
+		guard let item = player.currentItem else { return }
+		item.preferredMaximumResolution = preferredVideoTrack?.size ?? maxResolution ?? .zero
+		item.preferredPeakBitRate = preferredVideoTrack?.peakBitrate ?? 0
+	}
+
+	func prefer(quality id: String?) {
+		preferredVideoTrack = videoTracks.first { $0.id == id }
+		limitQuality()
+		changed()
+	}
+
+	/// The log of what was fetched has the bitrate of the quality, as the stream's list names it.
+	private func findQuality() {
+		if videoTracks.count < 2 {
+			play(quality: videoTracks.first)
+		} else if let bitrate = player.currentItem?.accessLog()?.events.last?.indicatedBitrate, bitrate > 0 {
+			play(quality: videoTracks.first { $0.peakBitrate == bitrate })
+		}
+	}
+
+	private func play(quality next: VideoTrack?) {
+		guard next?.id != videoTrack?.id else { return }
+		let old = videoTrack
+		videoTrack = next
+		emit(
+			"videoTrackChange",
+			["videoTrack": next?.described ?? NSNull(), "oldVideoTrack": old?.described ?? NSNull()])
 		changed()
 	}
 
@@ -305,6 +367,9 @@ final class VideoPlayer: SharedObject {
 			"subtitleTrack": selected(.legible),
 			"availableAudioTracks": available(.audible),
 			"audioTrack": selected(.audible),
+			"availableVideoTracks": videoTracks.map(\.described),
+			"videoTrack": videoTrack?.described ?? NSNull(),
+			"preferredVideoTrack": preferredVideoTrack?.described ?? NSNull(),
 		]
 	}
 
@@ -379,6 +444,7 @@ final class VideoPlayer: SharedObject {
 				"sourceLoad",
 				[
 					"videoSource": source?.described ?? NSNull(), "duration": duration,
+					"availableVideoTracks": videoTracks.map(\.described),
 					"availableSubtitleTracks": available(.legible), "availableAudioTracks": available(.audible),
 				])
 			emit("availableSubtitleTracksChange", ["availableSubtitleTracks": available(.legible)])
@@ -392,6 +458,7 @@ final class VideoPlayer: SharedObject {
 			if let ticker { player.removeTimeObserver(ticker) }
 			if let cueTicker { player.removeTimeObserver(cueTicker) }
 			if let ended { NotificationCenter.default.removeObserver(ended) }
+			if let qualityLog { NotificationCenter.default.removeObserver(qualityLog) }
 			observations = []
 			itemObservations = []
 			player.pause()

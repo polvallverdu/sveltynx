@@ -7,7 +7,9 @@ import type {
 	VideoPlayer,
 	VideoPlayerEvents,
 	VideoPlayerStatus,
+	VideoSize,
 	VideoSource,
+	VideoTrack,
 } from "./types.js";
 
 /** All that a component can show, which the phone sends in one event. */
@@ -27,6 +29,9 @@ interface State {
 	subtitleTrack: SubtitleTrack | null;
 	availableAudioTracks: AudioTrack[];
 	audioTrack: AudioTrack | null;
+	availableVideoTracks: VideoTrack[];
+	videoTrack: VideoTrack | null;
+	preferredVideoTrack: VideoTrack | null;
 }
 
 /** The methods of the phone's player. Its values are read through `value` and `assign`. */
@@ -178,6 +183,24 @@ export class NativeVideoPlayer extends Native implements VideoPlayer {
 	}
 	set audioTrack(track: AudioTrack | null) {
 		this.#assign("audioTrack", track);
+	}
+	get availableVideoTracks() {
+		return this.#read().availableVideoTracks;
+	}
+	get videoTrack() {
+		return this.#read().videoTrack;
+	}
+	get preferredVideoTrack() {
+		return this.#read().preferredVideoTrack;
+	}
+	set preferredVideoTrack(track: VideoTrack | null) {
+		this.#assign("preferredVideoTrack", track);
+	}
+	get maxResolution() {
+		return this.#value<VideoSize | null>("maxResolution");
+	}
+	set maxResolution(size: VideoSize | null) {
+		Reflect.set(Native.prototype, "maxResolution", size, this);
 	}
 
 	override replace(source: VideoSource): void {

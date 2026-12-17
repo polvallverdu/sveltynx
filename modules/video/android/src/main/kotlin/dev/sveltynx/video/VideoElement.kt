@@ -38,7 +38,7 @@ open class VideoElement(context: LynxContext) : Element<PlayerView>(context) {
 		val view = LayoutInflater.from(context).inflate(surfaceLayout(), null) as PlayerView
 		// An opaque texture turns dark while it fades.
 		(view.videoSurfaceView as? TextureView)?.isOpaque = false
-		// The speed, the sound and the quality are in the controls' menu already.
+		// The speed and the sound are in the controls' menu already.
 		view.setShowSubtitleButton(true)
 		return view
 	}

@@ -54,6 +54,18 @@ final class VideoModule: NativeModule {
 			video.property("audioTrack", get: { $0.selected(.audible) }) { player, args in
 				player.select(.audible, try Self.optionsOrNil(args, 0)?.stringOrNil("id"))
 			}
+			video.property("preferredVideoTrack", get: { $0.preferredVideoTrack?.described ?? NSNull() }) { player, args in
+				player.prefer(quality: try Self.optionsOrNil(args, 0)?.stringOrNil("id"))
+			}
+			video.property(
+				"maxResolution",
+				get: { player -> Any in
+					player.maxResolution.map { ["width": Double($0.width), "height": Double($0.height)] } ?? NSNull()
+				}
+			) { player, args in
+				let size = try Self.optionsOrNil(args, 0)
+				player.maxResolution = try size.map { CGSize(width: try $0.double("width"), height: try $0.double("height")) }
+			}
 		}
 	}
 

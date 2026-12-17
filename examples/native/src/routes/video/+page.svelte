@@ -51,6 +51,7 @@
 	let big: ReturnType<typeof VideoView> | undefined = $state();
 	const shownEvents: string[] = [];
 	let frames = $state(0);
+	let bigFrames = 0;
 
 	const checks = {
 		'an MP4 loads and knows its length': async () => {
@@ -148,6 +149,43 @@
 			await until('the subtitles to hide', () => player.subtitleTrack === null);
 			player.release();
 		},
+		'a stream has its qualities, and plays the one chosen': async () => {
+			const player = createVideoPlayer(address('/media/film/qualities.m3u8'));
+			player.muted = true;
+			const told: (number | undefined)[] = [];
+			player.addListener('videoTrackChange', ({ videoTrack }) => told.push(videoTrack?.size.height));
+			await ready(player);
+			await until('the qualities', () => player.availableVideoTracks.length === 2);
+			const small = player.availableVideoTracks.find(({ size }) => size.height === 90) ?? null;
+			equal([small?.size, small?.peakBitrate, small?.mimeType, small?.url?.endsWith('/low.m3u8')], [{ width: 160, height: 90 }, 110000, 'video/avc', true]);
+			equal(player.preferredVideoTrack, null);
+			player.preferredVideoTrack = small;
+			equal(player.preferredVideoTrack?.id, small?.id);
+			player.play();
+			await until('the small picture', () => player.videoTrack?.size.height === 90);
+			player.preferredVideoTrack = player.availableVideoTracks.find(({ size }) => size.height === 180) ?? null;
+			await until('the large picture', () => player.videoTrack?.size.height === 180);
+			equal(told.slice(-2), [90, 180]);
+			player.preferredVideoTrack = null;
+			equal(player.preferredVideoTrack, null);
+			player.release();
+		},
+		'a limit of the size keeps the larger qualities out': async () => {
+			const player = createVideoPlayer(null);
+			player.muted = true;
+			player.maxResolution = { width: 160, height: 90 };
+			const heights: (number | undefined)[] = [];
+			player.addListener('videoTrackChange', ({ videoTrack }) => heights.push(videoTrack?.size.height));
+			player.replace(address('/media/film/qualities.m3u8'));
+			await ready(player);
+			player.play();
+			await until('the time to go on', () => player.currentTime >= 3, 8000);
+			equal([player.maxResolution, player.videoTrack?.size.height], [{ width: 160, height: 90 }, 90]);
+			if (heights.includes(180)) throw new Error(`it played ${heights}`);
+			player.maxResolution = null;
+			equal(player.maxResolution, null);
+			player.release();
+		},
 		'subtitles from a file of their own': async () => {
 			const player = createVideoPlayer({ uri: film, subtitles: [outside] });
 			await ready(player);
@@ -231,6 +269,27 @@
 			if (!(inside > before + 1 && after > inside + 0.1)) throw new Error(`times ${before}, ${inside}, ${after}`);
 			console.info(`CHECK NOTE video: ${before.toFixed(2)} s before, ${inside.toFixed(2)} s full screen, ${after.toFixed(2)} s after`);
 		},
+		'a film at its end keeps its last picture in another view': async () => {
+			if (device.platform === 'web') return;
+			let ends = 0;
+			const listening = captioned.addListener('playToEnd', () => ends++);
+			captioned.currentTime = 11.7;
+			captioned.play();
+			await until('the end', () => ends > 0, 4000);
+			const pictures = bigFrames;
+			await big?.enterFullscreen();
+			await until('the picture full screen', () => bigFrames > pictures, 3000);
+			await big?.exitFullscreen();
+			await until('the picture back', () => bigFrames > pictures + 1, 3000);
+			await sleep(500);
+			equal([ends, captioned.playing, captioned.status, Math.round(captioned.currentTime)], [1, false, 'readyToPlay', 12]);
+			captioned.play();
+			await until('the start', () => captioned.playing && captioned.currentTime < 2, 3000);
+			captioned.pause();
+			equal(ends, 1);
+			listening.remove();
+			captioned.currentTime = 5.5;
+		},
 		'a cached film plays again without the network': async () => {
 			// The browser keeps its own cache.
 			if (device.platform === 'web') return;
@@ -283,6 +342,7 @@
 		<VideoView
 			bind:this={big}
 			player={captioned}
+			onfirstframerender={() => bigFrames++}
 			class="aspect-video w-full"
 			onfullscreenenter={() => shownEvents.push('fullscreenenter')}
 			onfullscreenexit={() => shownEvents.push('fullscreenexit')}

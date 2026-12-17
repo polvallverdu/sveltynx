@@ -60,6 +60,31 @@ export interface AudioTrack {
 	label: string | null;
 }
 
+/** In pixels. */
+export interface VideoSize {
+	width: number;
+	height: number;
+}
+
+/** One of the qualities a film comes in. */
+export interface VideoTrack {
+	id: string;
+	/** The address of this quality in an HLS stream. Null on iOS before 26. */
+	url: string | null;
+	size: VideoSize;
+	mimeType: string | null;
+	/** Whether the phone can play it. Only Android knows; elsewhere it is true. */
+	isSupported: boolean;
+	/** In bits per second. */
+	averageBitrate: number | null;
+	peakBitrate: number | null;
+	/** @deprecated Use `peakBitrate` or `averageBitrate`. */
+	bitrate: number | null;
+	/** In pictures per second. */
+	frameRate: number | null;
+	videoRange: "sdr" | "hlg" | "pq";
+}
+
 export interface PlayerError {
 	message: string;
 }
@@ -79,6 +104,7 @@ export interface VideoPlayerEvents {
 	sourceLoad: {
 		videoSource: VideoSource;
 		duration: number;
+		availableVideoTracks: VideoTrack[];
 		availableSubtitleTracks: SubtitleTrack[];
 		availableAudioTracks: AudioTrack[];
 	};
@@ -93,6 +119,8 @@ export interface VideoPlayerEvents {
 		subtitleTrack: SubtitleTrack | null;
 		oldSubtitleTrack?: SubtitleTrack | null;
 	};
+	/** The quality that plays changed, chosen or by the speed of the network. */
+	videoTrackChange: { videoTrack: VideoTrack | null; oldVideoTrack?: VideoTrack | null };
 }
 
 /**
@@ -125,6 +153,17 @@ export interface VideoPlayer {
 	subtitleTrack: SubtitleTrack | null;
 	readonly availableAudioTracks: AudioTrack[];
 	audioTrack: AudioTrack | null;
+	/** The qualities of the film. On the web only those of an HLS stream. */
+	readonly availableVideoTracks: VideoTrack[];
+	/** The quality that plays now. To choose one, set `preferredVideoTrack`. */
+	readonly videoTrack: VideoTrack | null;
+	/**
+	 * The quality to play, or `null`, the default, for the best that the network allows. Another film
+	 * starts with `null`. iOS takes it as the most it plays, and can go lower.
+	 */
+	preferredVideoTrack: VideoTrack | null;
+	/** The largest picture to choose by itself, or `null` for no limit. It stays for the next film. */
+	maxResolution: VideoSize | null;
 	play(): void;
 	pause(): void;
 	/** Another film in its place. */

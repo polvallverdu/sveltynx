@@ -9,7 +9,9 @@ import type {
 	VideoPlayerEvents,
 	VideoPlayerStatus,
 	VideoPool,
+	VideoSize,
 	VideoSource,
+	VideoTrack,
 	VideoViewComponent,
 } from "./types.js";
 import View from "./web/VideoView.svelte";
@@ -35,6 +37,7 @@ const CHANGES = [
 	"ended",
 	"error",
 	"emptied",
+	"qualitychange",
 ];
 
 /** The names that browsers give the kinds of DRM. */
@@ -51,6 +54,8 @@ const isHls = (source: { uri: string; contentType?: string }) =>
 
 /** The engine of Video.js for HLS, which drives hls.js. */
 type HlsAdapter = InstanceType<typeof import("@videojs/hlsjs-video").HlsJsAdapter>;
+/** Its type names the usual heights only, but it takes any. */
+type Limit = NonNullable<NonNullable<HlsAdapter["source"]>["maxAutoResolution"]>;
 
 /**
  * What the engine knows and a browser's element does not. The controls of Video.js look for these on
@@ -64,6 +69,30 @@ const ENGINE_VALUES = [
 	"liveEdgeStart",
 	"targetLiveWindow",
 ] as const;
+
+/** The names of codecs as Android and iOS tell them, by the start of their name in a stream. */
+const CODECS: Record<string, string> = {
+	avc1: "video/avc",
+	avc3: "video/avc",
+	hvc1: "video/hevc",
+	hev1: "video/hevc",
+	dvh1: "video/dolby-vision",
+	dvhe: "video/dolby-vision",
+	av01: "video/av01",
+	vp09: "video/x-vnd.on2.vp9",
+};
+
+/** The events of the engine's list of qualities, which become our "qualitychange" on the element. */
+const QUALITY_EVENTS = ["addrendition", "removerendition", "change", "activechange"] as const;
+
+/**
+ * A limit as the engine takes it: the height of a 16:9 picture with as many pixels. Rounded up, so a
+ * quality of exactly this size is within it.
+ */
+export function limitOf(size: VideoSize | null): Limit | undefined {
+	if (!size || !(size.width > 0 && size.height > 0)) return undefined;
+	return `${Math.ceil(Math.sqrt((size.width * size.height * 9) / 16))}p` as Limit;
+}
 
 const trackOf = (
 	track: { id: string; language?: string | null; label?: string | null },
@@ -84,6 +113,7 @@ class WebVideoPlayer implements VideoPlayer {
 	#tellsError = false;
 	#released = false;
 	#interval = 0;
+	#maxResolution: VideoSize | null = null;
 	#timer: ReturnType<typeof setInterval> | undefined;
 	#listeners = new Map<string, Set<(data: never) => void>>();
 	#subscribe = createSubscriber((changed) => {
@@ -173,6 +203,7 @@ class WebVideoPlayer implements VideoPlayer {
 			this.#emit("sourceLoad", {
 				videoSource: this.#source,
 				duration: this.duration,
+				availableVideoTracks: this.availableVideoTracks,
 				availableSubtitleTracks: this.availableSubtitleTracks,
 				availableAudioTracks: this.availableAudioTracks,
 			});
@@ -208,6 +239,16 @@ class WebVideoPlayer implements VideoPlayer {
 		};
 		video.textTracks.addEventListener("addtrack", tracksChanged);
 		video.textTracks.addEventListener("change", tracksChanged);
+		let quality: VideoTrack | null = null;
+		const qualityChanged = () => {
+			const playing = this.videoTrack;
+			if (playing?.url === quality?.url) return;
+			const oldVideoTrack = quality;
+			quality = playing;
+			this.#emit("videoTrackChange", { videoTrack: playing, oldVideoTrack });
+		};
+		video.addEventListener("qualitychange", qualityChanged);
+		video.addEventListener("emptied", qualityChanged);
 		document.addEventListener("visibilitychange", () => {
 			if (document.visibilityState === "hidden" && !this.staysActiveInBackground) video.pause();
 		});
@@ -351,6 +392,51 @@ class WebVideoPlayer implements VideoPlayer {
 		});
 	}
 
+	get availableVideoTracks(): VideoTrack[] {
+		this.#read();
+		return (this.#hls?.engine?.levels ?? []).map((level, index) => ({
+			id: String(index),
+			url: level.url[0] ?? null,
+			size: { width: level.width, height: level.height },
+			mimeType: CODECS[level.videoCodec?.slice(0, 4) ?? ""] ?? null,
+			isSupported: true,
+			averageBitrate: level.averageBitrate || null,
+			peakBitrate: level.maxBitrate || null,
+			bitrate: level.maxBitrate || level.averageBitrate || null,
+			frameRate: level.frameRate || null,
+			videoRange: level.videoRange === "PQ" ? "pq" : level.videoRange === "HLG" ? "hlg" : "sdr",
+		}));
+	}
+	#quality(is: "active" | "selected"): VideoTrack | null {
+		const tracks = this.availableVideoTracks;
+		const rendition = [...(this.#hls?.videoRenditions ?? [])].find((rendition) => rendition[is]);
+		return tracks.find((track) => track.id === rendition?.id) ?? null;
+	}
+	get videoTrack() {
+		return this.#quality("active");
+	}
+	get preferredVideoTrack() {
+		return this.#quality("selected");
+	}
+	set preferredVideoTrack(wanted: VideoTrack | null) {
+		const list = this.#hls?.videoRenditions;
+		if (list) list.selectedIndex = [...list].findIndex(({ id }) => id === wanted?.id);
+	}
+	get maxResolution() {
+		return this.#maxResolution;
+	}
+	set maxResolution(size: VideoSize | null) {
+		this.#maxResolution = limitOf(size) ? size : null;
+		const hls = this.#hls;
+		if (!hls?.source) return;
+		const { maxAutoResolution: _, ...source } = hls.source;
+		hls.source = { ...source, ...this.#limit() };
+	}
+	#limit() {
+		const maxAutoResolution = limitOf(this.#maxResolution);
+		return maxAutoResolution ? { maxAutoResolution } : {};
+	}
+
 	#alive(): HTMLVideoElement | undefined {
 		if (this.#released) throw new Error("This video player was released");
 		return this.video;
@@ -423,8 +509,21 @@ class WebVideoPlayer implements VideoPlayer {
 			video.dispatchEvent(new Event("error"));
 			this.#tellsError = false;
 		});
+		// Its list of qualities is there once it starts to load.
+		hls.addEventListener(
+			"loadstart",
+			() => {
+				for (const event of QUALITY_EVENTS) {
+					hls.videoRenditions?.addEventListener(event, () => {
+						if (this.#hls === hls) video.dispatchEvent(new Event("qualitychange"));
+					});
+				}
+			},
+			{ once: true },
+		);
 		this.#hls = hls;
 		hls.source = {
+			...this.#limit(),
 			src: source.uri,
 			type: "application/vnd.apple.mpegurl",
 			...(drm

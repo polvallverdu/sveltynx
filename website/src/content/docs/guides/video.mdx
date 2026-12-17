@@ -107,6 +107,27 @@ const player = createVideoPlayer({
 
 On iOS the app draws these over the film itself, in a plain style, as AVFoundation shows only the stream's own.
 
+## Quality
+
+A stream often comes in several qualities, and the player takes the best that the network allows. `player.availableVideoTracks` lists them, and `player.videoTrack` is the one that plays now. Set `preferredVideoTrack` to choose one, and `null` to leave it to the player again:
+
+```svelte
+<text ontap={() => (player.preferredVideoTrack = null)}>
+	Auto{player.preferredVideoTrack ? '' : ` (${player.videoTrack?.size.height ?? '…'}p)`}
+</text>
+{#each player.availableVideoTracks as track (track.id)}
+	<text ontap={() => (player.preferredVideoTrack = track)}>{track.size.height}p</text>
+{/each}
+```
+
+The new quality starts with the next part of the film, so it can take some seconds to show. To only keep large pictures out, such as in a small view or to spare data, set a limit. It stays when the player gets another film:
+
+```ts
+player.maxResolution = { width: 1280, height: 720 };
+```
+
+`preferredVideoTrack` is ours; the rest is as in expo-video. On iOS the one you choose is the most that plays, as AVPlayer takes only limits, so a slow network can still go lower. On the website the qualities are those of HLS streams played by hls.js, so not on an iPhone's browser, where the list is empty.
+
 ## Protected films
 
 A film with DRM says which system it uses and where its licence comes from:

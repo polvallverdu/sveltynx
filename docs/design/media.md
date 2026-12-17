@@ -713,7 +713,9 @@ not compiled. Where the plan above and the code differ, the code is right:
   player's own `<video>`, and its engine, which is hls.js, plays every HLS stream, as Chrome's own HLS
   shows no subtitles. The element lends the engine's qualities and sound tracks to the controls.
   The controls offer speed, subtitles and sound track on Android and the web, and the quality only on the
-  web: Media3's menu has none, and the player's API cannot choose it yet, as expo-video's `videoTrack` does.
+  web: Media3's menu has none. Expo only lists the qualities and limits them (`maxResolution`), so
+  `preferredVideoTrack`, which chooses one, is ours. At the end of a film Media3 has no picture left for
+  another view, so the player goes back a millisecond to draw the last one.
   Subtitles in files of their own are drawn by the app on
   iOS. DRM is Widevine, PlayReady and ClearKey on Android, checked with Google's test film; FairPlay
   on iOS uses `AVContentKeySession` and has never run.

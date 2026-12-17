@@ -7,6 +7,7 @@ import android.os.Looper
 import androidx.annotation.OptIn
 import androidx.media3.common.AudioAttributes
 import androidx.media3.common.C
+import androidx.media3.common.Format
 import androidx.media3.common.MediaItem
 import androidx.media3.common.MimeTypes
 import androidx.media3.common.PlaybackException
@@ -18,7 +19,10 @@ import androidx.media3.common.util.UnstableApi
 import androidx.media3.datasource.DefaultDataSource
 import androidx.media3.datasource.DefaultHttpDataSource
 import androidx.media3.datasource.cache.CacheDataSource
+import androidx.media3.exoplayer.DecoderReuseEvaluation
 import androidx.media3.exoplayer.ExoPlayer
+import androidx.media3.exoplayer.analytics.AnalyticsListener
+import androidx.media3.exoplayer.hls.HlsManifest
 import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
 import androidx.media3.ui.PlayerView
 import dev.sveltynx.Options
@@ -73,6 +77,35 @@ private fun Tracks.Group.describe(index: Int): Map<String, Any?> {
 	return mapOf("id" to "${mediaTrackGroup.id}:$index", "language" to format.language, "label" to format.label)
 }
 
+private fun known(value: Int) = value.takeIf { it != Format.NO_VALUE }
+
+/** Whether two formats are one quality. Media3 gives no id to the picture of a stream that has the sound with it. */
+@OptIn(UnstableApi::class)
+private fun Format.isQuality(other: Format) = width == other.width && height == other.height && peakBitrate == other.peakBitrate &&
+	(id == null || other.id == null || id == other.id)
+
+/** One of the qualities of the film, as JavaScript knows it. */
+@OptIn(UnstableApi::class)
+private fun Tracks.Group.describeVideo(index: Int, manifest: HlsManifest?): Map<String, Any?> {
+	val format = getTrackFormat(index)
+	return mapOf(
+		"id" to "${mediaTrackGroup.id}:$index",
+		"url" to manifest?.multivariantPlaylist?.variants?.firstOrNull { it.format.isQuality(format) }?.url?.toString(),
+		"size" to mapOf("width" to (known(format.width) ?: 0), "height" to (known(format.height) ?: 0)),
+		"mimeType" to (format.sampleMimeType ?: MimeTypes.getVideoMediaMimeType(format.codecs)),
+		"isSupported" to isTrackSupported(index),
+		"averageBitrate" to known(format.averageBitrate),
+		"peakBitrate" to known(format.peakBitrate),
+		"bitrate" to known(format.bitrate),
+		"frameRate" to format.frameRate.takeIf { it > 0 }?.toDouble(),
+		"videoRange" to when (format.colorInfo?.colorTransfer) {
+			C.COLOR_TRANSFER_HLG -> "hlg"
+			C.COLOR_TRANSFER_ST2084 -> "pq"
+			else -> "sdr"
+		},
+	)
+}
+
 /**
  * A player of Media3 that JavaScript holds. A `<VideoView>` shows it by its [key]; it ends with its
  * page, or before with `release()`. Everything here runs on the main thread.
@@ -90,7 +123,13 @@ class VideoPlayer internal constructor(
 			true,
 		)
 		.build()
-		.also { it.addListener(this) }
+		.also {
+			it.addListener(this)
+			it.addAnalyticsListener(object : AnalyticsListener {
+				override fun onVideoInputFormatChanged(time: AnalyticsListener.EventTime, format: Format, reuse: DecoderReuseEvaluation?) =
+					qualityChanged()
+			})
+		}
 
 	/** The view that shows it. One at a time, as one picture comes out of a player. */
 	internal var view: PlayerView? = null
@@ -156,6 +195,9 @@ class VideoPlayer internal constructor(
 		source = next
 		error = null
 		isLoadTold = false
+		shownEnd = null
+		// A quality is one of the old film's.
+		select(C.TRACK_TYPE_VIDEO, null)
 		if (next == null) exo.clearMediaItems()
 		else {
 			val http = DefaultHttpDataSource.Factory()
@@ -214,7 +256,7 @@ class VideoPlayer internal constructor(
 	fun pause() = exo.pause()
 
 	var currentTime: Double
-		get() = exo.currentPosition.coerceAtLeast(0) / 1000.0
+		get() = if (shownEnd != null) duration else exo.currentPosition.coerceAtLeast(0) / 1000.0
 		set(seconds) {
 			exo.seekTo((seconds.coerceAtLeast(0.0) * 1000).toLong())
 			changed()
@@ -248,6 +290,41 @@ class VideoPlayer internal constructor(
 	val availableAudioTracks get() = available(C.TRACK_TYPE_AUDIO)
 	val audioTrack get() = selected(C.TRACK_TYPE_AUDIO)
 
+	private fun videoTracks() = tracks(C.TRACK_TYPE_VIDEO).flatMap { group -> (0 until group.length).map { group to it } }
+
+	private fun describe(track: Pair<Tracks.Group, Int>) = track.first.describeVideo(track.second, exo.currentManifest as? HlsManifest)
+
+	val availableVideoTracks get() = videoTracks().map(::describe)
+	/**
+	 * Of a stream that adapts, Media3 selects many, and the decoder says which it plays. Between two it
+	 * plays none, which is still the old one for JavaScript.
+	 */
+	val videoTrack: Map<String, Any?>? get() {
+		val playing = exo.videoFormat ?: return oldVideoTrack.takeIf { it in availableVideoTracks }
+		return videoTracks().firstOrNull { (group, i) -> group.getTrackFormat(i).isQuality(playing) }?.let(::describe)
+	}
+	val preferredVideoTrack get() = videoTracks().firstOrNull { (group, i) ->
+		exo.trackSelectionParameters.overrides[group.mediaTrackGroup]?.trackIndices?.contains(i) == true
+	}?.let(::describe)
+
+	/** The largest picture that Media3 picks by itself: width and height. */
+	var maxResolution: Pair<Int, Int>? = null
+		set(value) {
+			field = value?.takeIf { it.first > 0 && it.second > 0 }
+			val (width, height) = field ?: (Int.MAX_VALUE to Int.MAX_VALUE)
+			exo.trackSelectionParameters = exo.trackSelectionParameters.buildUpon().setMaxVideoSize(width, height).build()
+		}
+
+	private var oldVideoTrack: Map<String, Any?>? = null
+
+	private fun qualityChanged() {
+		val track = videoTrack
+		if (track == oldVideoTrack) return
+		emit("videoTrackChange", mapOf("videoTrack" to track, "oldVideoTrack" to oldVideoTrack))
+		oldVideoTrack = track
+		changed()
+	}
+
 	/** All that a component can show, in one call. */
 	fun state(): Map<String, Any?> = mapOf(
 		"playing" to exo.isPlaying,
@@ -265,6 +342,9 @@ class VideoPlayer internal constructor(
 		"subtitleTrack" to subtitleTrack,
 		"availableAudioTracks" to availableAudioTracks,
 		"audioTrack" to audioTrack,
+		"availableVideoTracks" to availableVideoTracks,
+		"videoTrack" to videoTrack,
+		"preferredVideoTrack" to preferredVideoTrack,
 	)
 
 	/** Moves the picture to [target], from the view that had it. */
@@ -273,8 +353,24 @@ class VideoPlayer internal constructor(
 		if (old === target) return
 		if (old != null) PlayerView.switchTargetView(exo, old, target) else target.player = exo
 		view = target
-		// A paused player draws nothing on a new surface until it has a frame again. At the end it stays black.
-		if (!exo.isPlaying && exo.playbackState == Player.STATE_READY) exo.seekTo(exo.currentPosition)
+		// A paused player draws nothing on a new surface until it has a frame again.
+		if (!exo.isPlaying && exo.playbackState == Player.STATE_READY && shownEnd == null) exo.seekTo(exo.currentPosition)
+		// At the end it has none, so it goes back to the last one. For JavaScript it is still at the end.
+		if ((exo.playbackState == Player.STATE_ENDED || shownEnd != null) && exo.duration > 1) {
+			// Media3 ignores a seek to where it is, so another view gets another millisecond.
+			val place = exo.duration - if (shownEnd == exo.duration - 1) 2 else 1
+			shownEnd = place
+			exo.pause()
+			exo.seekTo(place)
+		}
+	}
+
+	/** Where the player is, in milliseconds, to show the last picture of a film that ended. */
+	private var shownEnd: Long? = null
+
+	/** Play starts again from there too, also by the button of the controls. */
+	override fun onPlayWhenReadyChanged(playWhenReady: Boolean, reason: Int) {
+		if (playWhenReady && shownEnd != null) exo.seekTo(0)
 	}
 
 	internal fun hide(target: PlayerView) {
@@ -319,6 +415,7 @@ class VideoPlayer internal constructor(
 	private fun updateStatus() {
 		val next = when {
 			error != null -> "error"
+			shownEnd != null -> "readyToPlay"
 			exo.playbackState == Player.STATE_BUFFERING -> "loading"
 			exo.playbackState == Player.STATE_READY || exo.playbackState == Player.STATE_ENDED -> "readyToPlay"
 			source != null && exo.playbackState == Player.STATE_IDLE -> "loading"
@@ -336,6 +433,7 @@ class VideoPlayer internal constructor(
 				mapOf(
 					"videoSource" to source?.let(::describe),
 					"duration" to duration,
+					"availableVideoTracks" to availableVideoTracks,
 					"availableSubtitleTracks" to availableSubtitleTracks,
 					"availableAudioTracks" to availableAudioTracks,
 				),
@@ -369,6 +467,7 @@ class VideoPlayer internal constructor(
 
 	override fun onPositionDiscontinuity(old: Player.PositionInfo, new: Player.PositionInfo, reason: Int) {
 		if (reason == Player.DISCONTINUITY_REASON_AUTO_TRANSITION) emit("playToEnd")
+		if (new.positionMs != shownEnd) shownEnd = null
 		changed()
 	}
 
@@ -386,6 +485,7 @@ class VideoPlayer internal constructor(
 			emit("subtitleTrackChange", mapOf("subtitleTrack" to subtitle, "oldSubtitleTrack" to oldSubtitle))
 			oldSubtitle = subtitle
 		}
+		qualityChanged()
 		changed()
 	}
 

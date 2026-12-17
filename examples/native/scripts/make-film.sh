@@ -48,3 +48,16 @@ for part in "$out"/film/main*.vtt; do
 	sed -i "1a X-TIMESTAMP-MAP=MPEGTS:$ticks,LOCAL:00:00:00.000" "$part"
 done
 ls -la "$out/film.mp4" "$out/film.vtt" "$out/film"
+
+# The same stream in two qualities, 160x90 and the 320x180 of above, to choose between.
+ffmpeg -hide_banner -loglevel error -y -i "$out/film.mp4" -vf scale=160:90 \
+	-c:v libx264 -profile:v baseline -b:v 40k -g 60 -keyint_min 60 -sc_threshold 0 -pix_fmt yuv420p -c:a copy \
+	-muxdelay 0 -muxpreload 0 -f hls -hls_time 2 -hls_playlist_type vod -hls_segment_filename "$out/film/low%d.ts" "$out/film/low.m3u8"
+cat > "$out/film/qualities.m3u8" <<'END'
+#EXTM3U
+#EXT-X-VERSION:3
+#EXT-X-STREAM-INF:BANDWIDTH=138367,AVERAGE-BANDWIDTH=134106,RESOLUTION=320x180,FRAME-RATE=30.000,CODECS="avc1.42c00d,mp4a.40.2"
+main.m3u8
+#EXT-X-STREAM-INF:BANDWIDTH=110000,AVERAGE-BANDWIDTH=108000,RESOLUTION=160x90,FRAME-RATE=30.000,CODECS="avc1.42c00b,mp4a.40.2"
+low.m3u8
+END

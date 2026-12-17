@@ -57,6 +57,12 @@ class VideoModule : Module() {
 			property("audioTrack", { it.audioTrack }) { player, args ->
 				player.select(C.TRACK_TYPE_AUDIO, args.optionsOrNull(0)?.stringOrNull("id"))
 			}
+			property("preferredVideoTrack", { it.preferredVideoTrack }) { player, args ->
+				player.select(C.TRACK_TYPE_VIDEO, args.optionsOrNull(0)?.stringOrNull("id"))
+			}
+			property("maxResolution", { it.maxResolution?.let { (width, height) -> mapOf("width" to width, "height" to height) } }) { player, args ->
+				player.maxResolution = args.optionsOrNull(0)?.let { it.int("width") to it.int("height") }
+			}
 		}
 	}
 
