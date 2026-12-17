@@ -1,0 +1,50 @@
+---
+title: Badge
+description: A small label, such as a status or a count.
+---
+
+import { Aside } from '@astrojs/starlight/components';
+import lightShot from '../../../assets/shots/badge-light.png';
+import darkShot from '../../../assets/shots/badge-dark.png';
+
+A small label, such as a status or a count. It has the looks that [`Button`](/components/button/) has, without `ghost`.
+
+Copy it into your app with `bunx sveltynx add Badge`. It is yours from then on. See [`sveltynx add`](/components/sveltynx-add/).
+
+```ts
+import Badge from '#lib/components/ui/Badge.svelte';
+```
+
+## Example
+
+```svelte title="src/routes/+page.svelte" check="shots/badge"
+<script lang="ts">
+	import Badge from '#lib/components/ui/Badge.svelte';
+</script>
+
+<view class="flex flex-row flex-wrap items-center gap-2 p-4">
+	<Badge>New</Badge>
+	<Badge variant="secondary">Draft</Badge>
+	<Badge variant="destructive">Late</Badge>
+	<Badge variant="outline">3</Badge>
+</view>
+```
+
+<figure>
+	<img class="only-light" src={lightShot.src} width={lightShot.width / 2} height={lightShot.height / 2} alt="Badge in light colors" />
+	<img class="only-dark" src={darkShot.src} width={darkShot.width / 2} height={darkShot.height / 2} alt="Badge in dark colors" />
+	<figcaption>The website version, in Chrome. Not a phone.</figcaption>
+</figure>
+
+## Props
+
+| Prop | Type | Default | What it does |
+| ---- | ---- | ------- | ------------ |
+| `children` | `Snippet` |  | The text. It is drawn in a `<text>` |
+| `variant` | `"default"`, `"secondary"`, `"destructive"` or `"outline"` | `"default"` | The look |
+| `class` | `string` | `""` | Added to its classes |
+
+## Good to know
+
+- It fills the width of a column, as any `<view>` does. Put it in a `flex flex-row` to keep it small.
+- It is not a button. For something to tap, use [`Button`](/components/button/) with `size="sm"`.

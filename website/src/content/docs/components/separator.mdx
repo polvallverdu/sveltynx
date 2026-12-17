@@ -1,0 +1,52 @@
+---
+title: Separator
+description: A thin line between things.
+---
+
+import { Aside } from '@astrojs/starlight/components';
+import lightShot from '../../../assets/shots/separator-light.png';
+import darkShot from '../../../assets/shots/separator-dark.png';
+
+A thin line between things, across or down.
+
+Copy it into your app with `bunx sveltynx add Separator`. It is yours from then on. See [`sveltynx add`](/components/sveltynx-add/).
+
+```ts
+import Separator from '#lib/components/ui/Separator.svelte';
+```
+
+## Example
+
+```svelte title="src/routes/+page.svelte" check="shots/separator"
+<script lang="ts">
+	import Separator from '#lib/components/ui/Separator.svelte';
+</script>
+
+<view class="flex flex-col gap-3 p-4">
+	<text class="text-foreground">Above</text>
+	<Separator />
+	<view class="flex h-6 flex-row items-center gap-3">
+		<text class="text-foreground">Left</text>
+		<Separator orientation="vertical" />
+		<text class="text-foreground">Right</text>
+	</view>
+</view>
+```
+
+<figure>
+	<img class="only-light" src={lightShot.src} width={lightShot.width / 2} height={lightShot.height / 2} alt="Separator in light colors" />
+	<img class="only-dark" src={darkShot.src} width={darkShot.width / 2} height={darkShot.height / 2} alt="Separator in dark colors" />
+	<figcaption>The website version, in Chrome. Not a phone.</figcaption>
+</figure>
+
+## Props
+
+| Prop | Type | Default | What it does |
+| ---- | ---- | ------- | ------------ |
+| `orientation` | `"horizontal"` or `"vertical"` | `"horizontal"` | `vertical` is a line down, for the children of a `flex-row` |
+| `class` | `string` | `""` | Added to its classes |
+
+## Good to know
+
+- The line is 1 pixel wide in `--border`. A vertical one stretches to the height of the row.
+- It is decoration, so a screen reader skips it.

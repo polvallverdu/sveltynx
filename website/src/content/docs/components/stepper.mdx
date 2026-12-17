@@ -1,0 +1,58 @@
+---
+title: Stepper
+description: A number with a button to lower it and a button to raise it.
+---
+
+import { Aside } from '@astrojs/starlight/components';
+import lightShot from '../../../assets/shots/stepper-light.png';
+import darkShot from '../../../assets/shots/stepper-dark.png';
+
+A number with a minus and a plus, for a small count such as a quantity.
+
+Copy it into your app with `bunx sveltynx add Stepper`. It is yours from then on. See [`sveltynx add`](/components/sveltynx-add/).
+
+```ts
+import Stepper from '#lib/components/ui/Stepper.svelte';
+```
+
+## Example
+
+```svelte title="src/routes/+page.svelte" check="shots/stepper"
+<script lang="ts">
+	import Stepper from '#lib/components/ui/Stepper.svelte';
+
+	let quantity = $state(2);
+	let rating = $state(3.5);
+</script>
+
+<view class="flex flex-col gap-4 p-4">
+	<Stepper label="Quantity" name="quantity" min={0} max={10} bind:value={quantity} />
+	<Stepper label="Rating" min={0} max={5} step={0.5} bind:value={rating} />
+</view>
+```
+
+<figure>
+	<img class="only-light" src={lightShot.src} width={lightShot.width / 2} height={lightShot.height / 2} alt="Stepper in light colors" />
+	<img class="only-dark" src={darkShot.src} width={darkShot.width / 2} height={darkShot.height / 2} alt="Stepper in dark colors" />
+	<figcaption>The website version, in Chrome. Not a phone.</figcaption>
+</figure>
+
+## Props
+
+| Prop | Type | Default | What it does |
+| ---- | ---- | ------- | ------------ |
+| `value` | `number` | `0` | The number. Use `bind:value` |
+| `min` | `number` |  | The lowest. The minus is dimmed there |
+| `max` | `number` |  | The highest. The plus is dimmed there |
+| `step` | `number` | `1` | How much a tap adds or takes. It can have decimals |
+| `label` | `string` |  | Text above it. Screen readers say "Decrease" and "Increase" with it |
+| `name` | `string` |  | Its name in a form, which gets the number |
+| `disabled` | `boolean` | `false` | Dims it and stops taps |
+| `onchange` | `(value: number) => void` |  | Called after a tap, with the new value |
+| `class` | `string` | `""` | Added to its classes |
+
+## Good to know
+
+- The buttons are 48 pixels square.
+- It draws the signs with [`Icon`](/components/icon/), which comes from `@sveltynx/kit/components`.
+- The number is not typed in. For that, use [`Input`](/components/input/) with `type="number"`.

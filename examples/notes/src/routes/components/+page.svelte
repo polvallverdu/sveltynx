@@ -1,0 +1,167 @@
+<script lang="ts">
+	import { Icon } from '@sveltynx/kit/components';
+	import logo from '#lib/assets/logo.png';
+	import Accordion from '#lib/components/ui/Accordion.svelte';
+	import Alert from '#lib/components/ui/Alert.svelte';
+	import Avatar from '#lib/components/ui/Avatar.svelte';
+	import Badge from '#lib/components/ui/Badge.svelte';
+	import Button from '#lib/components/ui/Button.svelte';
+	import Empty from '#lib/components/ui/Empty.svelte';
+	import Header from '#lib/components/ui/Header.svelte';
+	import Progress from '#lib/components/ui/Progress.svelte';
+	import RadioGroup from '#lib/components/ui/RadioGroup.svelte';
+	import Search from '#lib/components/ui/Search.svelte';
+	import Separator from '#lib/components/ui/Separator.svelte';
+	import Skeleton from '#lib/components/ui/Skeleton.svelte';
+	import Spinner from '#lib/components/ui/Spinner.svelte';
+	import Stepper from '#lib/components/ui/Stepper.svelte';
+	import Toggle from '#lib/components/ui/Toggle.svelte';
+
+	const info = ['M12 3a9 9 0 1 0 0 18a9 9 0 0 0 0-18', 'M12 11v5', 'M12 8h.01'];
+	const warning = ['M12 3L2 20h20L12 3', 'M12 10v4', 'M12 17h.01'];
+	const bold = ['M7 5h6a3.5 3.5 0 0 1 0 7H7', 'M7 12h7a3.5 3.5 0 0 1 0 7H7V5'];
+	const inbox = ['M4 13l3-8h10l3 8v6H4v-6', 'M4 13h5a3 3 0 0 0 6 0h5'];
+
+	const speeds = [
+		{ value: 'slow', label: 'Slow' },
+		{ value: 'normal', label: 'Normal' },
+		{ value: 'fast', label: 'Fast' }
+	] as const;
+	const questions = [
+		{ value: 'price', title: 'What does it cost?', answer: 'Nothing. The components are yours once copied.' },
+		{ value: 'phone', title: 'Does it run on a phone?', answer: 'Yes, from the same file as the website.' },
+		{ value: 'change', title: 'Can I change it?', answer: 'It is a file in your app, so change it as you like.' }
+	];
+
+	let progress = $state(40);
+	let speed = $state<'slow' | 'normal' | 'fast'>('normal');
+	let open = $state<string[]>(['price']);
+	let many = $state<string[]>([]);
+	let bolded = $state(true);
+	let starred = $state(false);
+	let quantity = $state(2);
+	let query = $state('Milk');
+</script>
+
+<view class="flex h-full flex-col">
+	<Header title="Components" back="/settings" />
+	<scroll-view scroll-orientation="vertical" class="flex-1">
+		<view class="flex flex-col gap-6 p-4">
+			<view class="flex flex-col gap-3">
+				<text class="text-sm font-medium text-muted-foreground" role="heading" aria-level="2">Spinner</text>
+				<view class="flex flex-row items-center gap-4">
+					<Spinner size="sm" />
+					<Spinner />
+					<Spinner size="lg" />
+				</view>
+			</view>
+
+			<view class="flex flex-col gap-3">
+				<text class="text-sm font-medium text-muted-foreground" role="heading" aria-level="2">Progress</text>
+				<Progress value={progress} />
+				<Progress />
+				<view class="flex flex-row gap-2">
+					<Button size="sm" variant="outline" ontap={() => (progress = Math.max(0, progress - 20))}>Less</Button>
+					<Button size="sm" variant="outline" ontap={() => (progress = Math.min(100, progress + 20))}>More</Button>
+				</view>
+			</view>
+
+			<view class="flex flex-col gap-3">
+				<text class="text-sm font-medium text-muted-foreground" role="heading" aria-level="2">Badge</text>
+				<view class="flex flex-row flex-wrap items-center gap-2">
+					<Badge>New</Badge>
+					<Badge variant="secondary">Draft</Badge>
+					<Badge variant="destructive">Late</Badge>
+					<Badge variant="outline">3</Badge>
+				</view>
+			</view>
+
+			<view class="flex flex-col gap-3">
+				<text class="text-sm font-medium text-muted-foreground" role="heading" aria-level="2">Avatar</text>
+				<view class="flex flex-row items-center gap-3">
+					<Avatar name="Ada Lovelace" size="sm" />
+					<Avatar name="Grace Hopper" />
+					<Avatar name="Alan Turing" size="lg" src={logo} />
+					<Avatar name="No Picture" src="https://sveltynx.invalid/missing.png" />
+				</view>
+			</view>
+
+			<view class="flex flex-col gap-3">
+				<text class="text-sm font-medium text-muted-foreground" role="heading" aria-level="2">Separator</text>
+				<text class="text-base text-foreground">Above</text>
+				<Separator />
+				<view class="flex h-6 flex-row items-center gap-3">
+					<text class="text-base text-foreground">Left</text>
+					<Separator orientation="vertical" />
+					<text class="text-base text-foreground">Right</text>
+				</view>
+			</view>
+
+			<view class="flex flex-col gap-3">
+				<text class="text-sm font-medium text-muted-foreground" role="heading" aria-level="2">Skeleton</text>
+				<view class="flex flex-row items-center gap-3">
+					<Skeleton class="h-12 w-12 rounded-full" />
+					<view class="flex flex-1 flex-col gap-2">
+						<Skeleton class="h-4 w-full" />
+						<Skeleton class="h-4 w-24" />
+					</view>
+				</view>
+			</view>
+
+			<RadioGroup label="Speed" name="speed" items={speeds} bind:value={speed} />
+
+			<view class="flex flex-col gap-3">
+				<text class="text-sm font-medium text-muted-foreground" role="heading" aria-level="2">Accordion, one open</text>
+				<Accordion items={questions} bind:value={open}>
+					{#snippet content(item)}
+						<text class="text-base text-muted-foreground">{item.answer}</text>
+					{/snippet}
+				</Accordion>
+				<text class="text-sm font-medium text-muted-foreground" role="heading" aria-level="2">Accordion, several open</text>
+				<Accordion items={questions} type="multiple" bind:value={many}>
+					{#snippet content(item)}
+						<text class="text-base text-muted-foreground">{item.answer}</text>
+					{/snippet}
+				</Accordion>
+			</view>
+
+			<view class="flex flex-col gap-3">
+				<text class="text-sm font-medium text-muted-foreground" role="heading" aria-level="2">Alert</text>
+				<Alert title="Heads up" description="Your notes are saved on this phone.">
+					{#snippet icon()}<Icon path={info} class="text-foreground" />{/snippet}
+				</Alert>
+				<Alert variant="destructive" title="It failed" description="Check your connection and try again.">
+					{#snippet icon()}<Icon path={warning} class="text-destructive" />{/snippet}
+				</Alert>
+			</view>
+
+			<view class="flex flex-col gap-3">
+				<text class="text-sm font-medium text-muted-foreground" role="heading" aria-level="2">Toggle</text>
+				<view class="flex flex-row items-center gap-2">
+					<Toggle size="icon" bind:pressed={bolded} aria-label="Bold">
+						{#snippet icon(pressed)}
+							<Icon path={bold} class={pressed ? 'text-primary-foreground' : 'text-foreground'} />
+						{/snippet}
+					</Toggle>
+					<Toggle bind:pressed={starred}>Starred</Toggle>
+					<Toggle disabled>Locked</Toggle>
+				</view>
+			</view>
+
+			<Stepper label="Quantity" name="quantity" min={0} max={10} bind:value={quantity} />
+
+			<view class="flex flex-col gap-3">
+				<text class="text-sm font-medium text-muted-foreground" role="heading" aria-level="2">Search</text>
+				<Search bind:value={query} placeholder="Find a note" />
+			</view>
+
+			<view class="flex flex-col gap-3">
+				<text class="text-sm font-medium text-muted-foreground" role="heading" aria-level="2">Empty</text>
+				<Empty title="No notes yet" description="Notes you write show up here.">
+					{#snippet icon()}<Icon path={inbox} class="text-muted-foreground" size={28} />{/snippet}
+					{#snippet action()}<Button href="/notes/new">New note</Button>{/snippet}
+				</Empty>
+			</view>
+		</view>
+	</scroll-view>
+</view>

@@ -1,0 +1,44 @@
+<!-- A box with a message, such as a notice or a warning. -->
+<script lang="ts">
+	import type { Snippet } from 'svelte';
+
+	interface Props {
+		title?: string;
+		description?: string;
+		/** More below the description. */
+		children?: Snippet;
+		/** Drawn before the text, such as an `Icon`. */
+		icon?: Snippet;
+		/** `destructive` is for what went wrong. A screen reader reads it as soon as it shows. */
+		variant?: 'default' | 'destructive';
+		class?: string;
+	}
+	let {
+		title,
+		description,
+		children,
+		icon,
+		variant = 'default',
+		class: className = ''
+	}: Props = $props();
+
+	const destructive = $derived(variant === 'destructive');
+	const said = $derived([title, description].filter(Boolean).join('. ') || undefined);
+</script>
+
+<view
+	class="flex flex-row gap-3 rounded-lg border p-4 {destructive ? 'border-destructive' : 'border-border'} {className}"
+	role={destructive ? 'alert' : 'status'}
+	aria-label={said}
+>
+	{@render icon?.()}
+	<view class="flex flex-1 flex-col gap-1">
+		{#if title}
+			<text class="text-base font-medium {destructive ? 'text-destructive' : 'text-foreground'}">{title}</text>
+		{/if}
+		{#if description}
+			<text class="text-sm {destructive ? 'text-destructive' : 'text-muted-foreground'}">{description}</text>
+		{/if}
+		{@render children?.()}
+	</view>
+</view>

@@ -1,0 +1,59 @@
+---
+title: RadioGroup
+description: A list of choices, of which one is chosen.
+---
+
+import { Aside } from '@astrojs/starlight/components';
+import lightShot from '../../../assets/shots/radio-group-light.png';
+import darkShot from '../../../assets/shots/radio-group-dark.png';
+
+A list of choices, of which one is chosen. [`Select`](/components/select/) is for a longer list, and [`Segments`](/components/segments/) for two or three short choices.
+
+Copy it into your app with `bunx sveltynx add RadioGroup`. It is yours from then on. See [`sveltynx add`](/components/sveltynx-add/).
+
+```ts
+import RadioGroup from '#lib/components/ui/RadioGroup.svelte';
+```
+
+## Example
+
+```svelte title="src/routes/+page.svelte" check="shots/radio-group"
+<script lang="ts">
+	import RadioGroup from '#lib/components/ui/RadioGroup.svelte';
+
+	const speeds = [
+		{ value: 'slow', label: 'Slow' },
+		{ value: 'normal', label: 'Normal' },
+		{ value: 'fast', label: 'Fast' }
+	] as const;
+
+	let speed = $state<'slow' | 'normal' | 'fast'>('normal');
+</script>
+
+<view class="p-4">
+	<RadioGroup label="Speed" name="speed" items={speeds} bind:value={speed} />
+</view>
+```
+
+<figure>
+	<img class="only-light" src={lightShot.src} width={lightShot.width / 2} height={lightShot.height / 2} alt="RadioGroup in light colors" />
+	<img class="only-dark" src={darkShot.src} width={darkShot.width / 2} height={darkShot.height / 2} alt="RadioGroup in dark colors" />
+	<figcaption>The website version, in Chrome. Not a phone.</figcaption>
+</figure>
+
+## Props
+
+| Prop | Type | Default | What it does |
+| ---- | ---- | ------- | ------------ |
+| `items` | `readonly { value: Value; label: string }[]` | required | The choices. `Value` is a string type, so the editor knows what `value` can be |
+| `value` | `Value` |  | The chosen `value`. Use `bind:value` |
+| `label` | `string` |  | Text above the choices |
+| `name` | `string` |  | Its name in a form, which gets the chosen `value` |
+| `disabled` | `boolean` | `false` | Dims all of them and stops taps |
+| `onchange` | `(value: Value) => void` |  | Called after a tap, with the new value |
+| `class` | `string` | `""` | Added to its classes |
+
+## Good to know
+
+- Each row is 48 pixels high, and all of it takes a tap.
+- Each choice is a `radio` with `aria-checked`. The `label` above them is only text, as the phone has no group role.

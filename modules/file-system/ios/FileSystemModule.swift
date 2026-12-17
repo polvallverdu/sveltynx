@@ -31,8 +31,8 @@ final class FileSystemModule: NativeModule {
 			] as [String: Any]
 		}
 
-		both("stat") { args in try Places.stat(fileURL(args.string(0)), deep: args.bool(1)) }
-		both("list") { args in try Places.list(fileURL(args.string(0))) }
+		both("stat") { args in try Places.stat(readable(args.string(0)), deep: args.bool(1)) }
+		both("list") { args in try Places.list(readable(args.string(0))) }
 		both("createFile") { args in
 			let options = try args.options(1)
 			try Places.createFile(
@@ -48,19 +48,19 @@ final class FileSystemModule: NativeModule {
 			return nil
 		}
 		both("delete") { args in
-			try Places.delete(fileURL(args.string(0)))
+			try Places.delete(owned(args.string(0)))
 			return nil
 		}
 		for name in ["copy", "move"] {
 			both(name) { args in
-				try Places.place(
-					fileURL(args.string(0)), at: fileURL(args.string(1)), overwrite: args.bool(2), isMove: name == "move")
+				let from = try name == "move" ? owned(args.string(0)) : readable(args.string(0))
+				try Places.place(from, at: fileURL(args.string(1)), overwrite: args.bool(2), isMove: name == "move")
 				return nil
 			}
 		}
 
 		both("read") { args in
-			let data = try Places.read(fileURL(args.string(0)), from: args.intOrNil(2) ?? 0, length: args.intOrNil(3))
+			let data = try Places.read(readable(args.string(0)), from: args.intOrNil(2) ?? 0, length: args.intOrNil(3))
 			switch try args.string(1) {
 			case "utf8": return String(decoding: data, as: UTF8.self)
 			case "base64": return data.base64EncodedString()
@@ -83,7 +83,7 @@ final class FileSystemModule: NativeModule {
 			return nil
 		}
 		both("digest") { args in
-			let file = try fileURL(args.string(0))
+			let file = try readable(args.string(0))
 			switch try args.string(1) {
 			case "MD5": return try digest(file, Insecure.MD5())
 			case "SHA-1": return try digest(file, Insecure.SHA1())
@@ -98,7 +98,7 @@ final class FileSystemModule: NativeModule {
 		}
 
 		function("open") { [weak self] args in
-			let file = try OpenFile(fileURL(args.string(0)), mode: args.string(1))
+			let file = try OpenFile(args.string(1) == "r" ? readable(args.string(0)) : fileURL(args.string(0)), mode: args.string(1))
 			return self?.add(file)
 		}
 		function("close") { [weak self] args in
@@ -205,6 +205,15 @@ final class FileSystemModule: NativeModule {
 			controller.present(picker, animated: true)
 		}
 	}
+}
+
+/// A file that is only read. It can be one that came with the app.
+private func readable(_ uri: String) throws -> URL { try fileURL(currentAddress(uri)) }
+
+/// A file that goes away.
+private func owned(_ uri: String) throws -> URL {
+	if uri.hasPrefix("asset:") { throw ModuleError("ERR_UNABLE_TO_DELETE", "What came with the app cannot be deleted") }
+	return try fileURL(uri)
 }
 
 private final class Picking: NSObject, UIDocumentPickerDelegate, UIAdaptivePresentationControllerDelegate {

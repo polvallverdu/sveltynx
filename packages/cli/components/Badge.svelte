@@ -1,0 +1,29 @@
+<!-- A small label, such as a status or a count. -->
+<script lang="ts">
+	import type { Snippet } from 'svelte';
+
+	interface Props {
+		/** The text. */
+		children?: Snippet;
+		variant?: keyof typeof boxes;
+		class?: string;
+	}
+	let { children, variant = 'default', class: className = '' }: Props = $props();
+
+	const boxes = {
+		default: 'bg-primary',
+		secondary: 'bg-secondary',
+		destructive: 'bg-destructive',
+		outline: 'border border-border'
+	};
+	const texts = {
+		default: 'text-primary-foreground',
+		secondary: 'text-foreground',
+		destructive: 'text-destructive-foreground',
+		outline: 'text-foreground'
+	};
+</script>
+
+<view class="flex h-6 flex-row items-center justify-center rounded-full px-3 {boxes[variant]} {className}">
+	<text class="text-xs font-medium {texts[variant]}">{@render children?.()}</text>
+</view>

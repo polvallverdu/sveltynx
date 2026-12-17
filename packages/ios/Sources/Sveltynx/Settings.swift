@@ -12,7 +12,8 @@ enum Settings {
 
 	/// Where `sveltynx dev` serves the phone's bundle and the website. A simulator shares the
 	/// computer's network, so `sveltynx ios` says which ports are in use when it opens the app.
-	static var devBundle: String { environment("SVELTYNX_DEV_BUNDLE") ?? info("SveltynxDevBundle") }
+	static var devBundle: String { environment("SVELTYNX_DEV_BUNDLE") ?? usualDevBundle }
+	static var usualDevBundle: String { info("SveltynxDevBundle") }
 	static var devServer: String { environment("SVELTYNX_DEV_SERVER") ?? info("SveltynxDevServer") }
 
 	/// A debug build looks for `sveltynx dev` and shows what it says. A release build never does.

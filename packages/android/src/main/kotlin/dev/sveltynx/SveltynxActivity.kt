@@ -6,6 +6,7 @@ import android.content.pm.ApplicationInfo
 import android.content.pm.PackageManager
 import android.content.res.Configuration
 import android.graphics.Color
+import android.graphics.Rect
 import android.os.Build
 import android.os.Bundle
 import android.util.Log
@@ -208,28 +209,39 @@ open class SveltynxActivity : FragmentActivity() {
 		packageManager.getApplicationInfo(packageName, PackageManager.GET_META_DATA)
 			.metaData?.getString(name).orEmpty()
 
-	private fun props(): Map<String, Any?> {
-		val chosen = storage().getString(SveltynxModule.COLOR_SCHEME, null) ?: "system"
-		val night = resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK
-		val system = if (night == Configuration.UI_MODE_NIGHT_YES) "dark" else "light"
-		return mapOf(
-			"platform" to "android",
-			"safeArea" to insets,
-			"keyboard" to keyboardOpen,
-			"colorSchemeChoice" to chosen,
-			"colorScheme" to if (chosen == "system") system else chosen,
-		)
+	/** `light`, `dark` or `system`. */
+	private val colorSchemeChoice get() = storage().getString(SveltynxModule.COLOR_SCHEME, null) ?: "system"
+
+	internal val isDark: Boolean
+		get() = when (colorSchemeChoice) {
+			"system" -> resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK == Configuration.UI_MODE_NIGHT_YES
+			else -> colorSchemeChoice == "dark"
+		}
+
+	private fun props(): Map<String, Any?> = mapOf(
+		"platform" to "android",
+		"safeArea" to insets,
+		"keyboard" to keyboardOpen,
+		"colorSchemeChoice" to colorSchemeChoice,
+		"colorScheme" to if (isDark) "dark" else "light",
+	)
+
+	/** Where an element is in the window, or null if it is not there any more. */
+	internal fun frameOf(element: Int): Rect? {
+		val page = view ?: return null
+		val ui = page.lynxContext?.lynxUIOwner?.findLynxUIBySign(element) ?: return null
+		val at = IntArray(2).also(page::getLocationInWindow)
+		return Rect(ui.boundingClientRect).apply { offset(at[0], at[1]) }
 	}
 
 	internal fun updateProps() {
-		val props = props()
-		val bars = if (props["colorScheme"] == "dark") {
+		val bars = if (isDark) {
 			SystemBarStyle.dark(Color.TRANSPARENT)
 		} else {
 			SystemBarStyle.light(Color.TRANSPARENT, Color.TRANSPARENT)
 		}
 		enableEdgeToEdge(bars, bars)
-		view?.updateGlobalProps(props)
+		view?.updateGlobalProps(props())
 	}
 
 	override fun onConfigurationChanged(configuration: Configuration) {

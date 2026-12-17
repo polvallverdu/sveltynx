@@ -3,7 +3,7 @@ title: Native modules
 description: Add what the phone has, such as secure storage and haptics, and write a module of your own in Kotlin and Swift.
 ---
 
-A native module is a package with Kotlin and Swift in it. Its functions have the names, arguments and results of the [Expo](https://docs.expo.dev/versions/latest/) module with the same name, so Expo's documentation is true here too.
+A native module is a package with Kotlin and Swift in it. Its functions have the names, arguments and results of the [Expo](https://docs.expo.dev/versions/latest/) module with the same name, so Expo's documentation is true here too. Expo has none like `@sveltynx/dialogs`.
 
 | Package | Expo's | What it does |
 | ------- | ------ | ------------ |
@@ -11,6 +11,7 @@ A native module is a package with Kotlin and Swift in it. Its functions have the
 | `@sveltynx/auth-session` | `expo-auth-session` | [Sign in](/guides/sign-in/) with OAuth and OpenID Connect |
 | `@sveltynx/clipboard` | `expo-clipboard` | Copy and paste texts, links and pictures |
 | `@sveltynx/crypto` | `expo-crypto` | Hashes, random values and AES |
+| `@sveltynx/dialogs` | | [Alerts, menus and pickers](/guides/dialogs/) for a day or a time |
 | `@sveltynx/file-system` | `expo-file-system` | Read, write, download and upload files |
 | `@sveltynx/google-sign-in` | None. It follows `@react-native-google-signin/google-signin` | [Sign in with the Google accounts](/guides/sign-in/#google-on-android) of an Android phone |
 | `@sveltynx/haptics` | `expo-haptics` | Short vibrations that answer a touch |
@@ -188,6 +189,7 @@ export const levelAfter = (time: number) => battery.callAsync<number>('levelAfte
 - **Errors** are a `NativeError` with a `code`. Throw `ModuleError("ERR_NO_BATTERY", "The phone has no battery")` in Kotlin or Swift to choose it.
 - **Events.** `emit("change", value)` in the module reaches each `battery.on('change', listener)`. Override `onObserve` to start work with the first listener, and to stop it after the last.
 - **A module ends with the page.** A reload makes a new one. Close what it opened in `onDestroy`.
+- **What the user sees.** In Kotlin, `isDark` says whether the app is dark, which can be another choice than the phone's. `frameOf(element)` says where an element is in the window, in pixels. `elementId(event)` from `sveltynx/module` gives the number to send for it, from a tap or an element of `bind:this`. This is how a menu opens next to a button. Both are only on Android for now.
 - **`isAvailable`** says whether the installed app has the module.
 
 [`examples/native`](https://github.com/polvallverdu/sveltynx/tree/main/examples/native) has a module of its own, and checks of each package that run on the phone.

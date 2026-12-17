@@ -1,0 +1,63 @@
+---
+title: Accordion
+description: Titles that open to show more.
+---
+
+import { Aside } from '@astrojs/starlight/components';
+import lightShot from '../../../assets/shots/accordion-light.png';
+import darkShot from '../../../assets/shots/accordion-dark.png';
+
+A list of titles. Tapping one opens what is under it. One can be open at a time, or several.
+
+Copy it into your app with `bunx sveltynx add Accordion`. It is yours from then on. See [`sveltynx add`](/components/sveltynx-add/).
+
+```ts
+import Accordion from '#lib/components/ui/Accordion.svelte';
+```
+
+## Example
+
+```svelte title="src/routes/+page.svelte" check="shots/accordion"
+<script lang="ts">
+	import Accordion from '#lib/components/ui/Accordion.svelte';
+
+	const questions = [
+		{ value: 'cost', title: 'What does it cost?', answer: 'Nothing. It is a file in your app.' },
+		{ value: 'phone', title: 'Does it run on a phone?', answer: 'Yes, and on the website.' },
+		{ value: 'change', title: 'Can I change it?', answer: 'Yes. It is yours.' }
+	];
+
+	let open = $state(['cost']);
+</script>
+
+<view class="p-4">
+	<Accordion items={questions} bind:value={open}>
+		{#snippet content(item)}
+			<text class="text-base text-muted-foreground">{item.answer}</text>
+		{/snippet}
+	</Accordion>
+</view>
+```
+
+<figure>
+	<img class="only-light" src={lightShot.src} width={lightShot.width / 2} height={lightShot.height / 2} alt="Accordion in light colors" />
+	<img class="only-dark" src={darkShot.src} width={darkShot.width / 2} height={darkShot.height / 2} alt="Accordion in dark colors" />
+	<figcaption>The website version, in Chrome. Not a phone.</figcaption>
+</figure>
+
+## Props
+
+| Prop | Type | Default | What it does |
+| ---- | ---- | ------- | ------------ |
+| `items` | `readonly Item[]` | required | What is in it. An `Item` has a `value` and a `title`, and may have more, which the `content` snippet reads |
+| `content` | `Snippet<[Item]>` | required | What is under a title while it is open. It gets the item |
+| `value` | `string[]` | `[]` | The `value` of each open item. Use `bind:value` |
+| `type` | `"single"` or `"multiple"` | `"single"` | With `single`, opening one closes the one that is open |
+| `onchange` | `(value: string[]) => void` |  | Called after a tap, with the open `value`s |
+| `class` | `string` | `""` | Added to its classes |
+
+## Good to know
+
+- A title is a `<button>` that is at least 48 pixels high. Its `aria-label` is the title and "open" or "closed", because the phone has no attribute for that.
+- The arrow turns with a CSS transition, and what opens fades in. The height does not animate.
+- The `content` snippet can hold anything: text, a list or a form.
