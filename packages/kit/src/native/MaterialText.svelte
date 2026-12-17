@@ -10,6 +10,6 @@
 
 <text
 	class={className}
-	style="{shown ? `color: ${shown};` : ''} {inside ? 'font-size: 14px; font-weight: 500; letter-spacing: 0.1px;' : ''} {style}"
+	style="{shown ? `color: ${shown};` : ''} {inside ? 'font-size: 14px; line-height: 20px; font-weight: 500; letter-spacing: 0.1px;' : ''} {style}"
 	>{@render children?.()}</text
 >

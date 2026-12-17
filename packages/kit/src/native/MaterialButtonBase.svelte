@@ -1,4 +1,5 @@
 <script>
+	import Icon from './Icon.svelte';
 	import { material, provideContent, useMaterialColors } from './material.svelte.js';
 
 	// `variant` is Material's: `filled`, `tonal`, `outlined` or `text`. Each button of material.js sets it.
@@ -6,6 +7,9 @@
 		variant = 'filled',
 		children,
 		label,
+		leadingIcon,
+		trailingIcon,
+		height = 40,
 		onClick,
 		enabled = true,
 		colors,
@@ -44,6 +48,15 @@
 					(/^#[0-9a-f]{6}/i.test(onSurface) ? `${onSurface.slice(0, 7)}61` : onSurface))
 	);
 	provideContent(() => shown);
+
+	// Material's padding: 24 at the ends of a filled or outlined button, 12 for a text button, and 16 (12
+	// for a text button) on the side of an icon.
+	const wide = $derived(filled || variant === 'outlined');
+	const near = $derived(wide ? 16 : 12);
+	const far = $derived(wide ? 24 : leadingIcon || trailingIcon ? 16 : 12);
+	// As Compose's `minimumInteractiveComponentSize`: a finger can hit it 48 pixels high, while Material
+	// draws it `height` high in the middle.
+	const area = $derived(Math.max(48, height));
 </script>
 
 <native-button
@@ -53,21 +66,25 @@
 	disabled-container={colors?.disabledContainerColor}
 	outline={variant === 'outlined' ? (borderColor ?? roles.current.outlineVariant) : undefined}
 	{radius}
+	visual-height={height}
 	scheme={theme.scheme}
 	seed={theme.seed}
 	is-disabled={!enabled}
 	aria-label={ariaLabel}
 	aria-disabled={!enabled}
 	class={className}
-	style="display: flex; flex-direction: row; align-items: center; justify-content: center; gap: 8px; height: 40px; padding: 0 {filled ||
-	variant === 'outlined'
-		? 24
-		: 12}px; {style}"
+	style="display: flex; flex-direction: row; align-items: center; justify-content: center; gap: 8px; height: {area}px; padding: 0 {trailingIcon
+		? near
+		: far}px 0 {leadingIcon ? near : far}px; {style}"
 	ontap={() => enabled && onClick?.()}
 >
+	{#if leadingIcon}<Icon path={leadingIcon} size={18} style="color: {shown}" />{/if}
 	{#if children}
 		{@render children()}
 	{:else if label !== undefined}
-		<text style="color: {shown}; font-size: 14px; font-weight: 500; letter-spacing: 0.1px">{label}</text>
+		<text style="color: {shown}; font-size: 14px; line-height: 20px; font-weight: 500; letter-spacing: 0.1px"
+			>{label}</text
+		>
 	{/if}
+	{#if trailingIcon}<Icon path={trailingIcon} size={18} style="color: {shown}" />{/if}
 </native-button>

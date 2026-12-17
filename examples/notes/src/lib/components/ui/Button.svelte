@@ -76,12 +76,12 @@
 	const isMaterial = $derived(
 		material.available && (native ?? controls.native) && look !== undefined && !href && type === 'button'
 	);
-	// Material's padding, at the heights of `sizes`.
+	// The heights of `sizes`, with Material's padding. A small one still takes 48 pixels for the finger.
 	const fits = {
-		default: 'height: 48px',
-		sm: 'height: 40px; padding: 0 16px',
-		lg: 'height: 56px; padding: 0 28px',
-		icon: 'height: 48px; width: 48px; padding: 0'
+		default: { height: 48, style: undefined },
+		sm: { height: 40, style: 'padding: 0 16px' },
+		lg: { height: 56, style: 'padding: 0 28px' },
+		icon: { height: 48, style: 'width: 48px; padding: 0' }
 	};
 
 	// Where the phone cannot blur what is behind, only the tint shows.
@@ -104,7 +104,8 @@
 		borderColor={look.borderColor}
 		enabled={!disabled}
 		class={className}
-		style={fits[size]}
+		height={fits[size].height}
+		style={fits[size].style}
 		aria-label={rest['aria-label']}
 		onClick={() => (ontap as (() => void) | undefined)?.()}
 	>

@@ -261,15 +261,22 @@ internal class NativeButton(context: LynxContext) : SemanticView(context, null) 
 	private var seed: Int? = null
 	private var disabled = false
 	private var palette: Palette? = null
+	private var visualHeight = -1f
 	private val shape = MaterialShapeDrawable()
-	private val ripple = RippleDrawable(ColorStateList.valueOf(0), null, MaterialShapeDrawable())
+	private val mask = MaterialShapeDrawable()
+	private var ripple = RippleDrawable(ColorStateList.valueOf(0), null, mask)
+	private var inset = -1
+	private var rippleColor = ColorStateList.valueOf(0)
 
 	init {
 		// Clickable for the ripple to follow the finger. The tap itself is Lynx's, as on any `<button>`,
 		// so a screen reader's double tap is the same tap.
 		mView.isClickable = true
-		mView.foreground = ripple
+		// The touch area may be taller than the button, as Compose's `minimumInteractiveComponentSize`
+		// makes it: the shape is drawn in the middle, `visual-height` tall.
+		mView.addOnLayoutChangeListener { _, _, top, _, bottom, _, _, _, _ -> place(bottom - top) }
 		paint()
+		place(0)
 	}
 
 	@LynxProp(name = "variant")
@@ -310,6 +317,13 @@ internal class NativeButton(context: LynxContext) : SemanticView(context, null) 
 		paint()
 	}
 
+	/** In dp: how tall the drawn button is, centred in its touch area. Without it, as tall as the area. */
+	@LynxProp(name = "visual-height", defaultFloat = -1f)
+	fun setVisualHeight(value: Float) {
+		visualHeight = value
+		place(mView.height)
+	}
+
 	@LynxProp(name = "scheme")
 	fun setScheme(name: String?) {
 		dark = name == "dark"
@@ -340,6 +354,7 @@ internal class NativeButton(context: LynxContext) : SemanticView(context, null) 
 			"disabled-container" -> setDisabledContainer(props.getString(name))
 			"outline" -> setOutline(props.getString(name))
 			"radius" -> setRadius(props.getFloat(name, -1f))
+			"visual-height" -> setVisualHeight(props.getFloat(name, -1f))
 			"scheme" -> setScheme(props.getString(name))
 			"seed" -> setSeed(props.getString(name))
 			"is-disabled" -> setIsDisabled(props.getBoolean(name, false))
@@ -351,7 +366,18 @@ internal class NativeButton(context: LynxContext) : SemanticView(context, null) 
 	override fun onPropsUpdated() {
 		super.onPropsUpdated()
 		// Lynx may set a background of its own. This one is the button.
-		mView.background = shape
+		inset = -1
+		place(mView.height)
+	}
+
+	/** Draws the shape and the ripple `visual-height` tall, in the middle of a view [height] px tall. */
+	private fun place(height: Int) {
+		val wanted = if (visualHeight < 0 || height <= 0) 0 else maxOf(0, ((height - dp(visualHeight)) / 2).toInt())
+		if (wanted == inset && mView.background != null) return
+		inset = wanted
+		mView.background = android.graphics.drawable.InsetDrawable(shape, 0, wanted, 0, wanted)
+		ripple = RippleDrawable(rippleColor, null, android.graphics.drawable.InsetDrawable(mask, 0, wanted, 0, wanted))
+		mView.foreground = ripple
 	}
 
 	private fun paint() {
@@ -382,10 +408,10 @@ internal class NativeButton(context: LynxContext) : SemanticView(context, null) 
 		} else {
 			shape.setStroke(0f, android.graphics.Color.TRANSPARENT)
 		}
-		(ripple.findDrawableByLayerId(android.R.id.mask) as? MaterialShapeDrawable
-			?: ripple.getDrawable(0) as? MaterialShapeDrawable)?.shapeAppearanceModel = corners
-		ripple.setColor(ColorStateList.valueOf(faded(text, 0.16f)))
-		mView.background = shape
+		mask.shapeAppearanceModel = corners
+		rippleColor = ColorStateList.valueOf(faded(text, 0.16f))
+		ripple.setColor(rippleColor)
+		shape.invalidateSelf()
 	}
 }
 

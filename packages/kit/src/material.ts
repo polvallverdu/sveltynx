@@ -104,6 +104,18 @@ export interface ButtonProps {
 	children?: Snippet;
 	/** A shorter way to write a button that has only text. */
 	label?: string;
+	/**
+	 * An icon before the text, as `Icon` takes it: a path on a 24 by 24 grid. Material draws it 18
+	 * pixels, in the text's color, and narrows the padding on its side.
+	 */
+	leadingIcon?: string | string[];
+	/** An icon after the text, as `leadingIcon`. */
+	trailingIcon?: string | string[];
+	/**
+	 * How high Material draws it, in pixels: 40 by default. A finger can hit it at least 48 pixels high,
+	 * as in Jetpack Compose, so a 40-pixel button takes 48 on the page.
+	 */
+	height?: number;
 	onClick?: () => void;
 	/** `false` dims it and stops taps. */
 	enabled?: boolean;
@@ -114,9 +126,9 @@ export interface ButtonProps {
 	radius?: number;
 	/** What a screen reader says, if not the text inside. */
 	"aria-label"?: string;
-	/** Its classes, for its width or its margins. It is 40 pixels high, with Material's padding. */
+	/** Its classes, for its width or its margins. Set its height with `height`. */
 	class?: string;
-	/** Styles after Material's own, such as `height: 48px`. */
+	/** Styles after Material's own, such as `width: 100%`. */
 	style?: string;
 }
 

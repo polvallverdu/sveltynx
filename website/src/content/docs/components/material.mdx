@@ -92,34 +92,35 @@ The phone makes them, so the first call for a scheme and seed waits for it. It i
 
 `Button` is filled with `primary`. `FilledTonalButton` is filled with `secondaryContainer`. `OutlinedButton` has an outline, and `TextButton` is only its text.
 
-What is in a button is yours, as in Jetpack Compose. `Text` inside it takes the button's color and Material's type. An icon needs its own color: `useMaterialColors` gives it.
+What is in a button is yours, as in Jetpack Compose. `Text` inside it takes the button's color and Material's type. For an icon before or after the text, give `leadingIcon` or `trailingIcon` a path, as `Icon` takes it: Material draws it 18 pixels, in the text's color, and narrows the padding on its side.
 
 ```svelte
 <script lang="ts">
-	import { Icon } from '@sveltynx/kit/components';
-	import { Button, Text, useMaterialColors } from '@sveltynx/kit/material';
-
-	const colors = useMaterialColors();
+	import { Button, Text } from '@sveltynx/kit/material';
 </script>
 
-<Button onClick={() => console.log('saved')}>
-	<Icon path="M5 12l5 5l9-10" style="color: {colors.current.onPrimary}" />
+<Button leadingIcon="M5 12l5 5l9-10" onClick={() => console.log('saved')}>
 	<Text>Save</Text>
 </Button>
 ```
+
+As in Jetpack Compose, a finger can hit a button at least 48 pixels high. Material draws it 40 pixels high, in the middle, so a button takes 48 pixels on the page. `height` draws it higher.
 
 | Prop | Type | Default | What it does |
 | ---- | ---- | ------- | ------------ |
 | `children` | `Snippet` |  | What is in it: a `Text`, an icon, or both |
 | `label` | `string` |  | A shorter way to write a button with only text |
+| `leadingIcon` | `string \| string[]` |  | An icon before the text: a path on a 24 by 24 grid |
+| `trailingIcon` | `string \| string[]` |  | An icon after the text |
+| `height` | `number` | `40` | How high Material draws it, in pixels. It takes at least 48 |
 | `onClick` | `() => void` |  | Called on a tap |
 | `enabled` | `boolean` | `true` | `false` dims it and stops taps |
 | `colors` | `{ containerColor, contentColor, disabledContainerColor, disabledContentColor }` |  | Colors instead of the roles |
 | `borderColor` | `string` |  | The outline of an `OutlinedButton` |
 | `radius` | `number` |  | The corners, in pixels. Without it the button is a pill |
 | `aria-label` | `string` |  | What a screen reader says, if not the label |
-| `class` | `string` |  | Its classes, for its width or its margins. It is 40 pixels high, with Material's padding |
-| `style` | `string` |  | Styles after Material's own, such as `height: 48px` |
+| `class` | `string` |  | Its classes, for its width or its margins |
+| `style` | `string` |  | Styles after Material's own, such as `width: 100%` |
 
 A screen reader says it is a button, and reads the text in it, or the `aria-label`.
 
