@@ -3,6 +3,7 @@ import { hasDefault, isDisabled, runDefault } from "./defaults.js";
 import { parseEvent } from "./events.js";
 import { type LynxEventObject, LynxNode } from "./node.js";
 import type { NativeElement } from "./papi.js";
+import { startProps } from "./shell.js";
 
 /** The page's unique id, which Lynx's create functions take to know where an element belongs. */
 let pageId = 0;
@@ -145,6 +146,7 @@ function setAttribute(element: LynxNode, name: string, value: unknown): void {
 		setValue(element, value == null ? "" : String(value));
 	else if (name === "type" && element.data === "input" && value === "hidden") {
 		__SetInlineStyles(native, "display: none");
+		__SetAttribute(native, "accessibility-elements-hidden", true);
 	} else if (name === "disabled" && element.attributes.get("type") === "hidden") {
 		// Only the form asks for it. A screen reader would say that a field went off.
 	} else if (name === "class") __SetClasses(native, value == null ? "" : String(value));
@@ -251,8 +253,9 @@ function createElement(name: string): LynxNode {
 	const node = new LynxNode("element", name, createNative(name));
 	if (isField(node)) {
 		newFields.add(node);
-		// Lynx's own is black, which cannot be read on a dark page.
-		__SetAttribute(nativeOf(node), "placeholder-color", "#808080");
+		// Lynx on iOS reads this attribute as a packed ARGB number.
+		const placeholderColor = startProps().platform === "ios" ? 0xff808080 : "#808080";
+		__SetAttribute(nativeOf(node), "placeholder-color", placeholderColor);
 		if (name === "input") __SetAttribute(nativeOf(node), ENTER, "done");
 		// The value is needed for `FormData`, whether or not the page listens.
 		updateListener(node, "input");

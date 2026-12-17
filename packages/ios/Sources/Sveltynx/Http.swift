@@ -36,20 +36,9 @@ final class Http: NSObject, LynxServiceHttpProtocol {
 		super.init()
 	}
 
-	/// Lynx binds its own service to the same protocol. This one takes its place.
 	static func install() {
-		let protocolName = "LynxServiceHttpProtocol"
-		guard let proto = NSProtocolFromString(protocolName) else { return }
-		// Looking the service up makes Lynx register what it has, so that nothing comes after us.
-		_ = (LynxServices.self as AnyObject).perform(NSSelectorFromString("getInstanceWithProtocol:"), with: proto)
-		let services = (LynxServices.self as AnyObject).perform(NSSelectorFromString("sharedInstance"))?
-			.takeUnretainedValue()
-		guard let services = services as? NSObject,
-			let classes = services.value(forKey: "protocolToClassMap") as? NSMutableDictionary,
-			let instances = services.value(forKey: "protocolToInstanceMap") as? NSMutableDictionary
-		else { return LynxServices.registerService(withProtocol: Http.self, protocol: proto) }
-		classes[protocolName] = Http.self
-		instances[protocolName] = shared
+		guard let proto = NSProtocolFromString("LynxServiceHttpProtocol") else { return }
+		LynxServices.registerService(withProtocol: Http.self, protocol: proto)
 	}
 
 	// MARK: Cookies
