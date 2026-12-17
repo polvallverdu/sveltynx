@@ -23,6 +23,9 @@ sveltynx <command>
   build               Builds the website and the phone's bundle
   add <name...>       Copies components into src/lib/components/ui. Without a name it lists them
     --force           Writes over files that are there
+  theme [preset]      Writes the colors and radii of a preset to src/theme.json, src/app.css and
+                      the Tailwind config. Without a preset it applies src/theme.json again
+    --check           Only says what is wrong with the theme. Exit code 1 if something is
 ```
 
 A new app has them as scripts: `bun run dev`, `bun run android` and `bun run build`. `bun run check` is `svelte-kit sync && svelte-check`, and is not part of `sveltynx`. Run `sveltynx` from the app's folder. `-h` or `--help` prints the list above.
@@ -57,6 +60,10 @@ Builds the phone's bundle with Rspeedy, then the website with Vite. If the first
 ## `sveltynx add`
 
 Copies components into `src/lib/components/ui`. See [`sveltynx add`](/components/sveltynx-add/).
+
+## `sveltynx theme`
+
+`sveltynx theme` lists the presets. `sveltynx theme zinc` writes that preset to `src/theme.json`, puts its variables in `src/app.css` and makes `tailwind.config.js` read the file. Without a name, and with a `src/theme.json`, it puts that file in `src/app.css` again. `--check` changes nothing and says what is wrong. See [Theming](/guides/theming/).
 
 ## `sveltynx ios`
 

@@ -38,13 +38,13 @@
 			aria-checked={checked}
 			aria-label={item.label}
 			{disabled}
-			class="flex min-h-12 flex-row items-center gap-3"
+			class="flex min-h-12 flex-row items-center gap-3 active:opacity-80"
 			ontap={() => choose(item.value)}
 		>
 			<view
 				class="flex h-6 w-6 items-center justify-center rounded-full border-2 {checked
 					? 'border-primary'
-					: 'border-border'}"
+					: 'border-muted-foreground'}"
 			>
 				{#if checked}<view class="h-3 w-3 rounded-full bg-primary"></view>{/if}
 			</view>

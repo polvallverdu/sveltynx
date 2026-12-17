@@ -16,7 +16,7 @@
 
 <view class="flex flex-col items-center gap-2 px-6 py-12 {className}">
 	{#if icon}
-		<view class="mb-2 flex h-14 w-14 items-center justify-center rounded-full bg-secondary">
+		<view class="mb-2 flex h-14 w-14 items-center justify-center rounded-full bg-muted">
 			{@render icon()}
 		</view>
 	{/if}

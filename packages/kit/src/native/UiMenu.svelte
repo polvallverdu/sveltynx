@@ -1,0 +1,44 @@
+<script>
+	import { device } from 'sveltynx/device';
+	import ComposeDropdownMenu from './ComposeDropdownMenu.svelte';
+	import ComposeTextButton from './ComposeTextButton.svelte';
+	import GlassPopup from './GlassPopup.svelte';
+	import SwiftButton from './SwiftButton.svelte';
+	import SwiftMenu from './SwiftMenu.svelte';
+	import { glass, isGlass } from './controls.svelte.js';
+
+	// `items` are its rows: { label, onPress, systemImage, icon, destructive, disabled }. Its children
+	// are what opens it, in place of a button that says `label`.
+	let { children, items = [], label, systemImage, modifiers } = $props();
+	const rows = $derived(
+		items.map(({ label, icon, onPress, disabled, destructive }) => ({ label, name: icon, onClick: onPress, disabled, destructive }))
+	);
+	let at = $state();
+</script>
+
+{#if device.platform === 'ios'}
+	<SwiftMenu label={children ?? label} {systemImage} {modifiers}>
+		{#each items as item (item.label)}
+			<SwiftButton
+				label={item.label}
+				systemImage={item.systemImage}
+				role={item.destructive ? 'destructive' : undefined}
+				onPress={item.onPress}
+			/>
+		{/each}
+	</SwiftMenu>
+{:else if isGlass()}
+	<view
+		role="button"
+		aria-label={label}
+		style="align-self: flex-start; min-height: 44px; display: flex; flex-direction: row; align-items: center"
+		ontap={(event) => (at = { x: event.detail?.x ?? 40, y: event.detail?.y ?? 200 })}
+	>
+		{#if children}{@render children()}{:else}<text style="font-size: 17px; color: {glass().accent}">{label}</text>{/if}
+	</view>
+	{#if at}<GlassPopup {items} {at} onClose={() => (at = undefined)} />{/if}
+{:else if device.platform === 'android'}
+	<ComposeDropdownMenu items={rows}>
+		{#if children}{@render children()}{:else}<ComposeTextButton {label} />{/if}
+	</ComposeDropdownMenu>
+{/if}

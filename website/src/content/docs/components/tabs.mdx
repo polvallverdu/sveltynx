@@ -9,10 +9,10 @@ import darkShot from '../../../assets/shots/tabs-dark.png';
 
 The tabs at the bottom of the app. On the phone each tab keeps its own screens. On the website the tabs are links.
 
-It comes with `@sveltynx/kit`. You do not copy it.
+Copy it into your app with `bunx sveltynx add Tabs`. It is yours from then on, so the bar's look is yours to change. See [`sveltynx add`](/components/sveltynx-add/). The part that keeps each tab's screens is `TabHost`, which stays in `@sveltynx/kit`.
 
 ```ts
-import { Tabs } from '@sveltynx/kit/components';
+import Tabs from '#lib/components/ui/Tabs.svelte';
 ```
 
 ## Example
@@ -20,7 +20,8 @@ import { Tabs } from '@sveltynx/kit/components';
 ```svelte title="src/routes/+layout.svelte" check="shots/tabs"
 <script lang="ts">
 	import '../app.css';
-	import { Icon, Tabs } from '@sveltynx/kit/components';
+	import { Icon } from '@sveltynx/kit/components';
+	import Tabs from '#lib/components/ui/Tabs.svelte';
 	import type { LayoutProps } from './$types';
 
 	let { children }: LayoutProps = $props();
@@ -59,10 +60,13 @@ import { Tabs } from '@sveltynx/kit/components';
 | `icon` | `Snippet<[item: Item, active: boolean]>` |  | Draws a tab's icon |
 | `class` | `string` |  | Added to the tab bar |
 
+To draw your own bar, use `TabHost` from `@sveltynx/kit/components`. It takes `items`, `children` and a `bar` snippet that gets `{ items, active, open }`.
+
 ## Good to know
 
 - Put it in the outermost layout, around its children.
 - A tap on the tab that is open goes back to its first page. The back button on another tab leads to the first tab.
 - The tab bar goes away while the on-screen keyboard is open.
-- Colors: `--tab-bar-background`, `--tab-bar-border`, `--tab-color` and `--tab-active-color`. See [Styling](/guides/styling/#color-variables).
+- Colors come from the theme: the bar is `bg-background` with a `border-border` line, and the open tab is `text-primary`. Change the classes in `Tabs.svelte`, or add your own with `class`. See [Theming](/guides/theming/).
+- The bar is 65 pixels high. If you make it taller, set `--tab-bar-height` for the website, where the page needs to leave room for it.
 - On the website the tab that is active is the one whose `href` matches the address best.

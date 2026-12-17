@@ -5,7 +5,7 @@
 	import BackHandler from './BackHandler.svelte';
 
 	// The page does not shrink here: the browser scrolls it, and the tab bar is fixed to the window.
-	let { open = $bindable(false), shrink, drawer, children, class: className = '' } = $props();
+	let { open = $bindable(false), shrink, reveal, drawer, children, class: className = '' } = $props();
 
 	setContext(DRAWER, {
 		get open() {
@@ -100,9 +100,7 @@
 		padding-top: var(--safe-top);
 		padding-bottom: var(--safe-bottom);
 		padding-left: var(--safe-left);
-		border-radius: 0 16px 16px 0;
 		overflow: hidden auto;
-		background-color: var(--drawer-background, var(--screen-background, var(--sveltynx-background)));
 		transform: translateX(-100%);
 	}
 	.sveltynx-drawer-open {

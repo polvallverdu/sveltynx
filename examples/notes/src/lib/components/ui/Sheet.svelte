@@ -24,13 +24,13 @@
 			ontap={close}
 		></view>
 		<view
-			class="box flex w-full flex-col rounded-t-2xl bg-card px-4 pt-3"
+			class="box flex w-full flex-col rounded-t-3xl bg-card px-4 pt-3"
 			role="dialog"
 			aria-label={title}
 		>
 			<BackHandler onback={close} />
-			<view class="h-1 w-10 self-center rounded-full bg-input"></view>
-			{#if title}<text class="mb-2 mt-4 text-lg font-bold text-foreground">{title}</text>{/if}
+			<view class="h-1 w-10 self-center rounded-full bg-muted-foreground"></view>
+			{#if title}<text class="mb-2 mt-4 text-lg font-semibold text-card-foreground">{title}</text>{/if}
 			{@render children(close)}
 		</view>
 	</view>

@@ -30,7 +30,7 @@
 </script>
 
 <view
-	class="relative flex items-center justify-center overflow-hidden rounded-full bg-secondary {sizes[size]} {className}"
+	class="relative flex items-center justify-center overflow-hidden rounded-full bg-muted {sizes[size]} {className}"
 	role="img"
 	aria-label={name}
 >
@@ -40,7 +40,7 @@
 			{src}
 			aria-hidden="true"
 			mode="aspectFill"
-			class="absolute left-0 top-0 h-full w-full"
+			class="absolute left-0 top-0 h-full w-full rounded-full"
 			onload={() => (result = { src, ok: true })}
 			onerror={() => (result = { src, ok: false })}
 		/>

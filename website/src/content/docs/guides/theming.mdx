@@ -1,0 +1,145 @@
+---
+title: Theming
+description: One file for the colors and the radius, that the components and Tailwind both follow.
+---
+
+import { Aside } from '@astrojs/starlight/components';
+
+An app has one theme: `src/theme.json`. It lists each color for light and for dark, and one radius. `sveltynx theme` writes it into `src/app.css` as CSS variables, and `tailwind.config.js` makes a class for each name. The components use those classes and pass theme colors to native controls.
+
+```json title="src/theme.json"
+{
+  "name": "zinc",
+  "radius": 12,
+  "light": {
+    "background": "#ffffff",
+    "foreground": "#09090b",
+    "primary": "#18181b",
+    "primary-foreground": "#fafafa"
+  },
+  "dark": {
+    "background": "#09090b",
+    "foreground": "#fafafa",
+    "primary": "#fafafa",
+    "primary-foreground": "#18181b"
+  }
+}
+```
+
+The real file has all the names in the table below. This one is cut short.
+
+## Start from a preset
+
+```sh
+bunx sveltynx theme            # lists the presets
+bunx sveltynx theme orange     # writes src/theme.json, src/app.css and tailwind.config.js
+```
+
+| Preset | Look |
+| ------ | ---- |
+| `zinc` | Black and white, as shadcn's neutral theme. A new app has it |
+| `orange` | The same, with an orange main color |
+| `blue` | A blue main color and a larger radius |
+
+Run it again without a name after you edit `src/theme.json`. It puts the variables in `src/app.css`, between two comments, and leaves the rest of the file alone. An app from before `theme.json` has its old variables replaced, so commit first.
+
+## The colors
+
+| Name | Used for |
+| ---- | -------- |
+| `background`, `foreground` | The page, and its text |
+| `card`, `card-foreground` | Cards, dialogs and sheets, and their text. Dark cards are lighter than the page, so they need no shadow |
+| `primary`, `primary-foreground` | The main color, and text on it |
+| `secondary`, `secondary-foreground` | A quiet background, and text on it |
+| `muted`, `muted-foreground` | A background that is almost the page's, and less important text |
+| `accent`, `accent-foreground` | What is under a finger or picked in a list |
+| `destructive`, `destructive-foreground` | Danger, and text on it |
+| `destructive-subtle` | A faint red behind a destructive [`Alert`](/components/alert/) |
+| `border` | Outlines and lines |
+| `input` | The border of fields, the off state of a `Switch`, and the empty part of a `Progress` and a `Skeleton` |
+| `ring` | A focus outline |
+| `glass` | The tint of a [`Glass`](/components/glass/) |
+
+The classes are `bg-primary`, `text-primary-foreground`, `border-input` and so on.
+
+## Rules for a color
+
+- Write `#rrggbb`, `#rrggbbaa` or `rgba(r, g, b, a)`. Lynx cannot read `oklch()`, and `hsl(var(--x) / 0.5)` draws nothing. Generators for shadcn give `oklch()`, so convert their values.
+- Opacity classes such as `bg-primary/50` do not work, as a variable holds one whole color. Make a name for it instead, as `destructive-subtle` is a faint `destructive`.
+- Light and dark must have the same names. A name that only one has would leave a component uncolored in the other scheme.
+
+`bunx sveltynx theme --check` tells you what is wrong, and exits with 1 if anything is. `sveltynx add` runs the same check after it copies components, as a component needs the names above.
+
+## Your own colors
+
+Add the name to `light` and to `dark`. The class exists at once.
+
+```json title="src/theme.json" ins={4,8}
+{
+  "light": {
+    "success": "#15803d"
+  },
+  "dark": {
+    "success": "#4ade80"
+  }
+}
+```
+
+```svelte title="src/routes/saved/+page.svelte"
+<text class="text-success">Saved</text>
+```
+
+## Radius
+
+`radius` is the radius of buttons and fields, in pixels. The classes follow it.
+
+| Class | Is | With `12` |
+| ----- | -- | --------- |
+| `rounded` | the radius ÷ 2 | 6 |
+| `rounded-sm`, `rounded-md` | the radius − 4, and − 2 | 8 and 10 |
+| `rounded-lg` | the radius | 12 |
+| `rounded-xl`, `rounded-2xl`, `rounded-3xl` | + 4, + 8 and + 12 | 16, 20 and 24 |
+
+Buttons and fields are `rounded-lg`, cards are `rounded-xl`, and dialogs and sheets are `rounded-2xl`.
+
+## Native controls
+
+On Android, `Button`, `Switch`, `Checkbox`, `Progress` and `Spinner` use Material 3's own, from [Jetpack Compose](/components/jetpack-compose/). On iOS, they use [SwiftUI controls](/components/swift-ui/), and `Tabs` uses a UIKit tab bar. These controls take colors from `src/theme.json` and switch with light and dark. The website draws the cross-platform versions.
+
+| Component | On Android | On iOS |
+| --------- | ---------- | ------ |
+| `Button` | Filled, tonal, outlined or text Material button | SwiftUI Button, including glass on iOS 26 and later |
+| `Switch` | Material Switch | SwiftUI Toggle |
+| `Checkbox` | Material Checkbox | SwiftUI button-style Toggle with a checkmark symbol |
+| `Progress` | LinearProgressIndicator | Linear ProgressView |
+| `Spinner` | CircularProgressIndicator | Circular ProgressView |
+
+Links and submit buttons use the cross-platform button. Android also uses it for the glass variant.
+
+To draw one yourself, give it `native={false}`. To draw all of them, as an app with its own look would, set it once in the outermost layout:
+
+```svelte title="src/routes/+layout.svelte"
+<script lang="ts">
+	import { controls } from '@sveltynx/kit/components';
+
+	controls.native = false;
+</script>
+```
+
+A component's own `native` prop wins over `controls.native`.
+
+For Material as Android has it, in the phone's own colors (Material You) or made from one `seedColor`, use [`@sveltynx/kit/jetpack-compose`](/components/jetpack-compose/) directly. For the iOS system appearance and tint, use [`@sveltynx/kit/swift-ui`](/components/swift-ui/) directly.
+
+## Glass
+
+A floating bar over a page looks best when it is tinted and blurs what is behind it. [`Glass`](/components/glass/) has the tint from `glass` and blurs with `Blur` from `@sveltynx/kit/components`.
+
+- On the website the blur is `backdrop-filter`.
+- On iOS and on Android 12 and later it is the system's blur, as Lynx has no backdrop blur of its own.
+- Before Android 12 the phone draws only the tint.
+
+So the tint has to be opaque enough to read on its own. The presets use 72%.
+
+## Dark mode
+
+`.dark` is added when the phone is dark, or when the user chooses dark. See [Styling](/guides/styling/#dark-mode).

@@ -30,7 +30,7 @@
 		<button
 			type="button"
 			aria-label="Clear"
-			class="absolute right-0 top-0 flex h-12 w-12 items-center justify-center active:opacity-70"
+			class="absolute right-0 top-0 flex h-12 w-12 items-center justify-center active:opacity-80"
 			ontap={clear}
 		>
 			<Icon path={['M18 6L6 18', 'M6 6l12 12']} class="text-muted-foreground" />

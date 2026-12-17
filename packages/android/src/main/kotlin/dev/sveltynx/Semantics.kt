@@ -258,7 +258,7 @@ private object SemanticsDelegate : AccessibilityDelegateCompat() {
 }
 
 /** Lynx's `<view>`, which `<a>` and `<button>` are too. */
-internal class SemanticView(context: LynxContext, params: Any?) : UIView(context, params), HasSemantics {
+internal open class SemanticView(context: LynxContext, params: Any?) : UIView(context, params), HasSemantics {
 	override val semantics = Semantics(this)
 
 	init {

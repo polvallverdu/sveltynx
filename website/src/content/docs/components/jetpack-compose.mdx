@@ -1,0 +1,75 @@
+---
+title: Jetpack Compose controls
+description: Use Android's Material 3 composables directly in a Sveltynx app.
+---
+
+Import `Host`, `Row`, `Column`, `Button`, `Switch`, `Text` and the others from `@sveltynx/kit/jetpack-compose`. A `Host` is one Compose tree: Compose lays out, sizes and draws everything inside it, with Material's shapes, ripples and motion. The colors are the phone's (Material You), or come from a `seedColor`.
+
+```svelte
+<script>
+	import { available, Host, Column, Row, Button, OutlinedButton, Switch, Text } from '@sveltynx/kit/jetpack-compose';
+	import { fillMaxWidth, padding } from '@sveltynx/kit/jetpack-compose/modifiers';
+	let enabled = $state(false);
+</script>
+
+{#if available}
+	<Host>
+		<Column verticalArrangement={{ spacedBy: 12 }} modifiers={[fillMaxWidth(), padding(16)]}>
+			<Text style="titleMedium">Notifications</Text>
+			<Switch label="Remind me" bind:checked={enabled} />
+			<Row horizontalArrangement={{ spacedBy: 8 }}>
+				<Button label="Continue" onClick={() => (enabled = true)} />
+				<OutlinedButton label="Later" onClick={() => (enabled = false)} />
+			</Row>
+		</Column>
+	</Host>
+{/if}
+```
+
+- `Host` takes `colorScheme`, `seedColor`, `colorOverrides` (your own color for some of Material's roles) and `matchContents`, which makes it as wide as its views. A view outside a `Host` makes its own.
+- Lay views out with `Row`, `Column`, `Box` and `Spacer`, not with flexbox. `Surface`, `Card`, `ElevatedCard`, `OutlinedCard`, `HorizontalDivider` and `VerticalDivider` group them.
+- Buttons are `Button`, `FilledTonalButton`, `OutlinedButton`, `ElevatedButton`, `TextButton`, `IconButton` and `FloatingActionButton`. Give one a `label`, or children such as an `Icon` and a `Text`. They call `onClick`.
+- `Switch` and `Checkbox` take `checked` and `onCheckedChange`, and a `label` that makes the whole row the control. `Slider`, `TextField`, `OutlinedTextField` and `SearchBar` take `value` and `onValueChange`. All of them bind: `bind:checked`, `bind:value`.
+- `LinearProgressIndicator` and `CircularProgressIndicator` take a `progress` between 0 and 1, or none to keep running.
+- `Icon` shows one of Material's icons by `name`, or a `path` of your own on a 24 × 24 grid.
+- `DropdownMenu` takes `items`, and opens from the button among its children. `NavigationBar` takes `items` and `selected`. `TopAppBar` takes `title`, `onBack`, `items` and `leadingItems`, and an item with a `menu` opens it.
+- Every view takes `modifiers`: `padding`, `size`, `fillMaxWidth`, `weight`, `align`, `background`, `border`, `clip`, `shadow`, `clickable` and more. A color is a CSS color or the name of one of Material's roles, such as `primaryContainer`.
+
+## Dialogs, lists and pickers
+
+```svelte
+<script>
+	import { AlertDialog, Button, FilterChip, Host, ModalBottomSheet, Text } from '@sveltynx/kit/jetpack-compose';
+	let asks = $state(false);
+	let sheet = $state(false);
+	let unread = $state(true);
+</script>
+
+<Host>
+	<Button label="Delete" onClick={() => (asks = true)} />
+	<FilterChip label="Unread" selected={unread} onClick={() => (unread = !unread)} />
+	<AlertDialog
+		bind:visible={asks}
+		title="Delete this note?"
+		confirmButtonText="Delete"
+		dismissButtonText="Cancel"
+		onConfirm={() => (asks = false)}
+		onDismiss={() => (asks = false)}
+	/>
+	<ModalBottomSheet bind:visible={sheet}>
+		<Text>What the sheet shows.</Text>
+	</ModalBottomSheet>
+</Host>
+```
+
+- `AlertDialog`, `BasicAlertDialog`, `ModalBottomSheet` and `DatePickerDialog` are windows over the page. Each shows while `visible` is true, which binds, and is false again once it is dismissed. They take no room in their `Host`.
+- `AssistChip`, `SuggestionChip`, `FilterChip` and `InputChip` take a `label`, an icon by `name` and `onClick`. The last two take `selected`, and an `InputChip` with `onDismiss` has a cross.
+- `SingleChoiceSegmentedButtonRow` and `MultiChoiceSegmentedButtonRow` hold `SegmentedButton`s, each with `label`, `selected` and `onClick`. `RadioButton` takes `selected`, `onClick` and a `label`. `ExposedDropdownMenuBox` is a field that opens a list of `options`, and binds `value`.
+- `ListItem` takes `headline`, `supporting`, `overline`, an icon by `name` and `trailing` words. A child with `placement="leading"` or `placement="trailing"` goes at that end, such as a `Switch` or a `BadgedBox`. `Badge` and `BadgedBox` show a count.
+- `LazyColumn`, `LazyRow`, `HorizontalPager` and `Carousel` scroll, so they have no size of their own along the way they scroll: give them a `height` or a `width` modifier. `HorizontalPager` binds `currentPage`. `PullToRefreshBox` takes `isRefreshing` and `onRefresh` around a list. `FlowRow` wraps its views onto more lines.
+- `DatePicker` binds `value`, a day in milliseconds since 1970 at midnight UTC. `TimePicker` binds `hour` and `minute`. Both take `variant="input"` for fields to type in.
+- `Snackbar` takes `message`, `actionLabel` and `onAction`. `Tooltip` shows its `text` on a long press of its child. `SmallFloatingActionButton`, `LargeFloatingActionButton` and `ExtendedFloatingActionButton` are the other sizes of the floating button.
+
+Material's expressive views (`LoadingIndicator`, `ToggleButton`, `SplitButtonLayout`, the floating toolbars) are not here yet: the version of Material 3 that this release builds on keeps them internal.
+
+For a component that also runs on iOS and the website, use `@sveltynx/kit/ui` or the [copy-in components](/guides/theming/#native-controls).

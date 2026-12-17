@@ -29,6 +29,7 @@ private const val ELEMENT = "dev.sveltynx.element."
 /** The modules behind the globals of `packages/core`, which every app has. */
 private val BUILT_IN: Map<String, () -> Module> = mapOf(
 	"Intl" to ::IntlModule,
+	"Material" to ::MaterialModule,
 	"Updates" to ::UpdatesModule,
 	"WebCrypto" to ::WebCryptoModule,
 	"WebSocket" to ::WebSocketModule,

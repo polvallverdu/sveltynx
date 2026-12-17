@@ -37,7 +37,7 @@
 			<button
 				type="button"
 				aria-label="{item.title}, {open ? 'open' : 'closed'}"
-				class="flex min-h-12 flex-row items-center justify-between gap-3 py-2 active:opacity-70"
+				class="flex min-h-12 flex-row items-center justify-between gap-3 py-2 active:opacity-80"
 				ontap={() => toggle(item.value)}
 			>
 				<text class="flex-1 text-base font-medium text-foreground">{item.title}</text>

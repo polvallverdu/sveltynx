@@ -32,6 +32,8 @@ final class Screen: LynxUI<UIView> {
 /// next to its view, so the view needs a parent of its own that moves with them.
 final class ScreenController: UIViewController {
 	weak var screen: Screen?
+	/// Whether a `<native-screen-header>` asked for the navigation bar on this screen.
+	var showsHeader = false
 
 	override func loadView() { view = ScreenFrame() }
 
@@ -162,6 +164,13 @@ final class ScreenStack: LynxUI<StackView>, UINavigationControllerDelegate, UIGe
 	}
 
 	// MARK: The user's side
+
+	/// Each screen says whether it has the bar, so it comes and goes with the screen.
+	func navigationController(_ navigation: UINavigationController, willShow controller: UIViewController, animated: Bool) {
+		let shown = (controller as? ScreenController)?.showsHeader ?? false
+		navigation.setNavigationBarHidden(!shown, animated: animated)
+		(controller as? ScreenController)?.followScroll()
+	}
 
 	/// Runs when the user has left a screen for good, so a held back gesture does not count until
 	/// the user lets go. What Svelte took away itself is no longer in `shown` by now.

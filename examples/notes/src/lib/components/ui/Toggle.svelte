@@ -38,9 +38,9 @@
 	role="switch"
 	aria-checked={pressed}
 	{disabled}
-	class="flex flex-row items-center justify-center gap-2 rounded-lg border active:opacity-70 {sizes[size]} {pressed
+	class="flex flex-row items-center justify-center gap-2 rounded-lg border transition-transform duration-100 active:scale-95 active:opacity-80 {sizes[size]} {pressed
 		? 'border-primary bg-primary'
-		: 'border-border'} {disabled ? 'opacity-50' : ''} {className}"
+		: 'border-input bg-background'} {disabled ? 'opacity-50' : ''} {className}"
 	ontap={toggle}
 	{...rest}
 >

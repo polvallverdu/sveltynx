@@ -1,9 +1,10 @@
 <script>
 	import { onMount, setContext, untrack } from 'svelte';
+	import { device } from 'sveltynx/device';
 	import { DRAWER } from '../drawer.js';
 	import { getRouter } from './router.js';
 
-	let { open = $bindable(false), shrink = true, drawer, children, class: className = '' } = $props();
+	let { open = $bindable(false), shrink = true, reveal = device.platform === 'ios', drawer, children, class: className = '' } = $props();
 
 	const router = getRouter();
 	setContext(DRAWER, {
@@ -15,8 +16,9 @@
 		}
 	});
 
-	// On the pages after the first one, that drag is for going back.
-	const isFirst = $derived(router.stack(router.active.value).length <= 1);
+	// On iOS, on the pages after the first one, that drag is for going back. Android goes back from
+	// the edge of the screen, which the system takes before the page sees it.
+	const isFirst = $derived(device.platform === 'android' || router.stack(router.active.value).length <= 1);
 
 	const close = () => {
 		open = false;
@@ -39,6 +41,7 @@
 	{open}
 	can-drag={isFirst}
 	shrinks={shrink}
+	reveals={reveal}
 	onmoved={(event) => (open = event.detail.open)}
 >
 	<native-screen class="sveltynx-drawer-page">{@render children()}</native-screen>
@@ -73,8 +76,6 @@
 		padding-top: var(--safe-top);
 		padding-bottom: var(--safe-bottom);
 		padding-left: var(--safe-left);
-		border-radius: 0 16px 16px 0;
 		overflow: hidden;
-		background-color: var(--drawer-background, var(--screen-background, var(--sveltynx-background)));
 	}
 </style>

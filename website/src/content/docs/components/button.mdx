@@ -7,7 +7,7 @@ import { Aside } from '@astrojs/starlight/components';
 import lightShot from '../../../assets/shots/button-light.png';
 import darkShot from '../../../assets/shots/button-dark.png';
 
-A button, or a link when it has an `href`. It has five looks and three sizes.
+A button, or a link when it has an `href`. It has six looks and four sizes. It shrinks a little while a finger is on it.
 
 Copy it into your app with `bunx sveltynx add Button`. It is yours from then on. See [`sveltynx add`](/components/sveltynx-add/).
 
@@ -32,6 +32,7 @@ import Button from '#lib/components/ui/Button.svelte';
 	<Button variant="outline">Outline</Button>
 	<Button variant="ghost">Ghost</Button>
 	<Button variant="destructive">Delete</Button>
+	<Button size="lg">Large</Button>
 	<Button size="sm" disabled>Small and disabled</Button>
 	<Button href="/about">A link</Button>
 	<Button size="icon" aria-label="New">
@@ -51,9 +52,10 @@ import Button from '#lib/components/ui/Button.svelte';
 | Prop | Type | Default | What it does |
 | ---- | ---- | ------- | ------------ |
 | `children` | `Snippet` |  | The text. It is drawn in a `<text>`. A button with only an icon needs an `aria-label` |
+| `native` | `boolean` | `controls.native` | `false` draws it here on Android too. Otherwise Android shows Material's own button in your colors, unless it is a link, `type="submit"` or `glass`. See [Theming](/guides/theming/#native-controls) |
 | `icon` | `Snippet` |  | Drawn before the text |
-| `variant` | `"default"`, `"secondary"`, `"destructive"`, `"outline"` or `"ghost"` | `"default"` | The look |
-| `size` | `"default"`, `"sm"` or `"icon"` | `"default"` | `icon` is a square for an icon alone |
+| `variant` | `"default"`, `"secondary"`, `"destructive"`, `"outline"`, `"ghost"` or `"glass"` | `"default"` | The look. `glass` is tinted and blurs what is behind it. See [Theming](/guides/theming/#glass) |
+| `size` | `"default"`, `"sm"`, `"lg"` or `"icon"` | `"default"` | 48, 40 and 56 pixels high. `icon` is a 48 pixel square for an icon alone |
 | `type` | `"button"` or `"submit"` | `"button"` | Use `submit` in a `<form>` |
 | `href` | `string` |  | Makes it a link: an `<a>` that opens a screen |
 | `disabled` | `boolean` | `false` | Dims it and stops taps |

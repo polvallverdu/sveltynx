@@ -101,6 +101,14 @@ class Slider(context: LynxContext) : LynxUI<Slider.Bar>(context), SeekBar.OnSeek
 				invalidate()
 			}
 
+		/** A drag from here is the slider's, and not a drawer's or a pager's around it. */
+		override fun onTouchEvent(event: android.view.MotionEvent): Boolean {
+			if (event.actionMasked == android.view.MotionEvent.ACTION_DOWN && isEnabled) {
+				parent?.requestDisallowInterceptTouchEvent(true)
+			}
+			return super.onTouchEvent(event)
+		}
+
 		init {
 			background = null
 			splitTrack = false

@@ -1,4 +1,8 @@
-plugins { id("com.android.library") }
+plugins {
+	id("com.android.library")
+	// Jetpack Compose, for `native-compose-host`. It is the version of Kotlin that the Android plugin has.
+	id("org.jetbrains.kotlin.plugin.compose") version "2.4.21"
+}
 
 android {
 	namespace = "dev.sveltynx"
@@ -7,6 +11,7 @@ android {
 		minSdk = 24
 		consumerProguardFiles("consumer-rules.pro")
 	}
+	buildFeatures { compose = true }
 }
 
 dependencies {
@@ -35,6 +40,12 @@ dependencies {
 			}
 		}
 	}
+	// Material's colors: the phone's own (Material You), or the ones it makes from a seed color.
+	implementation("com.google.android.material:material:1.14.0")
+	// Jetpack Compose's Material 3, for the views of `@sveltynx/kit/jetpack-compose`.
+	implementation(platform("androidx.compose:compose-bom:2026.09.00"))
+	implementation("androidx.compose.material3:material3")
+	implementation("androidx.compose.material:material-icons-core:1.7.8")
 	implementation("androidx.core:core-splashscreen:1.2.0")
 	// `WebSocket`'s other half.
 	implementation("com.squareup.okhttp3:okhttp:5.5.1")

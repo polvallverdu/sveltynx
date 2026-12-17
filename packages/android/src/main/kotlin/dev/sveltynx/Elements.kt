@@ -76,6 +76,9 @@ internal val ELEMENTS: List<Behavior> = listOf(
 	element("textarea", ::LynxUITextAreaShadowNode) { LynxUITextArea(it).run { describedBy(FieldDelegate(this)) } },
 	element("overlay", ::LynxUIOverlayShadowNode) { LynxUIOverlay(it) },
 	element("native-icon") { Icon(it) },
+	element("native-blur") { Blur(it) },
+	element("native-compose-host", ::ComposeSize) { ComposeHost(it) },
+	element("native-compose-node") { ComposeNode(it) },
 	element("native-slider") { Slider(it).run { describedBy(Delegate()) } },
 	element("svg") { if (Build.SUPPORTED_ABIS.first() == "x86_64") NoSvg(it) else LynxUISVG(it) },
 )

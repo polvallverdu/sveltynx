@@ -178,10 +178,24 @@ function setAttribute(element: LynxNode, name: string, value: unknown): void {
 	scheduleFlush();
 }
 
+/** A SwiftUI or a Jetpack Compose view. They draw their own words, so they get them as an attribute. */
+const DRAWN = new Set(["native-swift-node", "native-compose-node"]);
+
+function syncWords(parent: LynxNode | null): void {
+	if (!parent || !DRAWN.has(parent.data) || !parent.native) return;
+	let words = "";
+	for (let node = parent.first; node; node = node.next)
+		if (node.type === "text") words += node.data;
+	__SetAttribute(parent.native, "text", words.replace(/\s+/g, " ").trim());
+	scheduleFlush();
+}
+
 function detach(node: LynxNode): void {
-	const parent = node.parent?.native;
+	const owner = node.parent;
+	const parent = owner?.native;
 	if (parent && node.native) __RemoveElement(parent, node.native);
 	node.unlink();
+	if (node.type === "text") syncWords(owner);
 }
 
 function insert(parent: LynxNode, node: LynxNode, anchor: LynxNode | null): void {
@@ -193,6 +207,7 @@ function insert(parent: LynxNode, node: LynxNode, anchor: LynxNode | null): void
 		node.type === "text" &&
 		parent.type === "element" &&
 		parent.data !== "text" &&
+		!DRAWN.has(parent.data) &&
 		node.data.trim()
 	) {
 		throw new Error(
@@ -205,6 +220,7 @@ function insert(parent: LynxNode, node: LynxNode, anchor: LynxNode | null): void
 		__InsertElementBefore(parent.native, node.native, node.nextNative());
 		scheduleFlush();
 	}
+	if (node.type === "text") syncWords(parent);
 }
 
 function updateListener(element: LynxNode, source: string): void {
@@ -280,6 +296,7 @@ const renderer = createRenderer<Nodes>({
 			__SetAttribute(node.native, "text", text);
 			scheduleFlush();
 		}
+		syncWords(node.parent);
 	},
 
 	getAttribute: (element, name) => (element.attributes?.get(name) as string) ?? null,

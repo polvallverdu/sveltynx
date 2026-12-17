@@ -25,12 +25,12 @@
 			ontap={close}
 		></view>
 		<view
-			class="box flex w-full flex-col rounded-2xl bg-card p-6"
+			class="box flex w-full flex-col rounded-2xl border border-border bg-card p-6"
 			role="dialog"
 			aria-label={title}
 		>
 			<BackHandler onback={close} />
-			<text class="text-lg font-bold text-foreground">{title}</text>
+			<text class="text-lg font-semibold text-card-foreground">{title}</text>
 			{#if description}
 				<text class="mt-2 text-base text-muted-foreground">{description}</text>
 			{/if}

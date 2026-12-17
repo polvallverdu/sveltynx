@@ -1,6 +1,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { checkTheme } from "./theme.js";
 
 const SOURCE = fileURLToPath(new URL("../components", import.meta.url));
 
@@ -63,4 +64,10 @@ export function addComponents(root: string, names: string[], force: boolean): vo
 		console.log(`copied  ${path.relative(root, to)}`);
 	}
 	sayMissing(root, wanted);
+	const problems = checkTheme(root);
+	if (problems.length) {
+		console.log(
+			`\nThe components use colors and radii that the theme must have. Fix it with: sveltynx theme zinc\n  ${problems.join("\n  ")}`,
+		);
+	}
 }
