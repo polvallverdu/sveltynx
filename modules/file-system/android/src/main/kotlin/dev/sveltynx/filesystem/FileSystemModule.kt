@@ -18,9 +18,7 @@ import java.security.MessageDigest
 
 class FileSystemModule : Module() {
 	private val files by lazy { Places(context) }
-	private val transfers by lazy {
-		Transfers(context) { id, done, total -> emit("progress", mapOf("id" to id, "done" to done, "total" to total)) }
-	}
+	private val transfers by lazy { Transfers(context) }
 
 	init {
 		function("folders") {
@@ -122,15 +120,13 @@ class FileSystemModule : Module() {
 			}
 		}
 
-		asyncFunction("download") { args -> transfers.download(args.int(0), args.options(1)) }
-		asyncFunction("upload") { args -> transfers.upload(args.int(0), args.options(1)) }
-		asyncFunction("stop") { args -> transfers.stop(args.int(0), args.boolean(1)) }
+		sharedClass<Transfer>("Transfer") {
+			constructor { Transfer() }
+			asyncFunction("download") { transfer, args -> transfers.download(transfer, args.options(0)) }
+			asyncFunction("upload") { transfer, args -> transfers.upload(transfer, args.options(0)) }
+			asyncFunction("stop") { transfer, args -> transfer.stop(args.boolean(0)) }
+		}
 		asyncFunction("discard") { args -> transfers.discard(args.string(0)) }
-	}
-
-	override fun onDestroy() {
-		// Closing a connection is not for the main thread.
-		Thread { transfers.stopAll() }.start()
 	}
 
 	/** For JavaScript's `textSync` and `text`. */

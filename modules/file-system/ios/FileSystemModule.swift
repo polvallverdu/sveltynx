@@ -5,9 +5,7 @@ import UniformTypeIdentifiers
 
 final class FileSystemModule: NativeModule {
 	private var picking: Picking?
-	private lazy var transfers = Transfers { [weak self] id, done, total in
-		self?.emit("progress", ["id": id, "done": done, "total": total])
-	}
+	private let transfers = Transfers()
 
 	override func define() {
 		function("folders") { _ in
@@ -139,20 +137,19 @@ final class FileSystemModule: NativeModule {
 			return urls.map { $0.absoluteString }
 		}
 
-		asyncFunction("download") { [weak self] args in try await self?.transfers.download(args.int(0), args.options(1)) }
-		asyncFunction("upload") { [weak self] args in try await self?.transfers.upload(args.int(0), args.options(1)) }
-		asyncFunction("stop") { [weak self] args in
-			try self?.transfers.stop(args.int(0), keep: args.bool(1))
-			return nil
+		sharedClass("Transfer", Transferring.self) { [transfers] transfer in
+			transfer.constructor { _ in Transferring() }
+			transfer.asyncFunction("download") { object, args in try await transfers.download(object, args.options(0)) }
+			transfer.asyncFunction("upload") { object, args in try await transfers.upload(object, args.options(0)) }
+			transfer.asyncFunction("stop") { object, args in
+				object.stop(keep: try args.bool(0))
+				return nil
+			}
 		}
 		asyncFunction("discard") { args in
 			if let part = Part(resumeData: try args.string(0)) { try? FileManager.default.removeItem(at: part.file) }
 			return nil
 		}
-	}
-
-	override func onDestroy() {
-		transfers.stopAll()
 	}
 
 	/// For JavaScript's `textSync` and `text`.

@@ -1,38 +1,24 @@
 import Foundation
 import Sveltynx
 
-/// Downloads and uploads. JavaScript gives each its number, and can stop it by that.
+/// One download or upload, which JavaScript holds. It tells `progress` while JavaScript listens,
+/// and stops when JavaScript lets it go.
+final class Transferring: SharedObject {
+	fileprivate let transfer = Transfer()
+
+	override init() {
+		super.init()
+		transfer.report = { [weak self] done, total in self?.emit("progress", ["done": done, "total": total]) }
+	}
+
+	/// It may come before the transfer starts, which then does not.
+	func stop(keep: Bool) { transfer.stop(keep: keep) }
+
+	override func onRelease() { transfer.stop(keep: false) }
+}
+
+/// Downloads and uploads, each with its `Transferring`.
 final class Transfers {
-	private let tell: (Int, Int64, Int64) -> Void
-	private let lock = NSLock()
-	private var running: [Int: Transfer] = [:]
-
-	init(tell: @escaping (Int, Int64, Int64) -> Void) { self.tell = tell }
-
-	private func transfer(_ id: Int) -> Transfer {
-		lock.lock()
-		defer { lock.unlock() }
-		if let transfer = running[id] { return transfer }
-		let transfer = Transfer { [tell] done, total in tell(id, done, total) }
-		running[id] = transfer
-		return transfer
-	}
-
-	private func forget(_ id: Int) {
-		lock.lock()
-		defer { lock.unlock() }
-		running[id] = nil
-	}
-
-	/// It may come before the transfer itself, which then does not start.
-	func stop(_ id: Int, keep: Bool) { transfer(id).stop(keep: keep) }
-
-	func stopAll() {
-		lock.lock()
-		let all = Array(running.values)
-		lock.unlock()
-		for transfer in all { transfer.stop(keep: false) }
-	}
 
 	private func request(_ options: Options) throws -> URLRequest {
 		let address = try options.string("url")
@@ -45,9 +31,8 @@ final class Transfers {
 		return request
 	}
 
-	func download(_ id: Int, _ options: Options) async throws -> [String: Any?] {
-		let transfer = transfer(id)
-		defer { forget(id) }
+	func download(_ object: Transferring, _ options: Options) async throws -> [String: Any?] {
+		let transfer = object.transfer
 		var request = try request(options)
 		let to = try fileURL(options.string("to"))
 		let isFolder = try options.bool("isFolder")
@@ -105,9 +90,8 @@ final class Transfers {
 		}
 	}
 
-	func upload(_ id: Int, _ options: Options) async throws -> [String: Any?] {
-		let transfer = transfer(id)
-		defer { forget(id) }
+	func upload(_ object: Transferring, _ options: Options) async throws -> [String: Any?] {
+		let transfer = object.transfer
 		var request = try request(options)
 		request.httpMethod = try options.string("method")
 		let parts = try options.list("parts")
@@ -198,7 +182,8 @@ private final class Transfer: NSObject, URLSessionDataDelegate {
 	/// Where a download goes, and how much of it is there already.
 	typealias Opening = (HTTPURLResponse) throws -> (FileHandle, Int64)
 
-	private let report: (Int64, Int64) -> Void
+	/// Set once, before the transfer starts.
+	var report: (Int64, Int64) -> Void = { _, _ in }
 	private let lock = NSLock()
 	private var session: URLSession?
 	private var continuation: CheckedContinuation<HTTPURLResponse, Error>?
@@ -213,8 +198,6 @@ private final class Transfer: NSObject, URLSessionDataDelegate {
 	private(set) var keeps = false
 	private(set) var reply: HTTPURLResponse?
 	private(set) var body = Data()
-
-	init(report: @escaping (Int64, Int64) -> Void) { self.report = report }
 
 	func run(_ request: URLRequest, from file: URL? = nil, open: Opening? = nil) async throws -> HTTPURLResponse {
 		let configuration = URLSessionConfiguration.ephemeral

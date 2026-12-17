@@ -167,7 +167,10 @@
 			const file = new File(root, 'stopped.bin');
 			const onProgress = () => stop.abort();
 			await fails(() => File.downloadFileAsync(`${address}&slow`, file, { signal: stop.signal, onProgress }), /Abort/);
-			equal(file.exists, false);
+			equal([file.exists, sharedObjectCount()], [false, 0]);
+			const task = File.createDownloadTask(`${address}&slow`, file, { onProgress: () => task.release() });
+			await fails(() => task.downloadAsync(), /stopped/);
+			equal([file.exists, sharedObjectCount()], [false, 0]);
 		},
 		'goes on with a download': async () => {
 			const file = new File(root, 'paused.bin');
@@ -243,6 +246,7 @@
 			equal((await Legacy.getInfoAsync(folder)).exists, false);
 		},
 		'cleans up': () => {
+			equal(sharedObjectCount(), 0);
 			root.delete();
 			equal(root.exists, false);
 		}

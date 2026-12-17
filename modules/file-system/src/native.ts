@@ -64,34 +64,51 @@ export function request(url: string, headers: Record<string, string> = {}) {
 }
 
 type Progress = (done: number, total: number) => void;
-const listeners = new Map<number, Progress>();
-let isListening = false;
-let lastId = 0;
+interface Members {
+	download(options: NativeValue): Promise<unknown>;
+	upload(options: NativeValue): Promise<unknown>;
+	stop(keep: boolean): Promise<void>;
+}
+const NativeTransfer = fileSystem.class<Members, []>("Transfer");
 
-/** A download or an upload. Native code knows it by its number. */
+/** A download or an upload. Its native object lives from the first call until it ends. */
 export class Transfer {
-	readonly #id = ++lastId;
+	#object: InstanceType<typeof NativeTransfer> | undefined;
+	#isOver = false;
 
-	async run<Answer>(method: string, options: NativeValue, progress?: Progress): Promise<Answer> {
-		if (progress) {
-			if (!isListening && !isBrowser) {
-				isListening = true;
-				fileSystem.on<{ id: number; done: number; total: number }>(
-					"progress",
-					({ id, done, total }) => listeners.get(id)?.(done, total),
-				);
-			}
-			listeners.set(this.#id, progress);
-		}
+	#need() {
+		if (isBrowser) throw refuse();
+		if (this.#isOver) throw new NativeError("ERR_CANCELED", "The transfer was stopped");
+		this.#object ??= new NativeTransfer();
+		return this.#object;
+	}
+	async run<Answer>(
+		method: "download" | "upload",
+		options: NativeValue,
+		progress?: Progress,
+	): Promise<Answer> {
+		const object = this.#need();
+		const listening =
+			progress &&
+			object.addListener<{ done: number; total: number }>("progress", ({ done, total }) =>
+				progress(done, total),
+			);
 		try {
-			return await callAsync<Answer>(method, this.#id, options);
+			return (await object[method](options)) as Answer;
 		} finally {
-			listeners.delete(this.#id);
+			listening?.remove();
+			this.release();
 		}
 	}
-	/** Ends it. With `keep`, what came so far stays for later. */
-	stop(keep = false): Promise<void> {
-		return callAsync("stop", this.#id, keep);
+	/** Ends it. With `keep`, what came so far stays for later. Before it starts, it never does. */
+	async stop(keep = false): Promise<void> {
+		if (this.#object && !this.#isOver) await this.#object.stop(keep);
+		else this.#isOver = true;
+	}
+	/** Stops it, if it runs, and lets its native object go. */
+	release(): void {
+		this.#isOver = true;
+		this.#object?.release();
 	}
 }
 

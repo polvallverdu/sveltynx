@@ -7,6 +7,7 @@ import dev.sveltynx.Args
 import dev.sveltynx.Body
 import dev.sveltynx.ModuleError
 import dev.sveltynx.Options
+import dev.sveltynx.SharedObject
 import dev.sveltynx.answerHeaders
 import dev.sveltynx.answerStream
 import dev.sveltynx.fileOf
@@ -16,57 +17,63 @@ import java.io.FileOutputStream
 import java.io.IOException
 import java.net.HttpURLConnection
 import java.util.UUID
-import java.util.concurrent.ConcurrentHashMap
 import org.json.JSONException
 import org.json.JSONObject
 
-/** Downloads and uploads. JavaScript gives each its number, and can stop it by that. */
-internal class Transfers(private val context: Context, private val tell: (Int, Long, Long) -> Unit) {
-	private class Transfer {
-		@Volatile var isStopped = false
-		@Volatile var keeps = false
-		@Volatile var connection: HttpURLConnection? = null
+/**
+ * One download or upload, which JavaScript holds. It tells `progress` while JavaScript listens, and
+ * stops when JavaScript lets it go.
+ */
+internal class Transfer : SharedObject() {
+	@Volatile var isStopped = false
+		private set
+	@Volatile var keeps = false
+		private set
+	@Volatile var connection: HttpURLConnection? = null
+
+	/** It may come before the transfer starts, which then does not. */
+	fun stop(keep: Boolean) {
+		keeps = keep
+		isStopped = true
+		connection?.disconnect()
 	}
 
-	private val running = ConcurrentHashMap<Int, Transfer>()
+	// Closing a connection is not for the main thread.
+	override fun onRelease() {
+		if (!isStopped) Thread { stop(false) }.start()
+	}
+}
+
+/** Downloads and uploads, each with its [Transfer]. */
+internal class Transfers(private val context: Context) {
 	private val folder = File(context.cacheDir, "sveltynx-downloads")
 	private val places = Places(context)
-
-	/** It may come before the transfer itself, which then does not start. */
-	fun stop(id: Int, keep: Boolean) {
-		val transfer = running.getOrPut(id) { Transfer() }
-		transfer.keeps = keep
-		transfer.isStopped = true
-		transfer.connection?.disconnect()
-	}
-
-	fun stopAll() = running.keys.forEach { stop(it, false) }
 
 	fun discard(resumeData: String) {
 		Part.of(folder, resumeData)?.file?.delete()
 	}
 
 	/** Progress comes at most ten times a second, and once at the end. */
-	private fun reporter(id: Int, total: Long): (Long) -> Unit {
+	private fun reporter(transfer: Transfer, total: Long): (Long) -> Unit {
 		var last = 0L
 		return { done ->
 			val now = SystemClock.elapsedRealtime()
 			if (done == total || now - last >= 100) {
 				last = now
-				tell(id, done, total)
+				tell(transfer, done, total)
 			}
 		}
 	}
 
-	private fun <Answer> run(id: Int, what: String, body: (Transfer) -> Answer): Answer {
-		val transfer = running.getOrPut(id) { Transfer() }
+	private fun tell(transfer: Transfer, done: Long, total: Long) =
+		transfer.emit("progress", mapOf("done" to done, "total" to total))
+
+	private inline fun <Answer> run(transfer: Transfer, what: String, body: () -> Answer): Answer {
 		try {
-			return body(transfer)
+			return body()
 		} catch (error: IOException) {
 			if (transfer.isStopped) throw canceled()
 			throw ModuleError(what, error.message ?: "The connection was lost", error)
-		} finally {
-			running.remove(id)
 		}
 	}
 
@@ -76,7 +83,7 @@ internal class Transfers(private val context: Context, private val tell: (Int, L
 		headers.keys.associateWith { headers.string(it) }
 	}
 
-	fun download(id: Int, options: Options): Map<String, Any?> = run(id, "ERR_UNABLE_TO_DOWNLOAD") { transfer ->
+	fun download(transfer: Transfer, options: Options): Map<String, Any?> = run(transfer, "ERR_UNABLE_TO_DOWNLOAD") {
 		val url = options.string("url")
 		val to = options.string("to")
 		val isFolder = options.boolean("isFolder")
@@ -116,7 +123,7 @@ internal class Transfers(private val context: Context, private val tell: (Int, L
 				var done = if (goesOn) start else 0
 				val length = connection.contentLengthLong
 				val total = if (length < 0) -1 else done + length
-				val report = reporter(id, total)
+				val report = reporter(transfer, total)
 				FileOutputStream(part.file, goesOn).use { output ->
 					connection.answerStream?.use { input ->
 						val buffer = ByteArray(1 shl 16)
@@ -131,7 +138,7 @@ internal class Transfers(private val context: Context, private val tell: (Int, L
 					}
 				}
 				if (total >= 0 && done != total) throw IOException("The connection was lost")
-				if (total < 0) tell(id, done, done)
+				if (total < 0) tell(transfer, done, done)
 				mapOf(
 					"name" to if (isFolder) nameOf(url, found) else place.name,
 					"status" to status,
@@ -157,10 +164,10 @@ internal class Transfers(private val context: Context, private val tell: (Int, L
 		URLUtil.guessFileName(url, headers["content-disposition"], headers["content-type"])
 			.substringAfterLast('/').takeIf { it.isNotEmpty() && it != "." && it != ".." } ?: "download"
 
-	fun upload(id: Int, options: Options): Map<String, Any?> = run(id, "ERR_UNABLE_TO_UPLOAD") { transfer ->
+	fun upload(transfer: Transfer, options: Options): Map<String, Any?> = run(transfer, "ERR_UNABLE_TO_UPLOAD") {
 		if (transfer.isStopped) throw canceled()
 		val body = Body(context, parts(options.list("parts")))
-		val report = reporter(id, body.size ?: -1)
+		val report = reporter(transfer, body.size ?: -1)
 		context.request(
 			options.string("url"),
 			options.string("method"),
