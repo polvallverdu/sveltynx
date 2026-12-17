@@ -17,6 +17,14 @@ internal class `SemanticView$$PropsSetter` : `UIView$$PropsSetter`() {
 	}
 }
 
+/** The button is a `<view>` with Material's look, so it takes both a view's attributes and its own. */
+internal class `NativeButton$$PropsSetter` : `UIView$$PropsSetter`() {
+	override fun setProperty(ui: LynxBaseUI, name: String, props: StylesDiffMap) {
+		val button = ui as NativeButton
+		if (!button.semantics.set(name, props) && !button.setOwn(name, props)) super.setProperty(ui, name, props)
+	}
+}
+
 internal class `SemanticText$$PropsSetter` : `UIText$$PropsSetter`() {
 	override fun setProperty(ui: LynxBaseUI, name: String, props: StylesDiffMap) {
 		if (!(ui as SemanticText).semantics.set(name, props)) super.setProperty(ui, name, props)

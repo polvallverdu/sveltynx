@@ -17,3 +17,7 @@ export const Switch = missing("Switch");
 export const Checkbox = missing("Checkbox");
 export const LinearProgressIndicator = missing("LinearProgressIndicator");
 export const CircularProgressIndicator = missing("CircularProgressIndicator");
+export const Text = missing("Text");
+export const getMaterialColors = missing("getMaterialColors");
+export const useMaterialColors = missing("useMaterialColors");
+export const isDynamicColorAvailable = () => false;

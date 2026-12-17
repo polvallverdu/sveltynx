@@ -4,12 +4,12 @@ import android.content.Context
 import android.content.res.ColorStateList
 import android.content.res.Configuration
 import android.content.res.Resources
+import android.graphics.drawable.RippleDrawable
 import android.view.ContextThemeWrapper
 import android.view.View
 import android.widget.CompoundButton
 import androidx.core.graphics.ColorUtils
 import com.google.android.material.R
-import com.google.android.material.button.MaterialButton
 import com.google.android.material.checkbox.MaterialCheckBox
 import com.google.android.material.color.DynamicColors
 import com.google.android.material.color.MaterialColors
@@ -19,9 +19,11 @@ import com.google.android.material.color.utilities.SchemeTonalSpot
 import com.google.android.material.materialswitch.MaterialSwitch
 import com.google.android.material.progressindicator.CircularProgressIndicator
 import com.google.android.material.progressindicator.LinearProgressIndicator
+import com.google.android.material.shape.MaterialShapeDrawable
 import com.google.android.material.shape.ShapeAppearanceModel
 import com.lynx.tasm.behavior.LynxContext
 import com.lynx.tasm.behavior.LynxProp
+import com.lynx.tasm.behavior.StylesDiffMap
 import com.lynx.tasm.behavior.shadow.LayoutNode
 import com.lynx.tasm.behavior.shadow.MeasureFunc
 import com.lynx.tasm.behavior.shadow.MeasureMode
@@ -79,7 +81,7 @@ private fun faded(color: Int, opacity: Float) = ColorUtils.setAlphaComponent(col
 /** Material's color roles, light or dark, from a seed color or else from the phone. */
 class Palette internal constructor(context: Context, dark: Boolean, seed: Int?) {
 	private val scheme = seed?.let { SchemeTonalSpot(Hct.fromInt(it), dark, 0.0) }
-	private val roles = MaterialDynamicColors()
+	private val dynamic = MaterialDynamicColors()
 	private val theme: Context = run {
 		val configuration = Configuration(context.resources.configuration).apply {
 			uiMode = (uiMode and Configuration.UI_MODE_NIGHT_MASK.inv()) or
@@ -88,18 +90,90 @@ class Palette internal constructor(context: Context, dark: Boolean, seed: Int?) 
 		DynamicColors.wrapContextIfAvailable(themed(context.createConfigurationContext(configuration)))
 	}
 
-	private fun role(attribute: Int, seeded: MaterialDynamicColors.() -> com.google.android.material.color.utilities.DynamicColor) =
-		scheme?.let { roles.seeded().getArgb(it) } ?: MaterialColors.getColor(theme, attribute, android.graphics.Color.MAGENTA)
+	/** A role by its name in Jetpack Compose, such as `onPrimary`. */
+	fun role(name: String): Int {
+		val seeded = ROLES[name] ?: throw IllegalArgumentException("Material has no color $name")
+		scheme?.let { return dynamic.seeded().getArgb(it) }
+		val attribute = when (name) {
+			"background" -> android.R.attr.colorBackground
+			else -> theme.resources.getIdentifier(ATTRIBUTES[name] ?: "color${name.replaceFirstChar(Char::uppercase)}", "attr", theme.packageName)
+		}
+		return MaterialColors.getColor(theme, attribute, android.graphics.Color.MAGENTA)
+	}
 
-	val primary get() = role(androidx.appcompat.R.attr.colorPrimary) { primary() }
-	val onPrimary get() = role(R.attr.colorOnPrimary) { onPrimary() }
-	val secondaryContainer get() = role(R.attr.colorSecondaryContainer) { secondaryContainer() }
-	val onSecondaryContainer get() = role(R.attr.colorOnSecondaryContainer) { onSecondaryContainer() }
-	val onSurface get() = role(R.attr.colorOnSurface) { onSurface() }
-	val onSurfaceVariant get() = role(R.attr.colorOnSurfaceVariant) { onSurfaceVariant() }
-	val outline get() = role(R.attr.colorOutline) { outline() }
-	val outlineVariant get() = role(R.attr.colorOutlineVariant) { outlineVariant() }
-	val surfaceContainerHighest get() = role(R.attr.colorSurfaceContainerHighest) { surfaceContainerHighest() }
+	/** Every role, as `#rrggbbaa`. */
+	fun all(): Map<String, String> = ROLES.keys.associateWith { name ->
+		val color = role(name)
+		"#%06x%02x".format(color and 0xFFFFFF, color ushr 24)
+	}
+
+	val primary get() = role("primary")
+	val onPrimary get() = role("onPrimary")
+	val secondaryContainer get() = role("secondaryContainer")
+	val onSecondaryContainer get() = role("onSecondaryContainer")
+	val onSurface get() = role("onSurface")
+	val onSurfaceVariant get() = role("onSurfaceVariant")
+	val outline get() = role("outline")
+	val outlineVariant get() = role("outlineVariant")
+	val surfaceContainerHighest get() = role("surfaceContainerHighest")
+
+	private companion object {
+		val ROLES: Map<String, MaterialDynamicColors.() -> com.google.android.material.color.utilities.DynamicColor> = mapOf(
+			"primary" to { primary() },
+			"onPrimary" to { onPrimary() },
+			"primaryContainer" to { primaryContainer() },
+			"onPrimaryContainer" to { onPrimaryContainer() },
+			"inversePrimary" to { inversePrimary() },
+			"secondary" to { secondary() },
+			"onSecondary" to { onSecondary() },
+			"secondaryContainer" to { secondaryContainer() },
+			"onSecondaryContainer" to { onSecondaryContainer() },
+			"tertiary" to { tertiary() },
+			"onTertiary" to { onTertiary() },
+			"tertiaryContainer" to { tertiaryContainer() },
+			"onTertiaryContainer" to { onTertiaryContainer() },
+			"error" to { error() },
+			"onError" to { onError() },
+			"errorContainer" to { errorContainer() },
+			"onErrorContainer" to { onErrorContainer() },
+			"background" to { background() },
+			"onBackground" to { onBackground() },
+			"surface" to { surface() },
+			"onSurface" to { onSurface() },
+			"surfaceVariant" to { surfaceVariant() },
+			"onSurfaceVariant" to { onSurfaceVariant() },
+			"surfaceDim" to { surfaceDim() },
+			"surfaceBright" to { surfaceBright() },
+			"surfaceContainerLowest" to { surfaceContainerLowest() },
+			"surfaceContainerLow" to { surfaceContainerLow() },
+			"surfaceContainer" to { surfaceContainer() },
+			"surfaceContainerHigh" to { surfaceContainerHigh() },
+			"surfaceContainerHighest" to { surfaceContainerHighest() },
+			"inverseSurface" to { inverseSurface() },
+			"inverseOnSurface" to { inverseOnSurface() },
+			"outline" to { outline() },
+			"outlineVariant" to { outlineVariant() },
+			"scrim" to { scrim() },
+		)
+
+		/** Where Material's theme names a role otherwise than Compose does. */
+		val ATTRIBUTES = mapOf(
+			"inversePrimary" to "colorPrimaryInverse",
+			"inverseSurface" to "colorSurfaceInverse",
+			"inverseOnSurface" to "colorOnSurfaceInverse",
+			"scrim" to "colorScrim",
+		)
+	}
+}
+
+/** `Material` in JavaScript: the colors of Material's roles, for `getMaterialColors` in `@sveltynx/kit/material`. */
+internal class MaterialModule : Module() {
+	init {
+		function("colors") { args ->
+			Palette(activity, args.string(0) == "dark", cssColor(args.stringOrNull(1))).all()
+		}
+		function("isDynamicColorAvailable") { DynamicColors.isDynamicColorAvailable() }
+	}
 }
 
 /** What every control shares: light or dark, the seed color, and being disabled. */
@@ -171,61 +245,31 @@ internal abstract class Sized : ShadowNode(), MeasureFunc {
 
 // Button
 
-internal class ButtonSize : Sized() {
-	private var label = ""
-
-	/** Material's own button measures the text, with its font, spacing and padding. */
-	private val sample by lazy {
-		MaterialButton(themed(context)).apply {
-			isAllCaps = false
-			insetTop = 0
-			insetBottom = 0
-		}
-	}
-
-	@LynxProp(name = "label")
-	fun setLabel(text: String?) {
-		label = text.orEmpty()
-		markDirty()
-	}
-
-	override fun size(): Pair<Float, Float> {
-		sample.text = label
-		val unspecified = View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED)
-		sample.measure(unspecified, unspecified)
-		return Pair(sample.measuredWidth.toFloat(), dp(HEIGHT))
-	}
-}
-
-/** A button as Material draws it: `filled`, `tonal` (a light fill), `outlined` or `text`. */
-class NativeButton(context: LynxContext) : MaterialControl<MaterialButton>(context) {
+/**
+ * A button as Material draws it, around what the page puts in it: `filled`, `tonal` (a light fill),
+ * `outlined` or `text`. Material gives the shape, the fill, the outline and the ripple; Lynx lays out the
+ * children, and the screen reader reads them, as in any `<button>`.
+ */
+internal class NativeButton(context: LynxContext) : SemanticView(context, null) {
 	private var variant = "filled"
 	private var container: Int? = null
 	private var content: Int? = null
 	private var disabledContainer: Int? = null
-	private var disabledContent: Int? = null
 	private var outline: Int? = null
 	private var radius = -1f
+	private var dark = false
+	private var seed: Int? = null
+	private var disabled = false
+	private var palette: Palette? = null
+	private val shape = MaterialShapeDrawable()
+	private val ripple = RippleDrawable(ColorStateList.valueOf(0), null, MaterialShapeDrawable())
 
-	// Lynx makes the view before this class has its fields, so the colors come after.
 	init {
+		// Clickable for the ripple to follow the finger. The tap itself is Lynx's, as on any `<button>`,
+		// so a screen reader's double tap is the same tap.
+		mView.isClickable = true
+		mView.foreground = ripple
 		paint()
-	}
-
-	override fun createView(context: Context) = MaterialButton(themed(context)).apply {
-		isAllCaps = false
-		insetTop = 0
-		insetBottom = 0
-		minHeight = 0
-		minimumHeight = 0
-		stateListAnimator = null
-		elevation = 0f
-		setOnClickListener { tell("press") }
-	}
-
-	@LynxProp(name = "label")
-	fun setLabel(text: String?) {
-		mView.text = text.orEmpty()
 	}
 
 	@LynxProp(name = "variant")
@@ -240,6 +284,7 @@ class NativeButton(context: LynxContext) : MaterialControl<MaterialButton>(conte
 		paint()
 	}
 
+	/** The color of what is in it. The page colors the children; the ripple takes it too. */
 	@LynxProp(name = "content")
 	fun setContent(color: String?) {
 		content = cssColor(color)
@@ -249,12 +294,6 @@ class NativeButton(context: LynxContext) : MaterialControl<MaterialButton>(conte
 	@LynxProp(name = "disabled-container")
 	fun setDisabledContainer(color: String?) {
 		disabledContainer = cssColor(color)
-		paint()
-	}
-
-	@LynxProp(name = "disabled-content")
-	fun setDisabledContent(color: String?) {
-		disabledContent = cssColor(color)
 		paint()
 	}
 
@@ -271,34 +310,82 @@ class NativeButton(context: LynxContext) : MaterialControl<MaterialButton>(conte
 		paint()
 	}
 
-	override fun paint() {
-		val colors = palette
+	@LynxProp(name = "scheme")
+	fun setScheme(name: String?) {
+		dark = name == "dark"
+		palette = null
+		paint()
+	}
+
+	@LynxProp(name = "seed")
+	fun setSeed(color: String?) {
+		seed = cssColor(color)
+		palette = null
+		paint()
+	}
+
+	@LynxProp(name = "is-disabled", defaultBoolean = false)
+	fun setIsDisabled(value: Boolean) {
+		disabled = value
+		mView.isEnabled = !value
+		paint()
+	}
+
+	/** For `NativeButton$$PropsSetter`. Gives false for an attribute that is not the button's own. */
+	internal fun setOwn(name: String, props: StylesDiffMap): Boolean {
+		when (name) {
+			"variant" -> setVariant(props.getString(name))
+			"container" -> setContainer(props.getString(name))
+			"content" -> setContent(props.getString(name))
+			"disabled-container" -> setDisabledContainer(props.getString(name))
+			"outline" -> setOutline(props.getString(name))
+			"radius" -> setRadius(props.getFloat(name, -1f))
+			"scheme" -> setScheme(props.getString(name))
+			"seed" -> setSeed(props.getString(name))
+			"is-disabled" -> setIsDisabled(props.getBoolean(name, false))
+			else -> return false
+		}
+		return true
+	}
+
+	override fun onPropsUpdated() {
+		super.onPropsUpdated()
+		// Lynx may set a background of its own. This one is the button.
+		mView.background = shape
+	}
+
+	private fun paint() {
+		val colors = palette ?: Palette(lynxContext, dark, seed).also { palette = it }
 		val filled = variant == "filled" || variant == "tonal"
 		val fill = when (variant) {
 			"filled" -> container ?: colors.primary
 			"tonal" -> container ?: colors.secondaryContainer
 			else -> container ?: android.graphics.Color.TRANSPARENT
 		}
-		val text = when (variant) {
-			"filled" -> content ?: colors.onPrimary
-			"tonal" -> content ?: colors.onSecondaryContainer
-			else -> content ?: colors.primary
+		val text = content ?: when (variant) {
+			"filled" -> colors.onPrimary
+			"tonal" -> colors.onSecondaryContainer
+			else -> colors.primary
 		}
-		mView.run {
-			val shownFill = if (!disabled) fill else if (filled) disabledContainer ?: faded(colors.onSurface, 0.12f) else fill
-			val shownText = if (!disabled) text else disabledContent ?: faded(colors.onSurface, 0.38f)
-			setTextColor(shownText)
-			rippleColor = ColorStateList.valueOf(faded(text, 0.16f))
-			backgroundTintList = ColorStateList.valueOf(shownFill)
-			val isOutlined = variant == "outlined"
-			strokeWidth = if (isOutlined) dp(1f).toInt() else 0
-			strokeColor = ColorStateList.valueOf(
+		val corners = ShapeAppearanceModel.builder().run {
+			if (radius < 0) setAllCornerSizes(ShapeAppearanceModel.PILL) else setAllCornerSizes(dp(radius))
+		}.build()
+		shape.shapeAppearanceModel = corners
+		shape.fillColor = ColorStateList.valueOf(
+			if (disabled && filled) disabledContainer ?: faded(colors.onSurface, 0.12f) else fill,
+		)
+		if (variant == "outlined") {
+			shape.setStroke(
+				dp(1f),
 				if (disabled) faded(colors.onSurface, 0.12f) else outline ?: colors.outlineVariant,
 			)
-			shapeAppearanceModel = shapeAppearanceModel.toBuilder().run {
-				if (radius < 0) setAllCornerSizes(ShapeAppearanceModel.PILL) else setAllCornerSizes(dp(radius))
-			}.build()
+		} else {
+			shape.setStroke(0f, android.graphics.Color.TRANSPARENT)
 		}
+		(ripple.findDrawableByLayerId(android.R.id.mask) as? MaterialShapeDrawable
+			?: ripple.getDrawable(0) as? MaterialShapeDrawable)?.shapeAppearanceModel = corners
+		ripple.setColor(ColorStateList.valueOf(faded(text, 0.16f)))
+		mView.background = shape
 	}
 }
 
@@ -525,6 +612,5 @@ private fun show(view: com.google.android.material.progressindicator.BaseProgres
 	}
 }
 
-private const val HEIGHT = 40f
 private const val DISABLED = 0.38f
 private const val PRECISION = 1000

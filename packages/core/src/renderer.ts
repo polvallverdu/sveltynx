@@ -113,9 +113,10 @@ function nativeOf(node: LynxNode): NativeElement {
 }
 
 /** Our own elements: the phone's half reads `role` and `aria-*` there itself. */
-const SEMANTIC = new Set(["view", "text", "a", "button", "form"]);
+// `native-button` is a `<view>` that Android draws as Material's button.
+const SEMANTIC = new Set(["view", "text", "a", "button", "form", "native-button"]);
 /** What they are to a screen reader, unless the page says otherwise. */
-const ROLES: Record<string, string> = { a: "link", button: "button" };
+const ROLES: Record<string, string> = { a: "link", button: "button", "native-button": "button" };
 /** The names a screen reader's attributes have on the web, and Lynx's. */
 const ACCESSIBILITY: Record<string, string> = {
 	"aria-label": "accessibility-label",

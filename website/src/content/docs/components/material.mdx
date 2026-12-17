@@ -9,6 +9,8 @@ Material 3's own buttons, switches, checkboxes and progress indicators, as Andro
 
 They come with `@sveltynx/kit`. You do not copy them.
 
+Expo UI also has a cross-platform layer, imported from `@expo/ui` itself. Here the components that `sveltynx add` copies in are that layer: Material on Android, drawn everywhere else.
+
 ```ts
 import { Button, Switch, MaterialTheme } from '@sveltynx/kit/material';
 ```
@@ -21,7 +23,7 @@ They exist only on Android. On iOS and on the website they throw an error. For o
 
 ```svelte title="src/routes/settings/+page.svelte"
 <script lang="ts">
-	import { available, Button, OutlinedButton, Switch, LinearProgressIndicator } from '@sveltynx/kit/material';
+	import { available, Button, OutlinedButton, Switch, LinearProgressIndicator, Text } from '@sveltynx/kit/material';
 
 	let wifi = $state(true);
 </script>
@@ -30,7 +32,9 @@ They exist only on Android. On iOS and on the website they throw an error. For o
 	<view class="flex flex-col gap-3 p-4">
 		<Switch bind:value={wifi} aria-label="Wi-Fi" />
 		<LinearProgressIndicator progress={0.4} />
-		<Button label="Save" onClick={() => console.log('saved')} />
+		<Button onClick={() => console.log('saved')}>
+			<Text>Save</Text>
+		</Button>
 		<OutlinedButton label="Cancel" />
 	</view>
 {/if}
@@ -57,25 +61,76 @@ Each control takes Material's color roles. Without anything else they come from 
 | ---- | ---- | ------------ |
 | `seedColor` | `string` | One color that Material makes all the others from. It works on every Android version |
 | `colorScheme` | `"light"` or `"dark"` | Light or dark, whatever the app is |
-| `colorOverrides` | `Partial<MaterialColors>` | Replaces roles: `primary`, `onPrimary`, `secondaryContainer`, `onSecondaryContainer`, `onSurface`, `onSurfaceVariant`, `outline`, `outlineVariant`, `surfaceContainerHighest` |
+| `colorOverrides` | `Partial<MaterialColors>` | Replaces roles, such as `primary` or `surfaceContainerHighest` |
 | `children` | `Snippet` | The controls |
 
 A control's own `colors` win over all of these.
+
+### Reading the colors
+
+The roles are Jetpack Compose's: `primary`, `onPrimary`, `primaryContainer`, `secondary`, `tertiary`, `error`, `surface`, `surfaceContainerHighest`, `outline` and the rest of Material 3's 35. Each is a `#rrggbbaa` text.
+
+```svelte
+<script lang="ts">
+	import { useMaterialColors } from '@sveltynx/kit/material';
+
+	const colors = useMaterialColors();
+</script>
+
+<view class="h-8 w-8 rounded-full" style="background-color: {colors.current.primaryContainer}"></view>
+```
+
+| Function | What it gives |
+| -------- | ------------- |
+| `useMaterialColors(options?)` | The colors of the nearest `MaterialTheme`, or the phone's, as `.current`. It changes with light and dark. Call it while a component starts. `options` take `colorScheme`, `seedColor` and `colorOverrides`, or are a function that returns them, so that they can change |
+| `getMaterialColors(options?)` | The same, once, outside a component. `options` take `colorScheme` and `seedColor` |
+| `isDynamicColorAvailable()` | Whether the colors come from the wallpaper: Android 12 and later |
+
+The phone makes them, so the first call for a scheme and seed waits for it. It is quick, and later calls are kept.
 
 ## Buttons
 
 `Button` is filled with `primary`. `FilledTonalButton` is filled with `secondaryContainer`. `OutlinedButton` has an outline, and `TextButton` is only its text.
 
+What is in a button is yours, as in Jetpack Compose. `Text` inside it takes the button's color and Material's type. An icon needs its own color: `useMaterialColors` gives it.
+
+```svelte
+<script lang="ts">
+	import { Icon } from '@sveltynx/kit/components';
+	import { Button, Text, useMaterialColors } from '@sveltynx/kit/material';
+
+	const colors = useMaterialColors();
+</script>
+
+<Button onClick={() => console.log('saved')}>
+	<Icon path="M5 12l5 5l9-10" style="color: {colors.current.onPrimary}" />
+	<Text>Save</Text>
+</Button>
+```
+
 | Prop | Type | Default | What it does |
 | ---- | ---- | ------- | ------------ |
-| `label` | `string` |  | The text. Jetpack Compose takes it as children. Here it is a string, as Android draws it |
+| `children` | `Snippet` |  | What is in it: a `Text`, an icon, or both |
+| `label` | `string` |  | A shorter way to write a button with only text |
 | `onClick` | `() => void` |  | Called on a tap |
 | `enabled` | `boolean` | `true` | `false` dims it and stops taps |
 | `colors` | `{ containerColor, contentColor, disabledContainerColor, disabledContentColor }` |  | Colors instead of the roles |
 | `borderColor` | `string` |  | The outline of an `OutlinedButton` |
 | `radius` | `number` |  | The corners, in pixels. Without it the button is a pill |
 | `aria-label` | `string` |  | What a screen reader says, if not the label |
-| `class` | `string` |  | Its classes, for its width or its margins. It is 40 pixels high by itself |
+| `class` | `string` |  | Its classes, for its width or its margins. It is 40 pixels high, with Material's padding |
+| `style` | `string` |  | Styles after Material's own, such as `height: 48px` |
+
+A screen reader says it is a button, and reads the text in it, or the `aria-label`.
+
+## Text
+
+As Jetpack Compose's `Text`. Inside a button it takes the button's color, dimmed when the button is not enabled, and Material's label type. Elsewhere it is a `<text>` with a `color`.
+
+| Prop | Type | What it does |
+| ---- | ---- | ------------ |
+| `color` | `string` | Its color, instead of the button's |
+| `class`, `style` | `string` | Its classes and styles |
 
 ## Switch and Checkbox
 
@@ -102,6 +157,6 @@ A control's own `colors` win over all of these.
 ## What differs from Expo UI
 
 - There is no `Host`. A Lynx element is already native, so the controls sit among the others and size themselves.
-- Buttons take `label`, not children.
+- A button's children are Lynx elements: `Text`, `<text>`, `Icon` and the others, not Compose's.
 - There is no SwiftUI side yet. iOS gets the copied-in components drawn with Lynx elements.
 - There are only the controls above so far.

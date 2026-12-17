@@ -7,18 +7,71 @@ import type { Component, Snippet } from "svelte";
  * `sveltynx add`, which use these on Android.
  */
 
-/** Material's color roles. Each control uses some of them, and a color you give wins over its role. */
+/** Material 3's color roles, by their names in Jetpack Compose, each as `#rrggbbaa`. */
 export interface MaterialColors {
 	primary: string;
 	onPrimary: string;
+	primaryContainer: string;
+	onPrimaryContainer: string;
+	inversePrimary: string;
+	secondary: string;
+	onSecondary: string;
 	secondaryContainer: string;
 	onSecondaryContainer: string;
+	tertiary: string;
+	onTertiary: string;
+	tertiaryContainer: string;
+	onTertiaryContainer: string;
+	error: string;
+	onError: string;
+	errorContainer: string;
+	onErrorContainer: string;
+	background: string;
+	onBackground: string;
+	surface: string;
 	onSurface: string;
+	surfaceVariant: string;
 	onSurfaceVariant: string;
+	surfaceDim: string;
+	surfaceBright: string;
+	surfaceContainerLowest: string;
+	surfaceContainerLow: string;
+	surfaceContainer: string;
+	surfaceContainerHigh: string;
+	surfaceContainerHighest: string;
+	inverseSurface: string;
+	inverseOnSurface: string;
 	outline: string;
 	outlineVariant: string;
-	surfaceContainerHighest: string;
+	scrim: string;
 }
+
+export interface MaterialColorOptions {
+	/** Light or dark. Without it, the app's: `theme.current` from `sveltynx/device`. */
+	colorScheme?: "light" | "dark";
+	/** One color that Material makes all the others from. Without it, the phone's. */
+	seedColor?: string;
+}
+
+/**
+ * Every color role, made on the phone: from `seedColor`, or from the wallpaper (Material You) on
+ * Android 12 and later, or Material's own purple before. It works outside components too.
+ */
+export declare function getMaterialColors(options?: MaterialColorOptions): MaterialColors;
+
+/**
+ * The colors of the nearest `MaterialTheme` with its `colorOverrides`, or the phone's, as in Expo UI.
+ * Call it while a component starts. `.current` changes with light and dark, and with what `options`
+ * returns when it is a function: `useMaterialColors(() => ({ seedColor }))`.
+ */
+export declare function useMaterialColors(
+	options?:
+		| (MaterialColorOptions & { colorOverrides?: Partial<MaterialColors> })
+		| (() => MaterialColorOptions & { colorOverrides?: Partial<MaterialColors> }),
+): { readonly current: MaterialColors };
+
+/** Whether the phone gives colors from its wallpaper: Android 12 and later. */
+export declare function isDynamicColorAvailable(): boolean;
 
 export interface MaterialThemeProps {
 	/**
@@ -47,8 +100,10 @@ export interface ButtonColors {
 }
 
 export interface ButtonProps {
-	/** The text. Jetpack Compose takes it as children; here it is a string, as Material draws it. */
-	label: string;
+	/** What is in it, as in Jetpack Compose: a `Text`, an `Icon`, or both. */
+	children?: Snippet;
+	/** A shorter way to write a button that has only text. */
+	label?: string;
 	onClick?: () => void;
 	/** `false` dims it and stops taps. */
 	enabled?: boolean;
@@ -57,8 +112,12 @@ export interface ButtonProps {
 	borderColor?: string;
 	/** The corners' radius, in pixels. Without it the button is a pill, as Material's are. */
 	radius?: number;
+	/** What a screen reader says, if not the text inside. */
 	"aria-label"?: string;
+	/** Its classes, for its width or its margins. It is 40 pixels high, with Material's padding. */
 	class?: string;
+	/** Styles after Material's own, such as `height: 48px`. */
+	style?: string;
 }
 
 /** The main action: filled with `primary`. */
@@ -125,6 +184,17 @@ export declare const LinearProgressIndicator: Component<ProgressIndicatorProps>;
 export declare const CircularProgressIndicator: Component<
 	ProgressIndicatorProps & { size?: number }
 >;
+
+export interface TextProps {
+	children?: Snippet;
+	/** Its color. Inside a button it is the button's, and the type is Material's label type. */
+	color?: string;
+	class?: string;
+	style?: string;
+}
+
+/** Text, as Jetpack Compose's `Text`: inside a button it takes the button's color. */
+export declare const Text: Component<TextProps>;
 
 /** Whether this platform has them: only Android does. */
 export declare const available: boolean;

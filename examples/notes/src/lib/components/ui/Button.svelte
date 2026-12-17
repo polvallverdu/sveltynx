@@ -10,11 +10,9 @@
 		/** The text. An icon alone needs an `aria-label`. */
 		children?: Snippet;
 		/**
-		 * The text, as a string. With it Android shows Material's own button, in your colors. Without it,
-		 * or with an `icon`, a `href` or `type="submit"`, the button is drawn here.
+		 * `false` draws the button here on Android too. Otherwise Android shows Material's own button, in
+		 * your colors, unless it is a link, a `type="submit"` or `glass`.
 		 */
-		label?: string;
-		/** `false` draws the button here even where the platform has its own. */
 		native?: boolean;
 		icon?: Snippet;
 		variant?: keyof typeof boxes;
@@ -28,7 +26,6 @@
 	}
 	let {
 		children,
-		label,
 		native,
 		ontap,
 		icon,
@@ -77,15 +74,15 @@
 	});
 	const look = $derived(variant === 'glass' ? undefined : looks[variant]);
 	const isMaterial = $derived(
-		material.available &&
-			(native ?? controls.native) &&
-			label !== undefined &&
-			look !== undefined &&
-			!icon &&
-			!href &&
-			type === 'button' &&
-			size !== 'icon'
+		material.available && (native ?? controls.native) && look !== undefined && !href && type === 'button'
 	);
+	// Material's padding, at the heights of `sizes`.
+	const fits = {
+		default: 'height: 48px',
+		sm: 'height: 40px; padding: 0 16px',
+		lg: 'height: 56px; padding: 0 28px',
+		icon: 'height: 48px; width: 48px; padding: 0'
+	};
 
 	// Where the phone cannot blur what is behind, only the tint shows.
 	const style = $derived(variant === 'glass' ? 'backdrop-filter: blur(20px)' : undefined);
@@ -101,20 +98,21 @@
 	{/if}
 {/snippet}
 
-{#if isMaterial && look && label !== undefined}
+{#if isMaterial && look}
 	<look.as
-		{label}
 		colors={look.colors}
 		borderColor={look.borderColor}
 		enabled={!disabled}
-		class="{sizes[size].split(' ')[0]} {className}"
+		class={className}
+		style={fits[size]}
 		aria-label={rest['aria-label']}
 		onClick={() => (ontap as (() => void) | undefined)?.()}
-	/>
+	>
+		{@render icon?.()}
+		{#if children}<material.Text>{@render children()}</material.Text>{/if}
+	</look.as>
 {:else if href}
 	<a {href} class={box} {style} {ontap} {...rest}>{@render content()}</a>
 {:else}
-	<button {type} {disabled} class={box} {style} {ontap} {...rest}>
-		{#if label !== undefined && !children}<text class="text-base font-medium {texts[variant]}">{label}</text>{:else}{@render content()}{/if}
-	</button>
+	<button {type} {disabled} class={box} {style} {ontap} {...rest}>{@render content()}</button>
 {/if}

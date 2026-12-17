@@ -76,7 +76,7 @@ internal val ELEMENTS: List<Behavior> = listOf(
 	element("textarea", ::LynxUITextAreaShadowNode) { LynxUITextArea(it).run { describedBy(FieldDelegate(this)) } },
 	element("overlay", ::LynxUIOverlayShadowNode) { LynxUIOverlay(it) },
 	element("native-icon") { Icon(it) },
-	element("native-button", ::ButtonSize) { NativeButton(it) },
+	element("native-button") { NativeButton(it) },
 	element("native-switch", ::SwitchSize) { NativeSwitch(it) },
 	element("native-checkbox", ::CheckboxSize) { NativeCheckbox(it) },
 	element("native-progress", ::BarSize) { NativeProgress(it) },

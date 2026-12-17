@@ -24,6 +24,7 @@ private const val PREFIX = "dev.sveltynx.module."
 
 /** The modules behind the globals of `packages/core`, which every app has. */
 private val BUILT_IN: Map<String, () -> Module> = mapOf(
+	"Material" to ::MaterialModule,
 	"Updates" to ::UpdatesModule,
 	"WebCrypto" to ::WebCryptoModule,
 	"WebSocket" to ::WebSocketModule,
