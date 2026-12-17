@@ -10,6 +10,7 @@
 	let active = $state(true);
 	let facing = $state<Camera.CameraType>('back');
 	let enableTorch = $state(false);
+	let isReading = $state(true);
 	let found = $state.raw<Camera.BarcodeScanningResult>();
 	let said = $state('The camera is closed');
 	let count = 0;
@@ -74,7 +75,7 @@
 				{facing}
 				{enableTorch}
 				barcodeScannerSettings={{ barcodeTypes: ['qr', 'ean13'] }}
-				onbarcodescanned={scanned}
+				onbarcodescanned={isReading ? scanned : undefined}
 				oncameraready={() => note('ready')}
 				onmounterror={({ message }) => note(`error ${message}`)}
 			/>
@@ -92,6 +93,7 @@
 				{facing === 'back' ? 'Front camera' : 'Back camera'}
 			</Button>
 			<Button variant="outline" ontap={() => (enableTorch = !enableTorch)}>Light</Button>
+			<Button variant="outline" ontap={() => (isReading = !isReading)}>{isReading ? 'Stop reading' : 'Read'}</Button>
 			<Button variant="outline" ontap={() => (isOpen = false)}>Close</Button>
 			<Button variant="outline" href="/element">Another page</Button>
 		</view>

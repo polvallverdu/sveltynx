@@ -13,7 +13,10 @@ android {
 	compileSdk = 37
 	defaultConfig {
 		minSdk = 24
-		if (isGoogles) buildConfigField("boolean", "SCANNER_IS_LOADED_LATER", "$isLoadedLater")
+		if (isGoogles) {
+			buildConfigField("boolean", "SCANNER_IS_LOADED_LATER", "$isLoadedLater")
+			consumerProguardFiles("src/google/consumer-rules.pro")
+		}
 	}
 	buildFeatures.buildConfig = isGoogles
 	// Not in "main", which can have only one manifest.
