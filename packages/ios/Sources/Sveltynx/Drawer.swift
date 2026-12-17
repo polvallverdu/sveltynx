@@ -13,6 +13,7 @@ final class Drawer: LynxUI<DrawerView> {
 			updateTouch()
 			context?.eventEmitter?.send(LynxDetailEvent(name: "moved", targetSign: sign, detail: ["open": open]))
 		}
+		view.onMotionChange = { [weak self] in self?.updateTouch() }
 		view.onWindowChange = { [weak self] in self?.windowChanged() }
 		return view
 	}
@@ -78,9 +79,10 @@ final class Drawer: LynxUI<DrawerView> {
 	}
 
 	/// Lynx finds what is under a finger itself, and does not know where the screens were moved.
+	/// While they move neither takes one: a second tap next to the menu would open what is there.
 	private func updateTouch() {
 		for (index, screen) in screens.enumerated() {
-			screen.userInteractionEnabled = view().isOpen == (index == 1)
+			screen.takesTouches = !view().isMoving && view().isOpen == (index == 1)
 		}
 	}
 }
@@ -97,6 +99,7 @@ final class DrawerView: UIView, UIGestureRecognizerDelegate {
 	private lazy var tap = UITapGestureRecognizer(target: self, action: #selector(tapped))
 
 	var onMove: (Bool) -> Void = { _ in }
+	var onMotionChange: () -> Void = {}
 	var onWindowChange: () -> Void = {}
 	var canDrag = true
 	var shrinks = true { didSet { place() } }
@@ -107,11 +110,13 @@ final class DrawerView: UIView, UIGestureRecognizerDelegate {
 	/// How far it is open, from 0 to 1.
 	private var position: CGFloat = 0 { didSet { place() } }
 	private var startPosition: CGFloat = 0
-	private var animator: UIViewPropertyAnimator?
+	private var animator: UIViewPropertyAnimator? { didSet { onMotionChange() } }
+	var isMoving: Bool { animator != nil }
 
 	override init(frame: CGRect) {
 		super.init(frame: frame)
 		dim.backgroundColor = .black
+		page.layer.cornerCurve = .continuous
 		for view in [page, dim, panel] { addSubview(view) }
 		pan.delegate = self
 		addGestureRecognizer(pan)
@@ -145,12 +150,13 @@ final class DrawerView: UIView, UIGestureRecognizerDelegate {
 	private func place() {
 		let scale = shrinks ? 1 - Self.shrink * position : 1
 		page.transform = CGAffineTransform(scaleX: scale, y: scale)
-		page.layer.cornerRadius = shrinks && position > 0 ? corners : 0
-		page.layer.cornerCurve = .continuous
-		page.clipsToBounds = shrinks && position > 0
+		page.layer.cornerRadius = shrinks ? corners * position : 0
 		dim.alpha = Self.shade * position
 		panel.transform = CGAffineTransform(translationX: (position - 1) * panelWidth, y: 0)
-		panel.isHidden = position == 0
+		// On its way to the end `position` is there already, and neither of these moves slowly.
+		let isShown = position > 0 || isMoving
+		page.clipsToBounds = shrinks && isShown
+		panel.isHidden = !isShown
 		page.accessibilityElementsHidden = isOpen
 	}
 
@@ -160,6 +166,7 @@ final class DrawerView: UIView, UIGestureRecognizerDelegate {
 
 	/// The menu's frame is as wide as the page, and only the menu itself takes touches.
 	override func hitTest(_ point: CGPoint, with event: UIEvent?) -> UIView? {
+		if isMoving { return self }
 		guard isOpen || position > 0 else { return page.hitTest(convert(point, to: page), with: event) ?? self }
 		return point.x < position * panelWidth ? panel.hitTest(convert(point, to: panel), with: event) ?? self : dim
 	}
@@ -181,22 +188,19 @@ final class DrawerView: UIView, UIGestureRecognizerDelegate {
 			position = end
 			return
 		}
-		panel.isHidden = false
 		let left = (end - position) * panelWidth
-		let timing = UISpringTimingParameters(dampingRatio: 1, initialVelocity: CGVector(dx: speed / left, dy: 0))
+		// With more speed than this the spring goes past the end, and shows what is behind the menu.
+		let start = CGVector(dx: min(speed / left, 20), dy: 0)
+		let timing = UISpringTimingParameters(dampingRatio: 1, initialVelocity: start)
 		let animator = UIViewPropertyAnimator(duration: 0.35, timingParameters: timing)
-		animator.addAnimations { [self] in
-			position = end
-			// Hiding is not animated, so it waits until the end.
-			panel.isHidden = false
-			if shrinks { (page.layer.cornerRadius, page.clipsToBounds) = (corners, true) }
-		}
+		animator.addAnimations { [self] in position = end }
 		animator.addCompletion { [weak self] where_ in
 			guard let self, where_ == .end else { return }
 			self.animator = nil
 			place()
 		}
 		self.animator = animator
+		place()
 		animator.startAnimation()
 	}
 
@@ -233,9 +237,15 @@ final class DrawerView: UIView, UIGestureRecognizerDelegate {
 		guard gesture === pan else { return true }
 		let speed = pan.velocity(in: self)
 		guard abs(speed.x) > abs(speed.y) else { return false }
-		if animator != nil { return true }
+		if isMoving { return true }
 		guard isOpen ? speed.x < 0 : canDrag && speed.x > 0 else { return false }
 		return !scrollsSideways(at: pan.location(in: self), to: speed.x)
+	}
+
+	/// What scrolls sideways waits for the menu to say no. At its end it would only bounce.
+	func gestureRecognizer(_ gesture: UIGestureRecognizer, shouldBeRequiredToFailBy other: UIGestureRecognizer) -> Bool {
+		guard gesture === pan, let scroll = other.view as? UIScrollView, other === scroll.panGestureRecognizer else { return false }
+		return scroll.contentSize.width > scroll.bounds.width
 	}
 
 	/// Whether something under the finger scrolls sideways itself, and is not at its end.

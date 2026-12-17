@@ -9,6 +9,8 @@ private func emit(_ ui: LynxUI<UIView>, _ name: String) {
 /// One screen. A [ScreenController] shows its view.
 final class Screen: LynxUI<UIView> {
 	let controller: ScreenController
+	/// Whether Lynx finds this screen under a finger.
+	var takesTouches = true
 
 	override init(view: UIView?) {
 		controller = ScreenController()
@@ -17,6 +19,10 @@ final class Screen: LynxUI<UIView> {
 	}
 
 	override func createView() -> UIView? { UIView() }
+
+	override func shouldHitTest(_ point: CGPoint, with event: UIEvent?) -> Bool {
+		takesTouches && super.shouldHitTest(point, with: event)
+	}
 
 	/// Tells Svelte that the user left, so it takes the screen out of its tree.
 	func reportPopped() { emit(self, "popped") }
