@@ -27,6 +27,7 @@ export default defineConfig({
 | `build` | `number` | `1` | Goes up by one with each upload to a store |
 | `scheme` | `string` | the `id` | Links that start with `scheme://` open the app |
 | `server` | `string` | none | The website's address. The released app sends `load`, `fetch` and form actions there. A `/` at the end is removed |
+| `languages` | `string[]` | none | The languages the app has texts in, such as `["en", "es"]`, the main one first. Users can then choose one for the app in the phone's settings. See [Languages and regions](/guides/languages/#languages-in-the-phones-settings) |
 | `icon` | `string` | none | A path to a square PNG of at least 432 pixels, from the app's folder. Android cuts off its outer third. iOS uses the whole picture, with rounded corners, on `iconBackground` |
 | `iconBackground` | `string` | `"#ffffff"` | The color behind the icon |
 | `splash` | `{ background?: string; darkBackground?: string }` | `"#ffffff"` and `"#000000"` | The screen while the app starts. It shows the icon on these colors, for light and for dark |

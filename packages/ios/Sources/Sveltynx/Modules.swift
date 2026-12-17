@@ -13,6 +13,7 @@ final class ModuleHost {
 	/// The modules behind the globals of `packages/core`, which every app has.
 	private static let builtIn: [String: NativeModule.Type] = [
 		"Updates": UpdatesModule.self,
+		"Intl": IntlModule.self,
 		"WebCrypto": WebCryptoModule.self,
 		"WebSocket": WebSocketModule.self,
 	]

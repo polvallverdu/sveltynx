@@ -16,6 +16,11 @@ export interface Config {
 	scheme?: string;
 	/** The website's address. The released app sends `load`, `fetch` and form actions there. */
 	server?: string;
+	/**
+	 * The languages the app has texts in, such as `["en", "es"]`, the main one first. The phone's
+	 * settings then let the user choose one for this app.
+	 */
+	languages?: string[];
 	/** A square PNG of at least 432 pixels. Android cuts off its outer third. */
 	icon?: string;
 	/** The color behind the icon. */
@@ -70,6 +75,13 @@ export async function readConfig(root: string): Promise<ResolvedConfig> {
 	const googleServicesFile = google && path.resolve(root, google);
 	if (googleServicesFile && !fs.existsSync(googleServicesFile))
 		throw new Error(`${file} names ${googleServicesFile}, which is not there`);
+	const languages = (config.languages ?? []).map((tag) => {
+		try {
+			return Intl.getCanonicalLocales(tag)[0] as string;
+		} catch {
+			throw new Error(`"${tag}" in ${file} is not a language tag. Use one like "en" or "pt-BR"`);
+		}
+	});
 	const updates = config.updates === true ? {} : config.updates || undefined;
 	if (updates?.runtimeVersion !== undefined && !/^[\w.-]+$/.test(updates.runtimeVersion)) {
 		throw new Error(`runtimeVersion in ${file} can only have letters, digits, ".", "_" and "-"`);
@@ -89,6 +101,7 @@ export async function readConfig(root: string): Promise<ResolvedConfig> {
 		build: config.build ?? 1,
 		scheme: config.scheme ?? config.id,
 		server: (config.server ?? "").replace(/\/$/, ""),
+		languages,
 		icon,
 		iconBackground: colors.iconBackground,
 		splash: { background: colors.background, darkBackground: colors.darkBackground },

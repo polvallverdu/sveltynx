@@ -48,6 +48,8 @@ open class SveltynxViewController: UIViewController {
 		)
 		center.addObserver(
 			self, selector: #selector(enterBackground), name: UIApplication.didEnterBackgroundNotification, object: nil)
+		center.addObserver(
+			self, selector: #selector(localeDidChange), name: NSLocale.currentLocaleDidChangeNotification, object: nil)
 		if #available(iOS 17, *) {
 			registerForTraitChanges([UITraitUserInterfaceStyle.self]) { (self: Self, _) in self.updateProps() }
 		}
@@ -150,6 +152,7 @@ open class SveltynxViewController: UIViewController {
 		let keyboard = keyboardHeight > 0
 		return [
 			"platform": "ios",
+			"locale": Locale.preferredLanguages.first ?? "en-US",
 			"safeArea": [
 				"top": Int(insets.top.rounded()),
 				"right": Int(insets.right.rounded()),
@@ -197,6 +200,8 @@ open class SveltynxViewController: UIViewController {
 		layoutLynx(force: false)
 		updateProps()
 	}
+
+	@objc private func localeDidChange() { DispatchQueue.main.async { self.updateProps() } }
 
 	open override func viewDidLayoutSubviews() {
 		super.viewDidLayoutSubviews()
