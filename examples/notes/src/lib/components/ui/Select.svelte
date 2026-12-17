@@ -40,7 +40,7 @@
 		type="button"
 		{disabled}
 		aria-label="{label ?? placeholder}: {chosen?.label ?? ''}"
-		class="flex h-12 flex-row items-center justify-between rounded-lg border border-border px-3 {disabled
+		class="flex h-12 flex-row items-center justify-between rounded-lg border border-input bg-background px-3 {disabled
 			? 'opacity-50'
 			: ''}"
 		ontap={() => (open = true)}

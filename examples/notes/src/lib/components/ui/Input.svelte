@@ -16,9 +16,9 @@
 	<input
 		bind:value
 		aria-label={label}
-		class="h-12 rounded-lg border px-3 text-base text-foreground {error
+		class="h-12 rounded-lg border bg-background px-3 text-base text-foreground {error
 			? 'border-destructive'
-			: 'border-border'}"
+			: 'border-input'}"
 		{...rest}
 	/>
 	{#if error}<text class="text-sm text-destructive" role="alert">{error}</text>{/if}

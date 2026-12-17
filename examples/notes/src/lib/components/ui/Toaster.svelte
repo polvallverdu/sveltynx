@@ -22,7 +22,7 @@
 	<view class="toasts fixed left-4 right-4 z-50 flex flex-col items-center gap-2">
 		{#each toasts as { id, message, variant } (id)}
 			<view
-				class="toast rounded-lg px-4 py-3 {variant === 'destructive'
+				class="toast rounded-xl px-4 py-3 {variant === 'destructive'
 					? 'bg-destructive'
 					: 'bg-foreground'}"
 				role="alert"

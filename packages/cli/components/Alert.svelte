@@ -27,14 +27,14 @@
 </script>
 
 <view
-	class="flex flex-row gap-3 rounded-lg border p-4 {destructive ? 'border-destructive' : 'border-border'} {className}"
+	class="flex flex-row gap-3 rounded-lg border p-4 {destructive ? 'border-destructive bg-destructive-subtle' : 'border-border bg-card'} {className}"
 	role={destructive ? 'alert' : 'status'}
 	aria-label={said}
 >
 	{@render icon?.()}
 	<view class="flex flex-1 flex-col gap-1">
 		{#if title}
-			<text class="text-base font-medium {destructive ? 'text-destructive' : 'text-foreground'}">{title}</text>
+			<text class="text-base font-medium {destructive ? 'text-destructive' : 'text-card-foreground'}">{title}</text>
 		{/if}
 		{#if description}
 			<text class="text-sm {destructive ? 'text-destructive' : 'text-muted-foreground'}">{description}</text>

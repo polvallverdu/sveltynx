@@ -38,9 +38,9 @@
 	{#if label}<text class="flex-1 text-base text-foreground">{label}</text>{/if}
 	<view class="h-8 w-14 rounded-full p-1 {checked ? 'bg-primary' : 'bg-input'}">
 		<view
-			class="h-6 w-6 rounded-full bg-background transition-transform duration-150 {checked
-				? 'translate-x-6'
-				: 'translate-x-0'}"
+			class="h-6 w-6 rounded-full transition-transform duration-150 {checked
+				? 'translate-x-6 bg-primary-foreground'
+				: 'translate-x-0 bg-muted-foreground'}"
 		></view>
 	</view>
 	{#if name}<input type="hidden" {name} value={checked ? 'on' : ''} disabled={!checked} />{/if}

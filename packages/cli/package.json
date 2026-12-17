@@ -16,7 +16,8 @@
     "bin.js",
     "dist",
     "!dist/**/*.map",
-    "components"
+    "components",
+    "themes"
   ],
   "exports": {
     ".": {

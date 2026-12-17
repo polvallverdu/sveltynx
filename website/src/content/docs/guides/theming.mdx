@@ -1,0 +1,117 @@
+---
+title: Theming
+description: One file for the colors and the radius, that the components and Tailwind both follow.
+---
+
+import { Aside } from '@astrojs/starlight/components';
+
+An app has one theme: `src/theme.json`. It lists each color for light and for dark, and one radius. `sveltynx theme` writes it into `src/app.css` as CSS variables, and `tailwind.config.js` makes a class for each name. The components use only those classes, so changing the theme changes all of them.
+
+```json title="src/theme.json"
+{
+  "name": "zinc",
+  "radius": 12,
+  "light": {
+    "background": "#ffffff",
+    "foreground": "#09090b",
+    "primary": "#18181b",
+    "primary-foreground": "#fafafa"
+  },
+  "dark": {
+    "background": "#09090b",
+    "foreground": "#fafafa",
+    "primary": "#fafafa",
+    "primary-foreground": "#18181b"
+  }
+}
+```
+
+The real file has all the names in the table below. This one is cut short.
+
+## Start from a preset
+
+```sh
+bunx sveltynx theme            # lists the presets
+bunx sveltynx theme orange     # writes src/theme.json, src/app.css and tailwind.config.js
+```
+
+| Preset | Look |
+| ------ | ---- |
+| `zinc` | Black and white, as shadcn's neutral theme. A new app has it |
+| `orange` | The same, with an orange main color |
+| `blue` | A blue main color and a larger radius |
+
+Run it again without a name after you edit `src/theme.json`. It puts the variables in `src/app.css`, between two comments, and leaves the rest of the file alone. An app from before `theme.json` has its old variables replaced, so commit first.
+
+## The colors
+
+| Name | Used for |
+| ---- | -------- |
+| `background`, `foreground` | The page, and its text |
+| `card`, `card-foreground` | Cards, dialogs and sheets, and their text. Dark cards are lighter than the page, so they need no shadow |
+| `primary`, `primary-foreground` | The main color, and text on it |
+| `secondary`, `secondary-foreground` | A quiet background, and text on it |
+| `muted`, `muted-foreground` | A background that is almost the page's, and less important text |
+| `accent`, `accent-foreground` | What is under a finger or picked in a list |
+| `destructive`, `destructive-foreground` | Danger, and text on it |
+| `destructive-subtle` | A faint red behind a destructive [`Alert`](/components/alert/) |
+| `border` | Outlines and lines |
+| `input` | The border of fields, the off state of a `Switch`, and the empty part of a `Progress` and a `Skeleton` |
+| `ring` | A focus outline |
+| `glass` | The tint of a [`Glass`](/components/glass/) |
+
+The classes are `bg-primary`, `text-primary-foreground`, `border-input` and so on.
+
+## Rules for a color
+
+- Write `#rrggbb`, `#rrggbbaa` or `rgba(r, g, b, a)`. Lynx cannot read `oklch()`, and `hsl(var(--x) / 0.5)` draws nothing. Generators for shadcn give `oklch()`, so convert their values.
+- Opacity classes such as `bg-primary/50` do not work, as a variable holds one whole color. Make a name for it instead, as `destructive-subtle` is a faint `destructive`.
+- Light and dark must have the same names. A name that only one has would leave a component uncolored in the other scheme.
+
+`bunx sveltynx theme --check` tells you what is wrong, and exits with 1 if anything is. `sveltynx add` runs the same check after it copies components, as a component needs the names above.
+
+## Your own colors
+
+Add the name to `light` and to `dark`. The class exists at once.
+
+```json title="src/theme.json" ins={4,8}
+{
+  "light": {
+    "success": "#15803d"
+  },
+  "dark": {
+    "success": "#4ade80"
+  }
+}
+```
+
+```svelte title="src/routes/saved/+page.svelte"
+<text class="text-success">Saved</text>
+```
+
+## Radius
+
+`radius` is the radius of buttons and fields, in pixels. The classes follow it.
+
+| Class | Is | With `12` |
+| ----- | -- | --------- |
+| `rounded` | the radius ÷ 2 | 6 |
+| `rounded-sm`, `rounded-md` | the radius − 4, and − 2 | 8 and 10 |
+| `rounded-lg` | the radius | 12 |
+| `rounded-xl`, `rounded-2xl`, `rounded-3xl` | + 4, + 8 and + 12 | 16, 20 and 24 |
+
+Buttons and fields are `rounded-lg`, cards are `rounded-xl`, and dialogs and sheets are `rounded-2xl`.
+
+## Glass
+
+A floating bar over a page looks best when it is tinted and blurs what is behind it. [`Glass`](/components/glass/) has the tint from `glass` and asks for the blur with `backdrop-filter`.
+
+- On the website the blur works.
+- On Android the phone draws the tint and ignores the blur. Lynx 4 has no backdrop blur there, which was tried on an Android 16 emulator. `filter: blur` works on an element itself, but that does not blur what is behind it.
+- On iOS it was not tried.
+
+So the tint has to be opaque enough to read on its own. The presets use 72%.
+
+## Dark mode
+
+`.dark` is added when the phone is dark, or when the user chooses dark. See [Styling](/guides/styling/#dark-mode).

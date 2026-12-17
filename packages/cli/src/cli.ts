@@ -11,6 +11,7 @@ import { readConfig } from "./config.js";
 import { runIos, syncIos } from "./ios.js";
 import { appleProblems, buildForAppStore, checkAppStore } from "./ios-store.js";
 import { type Ports, runningPorts, takePorts } from "./ports.js";
+import { runTheme } from "./theme-command.js";
 import { describeBundle, prepareUpdate } from "./updates.js";
 
 const HELP = `sveltynx <command>
@@ -30,6 +31,9 @@ const HELP = `sveltynx <command>
   build               Builds the website and the phone's bundle
   add <name...>       Copies components into src/lib/components/ui. Without a name it lists them
     --force           Writes over files that are there
+  theme [preset]      Writes the colors and radii of a preset to src/theme.json, src/app.css and
+                      the Tailwind config. Without a preset it applies src/theme.json again
+    --check           Only says what is wrong with the theme. Exit code 1 if something is
 `;
 
 const root = process.cwd();
@@ -108,12 +112,14 @@ async function main(): Promise<void> {
 			upload: { type: "boolean", default: false },
 			device: { type: "string" },
 			force: { type: "boolean", default: false },
+			check: { type: "boolean", default: false },
 			help: { type: "boolean", short: "h", default: false },
 		},
 	});
 	const [command, ...names] = positionals;
 	if (values.help || !command) return console.log(HELP);
 	if (command === "add") return addComponents(root, names, values.force);
+	if (command === "theme") return runTheme(root, names[0], values.check);
 	const config = await readConfig(root);
 	if (command === "key") return createKey(root, config);
 	if (["dev", "build", "android", "ios"].includes(command)) await sync();

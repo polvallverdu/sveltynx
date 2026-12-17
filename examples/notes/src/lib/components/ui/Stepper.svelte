@@ -47,7 +47,7 @@
 			type="button"
 			aria-label={label ? `Decrease ${label}` : 'Decrease'}
 			disabled={disabled || atMin}
-			class="flex h-12 w-12 items-center justify-center rounded-lg border border-border active:opacity-70 {disabled ||
+			class="flex h-12 w-12 items-center justify-center rounded-lg border border-input bg-background active:scale-95 active:opacity-80 {disabled ||
 			atMin
 				? 'opacity-50'
 				: ''}"
@@ -62,7 +62,7 @@
 			type="button"
 			aria-label={label ? `Increase ${label}` : 'Increase'}
 			disabled={disabled || atMax}
-			class="flex h-12 w-12 items-center justify-center rounded-lg border border-border active:opacity-70 {disabled ||
+			class="flex h-12 w-12 items-center justify-center rounded-lg border border-input bg-background active:scale-95 active:opacity-80 {disabled ||
 			atMax
 				? 'opacity-50'
 				: ''}"

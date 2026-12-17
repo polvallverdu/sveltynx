@@ -2,37 +2,62 @@
 @tailwind components;
 @tailwind utilities;
 
+/* sveltynx:theme start. `sveltynx theme` writes this from src/theme.json */
 :root,
 .light {
 	--background: #ffffff;
-	--foreground: #0a0a0a;
+	--foreground: #09090b;
 	--card: #ffffff;
-	--primary: #c2410c;
-	--primary-foreground: #ffffff;
+	--card-foreground: #09090b;
+	--primary: #18181b;
+	--primary-foreground: #fafafa;
 	--secondary: #f4f4f5;
+	--secondary-foreground: #18181b;
+	--muted: #f4f4f5;
 	--muted-foreground: #71717a;
+	--accent: #f4f4f5;
+	--accent-foreground: #18181b;
 	--destructive: #dc2626;
-	--destructive-foreground: #ffffff;
-	--border: #d4d4d8;
-	--input: #d4d4d8;
+	--destructive-foreground: #fafafa;
+	--destructive-subtle: rgba(220, 38, 38, 0.08);
+	--border: #e4e4e7;
+	--input: #e4e4e7;
+	--ring: #18181b;
+	--glass: rgba(255, 255, 255, 0.72);
+	--radius-xs: 6px;
+	--radius-sm: 8px;
+	--radius-md: 10px;
+	--radius-lg: 12px;
+	--radius-xl: 16px;
+	--radius-2xl: 20px;
+	--radius-3xl: 24px;
 	--screen-background: var(--background);
 	--screen-color: var(--foreground);
 	--tab-active-color: var(--primary);
 }
 
 .dark {
-	--background: #0a0a0a;
+	--background: #09090b;
 	--foreground: #fafafa;
 	--card: #18181b;
-	--primary: #f97316;
-	--primary-foreground: #0a0a0a;
+	--card-foreground: #fafafa;
+	--primary: #fafafa;
+	--primary-foreground: #18181b;
 	--secondary: #27272a;
+	--secondary-foreground: #fafafa;
+	--muted: #27272a;
 	--muted-foreground: #a1a1aa;
-	--destructive: #ef4444;
-	--destructive-foreground: #0a0a0a;
-	--border: #3f3f46;
-	--input: #52525b;
+	--accent: #27272a;
+	--accent-foreground: #fafafa;
+	--destructive: #f87171;
+	--destructive-foreground: #18181b;
+	--destructive-subtle: rgba(248, 113, 113, 0.14);
+	--border: #343438;
+	--input: #3f3f46;
+	--ring: #d4d4d8;
+	--glass: rgba(24, 24, 27, 0.72);
 	--screen-background: var(--background);
 	--screen-color: var(--foreground);
 	--tab-active-color: var(--primary);
 }
+/* sveltynx:theme end */

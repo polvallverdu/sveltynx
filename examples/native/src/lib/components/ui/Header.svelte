@@ -6,11 +6,13 @@
 		title: string;
 		/** Shows an arrow that leads back. This is where it goes if no screen is under this one. */
 		back?: string;
+		/** Comes before the title, such as a button that opens the menu. */
+		start?: Snippet;
 		actions?: Snippet;
 		class?: string;
 	}
 
-	let { title, back, actions, class: className = '' }: Props = $props();
+	let { title, back, start, actions, class: className = '' }: Props = $props();
 
 	function leave(event: Event) {
 		// The screen before this one keeps its scroll and what was typed. A link opened from outside
@@ -28,6 +30,7 @@
 			<view class="arrow border-foreground"></view>
 		</a>
 	{/if}
+	{@render start?.()}
 	<text class="flex-1 font-bold text-foreground {back ? 'text-lg' : 'text-3xl'}" role="heading" aria-level="1">
 		{title}
 	</text>

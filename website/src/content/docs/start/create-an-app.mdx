@@ -45,7 +45,8 @@ Without `--id` the id is `com.example.` and the folder's name in lowercase lette
 - android/ An ordinary Gradle project. Open it in Android Studio
 - ios/ An ordinary Xcode project. Open it in Xcode, after the first `bun run ios`
 - src
-  - app.css Colors, for light and for dark
+  - app.css The colors, written from theme.json
+  - theme.json The colors for light and for dark, and the radius
   - app.d.ts
   - app.html
   - lib/components/ui/ Button, Card, Header and Segments. They are yours to change
@@ -61,7 +62,7 @@ Without `--id` the id is `com.example.` and the folder's name in lowercase lette
 - package.json
 - postcss.config.cjs
 - sveltynx.config.js The app's name, id and icon
-- tailwind.config.js
+- tailwind.config.js Reads src/theme.json
 - tsconfig.json
 - vite.config.js
 </FileTree>

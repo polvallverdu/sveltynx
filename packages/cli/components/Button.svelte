@@ -31,20 +31,24 @@
 		default: 'bg-primary',
 		secondary: 'bg-secondary',
 		destructive: 'bg-destructive',
-		outline: 'border border-border',
-		ghost: ''
+		outline: 'border border-input bg-background',
+		ghost: '',
+		glass: 'border border-border bg-glass'
 	};
 	const texts = {
 		default: 'text-primary-foreground',
-		secondary: 'text-foreground',
+		secondary: 'text-secondary-foreground',
 		destructive: 'text-destructive-foreground',
 		outline: 'text-foreground',
-		ghost: 'text-foreground'
+		ghost: 'text-foreground',
+		glass: 'text-foreground'
 	};
-	const sizes = { default: 'h-12 px-5', sm: 'h-10 px-3', icon: 'h-12 w-12' };
+	const sizes = { default: 'h-12 px-5', sm: 'h-10 px-4', lg: 'h-14 px-6', icon: 'h-12 w-12' };
 
+	// Where the phone cannot blur what is behind, only the tint shows.
+	const style = $derived(variant === 'glass' ? 'backdrop-filter: blur(20px)' : undefined);
 	const box = $derived(
-		`flex flex-row items-center justify-center gap-2 rounded-lg active:opacity-70 ${boxes[variant]} ${sizes[size]} ${disabled ? 'opacity-50' : ''} ${className}`
+		`flex flex-row items-center justify-center gap-2 rounded-lg transition-transform duration-100 active:scale-95 active:opacity-80 ${boxes[variant]} ${sizes[size]} ${disabled ? 'opacity-50' : ''} ${className}`
 	);
 </script>
 
@@ -56,7 +60,7 @@
 {/snippet}
 
 {#if href}
-	<a {href} class={box} {...rest}>{@render content()}</a>
+	<a {href} class={box} {style} {...rest}>{@render content()}</a>
 {:else}
-	<button {type} {disabled} class={box} {...rest}>{@render content()}</button>
+	<button {type} {disabled} class={box} {style} {...rest}>{@render content()}</button>
 {/if}

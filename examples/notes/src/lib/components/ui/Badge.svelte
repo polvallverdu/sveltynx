@@ -18,7 +18,7 @@
 	};
 	const texts = {
 		default: 'text-primary-foreground',
-		secondary: 'text-foreground',
+		secondary: 'text-secondary-foreground',
 		destructive: 'text-destructive-foreground',
 		outline: 'text-foreground'
 	};

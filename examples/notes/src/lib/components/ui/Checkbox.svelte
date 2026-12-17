@@ -30,13 +30,13 @@
 	aria-checked={checked}
 	aria-label={label}
 	{disabled}
-	class="flex min-h-12 flex-row items-center gap-3 {disabled ? 'opacity-50' : ''} {className}"
+	class="flex min-h-12 flex-row items-center gap-3 active:opacity-80 {disabled ? 'opacity-50' : ''} {className}"
 	ontap={toggle}
 >
 	<view
 		class="flex h-6 w-6 items-center justify-center rounded border-2 {checked
 			? 'border-primary bg-primary'
-			: 'border-border'}"
+			: 'border-muted-foreground'}"
 	>
 		{#if checked}
 			<view class="mark border-primary-foreground"></view>

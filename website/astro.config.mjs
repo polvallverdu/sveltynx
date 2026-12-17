@@ -26,6 +26,7 @@ export default defineConfig({
 					items: [
 						"guides/elements-and-events",
 						"guides/styling",
+						"guides/theming",
 						"guides/screens-and-navigation",
 						"guides/scrolling-and-lists",
 						"guides/forms",
@@ -55,6 +56,7 @@ export default defineConfig({
 								"components/checkbox",
 								"components/dialog",
 								"components/empty",
+								"components/glass",
 								"components/header",
 								"components/input",
 								"components/progress",

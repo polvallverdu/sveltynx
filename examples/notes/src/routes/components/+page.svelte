@@ -7,6 +7,7 @@
 	import Badge from '#lib/components/ui/Badge.svelte';
 	import Button from '#lib/components/ui/Button.svelte';
 	import Empty from '#lib/components/ui/Empty.svelte';
+	import Glass from '#lib/components/ui/Glass.svelte';
 	import Header from '#lib/components/ui/Header.svelte';
 	import Progress from '#lib/components/ui/Progress.svelte';
 	import RadioGroup from '#lib/components/ui/RadioGroup.svelte';
@@ -32,6 +33,8 @@
 		{ value: 'phone', title: 'Does it run on a phone?', answer: 'Yes, from the same file as the website.' },
 		{ value: 'change', title: 'Can I change it?', answer: 'It is a file in your app, so change it as you like.' }
 	];
+
+	const stripes = ['#ef4444', '#f59e0b', '#22c55e', '#3b82f6', '#a855f7', '#ec4899', '#14b8a6', '#eab308'];
 
 	let progress = $state(40);
 	let speed = $state<'slow' | 'normal' | 'fast'>('normal');
@@ -153,6 +156,21 @@
 			<view class="flex flex-col gap-3">
 				<text class="text-sm font-medium text-muted-foreground" role="heading" aria-level="2">Search</text>
 				<Search bind:value={query} placeholder="Find a note" />
+			</view>
+
+			<view class="flex flex-col gap-3">
+				<text class="text-sm font-medium text-muted-foreground" role="heading" aria-level="2">Glass</text>
+				<view class="relative h-40 overflow-hidden rounded-xl">
+					<view class="flex flex-row">
+						{#each stripes as color (color)}
+							<view class="h-40 flex-1" style="background-color: {color}"></view>
+						{/each}
+					</view>
+					<Glass class="absolute bottom-3 left-3 right-3 flex flex-row items-center justify-between rounded-2xl border border-border px-4 py-2">
+						<text class="text-base font-medium text-foreground">A floating bar</text>
+						<Button size="sm" variant="glass">Glass</Button>
+					</Glass>
+				</view>
 			</view>
 
 			<view class="flex flex-col gap-3">

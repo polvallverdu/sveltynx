@@ -1,0 +1,62 @@
+---
+title: Glass
+description: A tinted surface that blurs what is behind it.
+---
+
+import { Aside } from '@astrojs/starlight/components';
+import lightShot from '../../../assets/shots/glass-light.png';
+import darkShot from '../../../assets/shots/glass-dark.png';
+
+A tinted surface for bars that float over a page. It blurs what is behind it where the screen can, and shows only its tint where it cannot.
+
+Copy it into your app with `bunx sveltynx add Glass`. It is yours from then on. See [`sveltynx add`](/components/sveltynx-add/).
+
+```ts
+import Glass from '#lib/components/ui/Glass.svelte';
+```
+
+## Example
+
+```svelte title="src/routes/+page.svelte" check="shots/glass"
+<script lang="ts">
+	import Button from '#lib/components/ui/Button.svelte';
+	import Glass from '#lib/components/ui/Glass.svelte';
+
+	const colors = ['#ef4444', '#f59e0b', '#22c55e', '#3b82f6', '#a855f7', '#ec4899'];
+</script>
+
+<view class="p-4">
+	<view class="relative h-40 overflow-hidden rounded-xl">
+		<view class="flex flex-row">
+			{#each colors as color (color)}
+				<view class="h-40 flex-1" style="background-color: {color}"></view>
+			{/each}
+		</view>
+		<Glass class="absolute bottom-3 left-3 right-3 flex flex-row items-center justify-between rounded-2xl border border-border px-4 py-2">
+			<text class="text-base font-medium text-foreground">A floating bar</text>
+			<Button size="sm" variant="glass">Glass</Button>
+		</Glass>
+	</view>
+</view>
+```
+
+<figure>
+	<img class="only-light" src={lightShot.src} width={lightShot.width / 2} height={lightShot.height / 2} alt="Glass in light colors" />
+	<img class="only-dark" src={darkShot.src} width={darkShot.width / 2} height={darkShot.height / 2} alt="Glass in dark colors" />
+	<figcaption>The website version, in Chrome. Not a phone.</figcaption>
+</figure>
+
+## Props
+
+| Prop | Type | Default | What it does |
+| ---- | ---- | ------- | ------------ |
+| `children` | `Snippet` |  | What is on the glass |
+| `blur` | `number` | `20` | The blur, in pixels |
+| `class` | `string` | `""` | Added to its classes. Give it a radius, a border and its place |
+
+## Good to know
+
+- The tint is the `glass` color of your [theme](/guides/theming/), so it follows light and dark.
+- The blur is `backdrop-filter`. It works on the website. On Android the phone draws only the tint, as Lynx has no backdrop blur there. iOS was not tried. See [Theming](/guides/theming/#glass).
+- It is only a surface. A bar that floats at the top or the bottom needs `absolute` and a place, as in the example.
+- [`Button`](/components/button/) has a `glass` look for a button on it.
