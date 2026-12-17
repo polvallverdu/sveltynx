@@ -136,6 +136,18 @@ final class DrawerView: UIView, UIGestureRecognizerDelegate {
 	override func didMoveToWindow() {
 		super.didMoveToWindow()
 		onWindowChange()
+		updateReader()
+	}
+
+	/// VoiceOver stays in the open menu, and the gesture that goes back closes it.
+	private func updateReader() {
+		if isOpen, window != nil { ScreenReader.enter(panel) } else { ScreenReader.leave(panel) }
+	}
+
+	override func accessibilityPerformEscape() -> Bool {
+		guard isOpen else { return false }
+		move(to: false)
+		return true
 	}
 
 	override func layoutSubviews() {
@@ -158,6 +170,7 @@ final class DrawerView: UIView, UIGestureRecognizerDelegate {
 		page.clipsToBounds = shrinks && isShown
 		panel.isHidden = !isShown
 		page.accessibilityElementsHidden = isOpen
+		panel.accessibilityElementsHidden = !isOpen
 	}
 
 	/// About as round as the corners of the phone. iOS does not tell, but one without a home button
@@ -178,6 +191,7 @@ final class DrawerView: UIView, UIGestureRecognizerDelegate {
 		isOpen = open
 		if changes, open { window?.endEditing(true) }
 		settle(speed: speed)
+		updateReader()
 		if changes, tells { onMove(open) }
 	}
 

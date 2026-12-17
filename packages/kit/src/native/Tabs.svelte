@@ -24,7 +24,7 @@
 	</view>
 	<!-- The keyboard takes its place. -->
 	{#if !device.keyboard}
-		<view class="sveltynx-tab-bar {className}">
+		<view class="sveltynx-tab-bar {className}" role="tablist">
 			{#each items as item (item.href)}
 				{@const active = router.active.value === item.href}
 				<view
