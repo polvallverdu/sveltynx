@@ -104,3 +104,15 @@ export declare const Icon: Component<{
 	class?: string;
 	style?: string;
 }>;
+
+/**
+ * The platform's own controls: Material's on Android. A component such as `Button` uses one when
+ * `available` and `native` are both true, and draws itself otherwise. Set `controls.native = false` once, in
+ * the outermost layout, for an app that draws all of them. A component's own `native` prop wins.
+ */
+export declare const controls: {
+	/** What the app wants. */
+	native: boolean;
+	/** Whether this platform has them: only the phone does. */
+	readonly available: boolean;
+};

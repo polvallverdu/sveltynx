@@ -7,7 +7,7 @@ import { Aside } from '@astrojs/starlight/components';
 import lightShot from '../../../assets/shots/checkbox-light.png';
 import darkShot from '../../../assets/shots/checkbox-dark.png';
 
-A box that is checked or not, with a label. The phone has no checkbox of its own, so this one is a component.
+A box that is checked or not, with a label. On Android it is Material's own checkbox, in your colors. On iOS and on the website it is drawn here.
 
 Copy it into your app with `bunx sveltynx add Checkbox`. It is yours from then on. See [`sveltynx add`](/components/sveltynx-add/).
 
@@ -47,4 +47,5 @@ import Checkbox from '#lib/components/ui/Checkbox.svelte';
 | `name` | `string` |  | Its name in a form. The form gets `on` when it is checked, and nothing when it is not |
 | `disabled` | `boolean` | `false` | Dims it and stops taps |
 | `onchange` | `(checked: boolean) => void` |  | Called after a tap, with the new value |
+| `native` | `boolean` | `controls.native` | `false` draws it here on Android too, instead of Material's own. See [Theming](/guides/theming/#native-controls) |
 | `class` | `string` | `""` | Added to its classes |

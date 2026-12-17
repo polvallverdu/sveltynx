@@ -102,6 +102,30 @@ Add the name to `light` and to `dark`. The class exists at once.
 
 Buttons and fields are `rounded-lg`, cards are `rounded-xl`, and dialogs and sheets are `rounded-2xl`.
 
+## Native controls
+
+On Android, `Button`, `Switch`, `Checkbox`, `Progress` and `Spinner` are Material 3's own controls. They take their colors from `src/theme.json`, so they match the rest of the app, and they switch with light and dark. On iOS and on the website these components are drawn with Lynx elements, as the others are.
+
+| Component | On Android |
+| --------- | ---------- |
+| `Button` | Material's button: filled for `default`, `secondary` and `destructive`, outlined for `outline`, text for `ghost`. Only with a `label`, and without `icon`, `href` or `type="submit"` |
+| `Switch` | Material's switch |
+| `Checkbox` | Material's checkbox |
+| `Progress` | Material's line, which moves when it has no `value` |
+| `Spinner` | Material's circle |
+
+To draw one yourself, give it `native={false}`. To draw all of them, as an app with its own look would, set it once in the outermost layout:
+
+```svelte title="src/routes/+layout.svelte"
+<script lang="ts">
+	import { controls } from '@sveltynx/kit/components';
+
+	controls.native = false;
+</script>
+```
+
+A component's own `native` prop wins over `controls.native`.
+
 ## Glass
 
 A floating bar over a page looks best when it is tinted and blurs what is behind it. [`Glass`](/components/glass/) has the tint from `glass` and asks for the blur with `backdrop-filter`.

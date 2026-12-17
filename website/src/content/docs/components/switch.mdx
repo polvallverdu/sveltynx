@@ -7,7 +7,7 @@ import { Aside } from '@astrojs/starlight/components';
 import lightShot from '../../../assets/shots/switch-light.png';
 import darkShot from '../../../assets/shots/switch-dark.png';
 
-An on and off switch with a label. The phone has no switch of its own, so this one is a component.
+An on and off switch with a label. On Android it is Material's own switch, in your colors. On iOS and on the website it is drawn here.
 
 Copy it into your app with `bunx sveltynx add Switch`. It is yours from then on. See [`sveltynx add`](/components/sveltynx-add/).
 
@@ -47,4 +47,5 @@ import Switch from '#lib/components/ui/Switch.svelte';
 | `name` | `string` |  | Its name in a form. The form gets `on` when it is on, and nothing when it is not |
 | `disabled` | `boolean` | `false` | Dims it and stops taps |
 | `onchange` | `(checked: boolean) => void` |  | Called after a tap, with the new value |
+| `native` | `boolean` | `controls.native` | `false` draws it here on Android too, instead of Material's own. See [Theming](/guides/theming/#native-controls) |
 | `class` | `string` | `""` | Added to its classes |

@@ -1,10 +1,20 @@
 <script lang="ts">
 	import type { Snippet } from 'svelte';
 	import type { DOMAttributes } from 'svelte/elements';
+	import { controls } from '@sveltynx/kit/components';
+	import { theme as scheme } from 'sveltynx/device';
+	import tokens from '../../../theme.json';
 
 	interface Props extends Pick<DOMAttributes<EventTarget>, 'ontap'> {
 		/** The text. An icon alone needs an `aria-label`. */
 		children?: Snippet;
+		/**
+		 * The text, for the platform's own button. With it the phone draws Material's button, in your
+		 * colors. Without it, or with an `icon`, a `href` or `type="submit"`, the button is drawn here.
+		 */
+		label?: string;
+		/** `false` draws the button here even where the platform has its own. */
+		native?: boolean;
 		icon?: Snippet;
 		variant?: keyof typeof boxes;
 		size?: keyof typeof sizes;
@@ -17,6 +27,9 @@
 	}
 	let {
 		children,
+		label,
+		native,
+		ontap,
 		icon,
 		variant = 'default',
 		size = 'default',
@@ -45,6 +58,26 @@
 	};
 	const sizes = { default: 'h-12 px-5', sm: 'h-10 px-4', lg: 'h-14 px-6', icon: 'h-12 w-12' };
 
+	const c = $derived(tokens[scheme.current]);
+	const looks = $derived({
+		default: { variant: 'filled', container: c.primary, content: c['primary-foreground'] },
+		secondary: { variant: 'filled', container: c.secondary, content: c['secondary-foreground'] },
+		destructive: { variant: 'filled', container: c.destructive, content: c['destructive-foreground'] },
+		outline: { variant: 'outlined', content: c.foreground, outline: c.input },
+		ghost: { variant: 'text', content: c.foreground }
+	});
+	const look = $derived(variant === 'glass' ? undefined : looks[variant]);
+	const material = $derived(
+		controls.available &&
+			(native ?? controls.native) &&
+			label !== undefined &&
+			look !== undefined &&
+			!icon &&
+			!href &&
+			type === 'button' &&
+			size !== 'icon'
+	);
+
 	// Where the phone cannot blur what is behind, only the tint shows.
 	const style = $derived(variant === 'glass' ? 'backdrop-filter: blur(20px)' : undefined);
 	const box = $derived(
@@ -59,8 +92,19 @@
 	{/if}
 {/snippet}
 
-{#if href}
-	<a {href} class={box} {style} {...rest}>{@render content()}</a>
+{#if material && look}
+	<native-button
+		{label}
+		{...look}
+		is-disabled={disabled}
+		class="{sizes[size].split(' ')[0]} {className}"
+		onpress={ontap}
+		aria-label={rest['aria-label']}
+	></native-button>
+{:else if href}
+	<a {href} class={box} {style} {ontap} {...rest}>{@render content()}</a>
 {:else}
-	<button {type} {disabled} class={box} {style} {...rest}>{@render content()}</button>
+	<button {type} {disabled} class={box} {style} {ontap} {...rest}>
+		{#if label !== undefined && !children}<text class="text-base font-medium {texts[variant]}">{label}</text>{:else}{@render content()}{/if}
+	</button>
 {/if}

@@ -1,17 +1,38 @@
 <!-- A bar that fills up. Without a value it moves by itself. -->
 <script lang="ts">
+	import { controls } from '@sveltynx/kit/components';
+	import { theme as scheme } from 'sveltynx/device';
+	import tokens from '../../../theme.json';
+
 	interface Props {
 		/** From 0 to 100. Leave it out when you do not know how far it is. */
 		value?: number;
 		/** What a screen reader says. */
 		'aria-label'?: string;
+		/** `false` draws the bar here even where the platform has its own. */
+		native?: boolean;
 		class?: string;
 	}
-	let { value, 'aria-label': label = 'Progress', class: className = '' }: Props = $props();
+	let { value, 'aria-label': label = 'Progress', native, class: className = '' }: Props = $props();
+
+	const c = $derived(tokens[scheme.current]);
+	const material = $derived(controls.available && (native ?? controls.native));
 
 	const percent = $derived(Math.round(Math.min(100, Math.max(0, value ?? 0))));
 </script>
 
+{#if material}
+	<native-progress
+		value={value === undefined ? -1 : percent}
+		indicator={c.primary}
+		track={c.input}
+		thickness="4"
+		class="h-1 w-full {className}"
+		role="progressbar"
+		aria-label={label}
+		aria-valuetext={value === undefined ? undefined : `${percent}%`}
+	></native-progress>
+{:else}
 <view
 	class="h-2 w-full overflow-hidden rounded-full bg-input {className}"
 	role="progressbar"
@@ -24,6 +45,7 @@
 		<view class="h-2 rounded-full bg-primary" style="width: {percent}%"></view>
 	{/if}
 </view>
+{/if}
 
 <style>
 	.slide {

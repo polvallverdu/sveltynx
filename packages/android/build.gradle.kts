@@ -35,6 +35,8 @@ dependencies {
 			}
 		}
 	}
+	// Material 3's own buttons, switches and progress bars, for `native-button` and the others.
+	implementation("com.google.android.material:material:1.14.0")
 	implementation("androidx.core:core-splashscreen:1.2.0")
 	// `WebSocket`'s other half.
 	implementation("com.squareup.okhttp3:okhttp:5.5.1")
