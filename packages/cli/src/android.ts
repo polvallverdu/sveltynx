@@ -198,7 +198,9 @@ export function connectPhones(ports: Ports): void {
 		// Only the website is being worked on.
 		return;
 	}
-	for (const serial of devices(env)) {
+	// With ANDROID_SERIAL set, only that device: dev servers of other projects may own the rest.
+	const only = env.ANDROID_SERIAL;
+	for (const serial of devices(env).filter((serial) => !only || serial === only)) {
 		for (const name of ["web", "native"] as const) {
 			spawnSync(adbOf(env), [
 				"-s",
@@ -233,7 +235,7 @@ export function runAndroid(
 ): void {
 	const env = environment();
 	const found = devices(env);
-	const serial = device ?? found[0];
+	const serial = device ?? env.ANDROID_SERIAL ?? found[0];
 	if (!serial || !found.includes(serial)) {
 		throw new Error(
 			`${device ? `The device ${device} is not connected` : "No phone or emulator is connected"}. Start an emulator in Android Studio, or connect a phone with USB debugging on`,
