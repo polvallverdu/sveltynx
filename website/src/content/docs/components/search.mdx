@@ -1,0 +1,53 @@
+---
+title: Search
+description: A text field with a button that clears it.
+---
+
+import { Aside } from '@astrojs/starlight/components';
+import lightShot from '../../../assets/shots/search-light.png';
+import darkShot from '../../../assets/shots/search-dark.png';
+
+A text field with a button that clears it. It is made from [`Input`](/components/input/), so `sveltynx add Search` copies that too.
+
+Copy it into your app with `bunx sveltynx add Search`. It is yours from then on. See [`sveltynx add`](/components/sveltynx-add/).
+
+```ts
+import Search from '#lib/components/ui/Search.svelte';
+```
+
+## Example
+
+```svelte title="src/routes/+page.svelte" check="shots/search"
+<script lang="ts">
+	import Search from '#lib/components/ui/Search.svelte';
+
+	let query = $state('Milk');
+</script>
+
+<view class="flex flex-col gap-3 p-4">
+	<Search bind:value={query} placeholder="Find a note" />
+	<text class="text-muted-foreground">Looking for: {query}</text>
+</view>
+```
+
+<figure>
+	<img class="only-light" src={lightShot.src} width={lightShot.width / 2} height={lightShot.height / 2} alt="Search in light colors" />
+	<img class="only-dark" src={darkShot.src} width={darkShot.width / 2} height={darkShot.height / 2} alt="Search in dark colors" />
+	<figcaption>The website version, in Chrome. Not a phone.</figcaption>
+</figure>
+
+## Props
+
+| Prop | Type | Default | What it does |
+| ---- | ---- | ------- | ------------ |
+| `value` | `string` | `""` | The text. Use `bind:value` |
+| `placeholder` | `string` | `"Search"` | Shown while it is empty. It is also the `aria-label` |
+| `onclear` | `() => void` |  | Called after the clear button emptied the field |
+| `class` | `string` | `""` | Added to its classes |
+
+It passes everything else to [`Input`](/components/input/), such as `onconfirm`, `autocapitalize` or `name`.
+
+## Good to know
+
+- The clear button shows only while there is text. It is 48 pixels square, and has the label "Clear".
+- It has no `label` above it, as a search field is known by its `placeholder`. For a labeled field, use [`Input`](/components/input/).

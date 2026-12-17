@@ -1,0 +1,50 @@
+---
+title: Avatar
+description: A picture of a person, with their initials behind it.
+---
+
+import { Aside } from '@astrojs/starlight/components';
+import lightShot from '../../../assets/shots/avatar-light.png';
+import darkShot from '../../../assets/shots/avatar-dark.png';
+
+A round picture of a person. Their initials show while the picture loads, and stay if it does not load.
+
+Copy it into your app with `bunx sveltynx add Avatar`. It is yours from then on. See [`sveltynx add`](/components/sveltynx-add/).
+
+```ts
+import Avatar from '#lib/components/ui/Avatar.svelte';
+```
+
+## Example
+
+```svelte title="src/routes/+page.svelte" check="shots/avatar"
+<script lang="ts">
+	import Avatar from '#lib/components/ui/Avatar.svelte';
+</script>
+
+<view class="flex flex-row items-center gap-3 p-4">
+	<Avatar name="Ada Lovelace" src="/favicon.png" size="lg" />
+	<Avatar name="Grace Hopper" />
+	<Avatar name="Alan Turing" size="sm" />
+</view>
+```
+
+<figure>
+	<img class="only-light" src={lightShot.src} width={lightShot.width / 2} height={lightShot.height / 2} alt="Avatar in light colors" />
+	<img class="only-dark" src={darkShot.src} width={darkShot.width / 2} height={darkShot.height / 2} alt="Avatar in dark colors" />
+	<figcaption>The website version, in Chrome. Not a phone.</figcaption>
+</figure>
+
+## Props
+
+| Prop | Type | Default | What it does |
+| ---- | ---- | ------- | ------------ |
+| `name` | `string` | required | Who it is. The first letters of the first two words are the initials, and a screen reader says the name |
+| `src` | `string` |  | An imported picture, an address, or a path such as `/logo.png` |
+| `size` | `"sm"`, `"default"` or `"lg"` | `"default"` | 32, 40 or 56 pixels |
+| `class` | `string` | `""` | Added to its classes |
+
+## Good to know
+
+- It uses the `load` and `error` events of `<image>`. A new `src` starts again with the initials.
+- The picture is cropped to fill the circle, with `mode="aspectFill"`.

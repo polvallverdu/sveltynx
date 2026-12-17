@@ -93,7 +93,7 @@ export const actions = {
 </view>
 ```
 
-- **`name`.** Each field has a `name`, so the action finds it in `formData()`. The text fields pass it on. `Switch` and `Checkbox` add a hidden field that is `on` when checked, and is left out when not. `Select` adds one with the chosen value.
+- **`name`.** Each field has a `name`, so the action finds it in `formData()`. The text fields pass it on. `Switch` and `Checkbox` add a hidden field that is `on` when checked, and is left out when not. `Select` and `RadioGroup` add one with the chosen value, and `Stepper` one with the number.
 - **`bind:value`.** Keep the value in `$state`, so a failed form does not lose what was typed. Pass `{ reset: false }` to `update()`, as above, for the same reason.
 - **`error`.** `Input`, `Textarea` and the other fields show an `error` under the field. Take it from what the action returned with `fail`.
 - **`type`.** On an `<input>`, `type` picks the keyboard. Other attributes, such as `autocapitalize` and `autocomplete`, go through `Input` to the `<input>`.

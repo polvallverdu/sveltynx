@@ -1,0 +1,49 @@
+---
+title: Spinner
+description: A ring that turns while something loads.
+---
+
+import { Aside } from '@astrojs/starlight/components';
+import lightShot from '../../../assets/shots/spinner-light.png';
+import darkShot from '../../../assets/shots/spinner-dark.png';
+
+A ring that turns while something loads. It has three sizes.
+
+Copy it into your app with `bunx sveltynx add Spinner`. It is yours from then on. See [`sveltynx add`](/components/sveltynx-add/).
+
+```ts
+import Spinner from '#lib/components/ui/Spinner.svelte';
+```
+
+## Example
+
+```svelte title="src/routes/+page.svelte" check="shots/spinner"
+<script lang="ts">
+	import Spinner from '#lib/components/ui/Spinner.svelte';
+</script>
+
+<view class="flex flex-row items-center gap-4 p-4">
+	<Spinner size="sm" />
+	<Spinner />
+	<Spinner size="lg" />
+</view>
+```
+
+<figure>
+	<img class="only-light" src={lightShot.src} width={lightShot.width / 2} height={lightShot.height / 2} alt="Spinner in light colors" />
+	<img class="only-dark" src={darkShot.src} width={darkShot.width / 2} height={darkShot.height / 2} alt="Spinner in dark colors" />
+	<figcaption>The website version, in Chrome. Not a phone.</figcaption>
+</figure>
+
+## Props
+
+| Prop | Type | Default | What it does |
+| ---- | ---- | ------- | ------------ |
+| `size` | `"sm"`, `"default"` or `"lg"` | `"default"` | 16, 24 or 40 pixels |
+| `aria-label` | `string` | `"Loading"` | What a screen reader says |
+| `class` | `string` | `""` | Added to its classes |
+
+## Good to know
+
+- The ring is `--border` with a `--primary` arc. A CSS animation turns it, on `transform`, so it stays smooth.
+- A screen reader hears a `progressbar` with no value, which means busy.

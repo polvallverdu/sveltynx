@@ -1,0 +1,50 @@
+---
+title: Skeleton
+description: A gray shape that stands where something is loading.
+---
+
+import { Aside } from '@astrojs/starlight/components';
+import lightShot from '../../../assets/shots/skeleton-light.png';
+import darkShot from '../../../assets/shots/skeleton-dark.png';
+
+A gray shape that fades in and out where something is still loading. Give it a size with `class`.
+
+Copy it into your app with `bunx sveltynx add Skeleton`. It is yours from then on. See [`sveltynx add`](/components/sveltynx-add/).
+
+```ts
+import Skeleton from '#lib/components/ui/Skeleton.svelte';
+```
+
+## Example
+
+```svelte title="src/routes/+page.svelte" check="shots/skeleton"
+<script lang="ts">
+	import Skeleton from '#lib/components/ui/Skeleton.svelte';
+</script>
+
+<view class="flex flex-row items-center gap-3 p-4">
+	<Skeleton class="h-12 w-12 rounded-full" />
+	<view class="flex flex-1 flex-col gap-2">
+		<Skeleton class="h-4 w-full" />
+		<Skeleton class="h-4 w-24" />
+	</view>
+</view>
+```
+
+<figure>
+	<img class="only-light" src={lightShot.src} width={lightShot.width / 2} height={lightShot.height / 2} alt="Skeleton in light colors" />
+	<img class="only-dark" src={darkShot.src} width={darkShot.width / 2} height={darkShot.height / 2} alt="Skeleton in dark colors" />
+	<figcaption>The website version, in Chrome. Not a phone.</figcaption>
+</figure>
+
+## Props
+
+| Prop | Type | Default | What it does |
+| ---- | ---- | ------- | ------------ |
+| `class` | `string` | `""` | Added to its classes. Use it for the size and the shape, such as `h-4 w-24` or `rounded-full` |
+
+## Good to know
+
+- It has no size of its own, so without `h-` and `w-` classes you see nothing.
+- A CSS animation on `opacity` makes it fade.
+- A screen reader skips it. Say that the page is loading with a [`Spinner`](/components/spinner/) or an `aria-label` on the page.

@@ -27,6 +27,9 @@
 					onchange={(choice) => (theme.choice = choice)}
 				/>
 			</Card>
+			<Card title="Components" description="The parts that `sveltynx add` copies, on one page.">
+				<Button href="/components" variant="outline" class="mt-3">Look at them</Button>
+			</Card>
 			<Card title="Try a long list" description="Adds 1,000 notes to your account.">
 				<form
 					method="POST"

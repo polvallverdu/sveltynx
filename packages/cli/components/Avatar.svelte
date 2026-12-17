@@ -1,0 +1,48 @@
+<!-- A picture of a person, with their initials while it loads, or if it does not. -->
+<script lang="ts">
+	interface Props {
+		/** An imported picture, or an address. */
+		src?: string;
+		/** Who it is. The first letters of the first two words are the initials. */
+		name: string;
+		size?: keyof typeof sizes;
+		class?: string;
+	}
+	let { src, name, size = 'default', class: className = '' }: Props = $props();
+
+	const sizes = { sm: 'h-8 w-8', default: 'h-10 w-10', lg: 'h-14 w-14' };
+	const texts = { sm: 'text-xs', default: 'text-sm', lg: 'text-lg' };
+
+	const initials = $derived(
+		name
+			.trim()
+			.split(/\s+/)
+			.slice(0, 2)
+			.map((word) => [...word][0] ?? '')
+			.join('')
+			.toUpperCase()
+	);
+
+	// What happened to this `src`. A new `src` starts over.
+	let result = $state<{ src?: string; ok: boolean }>();
+	const loaded = $derived(result?.src === src && result?.ok === true);
+	const failed = $derived(result?.src === src && result?.ok === false);
+</script>
+
+<view
+	class="relative flex items-center justify-center overflow-hidden rounded-full bg-secondary {sizes[size]} {className}"
+	role="img"
+	aria-label={name}
+>
+	{#if !loaded}<text class="font-medium text-muted-foreground {texts[size]}">{initials}</text>{/if}
+	{#if src && !failed}
+		<image
+			{src}
+			aria-hidden="true"
+			mode="aspectFill"
+			class="absolute left-0 top-0 h-full w-full"
+			onload={() => (result = { src, ok: true })}
+			onerror={() => (result = { src, ok: false })}
+		/>
+	{/if}
+</view>
