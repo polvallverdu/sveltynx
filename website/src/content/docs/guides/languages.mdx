@@ -60,7 +60,7 @@ Each call goes to the phone and back. The phone keeps one formatter for all `Int
 | `toLocaleString` of a number | 190–230 ms |
 | Sorting 1,000 texts with a `Collator` | 160–250 ms |
 
-On the iPhone 17 Pro simulator, 1,000 formats took about 0.1 seconds, and sorting 1,000 texts took about a second.
+On the iPhone 17 Pro simulator, 1,000 formats took about 0.1 seconds, and sorting 1,000 texts took about a second. iOS has no sort keys, so each comparison is a call of its own. Sort long lists on the server, or once, and keep the order.
 
 That is fine for a list, which draws only the rows on the screen. For thousands of values at once, format them on the server, or once and keep the texts.
 
