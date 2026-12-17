@@ -48,7 +48,9 @@
 		'says what the app may do': async () => {
 			const { status, granted, canAskAgain } = await ImagePicker.getCameraPermissionsAsync();
 			equal(['granted', 'undetermined', 'denied'].includes(status), true);
-			equal([granted, canAskAgain], [status === 'granted', true]);
+			// iOS asks once.
+			const mayAsk = device.platform !== 'ios' || status !== 'denied';
+			equal([granted, canAskAgain], [status === 'granted', mayAsk]);
 			equal(typeof (await ImagePicker.getMediaLibraryPermissionsAsync()).granted, 'boolean');
 		},
 		'refuses wrong options': async () => {
@@ -78,6 +80,14 @@
 	>
 		Pick several
 	</Button>
+	{#if device.platform === 'ios'}
+		<Button
+			variant="outline"
+			ontap={() => show(() => ImagePicker.launchImageLibraryAsync({ allowsEditing: true, exif: true }))}
+		>
+			Pick and crop
+		</Button>
+	{/if}
 	<Button variant="outline" ontap={() => show(() => ImagePicker.launchCameraAsync({ quality: 0.8 }))}>
 		Take a photo
 	</Button>

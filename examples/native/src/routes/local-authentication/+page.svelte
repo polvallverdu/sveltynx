@@ -1,10 +1,12 @@
 <script lang="ts">
 	import * as LocalAuthentication from '@sveltynx/local-authentication';
+	import { device } from 'sveltynx/device';
 	import Checks from '#lib/Checks.svelte';
 	import Button from '#lib/components/ui/Button.svelte';
 	import { equal, fails } from '#lib/checks.ts';
 
 	const { SecurityLevel } = LocalAuthentication;
+	const isIos = device.platform === 'ios';
 	let answer = $state('');
 
 	async function ask(options?: LocalAuthentication.LocalAuthenticationOptions) {
@@ -30,9 +32,11 @@
 			if ((await LocalAuthentication.getEnrolledLevelAsync()) !== SecurityLevel.NONE) return;
 			const result = await LocalAuthentication.authenticateAsync();
 			equal(result.success, false);
-			equal('error' in result && result.error, 'not_enrolled');
+			equal('error' in result && result.error, isIos ? 'passcode_not_set' : 'not_enrolled');
 		},
 		'asks once at a time, and can be canceled': async () => {
+			// Only the user closes it on iOS, so that check is the button "Ask twice".
+			if (isIos) return fails(() => LocalAuthentication.cancelAuthenticate(), /only on Android/);
 			if ((await LocalAuthentication.getEnrolledLevelAsync()) === SecurityLevel.NONE) return;
 			const first = LocalAuthentication.authenticateAsync();
 			const second = await LocalAuthentication.authenticateAsync();
@@ -51,6 +55,17 @@
 		ontap={() => ask({ promptMessage: 'Finger only', disableDeviceFallback: true, cancelLabel: 'Not now' })}
 	>
 		Ask without the code
+	</Button>
+	<Button
+		variant="outline"
+		ontap={async () => {
+			const first = LocalAuthentication.authenticateAsync();
+			await ask();
+			answer = `${answer} ${JSON.stringify(await first)}`;
+			console.info(`CHECK NOTE first answer ${answer}`);
+		}}
+	>
+		Ask twice
 	</Button>
 	<text class="text-foreground">{answer}</text>
 </Checks>

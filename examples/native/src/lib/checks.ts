@@ -18,6 +18,11 @@ export async function fails(body: () => unknown, message: RegExp): Promise<void>
 }
 
 const show = (value: unknown): string =>
-	JSON.stringify(value, (_, item) =>
-		item instanceof Uint8Array ? `bytes ${[...item].join(" ")}` : item,
-	) ?? String(value);
+	JSON.stringify(value, (_, item) => {
+		if (item instanceof Uint8Array) return `bytes ${[...item].join(" ")}`;
+		// Swift's dictionaries have no order.
+		if (item && typeof item === "object" && !Array.isArray(item)) {
+			return Object.fromEntries(Object.entries(item).sort(([a], [b]) => (a < b ? -1 : 1)));
+		}
+		return item;
+	}) ?? String(value);

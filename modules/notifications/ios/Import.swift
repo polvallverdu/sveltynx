@@ -98,6 +98,12 @@ enum Import {
 		}
 	}
 
+	/// A date that has passed shows nothing, as on Android.
+	static func isPast(_ options: Options) throws -> Bool {
+		guard try options.string("type") == "date" else { return false }
+		return try options.double("timestamp") <= Date().timeIntervalSince1970 * 1000
+	}
+
 	/// Nil shows it now.
 	static func trigger(_ options: Options) throws -> UNNotificationTrigger? {
 		let type = try options.string("type")
@@ -127,11 +133,10 @@ enum Import {
 
 	/// With other numbers iOS would end the app.
 	private static func interval(_ seconds: Double, _ repeats: Bool) throws -> UNNotificationTrigger {
-		guard seconds > 0 else { throw failed("Its time has passed") }
 		guard !repeats || seconds >= 60 else {
 			throw failed("iOS repeats a notification every 60 seconds at most")
 		}
-		return UNTimeIntervalNotificationTrigger(timeInterval: seconds, repeats: repeats)
+		return UNTimeIntervalNotificationTrigger(timeInterval: max(seconds, 0.001), repeats: repeats)
 	}
 
 	private static func calendar(_ options: Options) throws -> UNNotificationTrigger {

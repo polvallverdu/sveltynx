@@ -10,6 +10,10 @@
 		'iVBORw0KGgoAAAANSUhEUgAAAAIAAAACCAIAAAD91JpzAAAAEElEQVR4nGO4IycHRAwQCgAhpgRhTxp8CQAAAABJRU5ErkJggg==';
 	let typed = $state('');
 	let picture = $state('');
+	async function paste() {
+		typed = await Clipboard.getStringAsync();
+		console.info(`CHECK NOTE pasted ${JSON.stringify(typed)}`);
+	}
 	const isAndroid = device.platform === 'android';
 
 	const checks = {
@@ -70,7 +74,7 @@
 	<input class="h-12 rounded-lg border border-border px-3 text-foreground" placeholder="Type or paste" bind:value={typed} />
 	<view class="flex flex-row gap-3">
 		<Button class="flex-1" ontap={() => Clipboard.setStringAsync(typed)}>Copy</Button>
-		<Button class="flex-1" variant="outline" ontap={async () => (typed = await Clipboard.getStringAsync())}>
+		<Button class="flex-1" variant="outline" ontap={paste}>
 			Paste
 		</Button>
 	</view>

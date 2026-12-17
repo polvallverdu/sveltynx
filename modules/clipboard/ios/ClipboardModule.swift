@@ -4,6 +4,7 @@ import UniformTypeIdentifiers
 
 final class ClipboardModule: NativeModule {
 	private var observer: NSObjectProtocol?
+	private var lastChange = -1
 
 	override func define() {
 		asyncFunction("getString") { args in
@@ -67,12 +68,15 @@ final class ClipboardModule: NativeModule {
 			forName: UIPasteboard.changedNotification, object: nil, queue: .main
 		) { [weak self] _ in
 			let pasteboard = UIPasteboard.general
+			// iOS tells twice about each copy.
+			guard let self, pasteboard.changeCount != self.lastChange else { return }
+			self.lastChange = pasteboard.changeCount
 			var types: [String] = []
 			if pasteboard.hasStrings || Self.hasHtml { types.append("plain-text") }
 			if Self.hasHtml { types.append("html") }
 			if pasteboard.hasImages { types.append("image") }
 			if pasteboard.hasURLs { types.append("url") }
-			self?.emit("change", ["contentTypes": types])
+			self.emit("change", ["contentTypes": types])
 		}
 	}
 

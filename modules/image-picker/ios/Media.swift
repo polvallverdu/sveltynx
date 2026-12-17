@@ -50,7 +50,7 @@ func readTaken(_ info: [UIImagePickerController.InfoKey: Any], _ settings: Picke
 		guard let taken = info[.mediaURL] as? URL else { throw failed(nil) }
 		let file = try newFile(taken.pathExtension.lowercased())
 		try FileManager.default.copyItem(at: taken, to: file)
-		var asset = try await video(file, nil)
+		var asset = try await video(file, file.lastPathComponent)
 		asset["assetId"] = id
 		return asset
 	}
@@ -59,7 +59,7 @@ func readTaken(_ info: [UIImagePickerController.InfoKey: Any], _ settings: Picke
 	else { throw failed(nil) }
 	let file = try newFile("jpg")
 	try data.write(to: file)
-	var asset = try describe(file, nil, settings)
+	var asset = try describe(file, file.lastPathComponent, settings)
 	if settings.wantsExif, let notes = info[.mediaMetadata] as? [String: Any] { asset["exif"] = exif(notes) }
 	asset["assetId"] = id
 	return asset

@@ -8,7 +8,7 @@ final class SharingModule: NativeModule {
 			let options = try args.options(0)
 			let type = try options.stringOrNil("UTI").flatMap { UTType($0) }
 				?? options.stringOrNil("mimeType").flatMap { UTType(mimeType: $0) }
-			let file = try Self.named(Self.file(options.string("file")), type?.preferredFilenameExtension)
+			let file = try Self.named(Self.file(options.string("file")), type)
 			_ = try await self?.open([SharedItem(file)], options)
 			return nil
 		}
@@ -36,8 +36,9 @@ final class SharingModule: NativeModule {
 	}
 
 	/// The same file with the ending of its type, as that is what iOS goes by.
-	private static func named(_ file: URL, _ ending: String?) throws -> URL {
-		guard let ending, file.pathExtension.lowercased() != ending else { return file }
+	private static func named(_ file: URL, _ type: UTType?) throws -> URL {
+		guard let type, let ending = type.preferredFilenameExtension else { return file }
+		if UTType(filenameExtension: file.pathExtension)?.conforms(to: type) == true { return file }
 		let folder = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
 		try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
 		let copy = folder.appendingPathComponent("\(file.lastPathComponent).\(ending)")
@@ -53,7 +54,7 @@ final class SharingModule: NativeModule {
 		}
 		let sheet = UIActivityViewController(activityItems: items, applicationActivities: nil)
 		if let excluded = try options.listOrNil("excludedActivityTypes") {
-			sheet.excludedActivityTypes = try (0..<excluded.count).map { UIActivity.ActivityType(rawValue: excluded.string($0)) }
+			sheet.excludedActivityTypes = try (0..<excluded.count).map { UIActivity.ActivityType(rawValue: try excluded.string($0)) }
 		}
 		// An iPad shows it as a bubble, and crashes if it does not know where.
 		if let popover = sheet.popoverPresentationController {
