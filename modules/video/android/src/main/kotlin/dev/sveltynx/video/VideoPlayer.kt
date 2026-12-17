@@ -17,6 +17,7 @@ import androidx.media3.common.Tracks
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.datasource.DefaultDataSource
 import androidx.media3.datasource.DefaultHttpDataSource
+import androidx.media3.datasource.cache.CacheDataSource
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
 import androidx.media3.ui.PlayerView
@@ -24,12 +25,17 @@ import dev.sveltynx.Options
 import dev.sveltynx.SharedObject
 
 /** What to play: an address, the headers for it, and what kind of stream it is. */
-internal data class Source(val uri: String, val headers: Map<String, String>, val contentType: String) {
+internal data class Source(
+	val uri: String,
+	val headers: Map<String, String>,
+	val contentType: String,
+	val useCaching: Boolean,
+) {
 	companion object {
 		fun of(options: Options): Source? {
 			val uri = options.stringOrNull("uri") ?: return null
 			val headers = options.options("headers").let { all -> all.keys.associateWith { all.string(it) } }
-			return Source(uri, headers, options.stringOrNull("contentType") ?: "auto")
+			return Source(uri, headers, options.stringOrNull("contentType") ?: "auto", options.booleanOrNull("useCaching") ?: false)
 		}
 	}
 }
@@ -121,6 +127,8 @@ class VideoPlayer internal constructor(
 
 	internal fun replace(next: Source?) {
 		val old = source
+		if (old?.useCaching == true) VideoCache.users--
+		if (next?.useCaching == true) VideoCache.users++
 		source = next
 		error = null
 		isLoadTold = false
@@ -135,7 +143,12 @@ class VideoPlayer internal constructor(
 				"dash" -> item.setMimeType(MimeTypes.APPLICATION_MPD)
 				"smoothStreaming" -> item.setMimeType(MimeTypes.APPLICATION_SS)
 			}
-			exo.setMediaSource(DefaultMediaSourceFactory(DefaultDataSource.Factory(context, http)).createMediaSource(item.build()))
+			val upstream = DefaultDataSource.Factory(context, http)
+			val data = if (!next.useCaching) upstream else CacheDataSource.Factory()
+				.setCache(VideoCache.get(context))
+				.setUpstreamDataSourceFactory(upstream)
+				.setFlags(CacheDataSource.FLAG_IGNORE_CACHE_ON_ERROR)
+			exo.setMediaSource(DefaultMediaSourceFactory(data).createMediaSource(item.build()))
 			exo.prepare()
 		}
 		emit("sourceChange", mapOf("source" to next?.let(::describe), "oldSource" to old?.let(::describe)))
@@ -326,6 +339,8 @@ class VideoPlayer internal constructor(
 
 	override fun onRelease() {
 		onGone?.invoke()
+		if (source?.useCaching == true) VideoCache.users--
+		source = null
 		handler.removeCallbacks(ticker)
 		view?.player = null
 		view = null

@@ -1,11 +1,13 @@
 import { onDestroy } from "svelte";
 import { createSubscriber } from "svelte/reactivity";
+import { makePool } from "./pool.js";
 import type {
 	AudioTrack,
 	SubtitleTrack,
 	VideoPlayer,
 	VideoPlayerEvents,
 	VideoPlayerStatus,
+	VideoPool,
 	VideoSource,
 	VideoViewComponent,
 } from "./types.js";
@@ -446,3 +448,12 @@ export const VideoView = View as unknown as VideoViewComponent;
 export function isPictureInPictureSupported(): boolean {
 	return typeof document !== "undefined" && document.pictureInPictureEnabled === true;
 }
+
+export function createVideoPool(size = 3): VideoPool {
+	return makePool(size, (source) => new WebVideoPlayer(source));
+}
+
+/** The browser keeps its own cache, which a page cannot clear. */
+export const clearVideoCacheAsync = async (): Promise<void> => {};
+export const setVideoCacheSizeAsync = async (_bytes: number): Promise<void> => {};
+export const getCurrentVideoCacheSize = (): number => 0;

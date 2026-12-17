@@ -59,6 +59,10 @@ final class VideoModule: NativeModule {
 
 	private func functions() {
 		function("isPictureInPictureSupported") { _ in AVPictureInPictureController.isPictureInPictureSupported() }
+		// useCaching does nothing on iOS yet, so there is no cache to tell about.
+		function("cacheSize") { _ in 0 }
+		asyncFunction("clearCache") { _ in nil }
+		asyncFunction("setCacheSize") { _ in nil }
 		for name in ["enterFullscreen", "exitFullscreen", "startPictureInPicture", "stopPictureInPicture"] {
 			asyncFunction(name) { [weak self] args in try await self?.run(name, args.int(0)) }
 		}

@@ -41,6 +41,51 @@ const player = createVideoPlayer({
 
 On the website, only HLS sends the headers: a browser's `<video>` cannot.
 
+## Playing again without the network
+
+With `useCaching`, Android keeps what was played on the phone, and plays it from there the next time, also without the network. The least recently played go first when the cache is full, at 1 GB unless `setVideoCacheSizeAsync` says otherwise. `clearVideoCacheAsync` empties it, and `getCurrentVideoCacheSize` tells its size.
+
+```ts
+const player = createVideoPlayer({ uri: 'https://example.com/intro.mp4', useCaching: true });
+```
+
+On iOS `useCaching` does nothing yet, and on the website the browser keeps its own cache.
+
+A player starts loading when it is made, so to have a film ready, make its player before it is shown.
+
+## Many films in a list
+
+A phone can decode only a few films at once. `createVideoPool` keeps a few players, which the rows of a [`List`](/components/list/) share: a row takes one while it shows a film, and the row that has had one longest gives it up when all are taken.
+
+```svelte title="Row.svelte"
+<script lang="ts">
+	import { untrack } from 'svelte';
+	import { type VideoClaim, type VideoPool, VideoView } from '@sveltynx/video';
+
+	let { pool, film }: { pool: VideoPool; film: string } = $props();
+
+	// The list gives a row the next film as it scrolls.
+	let claim = $state.raw<VideoClaim>();
+	$effect(() => {
+		const uri = film;
+		return untrack(() => {
+			const held = pool.claim(uri);
+			claim = held;
+			return () => held.release();
+		});
+	});
+	const player = $derived(claim?.player ?? null);
+</script>
+
+{#if player}
+	<VideoView {player} nativeControls={false} class="h-48 w-full" />
+{:else}
+	<view class="h-48 w-full bg-muted"></view>
+{/if}
+```
+
+Make the pool once, in the page, with `createVideoPool(3)`, and `release()` it when the page is gone. Give it at least as many players as rows that are in sight at once.
+
 ## Subtitles
 
 Subtitles in the stream, such as those of an HLS film, are in `player.availableSubtitleTracks`. None is shown until you choose one, unless the stream marks one as its default:

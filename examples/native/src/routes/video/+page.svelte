@@ -2,6 +2,7 @@
 	import { page } from '$app/state';
 	import {
 		createVideoPlayer,
+		getCurrentVideoCacheSize,
 		isPictureInPictureSupported,
 		useVideoPlayer,
 		type VideoPlayer,
@@ -171,6 +172,29 @@
 			if (!(inside > before + 1 && after > inside + 0.3)) throw new Error(`times ${before}, ${inside}, ${after}`);
 			console.info(`CHECK NOTE video: ${before.toFixed(2)} s before, ${inside.toFixed(2)} s full screen, ${after.toFixed(2)} s after`);
 		},
+		'a cached film plays again without the network': async () => {
+			// The browser keeps its own cache.
+			if (device.platform === 'web') return;
+			const name = String(Date.now());
+			const uri = address(`/api/film?name=${name}`);
+			const first = createVideoPlayer({ uri, useCaching: true });
+			await ready(first);
+			await until('the whole film', () => first.bufferedPosition >= 11.9);
+			first.release();
+			await fetch(uri, { method: 'POST' });
+			const uncached = createVideoPlayer(uri);
+			await until('the error without the cache', () => uncached.status === 'error');
+			uncached.release();
+			const again = createVideoPlayer({ uri, useCaching: true });
+			again.muted = true;
+			await ready(again);
+			again.currentTime = 10;
+			again.play();
+			await until('the end', () => again.currentTime >= 11.5, 4000);
+			equal(again.error, null);
+			again.release();
+			if (!(getCurrentVideoCacheSize() > 100_000)) throw new Error(`the cache has ${getCurrentVideoCacheSize()} bytes`);
+		},
 		'picture in picture is there on Android': async () => {
 			if (device.platform !== 'android') return;
 			equal(isPictureInPictureSupported(), true);
@@ -214,6 +238,7 @@
 		</Button>
 		<Button variant="outline" ontap={() => big?.enterFullscreen()}>Full</Button>
 		<Button variant="outline" ontap={() => big?.startPictureInPicture()}>PiP</Button>
+		<Button variant="outline" href="/video-list">List</Button>
 		<text>{captioned.currentTime.toFixed(1)} s</text>
 	</view>
 </Checks>

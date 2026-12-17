@@ -62,6 +62,9 @@ class VideoModule : Module() {
 
 	init {
 		function("isPictureInPictureSupported") { overlay.isSupported }
+		function("cacheSize") { VideoCache.bytes }
+		asyncFunction("clearCache") { VideoCache.clear(context) }
+		asyncFunction("setCacheSize") { args -> VideoCache.resize(args.long(0)) }
 		for (name in listOf("enterFullscreen", "exitFullscreen", "startPictureInPicture", "stopPictureInPicture")) {
 			asyncFunction(name, on = Dispatchers.Main) { args ->
 				val target = element<VideoElement>(args.int(0))

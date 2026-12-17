@@ -1,7 +1,8 @@
 import { nativeModule } from "sveltynx/module";
 import View from "./native/VideoView.svelte";
 import { NativeVideoPlayer, owned } from "./player.js";
-import type { VideoPlayer, VideoSource, VideoViewComponent } from "./types.js";
+import { makePool } from "./pool.js";
+import type { VideoPlayer, VideoPool, VideoSource, VideoViewComponent } from "./types.js";
 
 export type * from "./types.js";
 
@@ -33,3 +34,30 @@ export const VideoView = View as unknown as VideoViewComponent;
 export function isPictureInPictureSupported(): boolean {
 	return nativeModule("Video").call<boolean>("isPictureInPictureSupported");
 }
+
+/**
+ * A few players for the films of a list, as a phone can decode only a few at once. Each row claims
+ * one while it is in sight, and shows a picture of its own while it has none:
+ *
+ * ```ts
+ * const pool = createVideoPool(3);
+ * // In the row's component:
+ * const claim = pool.claim(film);
+ * onDestroy(() => claim.release());
+ * ```
+ */
+export function createVideoPool(size = 3): VideoPool {
+	return makePool(size, (source) => new NativeVideoPlayer(source));
+}
+
+const cache = nativeModule("Video");
+
+/** Removes what `useCaching` kept. Only while no player plays a cached film. */
+export const clearVideoCacheAsync = (): Promise<void> => cache.callAsync("clearCache");
+
+/** The most the cache keeps, in bytes: 1 GB at first. Only while no player uses it. */
+export const setVideoCacheSizeAsync = (bytes: number): Promise<void> =>
+	cache.callAsync("setCacheSize", bytes);
+
+/** What the cache holds now, in bytes. */
+export const getCurrentVideoCacheSize = (): number => cache.call<number>("cacheSize");

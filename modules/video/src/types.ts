@@ -166,3 +166,21 @@ export interface VideoViewMethods {
 }
 
 export type VideoViewComponent = Component<VideoViewProps, VideoViewMethods>;
+
+/** A player that a row holds while it is in sight. `player` is null once another row took it. */
+export interface VideoClaim {
+	readonly player: VideoPlayer | null;
+	/** Gives the player back to the pool, paused. */
+	release(): void;
+}
+
+/** A few players that the rows of a list share. See `createVideoPool`. */
+export interface VideoPool {
+	readonly size: number;
+	/** How many players it has made, never more than `size`. */
+	readonly playerCount: number;
+	/** A player for this film, taken from the row that has had one longest if none is free. */
+	claim(source: VideoSource): VideoClaim;
+	/** Ends all its players. */
+	release(): void;
+}
