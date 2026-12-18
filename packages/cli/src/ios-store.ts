@@ -264,10 +264,13 @@ function appProblems(app: string, symbols: string, config: ResolvedConfig, root:
 		AssetType?: string;
 		PixelWidth?: number;
 		Opaque?: boolean;
+		Appearance?: string;
 	}[];
 	const icon = icons.filter((one) => one.AssetType === "Icon Image" && one.PixelWidth === 1024);
 	if (!icon.length) found.push("The app has no icon of 1024 by 1024 pixels");
-	if (icon.some((one) => !one.Opaque)) found.push("The icon has transparency");
+	// The dark and tinted looks of iOS 18 may be clear.
+	const light = icon.filter((one) => !one.Appearance || one.Appearance === "UIAppearanceAny");
+	if (light.some((one) => !one.Opaque)) found.push("The icon has transparency");
 	if (!info.UILaunchScreen && !info.UILaunchStoryboardName)
 		found.push("The app has no launch screen");
 	const turns =

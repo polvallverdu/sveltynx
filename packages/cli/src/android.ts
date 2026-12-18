@@ -5,6 +5,13 @@ import os from "node:os";
 import path from "node:path";
 import { readColors } from "./colors.js";
 import type { ResolvedConfig } from "./config.js";
+import {
+	alternateIconName,
+	androidIcons,
+	iconKey,
+	shortcutIconNames,
+	writeIcons,
+} from "./icons.js";
 import { findModules } from "./modules.js";
 import { PHONE_PORTS, type Ports } from "./ports.js";
 
@@ -116,29 +123,132 @@ export function syncAndroid(root: string, config: ResolvedConfig): void {
 		"res/raw/sveltynx_keep.xml",
 		`<resources xmlns:tools="http://schemas.android.com/tools" tools:keep="@string/sveltynx_play_store_url" />\n`,
 	);
-	const icon = `<adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
-	<background android:drawable="@color/sveltynx_icon" />
-	<foreground android:drawable="@drawable/sveltynx_icon" />
-</adaptive-icon>
-`;
-	write("res/mipmap-anydpi-v26/ic_launcher.xml", icon);
-	const image = path.join(folder, "res/drawable-nodpi/sveltynx_icon.png");
-	const letter = path.join(folder, "res/drawable/sveltynx_icon.xml");
-	fs.rmSync(config.icon ? letter : image, { force: true });
-	if (config.icon) {
-		fs.mkdirSync(path.dirname(image), { recursive: true });
-		const bytes = fs.readFileSync(config.icon);
-		if (!fs.existsSync(image) || !fs.readFileSync(image).equals(bytes))
-			fs.writeFileSync(image, bytes);
-	} else {
-		write(
-			"res/drawable/sveltynx_icon.xml",
-			`<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="108dp" android:height="108dp" android:viewportWidth="108" android:viewportHeight="108">
-	<path android:fillColor="#ff3e00" android:pathData="M54,34a20,20 0,1 0,0 40a20,20 0,1 0,0 -40z" />
-</vector>
-`,
-		);
+	// The old places of the icon, before each density had its own.
+	fs.rmSync(path.join(folder, "res/drawable-nodpi/sveltynx_icon.png"), { force: true });
+	fs.rmSync(path.join(folder, "res/drawable/sveltynx_icon.xml"), { force: true });
+	writeIcons(folder, iconKey(config), () => androidIcons(config));
+	const shortcuts = shortcutsXml(config);
+	for (const [name, content] of Object.entries(shortcuts)) {
+		if (content) write(name, content);
+		else fs.rmSync(path.join(folder, name), { force: true });
 	}
+	write("AndroidManifest.xml", launcherManifest(config));
+	checkLauncherManifest(root, config);
+}
+
+/** Text for Android's resources, where quotes, `@` and `?` at the start mean something. */
+const androidString = (text: string) =>
+	escapeXml(text)
+		.replace(/^([@?])/, "\\$1")
+		.replace(/&#39;/g, "\\'")
+		.replace(/&#34;/g, '\\"');
+
+/** What a launcher's shortcut opens, which `@sveltynx/quick-actions` reads. */
+export const QUICK_ACTION = "dev.sveltynx.QUICK_ACTION";
+
+/** The component that shows the icon in the launcher, when the user can choose the icon. */
+export const iconAlias = (name: string) => `dev.sveltynx.AppIcon.${name}`;
+
+/**
+ * The quick actions of `sveltynx.config.js`, as Android's static shortcuts, with their texts, and the
+ * pictures that only JavaScript names, which shrinking would remove. Null removes a file.
+ */
+export function shortcutsXml(config: ResolvedConfig): Record<string, string | null> {
+	const { actions, icons } = config.quickActions;
+	const names = shortcutIconNames(config);
+	const keep = names.length
+		? `<resources xmlns:tools="http://schemas.android.com/tools" tools:keep="${names.map((name) => `@mipmap/${name}`).join(",")}" />\n`
+		: null;
+	if (!actions.length)
+		return {
+			"res/xml/sveltynx_shortcuts.xml": null,
+			"res/values/sveltynx_shortcuts.xml": null,
+			"res/raw/sveltynx_keep_icons.xml": keep,
+		};
+	const label = (i: number) => `sveltynx_shortcut_${i}`;
+	const shortcuts = actions.map((action, i) => {
+		const data = JSON.stringify({
+			id: action.id,
+			title: action.title,
+			subtitle: action.subtitle ?? null,
+			icon: action.icon ?? null,
+			params: action.params ?? null,
+		});
+		const icon =
+			action.icon && icons[action.icon] ? `\n\t\tandroid:icon="@mipmap/${action.icon}"` : "";
+		return `\t<shortcut
+		android:shortcutId="${escapeXml(action.id)}"
+		android:enabled="true"${icon}
+		android:shortcutShortLabel="@string/${label(i)}"
+		android:shortcutLongLabel="@string/${label(i)}">
+		<intent
+			android:action="${QUICK_ACTION}"
+			android:targetPackage="${config.id}"
+			android:targetClass="dev.sveltynx.SveltynxActivity">
+			<extra android:name="${QUICK_ACTION}" android:value="${escapeXml(data)}" />
+		</intent>
+	</shortcut>
+`;
+	});
+	return {
+		"res/xml/sveltynx_shortcuts.xml": `<shortcuts xmlns:android="http://schemas.android.com/apk/res/android">\n${shortcuts.join("")}</shortcuts>\n`,
+		"res/values/sveltynx_shortcuts.xml": `<resources>\n${actions
+			.map((action, i) => `\t<string name="${label(i)}">${androidString(action.title)}</string>\n`)
+			.join("")}</resources>\n`,
+		"res/raw/sveltynx_keep_icons.xml": keep,
+	};
+}
+
+/**
+ * What the app's build adds to its manifest: the static shortcuts on the launcher's activity and,
+ * when the user can choose the icon, one alias of the activity for each icon. Only the one that is
+ * on shows in the launcher, so the activity's own entry there goes.
+ */
+export function launcherManifest(config: ResolvedConfig): string {
+	const shortcuts = config.quickActions.actions.length
+		? `\n\t\t\t<meta-data android:name="android.app.shortcuts" android:resource="@xml/sveltynx_shortcuts" />`
+		: "";
+	const launcher = `
+			<intent-filter>
+				<action android:name="android.intent.action.MAIN" />
+				<category android:name="android.intent.category.LAUNCHER" />
+			</intent-filter>`;
+	const icons = config.alternateAppIcons.filter((icon) => icon.android);
+	const open = `<manifest xmlns:android="http://schemas.android.com/apk/res/android" xmlns:tools="http://schemas.android.com/tools">\n\t<application>\n`;
+	const close = "\t</application>\n</manifest>\n";
+	if (!icons.length) {
+		if (!shortcuts) return `${open}${close}`;
+		return `${open}\t\t<activity android:name="dev.sveltynx.SveltynxActivity">${shortcuts}\n\t\t</activity>\n${close}`;
+	}
+	const alias = (name: string, icon: string, enabled: boolean) => `\t\t<activity-alias
+			android:name="${iconAlias(name)}"
+			android:targetActivity="dev.sveltynx.SveltynxActivity"
+			android:icon="@mipmap/${icon}"
+			android:enabled="${enabled}"
+			android:exported="true">${launcher}${shortcuts}
+		</activity-alias>
+`;
+	return `${open}\t\t<activity android:name="dev.sveltynx.SveltynxActivity">
+			<intent-filter tools:node="remove">
+				<action android:name="android.intent.action.MAIN" />
+				<category android:name="android.intent.category.LAUNCHER" />
+			</intent-filter>
+		</activity>
+${alias("Default", "ic_launcher", true)}${icons.map((icon) => alias(icon.name, alternateIconName(icon.name), false)).join("")}${close}`;
+}
+
+/** Apps made before Sveltynx wrote a manifest of its own do not take it. */
+function checkLauncherManifest(root: string, config: ResolvedConfig) {
+	const needed =
+		config.quickActions.actions.length || config.alternateAppIcons.some((icon) => icon.android);
+	const file = path.join(root, "android/app/build.gradle.kts");
+	if (!needed || !fs.existsSync(file)) return;
+	if (fs.readFileSync(file, "utf8").includes(".sveltynx/android/AndroidManifest.xml")) return;
+	throw new Error(
+		`Quick actions and alternate icons need a line in ${file}, in "android { }":
+
+	for (type in listOf("debug", "release")) sourceSets[type].manifest.srcFile("../../.sveltynx/android/AndroidManifest.xml")`,
+	);
 }
 
 /** What Firebase looks for in the app's texts when it starts. Google's Gradle plugin makes the same. */

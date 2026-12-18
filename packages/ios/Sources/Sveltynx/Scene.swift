@@ -15,6 +15,10 @@ open class SveltynxSceneDelegate: UIResponder, UIWindowSceneDelegate {
 			?? connectionOptions.userActivities.first(where: { $0.activityType == NSUserActivityTypeBrowsingWeb })?
 			.webpageURL?.absoluteString
 		let history = session.stateRestorationActivity?.userInfo?["history"] as? String
+		// The quick action of the app's icon that started it. `@sveltynx/quick-actions` keeps it.
+		if let item = connectionOptions.shortcutItem {
+			NotificationCenter.default.post(name: Self.shortcutItem, object: item, userInfo: ["launch": true])
+		}
 		let window = UIWindow(windowScene: windowScene)
 		window.rootViewController = SveltynxViewController(link: link, history: history)
 		window.makeKeyAndVisible()
@@ -34,6 +38,17 @@ open class SveltynxSceneDelegate: UIResponder, UIWindowSceneDelegate {
 	private static func isIncomingShare(_ url: URL) -> Bool {
 		url.host == "sveltynx-incoming-share" &&
 			url.scheme == Bundle.main.object(forInfoDictionaryKey: "SveltynxShareAppScheme") as? String
+	}
+
+	/// Where quick actions go, for whichever module listens.
+	public static let shortcutItem = Notification.Name("SveltynxShortcutItem")
+
+	open func windowScene(
+		_ windowScene: UIWindowScene, performActionFor shortcutItem: UIApplicationShortcutItem,
+		completionHandler: @escaping (Bool) -> Void
+	) {
+		NotificationCenter.default.post(name: Self.shortcutItem, object: shortcutItem)
+		completionHandler(true)
 	}
 
 	open func scene(_ scene: UIScene, continue userActivity: NSUserActivity) {
