@@ -15,6 +15,8 @@ napi_value LegacyDigest(napi_env env, napi_callback_info info);
 napi_value PresentDatePicker(napi_env env, napi_callback_info info);
 napi_value DismissDatePicker(napi_env env, napi_callback_info info);
 napi_value OpenBrowserWindow(napi_env env, napi_callback_info info);
+napi_value PickFiles(napi_env env, napi_callback_info info);
+napi_value FileMimeType(napi_env env, napi_callback_info info);
 napi_value LocalAuthentication(napi_env env, napi_callback_info info);
 napi_value CloseBrowserWindow(napi_env env, napi_callback_info info);
 
@@ -508,6 +510,8 @@ NAPI_MODULE_INIT() {
         {"presentDatePicker", nullptr, PresentDatePicker, nullptr, nullptr, nullptr, napi_default, nullptr},
         {"dismissDatePicker", nullptr, DismissDatePicker, nullptr, nullptr, nullptr, napi_default, nullptr},
         {"localAuthentication", nullptr, LocalAuthentication, nullptr, nullptr, nullptr, napi_default, nullptr},
+        {"pickFiles", nullptr, PickFiles, nullptr, nullptr, nullptr, napi_default, nullptr},
+        {"fileMimeType", nullptr, FileMimeType, nullptr, nullptr, nullptr, napi_default, nullptr},
         {"openBrowserWindow", nullptr, OpenBrowserWindow, nullptr, nullptr, nullptr, napi_default, nullptr},
         {"closeBrowserWindow", nullptr, CloseBrowserWindow, nullptr, nullptr, nullptr, napi_default, nullptr},
         {"clipboardChangeCount", nullptr, ClipboardChangeCount, nullptr, nullptr, nullptr, napi_default, nullptr},

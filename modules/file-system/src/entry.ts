@@ -36,16 +36,19 @@ export abstract class Entry {
 		call("delete", this.uri);
 	}
 	/** Copies it into a folder, or to a new name. */
-	copy(destination: Entry, options: RelocationOptions = {}): Promise<void> {
-		return callAsync("copy", this.uri, this.#target(destination), options.overwrite ?? false);
+	async copy(destination: Entry, options: RelocationOptions = {}): Promise<void> {
+		const source = this.uri;
+		const target = await this.#asyncTarget(destination);
+		return callAsync("copy", source, target, options.overwrite ?? false);
 	}
 	copySync(destination: Entry, options: RelocationOptions = {}): void {
 		call("copy", this.uri, this.#target(destination), options.overwrite ?? false);
 	}
 	/** Moves it into a folder, or to a new name. Its `uri` changes. */
 	async move(destination: Entry, options: RelocationOptions = {}): Promise<void> {
-		const target = this.#target(destination);
-		await callAsync("move", this.uri, target, options.overwrite ?? false);
+		const source = this.uri;
+		const target = await this.#asyncTarget(destination);
+		await callAsync("move", source, target, options.overwrite ?? false);
 		this.#uri = target;
 	}
 	moveSync(destination: Entry, options: RelocationOptions = {}): void {
@@ -60,13 +63,19 @@ export abstract class Entry {
 		this.#uri = target;
 	}
 
-	#target(destination: Entry): string {
+	async #asyncTarget(destination: Entry): Promise<string> {
+		if (!destination.isFolder) return this.#target(destination);
+		const { exists, isDirectory } = await callAsync<Stat>("stat", destination.uri, false);
+		return this.#target(destination, exists && isDirectory);
+	}
+
+	#target(destination: Entry, folderExists?: boolean): string {
 		if (!destination.isFolder) {
 			if (!this.isFolder) return destination.uri;
 			throw new NativeError("ERR_COPY_OR_MOVE_DIRECTORY_TO_FILE", "A folder cannot become a file");
 		}
 		// As `cp` does: into a folder that is there, and else the new folder itself.
-		if (destination.exists) return this.tidy(join(destination, this.name));
+		if (folderExists ?? destination.exists) return this.tidy(join(destination, this.name));
 		if (this.isFolder) return destination.uri;
 		throw new NativeError(
 			"ERR_DESTINATION_DOES_NOT_EXIST",

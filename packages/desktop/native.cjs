@@ -2,6 +2,7 @@ const { createBrowser } = require("./browser.cjs");
 const { createClipboard } = require("./clipboard.cjs");
 const { createCrypto, createWebCrypto } = require("./crypto.cjs");
 const { createDialogs } = require("./dialogs.cjs");
+const { createFileSystem } = require("./file-system.cjs");
 const { createLocalAuthentication } = require("./local-authentication.cjs");
 const { createLocalization } = require("./localization.cjs");
 const { createNetwork } = require("./network.cjs");
@@ -24,12 +25,17 @@ function registerNativeModules(lynx, window, controls, globalProps = {}, config 
 		["WebCrypto", createWebCrypto()],
 		["Crypto", createCrypto(controls)],
 	]);
+	globalProps.desktopConstants ??= {};
+	const constants = globalProps.desktopConstants;
+	if (config.bundle) {
+		const fileSystem = createFileSystem(window, controls, config);
+		constants.FileSystem = fileSystem.constants;
+		modules.set("FileSystem", fileSystem);
+	}
 	if (controls) {
 		modules.set("Clipboard", createClipboard(lynx, controls, notify));
 		modules.set("Haptics", createHaptics(controls));
 		modules.set("KeepAwake", createKeepAwake(controls));
-		globalProps.desktopConstants ??= {};
-		const constants = globalProps.desktopConstants;
 		if (controls.openBrowserWindow) {
 			const scheme = config.scheme ?? config.id ?? "sveltynx";
 			constants.WebBrowser = { scheme };
@@ -68,9 +74,12 @@ function registerNativeModules(lynx, window, controls, globalProps = {}, config 
 		}
 		try {
 			const value = await invoke(...args);
-			return Buffer.isBuffer(value)
-				? { value: { $bytes: value.toString("base64") }, bytes: true }
-				: { value: value ?? null };
+			if (Buffer.isBuffer(value))
+				return { value: { $bytes: value.toString("base64") }, bytes: true };
+			if (typeof value === "string" && value.includes("\0")) {
+				return { value: { $text: value.split("\0") }, bytes: true };
+			}
+			return { value: value ?? null };
 		} catch (error) {
 			return {
 				error: {
