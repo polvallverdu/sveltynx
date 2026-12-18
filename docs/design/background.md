@@ -110,11 +110,27 @@ On the Android 16 emulator, release build of `examples/background`, 18 December 
   looked at every 30 minutes (`dumpsys location`). That is Android's own limit; Google Play services'
   geofencing is quicker and is not used here.
 
+On the iPhone 17 Simulator, iOS 26.5, release build, by the Mac thread on branch `background-ios`:
+
+- The check page passed 12 of 12, in release and debug builds.
+- Location updates and a geofence's exit and enter ran tasks with no page. A geofence exit relaunched
+  an app that was terminated: the engine was ready in 17 ms and the task ran 609 ms after the process
+  started.
+- Memory (`vmmap`): 55.8 MB with the page open, 31.4 MB during a 20 s task with no page.
+- With a temporary change that skipped the page and called the worker directly: the engine was ready
+  in 19 ms; the first task finished 913 ms after the process started, 318 ms after it was asked; a
+  second, in the same engine, took 87 ms.
+- Not checked in the Simulator: `BGTaskScheduler.submit` fails there (error 1, unavailable), and the
+  debugger's `_simulateLaunchForTaskWithIdentifier` ran nothing. `xcrun simctl push` did not reach
+  `didReceiveRemoteNotification`; calling the app delegate directly ran the push task. Both need an
+  iPhone.
+
 ## What building it changed
 
 - `LynxBackgroundRuntime.evaluateTemplateBundle` takes the script's URL, not the bundle's: with the
   bundle's name, Lynx tried to fetch it again and failed. `/app-service.js` works.
 - The task's engine has no `Array.prototype.at`.
+- On iOS, Lynx gives `presetData`'s `true` to JavaScript as `1`.
 - WorkManager runs new periodic work at once while the app is open, and refuses a forced run before
   the period. A work registered again with the same interval keeps its time.
 - Calls from the task's JavaScript arrive on its own thread; native modules expect the main thread,
