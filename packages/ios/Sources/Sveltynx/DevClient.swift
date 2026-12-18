@@ -191,6 +191,7 @@ final class DevClient: NSObject {
 	}
 
 	private func reset() {
+		closeMenu()
 		task?.cancel()
 		address = nil
 		website = Settings.server
@@ -443,7 +444,10 @@ final class DevClient: NSObject {
 		presenter.present(sheet, animated: true)
 	}
 
-	func closeMenu() { menu?.dismiss(animated: true) }
+	func closeMenu() {
+		guard let menu, !menu.isBeingDismissed else { return }
+		menu.dismiss(animated: true)
+	}
 
 	private var performance: UILabel?
 	private var displayLink: CADisplayLink?
