@@ -35,23 +35,23 @@ Written on 18 December 2026, while building `@sveltynx/purchases` and `@sveltynx
 
 ## Licences
 
-| Part | Licence |
-| ---- | ------- |
-| purchases-android, purchases-ios, purchases-hybrid-common, purchases-js | MIT, RevenueCat |
-| react-native-purchases and -ui (API, some docs and checks followed) | MIT, RevenueCat. In `NOTICE` |
-| `@revenuecat/purchases-typescript-internal` (types, enums, error normalizer) | MIT, RevenueCat |
-| Google Play Billing Library | Android SDK terms, as every app that sells on Google Play |
+| Part                                                                         | Licence                                                   |
+| ---------------------------------------------------------------------------- | --------------------------------------------------------- |
+| purchases-android, purchases-ios, purchases-hybrid-common, purchases-js      | MIT, RevenueCat                                           |
+| react-native-purchases and -ui (API, some docs and checks followed)          | MIT, RevenueCat. In `NOTICE`                              |
+| `@revenuecat/purchases-typescript-internal` (types, enums, error normalizer) | MIT, RevenueCat                                           |
+| Google Play Billing Library                                                  | Android SDK terms, as every app that sells on Google Play |
 
 ## Size
 
 Measured with release APKs of the same small app, for four kinds of processor. See the guide for the
 numbers in plain words.
 
-| App | APK |
-| --- | --- |
-| Without the packages | 47,424,753 bytes |
-| With `@sveltynx/purchases` | 48,370,043 bytes (+945,290) |
-| With both | 49,358,309 bytes (+1,933,556) |
+| App                        | APK                           |
+| -------------------------- | ----------------------------- |
+| Without the packages       | 47,424,753 bytes              |
+| With `@sveltynx/purchases` | 48,370,043 bytes (+945,290)   |
+| With both                  | 49,358,309 bytes (+1,933,556) |
 
 The app already has Jetpack Compose, for `@sveltynx/kit`'s Compose views, so the paywalls add
 RevenueCat's own code and little else. Neither adds native libraries: the growth is all in
@@ -64,14 +64,14 @@ the first. Only apps with the package get that rule.
 
 ## Testing without the user's accounts
 
-| What | Without an account | Needs |
-| ---- | ------------------ | ----- |
-| The whole path to RevenueCat and back, errors included | Yes: a key of the right form that RevenueCat does not know gives `INVALID_CREDENTIALS_ERROR` (code 11) | Nothing |
-| Anonymous user, attributes, listeners, logs, eligibility | Yes | Nothing |
-| Offerings, customer, log in, purchases | No | A RevenueCat project. Its Test Store, made with every new project, buys without a store on Android, iOS and the web |
-| Google Play purchases | No: Play Billing answers only for an app in Play Console, uploaded to a test track, with a tester's account | Play Console |
-| App Store purchases | A StoreKit configuration file in the Simulator, only when the app runs from Xcode | RevenueCat needs the file's certificate to accept them |
-| Web Billing | No | A RevenueCat Web Billing app with Stripe |
+| What                                                     | Without an account                                                                                          | Needs                                                                                                               |
+| -------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------- |
+| The whole path to RevenueCat and back, errors included   | Yes: a key of the right form that RevenueCat does not know gives `INVALID_CREDENTIALS_ERROR` (code 11)      | Nothing                                                                                                             |
+| Anonymous user, attributes, listeners, logs, eligibility | Yes                                                                                                         | Nothing                                                                                                             |
+| Offerings, customer, log in, purchases                   | No                                                                                                          | A RevenueCat project. Its Test Store, made with every new project, buys without a store on Android, iOS and the web |
+| Google Play purchases                                    | No: Play Billing answers only for an app in Play Console, uploaded to a test track, with a tester's account | Play Console                                                                                                        |
+| App Store purchases                                      | A StoreKit configuration file in the Simulator, only when the app runs from Xcode                           | RevenueCat needs the file's certificate to accept them                                                              |
+| Web Billing                                              | No                                                                                                          | A RevenueCat Web Billing app with Stripe                                                                            |
 
 ### What ran on Android
 
