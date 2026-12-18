@@ -6,6 +6,8 @@
 	import SwiftTextField from './SwiftTextField.svelte';
 	import AppKitTextField from './AppKitTextField.svelte';
 	import { hasAppKit } from './appkit-context.js';
+	import WinUITextBox from './WinUITextBox.svelte';
+	import { hasWinUI } from './winui-context.js';
 
 	let { value = $bindable(''), placeholder, 'aria-label': ariaLabel, onChangeText, onSubmitEditing, modifiers, class: className = '', style = '' } = $props();
 
@@ -21,6 +23,8 @@
 	<ComposeTextField {value} {placeholder} onValueChange={set} onSubmit={() => onSubmitEditing?.(value)} modifiers={[fillMaxWidth()]} />
 {:else if hasAppKit('TextField')}
 	<AppKitTextField {value} {placeholder} aria-label={ariaLabel} onChange={set} onSubmit={() => onSubmitEditing?.(value)} class={className} {style} />
+{:else if hasWinUI('TextBox')}
+	<WinUITextBox {value} {placeholder} aria-label={ariaLabel} onChange={set} onSubmit={() => onSubmitEditing?.(value)} class={className} {style} />
 {:else}
 	<input
 		{value}

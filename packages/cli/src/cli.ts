@@ -9,6 +9,7 @@ import { connectPhones, runAndroid, syncAndroid } from "./android.js";
 import { buildForStore, checkStore, createKey } from "./android-store.js";
 import { readConfig } from "./config.js";
 import { prepareMacRuntime } from "./desktop-macos.js";
+import { buildWindowsDesktop } from "./desktop-windows.js";
 import { type DesktopFiles, packageMacApp } from "./desktop-package.js";
 import { runIos, syncIos } from "./ios.js";
 import { appleProblems, buildForAppStore, checkAppStore } from "./ios-store.js";
@@ -267,11 +268,15 @@ async function main(): Promise<void> {
 		let sqlite: string | undefined;
 		let audioApi: string | undefined;
 		let frameProcessors: Awaited<ReturnType<typeof buildDesktopFrameProcessors>> | undefined;
+		// The native addons build only when the app depends on @lynx-js/lynx-library-headers.
+		const headers = fromApp.resolve
+			.paths("@lynx-js/lynx-library-headers")
+			?.map((folder) => path.join(folder, "@lynx-js", "lynx-library-headers", "include"))
+			.find((folder) => fs.existsSync(path.join(folder, "lynx", "registration.h")));
+		if (process.platform === "win32") {
+			controls = await buildWindowsDesktop(fromApp, host, desktop, headers);
+		}
 		if (macModules) {
-			const headers = fromApp.resolve
-				.paths("@lynx-js/lynx-library-headers")
-				?.map((folder) => path.join(folder, "@lynx-js", "lynx-library-headers", "include"))
-				.find((folder) => fs.existsSync(path.join(folder, "lynx", "registration.h")));
 			if (headers) {
 				controls = path.join(desktop, "controls.node");
 				await finish(

@@ -7,6 +7,8 @@
 	import SwiftButton from './SwiftButton.svelte';
 	import AppKitButton from './AppKitButton.svelte';
 	import { hasAppKit } from './appkit-context.js';
+	import WinUIButton from './WinUIButton.svelte';
+	import { hasWinUI } from './winui-context.js';
 	import { isGlass } from './controls.svelte.js';
 	import { buttonStyle, disabled as off } from '../swift-ui-modifiers.js';
 
@@ -26,6 +28,8 @@
 	<Material {label} {children} enabled={!disabled} onClick={onPress} />
 {:else if !children && hasAppKit('Button')}
 	<AppKitButton {label} {disabled} bezel={appKitBezel[variant]} {onPress} class={className} {style} />
+{:else if !children && hasWinUI('Button')}
+	<WinUIButton {label} {disabled} variant={{ filled: 'accent', outlined: 'default', text: 'subtle' }[variant]} {onPress} class={className} {style} />
 {:else}
 	<button
 		type="button"

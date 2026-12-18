@@ -9,6 +9,7 @@
 	} from '@sveltynx/kit/jetpack-compose/modifiers';
 	import * as swiftUI from '@sveltynx/kit/swift-ui';
 	import { hasAppKit } from '@sveltynx/kit/app-kit';
+	import { hasWinUI } from '@sveltynx/kit/win-ui';
 	import { accessibilityLabel, buttonBorderShape, buttonStyle, controlSize, frame } from '@sveltynx/kit/swift-ui/modifiers';
 	import { alert } from '@sveltynx/dialogs';
 	import * as ui from '@sveltynx/kit/ui';
@@ -16,6 +17,7 @@
 	import ComposeGallery from '#lib/components/ComposeGallery.svelte';
 	import UniversalGallery from '#lib/components/UniversalGallery.svelte';
 	import AppKitGallery from '#lib/components/AppKitGallery.svelte';
+	import WinUIGallery from '#lib/components/WinUIGallery.svelte';
 	import SwiftGallery from '#lib/components/SwiftGallery.svelte';
 	import PlatformSearch from '#lib/components/PlatformSearch.svelte';
 	import logo from '#lib/assets/logo.png';
@@ -266,6 +268,8 @@
 				<SwiftGallery />
 			{:else if active === 'more' && hasAppKit('Table')}
 				<AppKitGallery />
+			{:else if active === 'more' && hasWinUI('ListView')}
+				<WinUIGallery />
 			{/if}
 			{#if active === 'more'}
 				<UniversalGallery />

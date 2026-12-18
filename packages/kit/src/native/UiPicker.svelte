@@ -7,6 +7,9 @@
 	import AppKitPopUpButton from './AppKitPopUpButton.svelte';
 	import AppKitSegmentedControl from './AppKitSegmentedControl.svelte';
 	import { hasAppKit } from './appkit-context.js';
+	import WinUIComboBox from './WinUIComboBox.svelte';
+	import WinUISelectorBar from './WinUISelectorBar.svelte';
+	import { hasWinUI } from './winui-context.js';
 	import { fillMaxWidth } from '../jetpack-compose-modifiers.js';
 	import { disabled as off } from '../swift-ui-modifiers.js';
 
@@ -25,6 +28,10 @@
 	<AppKitPopUpButton {options} {value} {label} {disabled} onChange={set} />
 {:else if hasAppKit('SegmentedControl')}
 	<AppKitSegmentedControl {options} {value} {label} {disabled} onChange={set} />
+{:else if variant === 'menu' && hasWinUI('ComboBox')}
+	<WinUIComboBox {options} {value} {label} {disabled} onChange={set} />
+{:else if hasWinUI('SelectorBar')}
+	<WinUISelectorBar {options} {value} {label} {disabled} onChange={set} />
 {:else if device.platform === 'android'}
 	{#if variant === 'menu'}
 		<ComposeExposedDropdownMenuBox {options} {label} {value} enabled={!disabled} onValueChange={set} />

@@ -9,6 +9,9 @@
     "*.cjs",
     "macos/*.mm",
     "macos/*.h",
+    "windows/*.cc",
+    "windows/*.h",
+    "windows/*.cjs",
     "sqlite/*.cc",
     "sqlite/*.cjs"
   ],

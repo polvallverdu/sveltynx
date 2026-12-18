@@ -7,6 +7,8 @@
 	import SwiftMenu from './SwiftMenu.svelte';
 	import AppKitPopUpButton from './AppKitPopUpButton.svelte';
 	import { hasAppKit } from './appkit-context.js';
+	import WinUIDropDownButton from './WinUIDropDownButton.svelte';
+	import { hasWinUI } from './winui-context.js';
 	import { glass, isGlass } from './controls.svelte.js';
 
 	// `items` are its rows: { label, onPress, systemImage, icon, destructive, disabled }. Its children
@@ -37,6 +39,12 @@
 		symbol={systemImage ?? ''}
 		options={items.map((item, index) => ({ value: String(index), label: item.label, symbol: item.systemImage, disabled: item.disabled }))}
 		onSelect={(index) => items[Number(index)]?.onPress?.()}
+	/>
+{:else if hasWinUI('DropDownButton')}
+	<!-- WinUI's menu button: a DropDownButton with a MenuFlyout. -->
+	<WinUIDropDownButton
+		label={label ?? ''}
+		items={items.map(({ label, onPress, disabled, destructive }) => ({ label, onPress, disabled, role: destructive ? 'destructive' : undefined }))}
 	/>
 {:else if isGlass()}
 	<view

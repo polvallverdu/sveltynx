@@ -2,6 +2,8 @@
 	import { device } from 'sveltynx/device';
 	import AppKitDisclosure from './AppKitDisclosure.svelte';
 	import { hasAppKit } from './appkit-context.js';
+	import WinUIExpander from './WinUIExpander.svelte';
+	import { hasWinUI } from './winui-context.js';
 	import ComposeColumn from './ComposeColumn.svelte';
 	import ComposeHost from './ComposeHost.svelte';
 	import ComposeIcon from './ComposeIcon.svelte';
@@ -38,4 +40,6 @@
 	<ComposeHost>{@render material()}</ComposeHost>
 {:else if hasAppKit('Disclosure')}
 	<AppKitDisclosure {label} expanded={isExpanded} onChange={set}>{@render children?.()}</AppKitDisclosure>
+{:else if hasWinUI('Expander')}
+	<WinUIExpander {label} expanded={isExpanded} onChange={set}>{@render children?.()}</WinUIExpander>
 {/if}

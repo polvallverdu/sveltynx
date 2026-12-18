@@ -57,8 +57,12 @@ app
 			platform: "desktop",
 			desktopSync: Boolean(controls),
 			locale: Intl.DateTimeFormat().resolvedOptions().locale,
-			desktopElements: config.controls
-				? [
+			desktopElements: !config.controls
+				? []
+				: process.platform === "win32"
+					? // WinUI 3 controls, when the Windows App Runtime could start.
+						(controls?.elements ?? [])
+					: [
 						"sveltynx-desktop-button",
 						"sveltynx-desktop-text-field",
 						"sveltynx-desktop-checkbox",
@@ -85,8 +89,7 @@ app
 						"native-camera",
 						"native-video",
 						"native-video-surface",
-					]
-				: [],
+						],
 			desktopConstants: {
 				Application: {
 					info: {
@@ -119,6 +122,9 @@ app
 				globalProps.desktopViewport = window.getContentSize();
 				window.setGlobalProps(globalProps);
 			});
+		}
+		if (controls?.winui === false && controls.winuiError) {
+			console.warn(`WinUI 3 controls are off: ${controls.winuiError}`);
 		}
 		window.on("--lynx-error", (...args) => console.error(...args));
 		if (!window.loadFile(config.bundle, { globalProps })) {
