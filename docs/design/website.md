@@ -97,4 +97,28 @@ Before, on 18 December 2026 (Lighthouse 13.9, phone settings, `astro preview` on
 
 ## What building it changed
 
-To be filled in.
+- **Lazy iframes were needed.** With every example loading at once, `/guides/styling/` fell to 95
+  (TBT 250 ms, 468 kB). The iframes now load when they come within 200 px of the screen.
+- **The examples' shared code is about 260 kB**, cached once for every iframe on a page. Svelte's
+  compiler (876 kB) loads only when someone presses Edit.
+- **The screenshots went**: a page shows the live example instead, so `website/src/assets/shots` was
+  removed. Pages whose example needs a server (`data-and-your-server`) keep a plain code block.
+- **Links in asides** use the aside's text color; orange on the tinted background was 3.6:1.
+- **Recordings** are 360 px H.264 without sound, 36 to 193 kB each, with a poster, `preload="none"`,
+  and controls instead of autoplay.
+
+After, on 18 December 2026 (same settings, `website/scripts/lighthouse.sh`, a static server with
+gzip):
+
+| Page                           | Performance | Accessibility | Best practices | SEO | LCP   | Bytes  |
+| ------------------------------ | ----------- | ------------- | -------------- | --- | ----- | ------ |
+| `/`                            | 100         | 100           | 100            | 91  | 1.1 s | 77 kB  |
+| `/components/button/`          | 100         | 100           | 100            | 100 | 1.2 s | 185 kB |
+| `/guides/styling/`             | 100         | 100           | 100            | 100 | 1.3 s | 168 kB |
+| `/reference/what-is-missing/`  | 100         | 100           | 100            | 100 | 1.2 s | 59 kB  |
+| `/components/tabs/`            | 100         | 100           | 100            | 100 | 1.2 s | 181 kB |
+| `/guides/elements-and-events/` | 100         | 100           | 100            | 100 | 1.1 s | 166 kB |
+| `/theme/`                      | 100         | 100           | 100            | 100 | 1.0 s | 189 kB |
+
+The bytes are higher on pages with examples: each one is a small app. The home page's SEO score was
+91 before too, and is left as it was.

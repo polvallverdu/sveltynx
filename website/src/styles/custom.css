@@ -217,6 +217,11 @@ h1#_top {
 	border-radius: var(--sx-radius-lg);
 	border-inline-start-width: 3px;
 }
+/* The orange of links is too faint on the tinted backgrounds of asides, so links there take the aside's text color. */
+.starlight-aside a {
+	color: inherit;
+	text-decoration: underline;
+}
 
 /* Wide tables scroll inside their own box, never the page. */
 .sl-markdown-content table {
