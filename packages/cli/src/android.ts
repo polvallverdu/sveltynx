@@ -35,6 +35,7 @@ export function syncAndroid(root: string, config: ResolvedConfig): void {
 		}
 	};
 	const library = createRequire(import.meta.url).resolve("@sveltynx/android/package.json");
+	const modules = findModules(root);
 	const properties = {
 		name: config.name,
 		id: config.id,
@@ -59,7 +60,7 @@ export function syncAndroid(root: string, config: ResolvedConfig): void {
 		shareSingle: config.sharing.android.singleShareMimeTypes.join(","),
 		shareMultiple: config.sharing.android.multipleShareMimeTypes.join(","),
 		// Packages with native code, as `name=folder`. `settings.gradle.kts` adds them to the app.
-		modules: findModules(root)
+		modules: modules
 			.filter(({ manifest }) => manifest.android)
 			.map(({ id, folder, manifest }) => `${id}=${path.join(folder, String(manifest.android))}`)
 			.join(";"),
@@ -127,7 +128,9 @@ export function syncAndroid(root: string, config: ResolvedConfig): void {
 	fs.rmSync(path.join(folder, "res/drawable-nodpi/sveltynx_icon.png"), { force: true });
 	fs.rmSync(path.join(folder, "res/drawable/sveltynx_icon.xml"), { force: true });
 	writeIcons(folder, iconKey(config), () => androidIcons(config));
-	const shortcuts = shortcutsXml(config);
+	// Without `@sveltynx/quick-actions`, nothing in the app is the trampoline the shortcuts go through.
+	const trampoline = modules.some(({ name }) => name === "@sveltynx/quick-actions");
+	const shortcuts = shortcutsXml(config, trampoline);
 	for (const [name, content] of Object.entries(shortcuts)) {
 		if (content) write(name, content);
 		else fs.rmSync(path.join(folder, name), { force: true });
@@ -146,6 +149,12 @@ const androidString = (text: string) =>
 /** What a launcher's shortcut opens, which `@sveltynx/quick-actions` reads. */
 export const QUICK_ACTION = "dev.sveltynx.QUICK_ACTION";
 
+/**
+ * What a shortcut starts. A launcher starts it in a task of its own and clears that, so the shortcut
+ * of an app that runs does not make the app's activity anew: this one hands the intent on.
+ */
+export const QUICK_ACTION_ACTIVITY = "dev.sveltynx.quickactions.QuickActionActivity";
+
 /** The component that shows the icon in the launcher, when the user can choose the icon. */
 export const iconAlias = (name: string) => `dev.sveltynx.AppIcon.${name}`;
 
@@ -153,7 +162,10 @@ export const iconAlias = (name: string) => `dev.sveltynx.AppIcon.${name}`;
  * The quick actions of `sveltynx.config.js`, as Android's static shortcuts, with their texts, and the
  * pictures that only JavaScript names, which shrinking would remove. Null removes a file.
  */
-export function shortcutsXml(config: ResolvedConfig): Record<string, string | null> {
+export function shortcutsXml(
+	config: ResolvedConfig,
+	trampoline = true,
+): Record<string, string | null> {
 	const { actions, icons } = config.quickActions;
 	const names = shortcutIconNames(config);
 	const keep = names.length
@@ -184,7 +196,7 @@ export function shortcutsXml(config: ResolvedConfig): Record<string, string | nu
 		<intent
 			android:action="${QUICK_ACTION}"
 			android:targetPackage="${config.id}"
-			android:targetClass="dev.sveltynx.SveltynxActivity">
+			android:targetClass="${trampoline ? QUICK_ACTION_ACTIVITY : ACTIVITY}">
 			<extra android:name="${QUICK_ACTION}" android:value="${escapeXml(data)}" />
 		</intent>
 	</shortcut>

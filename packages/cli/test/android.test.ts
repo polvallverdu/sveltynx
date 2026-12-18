@@ -2,7 +2,7 @@ import { afterAll, expect, test } from "bun:test";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import { syncAndroid } from "../src/android.js";
+import { shortcutsXml, syncAndroid } from "../src/android.js";
 import { readConfig } from "../src/config.js";
 import { blank, readPng, writePng } from "../src/image.js";
 
@@ -232,6 +232,11 @@ test("gives Android the static shortcuts and the alternate icons", async () => {
 	expect(shortcuts).toContain(`android:icon="@mipmap/compose"`);
 	expect(shortcuts).toContain(`android:targetPackage="com.example.notes"`);
 	expect(shortcuts).toContain(`&#34;href&#34;:&#34;/new&#34;`);
+	// The app has no `@sveltynx/quick-actions`, so nothing is in between.
+	expect(shortcuts).toContain(`android:targetClass="dev.sveltynx.SveltynxActivity"`);
+	expect(shortcutsXml(config)["res/xml/sveltynx_shortcuts.xml"]).toContain(
+		`android:targetClass="dev.sveltynx.quickactions.QuickActionActivity"`,
+	);
 	// "search" is no picture of the config, so Android shows none.
 	expect(shortcuts.split("android:icon=")).toHaveLength(2);
 	expect(read(folder, "res/values/sveltynx_shortcuts.xml")).toContain(`>\\@search\\'s<`);

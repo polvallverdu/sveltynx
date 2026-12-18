@@ -5,5 +5,13 @@
 			android:name="dev.sveltynx.quickactions.QuickActionProvider"
 			android:authorities="${applicationId}.sveltynx-quick-actions"
 			android:exported="false" />
+		<!-- What the shortcuts start: it hands the intent to the app's activity, which stays as it is. -->
+		<activity
+			android:name="dev.sveltynx.quickactions.QuickActionActivity"
+			android:exported="false"
+			android:excludeFromRecents="true"
+			android:noHistory="true"
+			android:taskAffinity=""
+			android:theme="@android:style/Theme.NoDisplay" />
 	</application>
 </manifest>

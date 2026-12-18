@@ -13,6 +13,7 @@ import android.graphics.drawable.Icon
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
+import android.os.PersistableBundle
 import dev.sveltynx.Module
 import dev.sveltynx.ModuleError
 import dev.sveltynx.Options
@@ -44,6 +45,26 @@ internal fun actionOf(intent: Intent?): Map<String, Any?>? {
 		)
 	} catch (_: Exception) {
 		null
+	}
+}
+
+/** The extra of a shortcut that names its picture, which Android does not give back. */
+internal const val ICON = "dev.sveltynx.icon"
+
+/**
+ * What every shortcut starts. Launchers start a shortcut in a task of its own that they clear, which
+ * would make the app's activity anew while it runs; this one only hands the intent on, so the app's
+ * activity gets it as a new intent, or starts with it.
+ */
+class QuickActionActivity : Activity() {
+	override fun onCreate(state: Bundle?) {
+		super.onCreate(state)
+		startActivity(
+			Intent(intent)
+				.setClassName(this, "dev.sveltynx.SveltynxActivity")
+				.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
+		)
+		finish()
 	}
 }
 
@@ -137,13 +158,17 @@ class QuickActionsModule : Module() {
 			put("params", JSONObject().apply { for (key in params.keys) put(key, params[key] ?: JSONObject.NULL) })
 		}
 		val intent = Intent(QUICK_ACTION)
-			.setClassName(context, "dev.sveltynx.SveltynxActivity")
+			.setClassName(context, QuickActionActivity::class.java.name)
 			.putExtra(QUICK_ACTION, data.toString())
 		return ShortcutInfo.Builder(context, id)
 			.setShortLabel(title)
 			.setLongLabel(title)
 			.setIntent(intent)
-			.apply { iconOf(icon)?.let(::setIcon) }
+			.apply {
+				iconOf(icon)?.let(::setIcon)
+				// `@sveltynx/alternate-app-icons` makes the shortcuts again for the icon's activity.
+				icon?.let { setExtras(PersistableBundle().apply { putString(ICON, it) }) }
+			}
 			.build()
 	}
 
