@@ -10,7 +10,7 @@ import { Aside } from '@astrojs/starlight/components';
 | Platform | Choices                    | Default      | Needs                    |
 | -------- | -------------------------- | ------------ | ------------------------ |
 | Android  | `"google"`, `"maplibre"`   | `"google"`   | Google: a key and billing |
-| iOS      | `"apple"`, `"maplibre"`    | `"apple"`    | Nothing                  |
+| iOS      | `"apple"`, `"maplibre"`    | `"apple"`    | MapLibre: iOS 15.5 or later |
 | Web      | `"maplibre"`, `"google"`   | `"maplibre"` | Google: a key and billing |
 
 [MapLibre](https://maplibre.org) is free and needs no key. Its default tiles are [OpenFreeMap](https://openfreemap.org)'s, of OpenStreetMap, without a key or a limit.
@@ -76,7 +76,7 @@ A new `cameraPosition` moves the map there; the same one again does not. To move
 </button>
 ```
 
-`selectMarker(id)` moves to a marker and shows its bubble. `oncameramove` comes at most 10 times a second while the map moves, and once when it stops, with `latitudeDelta` and `longitudeDelta` of what shows.
+`selectMarker(id)` moves to a marker. On iOS, Apple's map also selects the pin. `oncameramove` comes at most 10 times a second while the map moves, and once when it stops, with `latitudeDelta` and `longitudeDelta` of what shows.
 
 ## Light and dark
 

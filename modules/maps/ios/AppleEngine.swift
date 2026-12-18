@@ -38,7 +38,7 @@ private final class Round: MKCircle { var data: ShapeData? }
 		map.delegate = self
 		pendingCamera = camera
 		let tap = UITapGestureRecognizer(target: self, action: #selector(tapped(_:)))
-		tap.delegate = Simultaneous.shared
+		tap.delegate = MapTapDelegate.shared
 		map.addGestureRecognizer(tap)
 		let press = UILongPressGestureRecognizer(target: self, action: #selector(pressed(_:)))
 		map.addGestureRecognizer(press)
@@ -164,13 +164,18 @@ private final class Round: MKCircle { var data: ShapeData? }
 		}
 		let now = map.camera
 		let center = camera.at ?? map.centerCoordinate
-		var span = map.region.span
-		if let zoom = camera.zoom {
-			let delta = longitudeDelta(zoom: zoom, width: Double(map.bounds.width))
-			span = MKCoordinateSpan(latitudeDelta: delta * Double(map.bounds.height / map.bounds.width), longitudeDelta: delta)
-		}
 		let move = {
-			self.map.setRegion(MKCoordinateRegion(center: center, span: span), animated: false)
+			if let zoom = camera.zoom {
+				// MapKit fits the requested region in projected space.
+				let bounds = self.map.bounds
+				let width = MKMapSize.world.width * max(Double(bounds.width), 1) / (256 * pow(2, zoom))
+				let height = width * Double(bounds.height / bounds.width)
+				let point = MKMapPoint(center)
+				let rect = MKMapRect(x: point.x - width / 2, y: point.y - height / 2, width: width, height: height)
+				self.map.setVisibleMapRect(rect, animated: false)
+			} else if camera.at != nil {
+				self.map.setCenter(center, animated: false)
+			}
 			if camera.tilt != nil || camera.bearing != nil {
 				let next = self.map.camera.copy() as! MKMapCamera
 				next.pitch = camera.tilt ?? now.pitch
@@ -314,13 +319,5 @@ private final class Round: MKCircle { var data: ShapeData? }
 			pendingCamera = nil
 			moveCamera(camera, duration: 0) {}
 		}
-	}
-}
-
-/// Our tap does not take taps away from MapKit's own.
-private final class Simultaneous: NSObject, UIGestureRecognizerDelegate {
-	static let shared = Simultaneous()
-	func gestureRecognizer(_ a: UIGestureRecognizer, shouldRecognizeSimultaneouslyWith b: UIGestureRecognizer) -> Bool {
-		true
 	}
 }

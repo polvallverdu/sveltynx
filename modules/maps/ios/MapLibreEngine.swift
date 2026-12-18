@@ -1,4 +1,4 @@
-#if canImport(MapLibre)
+#if SVELTYNX_MAPLIBRE
 	import MapLibre
 	import UIKit
 
@@ -9,7 +9,7 @@
 
 	/// MapLibre Native, when the app chose it with `maps: { ios: "maplibre" }`. Markers, lines and shapes
 	/// are GeoJSON that MapLibre draws itself, as on Android.
-	@MainActor final class MapLibreEngine: NSObject, MapEngine, MLNMapViewDelegate {
+	@MainActor final class MapLibreEngine: NSObject, MapEngine, @preconcurrency MLNMapViewDelegate {
 		private weak var events: MapEvents?
 		private let map = MLNMapView(frame: CGRect(x: 0, y: 0, width: 1, height: 1))
 		private var style: MLNStyle?
@@ -39,6 +39,7 @@
 				}
 			}
 			let tap = UITapGestureRecognizer(target: self, action: #selector(tapped(_:)))
+			tap.delegate = MapTapDelegate.shared
 			// A double tap zooms, and is no tap.
 			for other in map.gestureRecognizers ?? [] {
 				if let double = other as? UITapGestureRecognizer, double.numberOfTapsRequired == 2 {
@@ -101,7 +102,7 @@
 			if !isQuiet { events?.cameraMoved(cameraEvent(), isIdle: true) }
 		}
 
-		private func expression(_ json: Any) -> NSExpression { NSExpression(mlnJSONObject: json) }
+		private func expression(_ json: Any) -> NSExpression { NSExpression(mglJSONObject: json) }
 
 		private func addLayers(_ style: MLNStyle) {
 			let shapes = MLNShapeSource(identifier: shapesId, shape: nil)
@@ -203,10 +204,10 @@
 			let size = CGSize(width: 28, height: 40)
 			return UIGraphicsImageRenderer(size: size).image { context in
 				let radius = size.width / 2
-				let path = UIBezierPath(arcCenter: CGPoint(x: radius, y: radius), radius: radius - 1, startAngle: 0, endAngle: 2 * .pi, clockwise: true)
-				path.move(to: CGPoint(x: radius * 0.35, y: radius * 1.6))
+				let path = UIBezierPath(
+					arcCenter: CGPoint(x: radius, y: radius), radius: radius - 1,
+					startAngle: 0.75 * .pi, endAngle: 2.25 * .pi, clockwise: true)
 				path.addLine(to: CGPoint(x: radius, y: size.height - 1))
-				path.addLine(to: CGPoint(x: radius * 1.65, y: radius * 1.6))
 				path.close()
 				tint.setFill()
 				path.fill()
@@ -266,8 +267,9 @@
 			let target = map.camera
 			if let tilt = camera.tilt { target.pitch = tilt }
 			if duration <= 0 {
+				if camera.tilt != nil { map.setCamera(target, animated: false) }
 				isQuiet = false
-				map.setCamera(target, animated: false)
+				events?.cameraMoved(cameraEvent(), isIdle: true)
 				return done()
 			}
 			map.setCamera(before, animated: false)

@@ -73,14 +73,14 @@ Addresses that match `originWhitelist`, by default `http://*`, `https://*` and `
 />
 ```
 
-It may answer later, with a promise. On Android the view stops and loads the address again when the answer is `true`. A form sent with `POST` is not asked about on Android, as it could not be sent again the same way.
+It may answer later, with a promise. On iOS, setting `source`, reloading, and moving through history go ahead without asking. On Android the view stops and loads the address again when the answer is `true`. A form sent with `POST` is not asked about on Android, as it could not be sent again the same way.
 
 ## Cookies
 
 By default the web views of the app share their own cookies, kept between starts.
 
 - `sharedCookiesEnabled` shares them with the app's `fetch` too: a login in the page reaches your server, and the other way. They are copied before a page loads and back after it.
-- `incognito` keeps none: the view has cookies and storage of its own, gone with it. On Android this needs a WebView of 2023 or later; on an older one nothing loads and `onerror` says why.
+- `incognito` keeps none: the view has cookies and storage of its own, gone with it. On iOS, it has its own cookies even if you also set `sharedCookiesEnabled`. On Android this needs a WebView of 2023 or later; on an older one nothing loads and `onerror` says why.
 
 ## Files
 
@@ -94,7 +94,9 @@ By default the web views of the app share their own cookies, kept between starts
 
 ## Also
 
-`userAgent` and `applicationNameForUserAgent`, `textZoom`, `setBuiltInZoomControls`, `scalesPageToFit`, `scrollEnabled`, `allowsBackForwardNavigationGestures`, `mediaPlaybackRequiresUserAction`, `cacheEnabled`, `clearCache` and `clearHistory`. In a scrolling page, a drag scrolls the web page until its end, and then the app's page.
+Both phones support `userAgent`, `applicationNameForUserAgent`, `scrollEnabled`, `mediaPlaybackRequiresUserAction`, `cacheEnabled` and `clearCache`. Android also supports `textZoom`, `setBuiltInZoomControls`, `scalesPageToFit` and `clearHistory`. Use `allowsBackForwardNavigationGestures` on iOS.
+
+In a scrolling page, a drag scrolls the web page until its end, and then the app's page.
 
 ## On the website
 

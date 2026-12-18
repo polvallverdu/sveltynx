@@ -4,7 +4,7 @@
 	import { device } from 'sveltynx/device';
 	import Button from '#lib/components/ui/Button.svelte';
 	import Checks from '#lib/Checks.svelte';
-	import { equal, later, waitFor } from '#lib/checks.ts';
+	import { equal, later, reportCheck, waitFor } from '#lib/checks.ts';
 
 	const isPhone = device.platform !== 'web';
 	const server = page.url.origin;
@@ -27,7 +27,6 @@
 
 	const record = (type: string) => (event: { nativeEvent: object }) => {
 		seen.push({ type, detail: event.nativeEvent as Record<string, unknown> });
-		console.info(`CHECK NOTE web-view ${type} ${JSON.stringify(event.nativeEvent).slice(0, 160)}`);
 	};
 	/** Shows a new view with these props, and forgets what the last one did. */
 	function show(props: WebViewProps) {
@@ -62,7 +61,7 @@
 			show({ source: { uri: bridge }, injectedJavaScriptBeforeContentLoaded: 'window.early = "early";' });
 			if (isPhone) {
 				await waitFor('ready', () => messages().includes(`ready:${server}:early`), 10000);
-				equal(has('load', (detail) => detail.title === 'bridge object early'), true);
+				await waitFor('the page title', () => has('load', (detail) => detail.title === 'bridge object early'));
 			} else {
 				// A browser lets the app reach a page of its own origin only once it has loaded.
 				await waitFor('the page', () => has('load'), 10000);
@@ -125,7 +124,7 @@
 		},
 		'says when a page cannot load': async () => {
 			if (!isPhone) return;
-			show({ source: { uri: 'http://localhost:1/' } });
+			show({ source: { uri: 'http://127.0.0.1:5392/' } });
 			await waitFor('the error', () => has('error'), 10000);
 			equal(has('load'), false);
 		},
@@ -137,7 +136,7 @@
 		'opens no files': async () => {
 			if (!isPhone) return;
 			show({ source: { uri: 'file:///system/etc/hosts' } });
-			await waitFor('the error', () => has('error', (detail) => /allowFileAccess/.test(String(detail.description))));
+			await waitFor('the error', () => has('error', (detail) => /allowFileAccess|allowingReadAccessToURL/.test(String(detail.description))));
 		},
 		'shares the cookies of fetch when asked': async () => {
 			if (!isPhone) return;
@@ -148,7 +147,7 @@
 			show({ source: { uri: `${server}/api/cookie` }, sharedCookiesEnabled: true });
 			await waitFor('the shared page', () => has('load'), 10000);
 			const shared = String(seen.findLast((one) => one.type === 'load')?.detail.title);
-			console.info(`CHECK NOTE web-view cookies: own "${own}", shared "${shared}"`);
+			reportCheck(`CHECK NOTE web-view cookies: own shared=${/shared=/.test(own)}, shared shared=${/shared=/.test(shared)}`);
 			equal(/shared=/.test(shared), true);
 		},
 		'forgets in incognito': async () => {
@@ -158,7 +157,7 @@
 			show({ source: { uri: `${server}/api/cookie` }, incognito: true });
 			await waitFor('the incognito page', () => has('load') || has('error'), 10000);
 			const title = String(seen.findLast((one) => one.type === 'load')?.detail.title ?? 'failed');
-			console.info(`CHECK NOTE web-view incognito: ${title}`);
+			reportCheck(`CHECK NOTE web-view incognito kept cookie: ${/kept=yes/.test(title)}`);
 			equal(/kept=yes/.test(title), false);
 		}
 	};
@@ -178,8 +177,6 @@
 					onhttperror={record('httperror')}
 					onmessage={record('message')}
 					onnavigationstatechange={(navigation) => record('navigationstatechange')({ nativeEvent: { ...navigation } })}
-					onfiledownload={record('filedownload')}
-					onopenwindow={record('openwindow')}
 				/>
 			{/key}
 		{/if}

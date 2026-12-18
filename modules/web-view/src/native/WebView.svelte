@@ -27,10 +27,23 @@
 	export const clearCache = (includeDiskFiles = true) => run('clearCache', includeDiskFiles);
 	export const clearHistory = () => run('clearHistory');
 
-	const wrap = (handler) => (event) => handler?.({ nativeEvent: event.detail });
+	// Lynx on iOS sends native booleans as numbers.
+	const navigation = (detail) => {
+		const result = { ...detail };
+		for (const key of ['loading', 'canGoBack', 'canGoForward', 'isTopFrame']) {
+			if (typeof result[key] === 'number') result[key] = Boolean(result[key]);
+		}
+		return result;
+	};
+	const wrap = (handler) => (event) => handler?.({ nativeEvent: navigation(event.detail) });
+	const onError = (event) => {
+		isFirstLoading = false;
+		failure = navigation(event.detail);
+		props.onerror?.({ nativeEvent: failure });
+	};
 
 	async function ask(event) {
-		const { key, ...request } = event.detail;
+		const { key, ...request } = navigation(event.detail);
 		let allow = false;
 		try {
 			allow = Boolean(await props.onshouldstartloadwithrequest?.(request));
@@ -50,22 +63,18 @@
 		{listens}
 		onloadstart={(event) => {
 			failure = null;
-			props.onloadstart?.({ nativeEvent: event.detail });
+			props.onloadstart?.({ nativeEvent: navigation(event.detail) });
 		}}
 		onload={(event) => {
 			isFirstLoading = false;
-			props.onload?.({ nativeEvent: event.detail });
+			props.onload?.({ nativeEvent: navigation(event.detail) });
 		}}
 		onloadend={wrap(props.onloadend)}
 		onloadprogress={wrap(props.onloadprogress)}
-		onerror={(event) => {
-			isFirstLoading = false;
-			failure = event.detail;
-			props.onerror?.({ nativeEvent: event.detail });
-		}}
+		onerror={onError}
 		onhttperror={wrap(props.onhttperror)}
 		onmessage={wrap(props.onmessage)}
-		onnavigationstatechange={(event) => props.onnavigationstatechange?.(event.detail)}
+		onnavigationstatechange={(event) => props.onnavigationstatechange?.(navigation(event.detail))}
 		onshouldstart={ask}
 		onfiledownload={wrap(props.onfiledownload)}
 		onopenwindow={wrap(props.onopenwindow)}

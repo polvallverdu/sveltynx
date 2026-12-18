@@ -32,6 +32,7 @@ final class WebHost: UIView, WKNavigationDelegate, WKUIDelegate, WKDownloadDeleg
 	private var isUpdateQueued = false
 	private var isOwnLoad = false
 	private var hasFailed = false
+	private var loadGeneration = 0
 	private var questions: [Int: (WKNavigationActionPolicy) -> Void] = [:]
 	private var nextQuestion = 0
 	private var watchers: [NSKeyValueObservation] = []
@@ -39,6 +40,7 @@ final class WebHost: UIView, WKNavigationDelegate, WKUIDelegate, WKDownloadDeleg
 
 	private func flag(_ name: String, _ fallback: Bool) -> Bool { settings[name] as? Bool ?? fallback }
 	private func text(_ name: String) -> String? { settings[name] as? String }
+	private var sharesCookies: Bool { flag("sharedCookiesEnabled", false) && !flag("incognito", false) }
 	private var origins: [String] { settings["origins"] as? [String] ?? [] }
 	private var whitelist: [NSRegularExpression] {
 		(settings["whitelist"] as? [String] ?? []).compactMap { try? NSRegularExpression(pattern: $0) }
@@ -128,13 +130,14 @@ final class WebHost: UIView, WKNavigationDelegate, WKUIDelegate, WKDownloadDeleg
 
 	private func load(_ web: WKWebView) {
 		loadedSource = source
+		loadGeneration += 1
 		guard let data = source?.data(using: .utf8),
 			let json = try? JSONSerialization.jsonObject(with: data) as? [String: Any]
 		else { return }
 		hasFailed = false
-		isOwnLoad = true
 		if let html = json["html"] as? String {
 			let base = (json["baseUrl"] as? String).flatMap(URL.init(string:)) ?? URL(string: privateOrigin)
+			isOwnLoad = true
 			web.loadHTMLString(html, baseURL: base)
 			return
 		}
@@ -144,6 +147,7 @@ final class WebHost: UIView, WKNavigationDelegate, WKUIDelegate, WKDownloadDeleg
 				fail(-1, "The view opens no files unless allowingReadAccessToURL names their folder: \(address)")
 				return
 			}
+			isOwnLoad = true
 			web.loadFileURL(url, allowingReadAccessTo: folder)
 			return
 		}
@@ -156,10 +160,16 @@ final class WebHost: UIView, WKNavigationDelegate, WKUIDelegate, WKDownloadDeleg
 			request.httpMethod = "POST"
 			request.httpBody = (json["body"] as? String)?.data(using: .utf8)
 		}
-		if flag("sharedCookiesEnabled", false) {
-			shareCookiesIn(url, store: web.configuration.websiteDataStore.httpCookieStore) { web.load(request) }
-		} else {
+		let generation = loadGeneration
+		let open = { [weak self, weak web] in
+			guard let self, let web, self.web === web, self.loadGeneration == generation else { return }
+			self.isOwnLoad = true
 			web.load(request)
+		}
+		if sharesCookies {
+			shareCookiesIn(url, store: web.configuration.websiteDataStore.httpCookieStore, then: open)
+		} else {
+			open()
 		}
 	}
 
@@ -294,7 +304,13 @@ final class WebHost: UIView, WKNavigationDelegate, WKUIDelegate, WKDownloadDeleg
 		guard let url = action.request.url, action.targetFrame?.isMainFrame != false else {
 			return decisionHandler(.allow)
 		}
-		if url.absoluteString == "about:blank" || url.absoluteString.hasPrefix("about:srcdoc") {
+		// A nil target frame is a new window and is handled by WKUIDelegate.
+		if action.targetFrame == nil { return decisionHandler(.allow) }
+		let isOwn = isOwnLoad
+		isOwnLoad = false
+		if url.absoluteString == "about:blank" || url.absoluteString.hasPrefix("about:srcdoc")
+			|| (isOwn && url.isFileURL)
+		{
 			return decisionHandler(.allow)
 		}
 		if !passes(url) {
@@ -302,8 +318,6 @@ final class WebHost: UIView, WKNavigationDelegate, WKUIDelegate, WKDownloadDeleg
 			return decisionHandler(.cancel)
 		}
 		// As on Android, what the app itself loads, and going back and forward, are not asked about.
-		let isOwn = isOwnLoad
-		isOwnLoad = false
 		guard listens.contains("shouldstart"), !isOwn, action.navigationType != .backForward,
 			action.navigationType != .reload
 		else { return decisionHandler(.allow) }
@@ -376,21 +390,30 @@ final class WebHost: UIView, WKNavigationDelegate, WKUIDelegate, WKDownloadDeleg
 	}
 
 	func webView(_ webView: WKWebView, didStartProvisionalNavigation navigation: WKNavigation!) {
+		loadGeneration += 1
 		hasFailed = false
 		send("loadstart", state())
 		sayState()
 	}
 
 	func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {
-		if flag("sharedCookiesEnabled", false), let url = webView.url {
+		if sharesCookies, let url = webView.url {
 			shareCookiesOut(url, store: webView.configuration.websiteDataStore.httpCookieStore)
 		}
-		if !hasFailed {
-			if isTrusted, let script = text("injectedJavaScript") { webView.evaluateJavaScript(script) }
-			send("load", state())
-			send("loadend", state())
+		guard !hasFailed else { return }
+		if isTrusted, let script = text("injectedJavaScript") { webView.evaluateJavaScript(script) }
+		// The title property can still be empty until WebKit delivers its next update.
+		let generation = loadGeneration
+		webView.evaluateJavaScript("document.title", in: nil, in: .defaultClient) { [weak self, weak webView] result in
+			guard let self, let webView, self.web === webView,
+				self.loadGeneration == generation, !self.hasFailed
+			else { return }
+			var detail = self.state()
+			if let title = try? result.get() as? String { detail["title"] = title }
+			self.send("load", detail)
+			self.send("loadend", detail)
+			self.send("navigationstatechange", detail)
 		}
-		sayState()
 	}
 
 	func webView(_ webView: WKWebView, didFailProvisionalNavigation navigation: WKNavigation!, withError error: Error) {

@@ -22,9 +22,15 @@ export interface NativeManifest {
 		libraries?: string[];
 		/**
 		 * Swift packages it uses. With `when`, such as `"maps.ios=maplibre"`, only if the app's config
-		 * says so.
+		 * says so. `define` enables a Swift compilation condition in the target using the package.
 		 */
-		packages?: { url: string; version: string; products: string[]; when?: string }[];
+		packages?: {
+			url: string;
+			version: string;
+			products: string[];
+			when?: string;
+			define?: string;
+		}[];
 		/** Goes into the app's Info.plist, such as the reason it asks for the camera. */
 		infoPlist?: Record<string, unknown>;
 		entitlements?: Record<string, unknown>;
@@ -143,6 +149,7 @@ export function swiftPackage(
 				),
 			),
 		];
+		const defines = packages.flatMap(({ define }) => (define ? [`.define(${quote(define)})`] : []));
 		const settings = [
 			...frameworks.map((name) => `.linkedFramework(${quote(name)})`),
 			...libraries.map((name) => `.linkedLibrary(${quote(name)})`),
@@ -152,6 +159,12 @@ export function swiftPackage(
 			dependencies: [
 ${lines(dependencies, "\t\t\t\t")}			],
 			path: ${quote(`Sources/${id}`)}${
+				defines.length
+					? `,
+			swiftSettings: [
+${lines(defines, "\t\t\t\t")}			]`
+					: ""
+			}${
 				settings.length
 					? `,
 			linkerSettings: [

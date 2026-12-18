@@ -40,6 +40,7 @@ function app(maps: string, withMaps = true): string {
 							version: "7.0.0",
 							products: ["MapLibre"],
 							when: "maps.ios=maplibre",
+							define: "SVELTYNX_MAPLIBRE",
 						},
 					],
 				},
@@ -116,9 +117,9 @@ test("MapLibre's Swift package only when iOS chose it", async () => {
 	const apple = app(`{ userLocation: "To find cafés near you" }`);
 	syncIos(apple, await readConfig(apple));
 	const ios = path.join(apple, ".sveltynx/ios");
-	expect(fs.readFileSync(path.join(ios, "modules/Package.swift"), "utf8")).not.toContain(
-		"MapLibre",
-	);
+	const appleSwift = fs.readFileSync(path.join(ios, "modules/Package.swift"), "utf8");
+	expect(appleSwift).not.toContain("MapLibre");
+	expect(appleSwift).not.toContain("SVELTYNX_MAPLIBRE");
 	expect(fs.readFileSync(path.join(ios, "Info.plist"), "utf8")).toContain(
 		"<key>NSLocationWhenInUseUsageDescription</key>\n\t<string>To find cafés near you</string>",
 	);
@@ -127,6 +128,7 @@ test("MapLibre's Swift package only when iOS chose it", async () => {
 	syncIos(maplibre, await readConfig(maplibre));
 	const swift = fs.readFileSync(path.join(maplibre, ".sveltynx/ios/modules/Package.swift"), "utf8");
 	expect(swift).toContain('.product(name: "MapLibre", package: "maplibre-gl-native-distribution")');
+	expect(swift).toContain('.define("SVELTYNX_MAPLIBRE")');
 	expect(fs.readFileSync(path.join(maplibre, ".sveltynx/ios/Info.plist"), "utf8")).not.toContain(
 		"NSLocationWhenInUseUsageDescription",
 	);
