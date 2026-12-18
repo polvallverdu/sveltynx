@@ -11,26 +11,6 @@
         "typescript": "catalog:",
       },
     },
-    "examples/_media": {
-      "name": "@sveltynx-internal/example-media-scratch",
-      "devDependencies": {
-        "@lynx-js/tailwind-preset": "^0.6.0",
-        "@sveltejs/adapter-node": "^6.0.7",
-        "@sveltejs/kit": "catalog:",
-        "@sveltejs/vite-plugin-svelte": "catalog:",
-        "@sveltynx/audio": "workspace:^",
-        "@sveltynx/audio-api": "workspace:^",
-        "@sveltynx/cli": "workspace:^",
-        "@sveltynx/kit": "workspace:^",
-        "postcss": "^8.5.0",
-        "svelte": "catalog:",
-        "svelte-check": "^4.8.1",
-        "sveltynx": "workspace:^",
-        "tailwindcss": "^3.4.19",
-        "typescript": "catalog:",
-        "vite": "catalog:",
-      },
-    },
     "examples/hello": {
       "name": "@sveltynx-internal/example-hello",
       "devDependencies": {
@@ -78,6 +58,8 @@
         "@sveltynx/mail-composer": "workspace:^",
         "@sveltynx/network": "workspace:^",
         "@sveltynx/notifications": "workspace:^",
+        "@sveltynx/purchases": "workspace:^",
+        "@sveltynx/purchases-ui": "workspace:^",
         "@sveltynx/screen-orientation": "workspace:^",
         "@sveltynx/secure-store": "workspace:^",
         "@sveltynx/sensors": "workspace:^",
@@ -469,6 +451,37 @@
       },
       "peerDependencies": {
         "svelte": "~5.61.1",
+        "sveltynx": "workspace:^",
+      },
+    },
+    "modules/purchases": {
+      "name": "@sveltynx/purchases",
+      "version": "0.0.0",
+      "dependencies": {
+        "@revenuecat/purchases-js-hybrid-mappings": "21.10.0",
+        "@revenuecat/purchases-typescript-internal": "21.10.0",
+      },
+      "devDependencies": {
+        "sveltynx": "workspace:^",
+        "typescript": "catalog:",
+      },
+      "peerDependencies": {
+        "sveltynx": "workspace:^",
+      },
+    },
+    "modules/purchases-ui": {
+      "name": "@sveltynx/purchases-ui",
+      "version": "0.0.0",
+      "dependencies": {
+        "@revenuecat/purchases-js-hybrid-mappings": "21.10.0",
+        "@revenuecat/purchases-typescript-internal": "21.10.0",
+        "@sveltynx/purchases": "workspace:^",
+      },
+      "devDependencies": {
+        "sveltynx": "workspace:^",
+        "typescript": "catalog:",
+      },
+      "peerDependencies": {
         "sveltynx": "workspace:^",
       },
     },
@@ -1070,6 +1083,12 @@
 
     "@polka/url": ["@polka/url@1.0.0-next.29", "", {}, "sha512-wwQAWhWSuHaag8c4q/KN/vCoeOJYshAIvMQwD4GpSb3OiZklFfvAgmj0VCBBImRpuF/aFgIRzllXlVX93Jevww=="],
 
+    "@revenuecat/purchases-js": ["@revenuecat/purchases-js@1.83.0", "", {}, "sha512-s7qC/SNWLxY1lqcbNrBjbErspiD0p5F0wOaoPDAibzX5WtOumFpKfTgUYdoG4IWKz732uLn2ScQ9iy7QIHasiQ=="],
+
+    "@revenuecat/purchases-js-hybrid-mappings": ["@revenuecat/purchases-js-hybrid-mappings@21.10.0", "", { "dependencies": { "@revenuecat/purchases-js": "1.83.0" } }, "sha512-/RGI/Pno5sn4EraV0inDIpLgUpuwvCzo/9TTYZHTjQBssE2MgZzki/jcKin8SO1BVRE8aEjICw/nyfGldRlB/w=="],
+
+    "@revenuecat/purchases-typescript-internal": ["@revenuecat/purchases-typescript-internal@21.10.0", "", {}, "sha512-0dQlL9IbY7nOnlqXFfmhojsCyHMaoEAzetNQPKX67Rs2tNlmpXiNB92mQ77pBegtOCpLXxKR9V8Fd8sIKCmCRg=="],
+
     "@rolldown/binding-android-arm-eabi": ["@rolldown/binding-android-arm-eabi@1.5.1", "", { "os": "android", "cpu": "arm" }, "sha512-ZGJ1GJMeVhFHiNbnHbct7YzanG2lBXfP1hiKVck278QOe2jQhPttXQ+euA1UbwrR9QgL057bMzJZVICpFnbXAQ=="],
 
     "@rolldown/binding-android-arm64": ["@rolldown/binding-android-arm64@1.5.1", "", { "os": "android", "cpu": "arm64" }, "sha512-ZGDeOW5VTJjqNGBccaRLQ2xCU8FmeZ/7uKLGt8ud2CrhCtOf77ejZvVqifZPfKDtVd3DLC+zRYuRj3VDpFcGbw=="],
@@ -1184,8 +1203,6 @@
 
     "@sveltynx-internal/example-hello": ["@sveltynx-internal/example-hello@workspace:examples/hello"],
 
-    "@sveltynx-internal/example-media-scratch": ["@sveltynx-internal/example-media-scratch@workspace:examples/_media"],
-
     "@sveltynx-internal/example-native": ["@sveltynx-internal/example-native@workspace:examples/native"],
 
     "@sveltynx-internal/example-notes": ["@sveltynx-internal/example-notes@workspace:examples/notes"],
@@ -1261,6 +1278,10 @@
     "@sveltynx/network": ["@sveltynx/network@workspace:modules/network"],
 
     "@sveltynx/notifications": ["@sveltynx/notifications@workspace:modules/notifications"],
+
+    "@sveltynx/purchases": ["@sveltynx/purchases@workspace:modules/purchases"],
+
+    "@sveltynx/purchases-ui": ["@sveltynx/purchases-ui@workspace:modules/purchases-ui"],
 
     "@sveltynx/screen-orientation": ["@sveltynx/screen-orientation@workspace:modules/screen-orientation"],
 

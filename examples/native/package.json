@@ -42,6 +42,8 @@
     "@sveltynx/location": "workspace:^",
     "@sveltynx/mail-composer": "workspace:^",
     "@sveltynx/network": "workspace:^",
+    "@sveltynx/purchases": "workspace:^",
+    "@sveltynx/purchases-ui": "workspace:^",
     "@sveltynx/notifications": "workspace:^",
     "@sveltynx/screen-orientation": "workspace:^",
     "@sveltynx/secure-store": "workspace:^",

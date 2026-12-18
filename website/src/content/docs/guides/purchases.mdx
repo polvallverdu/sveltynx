@@ -1,0 +1,173 @@
+---
+title: Purchases
+description: Sell subscriptions and in-app purchases on Google Play, the App Store and the website, with RevenueCat.
+---
+
+import { Aside } from '@astrojs/starlight/components';
+
+Expo recommends [RevenueCat](https://www.revenuecat.com) for purchases, and so do we. It sits on top of Google Play Billing and StoreKit. It checks the receipts on its own server, keeps the subscriptions and says what the user may use. On the website it sells with Stripe, as Web Billing.
+
+| Package | Follows | What it does |
+| ------- | ------- | ------------ |
+| `@sveltynx/purchases` | [react-native-purchases](https://www.revenuecat.com/docs/getting-started/installation/reactnative) | Offerings, purchases, restoring, the customer and its entitlements |
+| `@sveltynx/purchases-ui` | [react-native-purchases-ui](https://www.revenuecat.com/docs/tools/paywalls) | RevenueCat's paywalls and Customer Center |
+
+Both have the functions of RevenueCat's packages for React Native, with the same names, arguments and results. RevenueCat's documentation for React Native is true here too. On the phone they call RevenueCat's native SDKs, through the same library that its React Native, Flutter and Capacitor SDKs use. On the website they call [purchases-js](https://www.revenuecat.com/docs/web/web-billing/web-sdk).
+
+```sh
+bun add @sveltynx/purchases
+bun add @sveltynx/purchases-ui   # only for the paywalls
+bun run android
+```
+
+## What you need
+
+You need an account at RevenueCat. Make these there:
+
+1. A **project**.
+2. An **app** for each store: Google Play, the App Store, and Web Billing for the website. Each app has a **public API key**: `goog_…`, `appl_…` and `rcb_…`.
+3. Your **products**, which you also make in Google Play Console and App Store Connect.
+4. An **entitlement**, such as `pro`, with the products that give it.
+5. An **offering** with packages, such as monthly and yearly. Make it the current one.
+
+While you build the app, use the project's **Test Store** instead. Its key starts with `test_`, and it works on every platform. Purchases with it need no store, no Google or Apple account and no money. See [RevenueCat's Test Store](https://www.revenuecat.com/docs/test-and-launch/sandbox/test-store).
+
+## The key
+
+The keys are public: they are made to be in the app. Still, keep them out of your code, so that the Test Store key never reaches the stores. Put them in the environment, with SvelteKit's `src/env.ts`:
+
+```ts title="src/env.ts"
+import { defineEnvVars } from '@sveltejs/kit/env';
+
+export const variables = defineEnvVars({
+	REVENUECAT_ANDROID_KEY: { public: true },
+	REVENUECAT_IOS_KEY: { public: true },
+	REVENUECAT_WEB_KEY: { public: true },
+});
+```
+
+```sh title=".env"
+REVENUECAT_ANDROID_KEY=goog_…
+REVENUECAT_IOS_KEY=appl_…
+REVENUECAT_WEB_KEY=rcb_…
+```
+
+An installed app gets the values the computer had when it was built.
+
+## Set it up
+
+Call `configure` once, when the app starts. The root layout is a good place:
+
+```svelte title="src/routes/+layout.svelte"
+<script lang="ts">
+	import { REVENUECAT_ANDROID_KEY, REVENUECAT_IOS_KEY, REVENUECAT_WEB_KEY } from '$app/env/public';
+	import Purchases from '@sveltynx/purchases';
+	import { device } from 'sveltynx/device';
+
+	let { children } = $props();
+
+	const keys: Record<string, string> = { android: REVENUECAT_ANDROID_KEY, ios: REVENUECAT_IOS_KEY };
+	Purchases.configure({ apiKey: keys[device.platform] ?? REVENUECAT_WEB_KEY });
+</script>
+
+{@render children()}
+```
+
+If your users sign in, give RevenueCat your own id for each, with `appUserID` here or with `Purchases.logIn(id)` later. Without one, each phone has an anonymous user.
+
+## Sell
+
+```svelte title="src/routes/pro/+page.svelte"
+<script lang="ts">
+	import Purchases, { type PurchasesError, type PurchasesPackage } from '@sveltynx/purchases';
+
+	let packages = $state<PurchasesPackage[]>([]);
+	let pro = $state(false);
+
+	Purchases.getOfferings().then((offerings) => {
+		packages = offerings.current?.availablePackages ?? [];
+	});
+	Purchases.getCustomerInfo().then((info) => {
+		pro = 'pro' in info.entitlements.active;
+	});
+
+	async function buy(aPackage: PurchasesPackage) {
+		try {
+			const { customerInfo } = await Purchases.purchasePackage(aPackage);
+			pro = 'pro' in customerInfo.entitlements.active;
+		} catch (error) {
+			if (!(error as PurchasesError).userCancelled) alert((error as PurchasesError).message);
+		}
+	}
+</script>
+
+{#if pro}
+	<text>Thank you!</text>
+{:else}
+	{#each packages as aPackage (aPackage.identifier)}
+		<button ontap={() => buy(aPackage)}>
+			<text>{aPackage.product.title}: {aPackage.product.priceString}</text>
+		</button>
+	{/each}
+	<button ontap={() => Purchases.restorePurchases()}><text>Restore purchases</text></button>
+{/if}
+```
+
+- `getCustomerInfo()` says what the user has. Use the **entitlements**, not the products: RevenueCat keeps them right when a subscription renews, ends or moves to another phone.
+- `addCustomerInfoUpdateListener` hears changes, also those made outside the app, such as a renewal.
+- An error is a `PurchasesError`, with `code` (one of `PURCHASES_ERROR_CODE`), `readableErrorCode`, `message`, `underlyingErrorMessage` and `userCancelled`.
+- Apple asks every app that sells subscriptions for a button that restores purchases.
+
+## Paywalls
+
+A paywall made in RevenueCat's dashboard shows over the app, drawn by RevenueCat's native SDK. It is Jetpack Compose on Android and SwiftUI on iOS. On the website purchases-js draws it.
+
+```ts
+import RevenueCatUI, { PAYWALL_RESULT } from '@sveltynx/purchases-ui';
+
+const result = await RevenueCatUI.presentPaywallIfNeeded({ requiredEntitlementIdentifier: 'pro' });
+if (result === PAYWALL_RESULT.PURCHASED || result === PAYWALL_RESULT.RESTORED) {
+	// The user has pro now.
+}
+```
+
+- `presentPaywall({ offering?, displayCloseButton?, customVariables? })` shows it always.
+- `presentPaywallIfNeeded` shows it only if the entitlement is not active. Otherwise it says `NOT_PRESENTED`.
+- `presentCustomerCenter()` shows RevenueCat's screen to manage, cancel or restore a subscription. Not on the website.
+
+`@sveltynx/purchases-ui` is a package of its own, as in React Native, so an app without paywalls does not carry them.
+
+## What the app gets
+
+An app that does not install the packages gets nothing from them.
+
+| | Android | iOS |
+| - | ------- | --- |
+| `@sveltynx/purchases` | RevenueCat's SDK and Google Play Billing. Google Play's permission `BILLING` | RevenueCat's SDK and StoreKit, from Swift Package Manager |
+| `@sveltynx/purchases-ui` | RevenueCat's paywalls. The app has Jetpack Compose already | RevenueCat's paywalls in SwiftUI |
+| Size on Android | About 0.9 MB of code. With the paywalls, about 1.9 MB. No native libraries | |
+
+On the website purchases-js loads when the app calls `configure`, not with the page.
+
+## Try it
+
+- **The Test Store** works everywhere, without a store. A release build stops at once with a Test Store key, so that it never reaches the stores. To try one anyway, add `dangerousSettings: { forceAllowTestStoreInReleaseBuilds: true }`.
+- **Google Play** sells only to an app that is in Play Console, with its products, uploaded to a test track at least once, on a phone or emulator with Google Play and a Google account that is a tester.
+- **The App Store**: the iOS Simulator buys from a StoreKit configuration file of Xcode, without an Apple account, if the app runs from Xcode. RevenueCat needs the file's certificate to accept those purchases. See [RevenueCat's StoreKit testing](https://www.revenuecat.com/docs/test-and-launch/sandbox/apple-app-store#ios-14-only-testing-in-the-simulator).
+- **Web Billing** has Stripe's test cards in a sandbox.
+
+<Aside>
+Without a key of a project, every call that asks RevenueCat fails with `INVALID_CREDENTIALS_ERROR`. That is what `examples/native` checks when it has none.
+</Aside>
+
+## What is not here
+
+These functions of `react-native-purchases` are left out, and are not in the types:
+
+- The Amazon Appstore and Samsung Galaxy Store (`useAmazon`, `syncAmazonPurchase`, `getAmazonLWAConsentStatus`).
+- Promotional and win-back offers on iOS (`getPromotionalOffer`, `purchaseDiscountedPackage`, `purchaseDiscountedProduct`, `getEligibleWinBackOffersFor…`, `purchase…WithWinBackOffer`).
+- `addShouldPurchasePromoProductListener`, for purchases that start in the App Store.
+- Web purchase redemption (`parseAsWebPurchaseRedemption`, `redeemWebPurchase`), `recordPurchase`, ad tracking and rewards (`adTracker`, `getAdRewards`), and the experimental token login (`logInWithIdentity`).
+- In `@sveltynx/purchases-ui`: the paywall and Customer Center as elements in a page, `callbacks`, `fontFamily`, and the events of the Customer Center.
+
+On the website, as in React Native, many functions throw `UNSUPPORTED_ERROR`, such as `getStorefront`, `syncPurchases`, and the attributes of attribution partners. `restorePurchases()` gives the current customer.
