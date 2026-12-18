@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { resolve } from '$app/paths';
-	import { names } from '#lib/demos';
+	import { names } from '#lib/demos.ts';
 </script>
 
 <view class="flex flex-col gap-2 p-4">

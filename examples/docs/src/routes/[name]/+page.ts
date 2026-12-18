@@ -1,5 +1,5 @@
 import { error } from "@sveltejs/kit";
-import { loadDemo, names } from "#lib/demos";
+import { loadDemo, names } from "#lib/demos.ts";
 import type { EntryGenerator, PageLoad } from "./$types";
 
 export const entries: EntryGenerator = () => names.map((name) => ({ name }));

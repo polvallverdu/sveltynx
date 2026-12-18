@@ -1,6 +1,6 @@
 <script lang="ts">
 	import type { Component } from 'svelte';
-	import { followParent } from '#lib/frame';
+	import { followParent } from '#lib/frame.ts';
 
 	let { data } = $props();
 
@@ -25,7 +25,7 @@
 	$effect(() =>
 		followParent(async (code) => {
 			try {
-				const { compileExample } = await import('#lib/playground');
+				const { compileExample } = await import('#lib/playground.ts');
 				edited = await compileExample(code);
 				problem = '';
 			} catch (caught) {
