@@ -5,7 +5,7 @@
 	import { device } from 'sveltynx/device';
 	import { nativeModule } from 'sveltynx/module';
 	import Checks from '#lib/Checks.svelte';
-	import { equal, fails, waitFor } from '#lib/checks';
+	import { equal, fails, waitFor } from '#lib/checks.ts';
 
 	const probe = nativeModule('Probe');
 	const read = (key: string) => {
@@ -29,6 +29,8 @@
 		'registers a periodic task with its options': async () => {
 			if (!isPhone) return;
 			probe.call('clear');
+			// New work runs at once on Android; work left from before keeps its time.
+			await TaskManager.unregisterAllTasksAsync();
 			await BackgroundTask.registerTaskAsync('periodic', { minimumInterval: 15 });
 			equal(await TaskManager.isTaskRegisteredAsync('periodic'), true);
 			equal(await TaskManager.getTaskOptionsAsync('periodic'), { minimumInterval: 15 });

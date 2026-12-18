@@ -48,6 +48,7 @@ await BackgroundTask.registerTaskAsync('sync', { minimumInterval: 30 });
 A task runs on Lynx's background thread, in an engine of its own. That is also so when the app is open: a task never makes the screen slower.
 
 - It has `fetch`, `localStorage`, timers and the native modules.
+- Its JavaScript is a bit older than a browser's: there is no `Array.prototype.at`, for one. Write `list[list.length - 1]`.
 - It shares no variables with the pages. Keep what it finds in storage, such as `localStorage` or `@sveltynx/sqlite`. A page that is open reads `localStorage` as it was when the page started.
 - A module that needs a screen, such as one that asks for a permission or opens a picker, throws `ERR_NO_ACTIVITY` there.
 - The engine stops 30 seconds after the last task.
@@ -136,9 +137,24 @@ A browser runs nothing for a page that is closed. `defineTask` works, so the sam
 
 ## What it costs
 
-Measured on a Pixel 8 emulator, with the release build of `examples/background`:
+Measured on an Android 16 emulator (x86_64), with the release build of `examples/background`:
 
 | | |
 | --- | --- |
-| From a closed app to the task's first line | see below |
-| Memory of the app while a task runs, with no page | see below |
+| From the start of a closed app's process to the task's first line | 93 ms |
+| Of that, loading the app's JavaScript into the task's engine | 27 ms |
+| Memory of the app while a task runs, with no page | 29 to 33 MB |
+| Memory of the same app with its page open | 57 MB |
+
+The task's engine loads the app's JavaScript but draws nothing, so a task does not pay for the page.
+
+## Testing
+
+On Android:
+
+- `adb shell cmd jobscheduler run -f -n androidx.work.systemjobscheduler <app id> <job>` runs the worker now. `adb shell dumpsys jobscheduler` lists the job. WorkManager refuses to run a periodic work before its time, so this works for new work and once the interval has passed.
+- `adb shell dumpsys deviceidle force-idle` puts the phone in Doze. Location with a foreground service still runs there.
+- `adb emu geo fix <longitude> <latitude>` moves the emulator.
+- Without Google Play services, Android looks at the geofences of a closed app every 30 minutes or so. A foreground service with location updates makes them as quick as the updates.
+
+On iOS, `triggerTaskWorkerForTestingAsync` runs the tasks in a development build. In the debugger, `e -l objc -- (void)[[BGTaskScheduler sharedScheduler] _simulateLaunchForTaskWithIdentifier:@"dev.sveltynx.backgroundtask.processing"]` asks the system to start them. Features → Location in the Simulator moves the phone.

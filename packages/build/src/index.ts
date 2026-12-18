@@ -46,11 +46,11 @@ const APP_MODULES = ["state", "navigation", "forms", "paths", "env"];
  * holds them, and the background half holds only Sveltynx's bridges.
  */
 /** The background half's own entry, which loads the tasks in the engine that runs them. */
-const tasksEntry = (file: string) => `import { runTasks } from "sveltynx/tasks";
+export const tasksEntry = (file: string) => `import { runTasks } from "sveltynx/tasks";
 runTasks(() => import(/* webpackMode: "eager" */ ${JSON.stringify(file)}));
 `;
 
-function findTasks(root: string, file: string | undefined): string | undefined {
+export function findTasks(root: string, file: string | undefined): string | undefined {
 	if (file) return path.resolve(root, file);
 	for (const name of ["tasks.ts", "tasks.js"]) {
 		const found = path.join(root, "src", name);
