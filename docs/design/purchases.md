@@ -73,6 +73,10 @@ the first. Only apps with the package get that rule.
 | App Store purchases                                      | A StoreKit configuration file in the Simulator, only when the app runs from Xcode                           | RevenueCat needs the file's certificate to accept them                                                              |
 | Web Billing                                              | No                                                                                                          | A RevenueCat Web Billing app with Stripe                                                                            |
 
+On iOS, a Release build of the same kind of app for the arm64 Simulator: 28.0 MiB without the
+packages, 61.1 MiB with both (+33.1 MiB, the `.app` folder before the App Store's compression and
+thinning). Most of it is RevenueCat's SDK and its SwiftUI paywalls.
+
 ### What ran on Android
 
 A release APK on an Android 16 emulator (Pixel 8 image with Google Play, no Google account), with a
@@ -85,6 +89,20 @@ key of the right form that RevenueCat does not know:
   `false`). No crash.
 - The paywall opens, in Compose, shows RevenueCat's error and resolves `ERROR` when closed.
 - The customer center opens, and resolves when the user goes back.
+
+### What ran on iOS
+
+Debug and Release builds on an iPhone 17 Simulator, iOS 26.5, with the same kind of key:
+
+- The check page: 13 checks, 13 ok, in both.
+- `getProducts` answers no products, `canMakePayments` answers `true`, and `restorePurchases`
+  fails with code 11. RevenueCat's iOS SDK names that error `INVALID_CREDENTIALS`, where the
+  Android one says `InvalidCredentialsError`, as in `react-native-purchases`.
+- The paywall shows RevenueCat's alert about the key and resolves `CANCELLED` when closed. Android
+  says `ERROR` there: each SDK answers its own way.
+- The customer center opens, says "Something went wrong", and resolves when closed.
+- A StoreKit configuration file works in the Simulator when the app runs from Xcode, with the file
+  chosen in the scheme (Run, Options, StoreKit Configuration). Not tried here.
 
 ## Should there be a module for the stores without RevenueCat?
 
