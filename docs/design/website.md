@@ -105,7 +105,10 @@ Before, on 18 December 2026 (Lighthouse 13.9, phone settings, `astro preview` on
   removed. Pages whose example needs a server (`data-and-your-server`) keep a plain code block.
 - **Links in asides** use the aside's text color; orange on the tinted background was 3.6:1.
 - **Recordings** are 360 px H.264 without sound, 36 to 193 kB each, with a poster, `preload="none"`,
-  and controls instead of autoplay.
+  and controls instead of autoplay. Android: `website/scripts/record/build-android.sh` and
+  `android.sh` on the emulator. iOS: `build-ios.sh` and `ios.sh` on an iPhone 17 Simulator (Xcode
+  27.1, iOS 26.5), in one Mac turn; five clips of 63 to 155 kB. The camera has no iOS clip, as the
+  Simulator has no camera.
 
 After, on 18 December 2026 (same settings, `website/scripts/lighthouse.sh`, a static server with
 gzip):

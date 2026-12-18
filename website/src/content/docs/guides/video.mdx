@@ -28,7 +28,7 @@ A player's values are reactive, so there is no `useEvent`: read `player.playing`
 
 `useVideoPlayer` releases its player when the component is gone. `createVideoPlayer` makes one that lives until `release()`, or until the page is gone. A player is shown by one `<VideoView>` at a time: give it to another, and the picture moves there. When the app goes to the background the film pauses, unless `staysActiveInBackground` is set.
 
-<Recording name="video" caption="Two players and one with controls, in the checks of examples/native" />
+<Recording name="video" platforms={["android", "ios"]} caption="Two players and one with controls, in the checks of examples/native" />
 
 ## What plays
 
