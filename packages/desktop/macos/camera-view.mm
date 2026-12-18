@@ -7,6 +7,7 @@
 #include <cmath>
 #include <lynx/registration.h>
 
+#include "barcode-names.h"
 #include "overlay-view.h"
 #include "window-request.h"
 
@@ -15,6 +16,7 @@ using sveltynx::desktop::ControlView;
 using sveltynx::desktop::OnMain;
 
 char cameraCache;
+char cameraScanner;
 using MediaReply = void (^)(NSDictionary*, NSString*, NSString*);
 
 using Value = lynx::pub::LynxValue;
@@ -78,6 +80,49 @@ NSDictionary* SavePhoto(NSData* raw, NSURL* file, double quality, bool base64,
         @"width": @(CGRectGetWidth(image.extent)), @"height": @(CGRectGetHeight(image.extent))}
         mutableCopy];
     if (base64) result[@"base64"] = [jpeg base64EncodedStringWithOptions:0];
+    return result;
+}
+
+NSDictionary<AVMetadataObjectType, NSString*>* MetadataTypes() {
+    NSMutableDictionary* types = [@{
+        AVMetadataObjectTypeAztecCode: @"aztec",
+        AVMetadataObjectTypeCode39Code: @"code39",
+        AVMetadataObjectTypeCode93Code: @"code93",
+        AVMetadataObjectTypeCode128Code: @"code128",
+        AVMetadataObjectTypeDataMatrixCode: @"datamatrix",
+        AVMetadataObjectTypeEAN8Code: @"ean8",
+        AVMetadataObjectTypeEAN13Code: @"ean13",
+        AVMetadataObjectTypeITF14Code: @"itf14",
+        AVMetadataObjectTypePDF417Code: @"pdf417",
+        AVMetadataObjectTypeQRCode: @"qr",
+        AVMetadataObjectTypeUPCECode: @"upc_e",
+    } mutableCopy];
+    if (@available(macOS 12.3, *)) types[AVMetadataObjectTypeCodabarCode] = @"codabar";
+    return types;
+}
+
+Value Point(CGPoint point) {
+    Value value(Value::kCreateAsMapTag);
+    value.SetProperty("x", Value(point.x));
+    value.SetProperty("y", Value(point.y));
+    return value;
+}
+
+Value ScanResult(NSString* type, NSString* text, CGRect bounds, NSArray<NSValue*>* points) {
+    Value result(Value::kCreateAsMapTag);
+    result.SetProperty("type", Value(type.UTF8String));
+    result.SetProperty("data", Value(text.UTF8String));
+    Value corners(Value::kCreateAsArrayTag);
+    uint32_t i = 0;
+    for (NSValue* point in points) corners.InsertValue(i++, Point(point.pointValue));
+    result.SetProperty("cornerPoints", corners);
+    Value box(Value::kCreateAsMapTag);
+    box.SetProperty("origin", Point(bounds.origin));
+    Value size(Value::kCreateAsMapTag);
+    size.SetProperty("width", Value(bounds.size.width));
+    size.SetProperty("height", Value(bounds.size.height));
+    box.SetProperty("size", size);
+    result.SetProperty("bounds", box);
     return result;
 }
 
@@ -157,13 +202,15 @@ NSString* Text(const lynx::pub::LynxValue& attrs, const char* name) {
 }
 @end
 
-@interface SveltynxEmbeddedCamera : NSView
+@interface SveltynxEmbeddedCamera : NSView <AVCaptureMetadataOutputObjectsDelegate>
 @property(nonatomic, copy) void (^ready)(void);
 @property(nonatomic, copy) void (^failed)(NSString*);
+@property(nonatomic, copy) void (^scanned)(NSString*, NSString*, CGRect, NSArray<NSValue*>*);
 @property(nonatomic, copy) NSString* facing;
 @property(nonatomic, copy) NSString* mode;
 @property(nonatomic, copy) NSString* quality;
 @property(nonatomic, copy) NSString* flash;
+@property(nonatomic, copy) NSString* barcodeTypes;
 @property(nonatomic) BOOL wantsPreview;
 @property(nonatomic) BOOL visibleInLynx;
 @property(nonatomic) BOOL torch;
@@ -188,6 +235,9 @@ NSString* Text(const lynx::pub::LynxValue& attrs, const char* name) {
     SveltynxMovieCapture* _recording;
     NSMutableSet<SveltynxPhotoCapture*>* _photos;
     AVCaptureVideoPreviewLayer* _preview;
+    AVCaptureMetadataOutput* _visibleScanner;
+    NSDictionary<AVMetadataObjectType, NSString*>* _metadataTypes;
+    NSMutableDictionary<NSArray*, NSNumber*>* _sightings;
     NSArray* _windowObservers;
     id _runtimeError;
     BOOL _requested;
@@ -205,6 +255,8 @@ NSString* Text(const lynx::pub::LynxValue& attrs, const char* name) {
         self.layer.masksToBounds = YES;
         self.wantsPreview = YES;
         _photos = [NSMutableSet set];
+        _sightings = [NSMutableDictionary dictionary];
+        _metadataTypes = MetadataTypes();
         self.facing = @"back";
         self.mode = @"picture";
         [self setAccessibilityElement:YES];
@@ -252,6 +304,8 @@ NSString* Text(const lynx::pub::LynxValue& attrs, const char* name) {
 }
 
 - (void)removePreview {
+    _visibleScanner = nil;
+    [_sightings removeAllObjects];
     if (_runtimeError) {
         [NSNotificationCenter.defaultCenter removeObserver:_runtimeError];
         _runtimeError = nil;
@@ -316,9 +370,17 @@ NSString* Text(const lynx::pub::LynxValue& attrs, const char* name) {
     NSString* facing = self.facing;
     AVCaptureSessionPreset preset = Preset(self.mode, self.quality);
     const BOOL takePhotos = ![self.mode isEqualToString:@"video"];
+    NSSet* types = self.barcodeTypes.length
+        ? [NSSet setWithArray:[self.barcodeTypes componentsSeparatedByString:@","]] : nil;
+    NSNumber* scannerSetting = window ? objc_getAssociatedObject(window, &cameraScanner) : nil;
+    const bool scannerEnabled = !scannerSetting || scannerSetting.boolValue;
     dispatch_async(_captureQueue, ^{
         [self stopSession];
         if (!visible || self->_generation.load() != generation) return;
+        if (types && !scannerEnabled) {
+            [self report:@"Barcode scanning is disabled in media.scanner" generation:generation];
+            return;
+        }
         if ([AVCaptureDevice authorizationStatusForMediaType:AVMediaTypeVideo] != AVAuthorizationStatusAuthorized) {
             [self report:@"Camera access is required. Use requestCameraPermissionsAsync first."
               generation:generation];
@@ -354,7 +416,31 @@ NSString* Text(const lynx::pub::LynxValue& attrs, const char* name) {
                 self->_movieOutput = movie;
             }
         }
+        AVCaptureMetadataOutput* scanner = nil;
+        if (types) {
+            scanner = [AVCaptureMetadataOutput new];
+            if (![session canAddOutput:scanner]) {
+                [session commitConfiguration];
+                self->_photoOutput = nil;
+                self->_movieOutput = nil;
+                [self report:@"The camera does not support barcode scanning" generation:generation];
+                return;
+            }
+            [session addOutput:scanner];
+            [scanner setMetadataObjectsDelegate:self queue:dispatch_get_main_queue()];
+        }
         [session commitConfiguration];
+        if (scanner) {
+            NSMutableArray* selected = [NSMutableArray array];
+            for (AVMetadataObjectType type in scanner.availableMetadataObjectTypes) {
+                NSString* name = self->_metadataTypes[type];
+                if (name && ([types containsObject:name] ||
+                    ([name isEqualToString:@"ean13"] && [types containsObject:@"upc_a"]))) {
+                    [selected addObject:type];
+                }
+            }
+            scanner.metadataObjectTypes = selected;
+        }
         AVCaptureConnection* photoConnection = [self->_photoOutput connectionWithMediaType:AVMediaTypeVideo];
         if (photoConnection.isVideoMirroringSupported) {
             photoConnection.automaticallyAdjustsVideoMirroring = NO;
@@ -364,6 +450,7 @@ NSString* Text(const lynx::pub::LynxValue& attrs, const char* name) {
         self->_device = device;
         dispatch_async(dispatch_get_main_queue(), ^{
             if (self->_generation.load() != generation) return;
+            self->_visibleScanner = scanner;
             self->_preview = [AVCaptureVideoPreviewLayer layerWithSession:session];
             self->_preview.videoGravity = AVLayerVideoGravityResizeAspectFill;
             self->_preview.frame = self.bounds;
@@ -397,6 +484,42 @@ NSString* Text(const lynx::pub::LynxValue& attrs, const char* name) {
             });
         });
     });
+}
+
+- (void)emitBarcode:(NSString*)type text:(NSString*)text bounds:(CGRect)bounds
+             points:(NSArray<NSValue*>*)points wanted:(NSSet*)wanted now:(double)now {
+    type = sveltynx::desktop::BarcodeName(type, text, wanted);
+    if (!type || !self.scanned || !self.superview) return;
+    CGRect visible = CGRectIntersection(self.bounds, [self convertRect:self.superview.bounds fromView:self.superview]);
+    if (!CGRectContainsPoint(visible, CGPointMake(CGRectGetMidX(bounds), CGRectGetMidY(bounds)))) return;
+    for (NSArray* key in _sightings.allKeys) {
+        if (now - _sightings[key].doubleValue > 1) [_sightings removeObjectForKey:key];
+    }
+    NSArray* key = @[type, text];
+    const bool discovered = !_sightings[key];
+    _sightings[key] = @(now);
+    if (discovered) self.scanned(type, text, bounds, points);
+}
+
+- (void)metadataOutput:(AVCaptureMetadataOutput*)output didOutputMetadataObjects:(NSArray*)objects
+        fromConnection:(AVCaptureConnection*)connection {
+    if (output != _visibleScanner || !_preview) return;
+    NSSet* wanted = [NSSet setWithArray:[self.barcodeTypes componentsSeparatedByString:@","]];
+    const double now = NSProcessInfo.processInfo.systemUptime;
+    for (AVMetadataObject* object in objects) {
+        auto* shown = (AVMetadataMachineReadableCodeObject*)[_preview transformedMetadataObjectForMetadataObject:object];
+        if (![shown isKindOfClass:AVMetadataMachineReadableCodeObject.class]) continue;
+        CGRect bounds = [self.layer convertRect:shown.bounds fromLayer:_preview];
+        NSMutableArray* points = [NSMutableArray array];
+        for (id corner in shown.corners) {
+            CGPoint point;
+            if (CGPointMakeWithDictionaryRepresentation((__bridge CFDictionaryRef)corner, &point)) {
+                [points addObject:[NSValue valueWithPoint:[self.layer convertPoint:point fromLayer:_preview]]];
+            }
+        }
+        [self emitBarcode:_metadataTypes[shown.type] text:shown.stringValue bounds:bounds
+                   points:points wanted:wanted now:now];
+    }
 }
 
 - (void)focusAt:(NSPoint)point complete:(void (^)(BOOL))complete {
@@ -554,6 +677,7 @@ NSString* Text(const lynx::pub::LynxValue& attrs, const char* name) {
 - (void)dispose {
     self.ready = nil;
     self.failed = nil;
+    self.scanned = nil;
     _disposed = YES;
     [self removeWindowObservers];
     [self refresh:NO];
@@ -570,6 +694,9 @@ class CameraView final : public ControlView {
             view_ = [SveltynxEmbeddedCamera new];
             view_.ready = ^{
                 TriggerEvent("ready", lynx::pub::LynxValue(lynx::pub::LynxValue::kCreateAsMapTag));
+            };
+            view_.scanned = ^(NSString* type, NSString* text, CGRect bounds, NSArray<NSValue*>* points) {
+                TriggerEvent("scanned", ScanResult(type, text, bounds, points));
             };
             view_.failed = ^(NSString* message) {
                 lynx::pub::LynxValue detail(lynx::pub::LynxValue::kCreateAsMapTag);
@@ -593,6 +720,7 @@ class CameraView final : public ControlView {
             assign("facing", view_.facing, ^(NSString* value) { view_.facing = value; });
             assign("mode", view_.mode, ^(NSString* value) { view_.mode = value; });
             assign("video-quality", view_.quality, ^(NSString* value) { view_.quality = value; });
+            assign("barcode-types", view_.barcodeTypes, ^(NSString* value) { view_.barcodeTypes = value; });
             if (attrs.HasProperty("active")) view_.wantsPreview = attrs.GetProperty("active").Bool();
             if (attrs.HasProperty("zoom")) view_.zoom = attrs.GetProperty("zoom").Number();
             if (attrs.HasProperty("torch")) view_.torch = attrs.GetProperty("torch").Bool();
@@ -677,16 +805,17 @@ lynx_native_view_t* CreateCamera(void* view) { return (new CameraView(view))->na
 LYNX_REGISTER_ELEMENT("SveltynxDesktopCamera", "native-camera", CreateCamera, false, nullptr)
 
 napi_value ConfigureCameraView(napi_env env, napi_callback_info info) {
-    size_t count = 2;
-    napi_value args[2];
-    if (napi_get_cb_info(env, info, &count, args, nullptr, nullptr) != napi_ok || count != 2) {
-        napi_throw_type_error(env, nullptr, "Expected a Lynxtron window and camera cache URL");
+    size_t count = 3;
+    napi_value args[3];
+    if (napi_get_cb_info(env, info, &count, args, nullptr, nullptr) != napi_ok || count != 3) {
+        napi_throw_type_error(env, nullptr, "Expected a Lynxtron window, camera cache URL and scanner setting");
         return nullptr;
     }
     NSView* view = sveltynx::desktop::ReadWindowHandle(env, args[0]);
     NSString* address = sveltynx::desktop::ReadText(env, args[1]);
     NSURL* cache = address ? [NSURL URLWithString:address] : nil;
-    if (!view || !cache.isFileURL) {
+    bool scanner;
+    if (!view || !cache.isFileURL || napi_get_value_bool(env, args[2], &scanner) != napi_ok) {
         napi_throw_type_error(env, nullptr, "Expected a Lynxtron window and file URL");
         return nullptr;
     }
@@ -695,6 +824,7 @@ napi_value ConfigureCameraView(napi_env env, napi_callback_info info) {
         NSWindow* window = view.window;
         if (!window) return;
         objc_setAssociatedObject(window, &cameraCache, cache, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+        objc_setAssociatedObject(window, &cameraScanner, @(scanner), OBJC_ASSOCIATION_RETAIN_NONATOMIC);
         configured = YES;
     });
     if (!configured) {

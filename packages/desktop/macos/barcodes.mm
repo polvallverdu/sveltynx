@@ -4,6 +4,7 @@
 #include <algorithm>
 #include <cmath>
 
+#include "barcode-names.h"
 #include "window-request.h"
 
 namespace {
@@ -39,15 +40,9 @@ NSArray* Results(NSArray<VNBarcodeObservation*>* observed,
     NSMutableArray* result = [NSMutableArray array];
     NSMutableSet* seen = [NSMutableSet set];
     for (VNBarcodeObservation* code in observed) {
-        NSString* type = names[code.symbology];
         NSString* text = code.payloadStringValue;
-        if (!type || !text) continue;
-        if ([type isEqualToString:@"ean13"] && text.length == 13 && [text hasPrefix:@"0"] &&
-            [wanted containsObject:@"upc_a"]) {
-            text = [text substringFromIndex:1];
-            type = @"upc_a";
-        }
-        if (![wanted containsObject:type] || ([type isEqualToString:@"itf14"] && text.length != 14)) continue;
+        NSString* type = sveltynx::desktop::BarcodeName(names[code.symbology], text, wanted);
+        if (!type) continue;
         NSArray* key = @[type, text];
         if ([seen containsObject:key]) continue;
         [seen addObject:key];

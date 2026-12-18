@@ -37,6 +37,7 @@ function registerNativeModules(lynx, window, controls, globalProps = {}, config 
 		controls?.configureCameraView?.(
 			window.getNativeWindowHandle(),
 			fileSystem.constants.folders.cache,
+			config.scanner !== false,
 		);
 		constants.FileSystem = fileSystem.constants;
 		modules.set("FileSystem", fileSystem);
