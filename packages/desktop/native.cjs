@@ -1,5 +1,6 @@
 const { createAudio } = require("./audio.cjs");
 const { createBrowser } = require("./browser.cjs");
+const { createCalendar } = require("./calendar.cjs");
 const { createCamera } = require("./camera.cjs");
 const { createClipboard } = require("./clipboard.cjs");
 const { createCrypto, createWebCrypto } = require("./crypto.cjs");
@@ -77,6 +78,7 @@ function registerNativeModules(lynx, window, controls, globalProps = {}, config 
 		modules.set("SQLite", sqlite);
 	}
 	if (controls) {
+		if (controls.calendarRequest) modules.set("Calendar", createCalendar(controls));
 		modules.set("Clipboard", createClipboard(lynx, controls, notify));
 		modules.set("Haptics", createHaptics(controls));
 		modules.set("KeepAwake", createKeepAwake(controls));

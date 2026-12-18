@@ -5,6 +5,7 @@
 #include "overlay-view.h"
 #include <string>
 
+napi_value CalendarRequest(napi_env env, napi_callback_info info);
 napi_value ReadLocalization(napi_env env, napi_callback_info info);
 napi_value ReadDevice(napi_env env, napi_callback_info info);
 napi_value ReadUptime(napi_env env, napi_callback_info info);
@@ -386,6 +387,7 @@ LYNX_REGISTER_ELEMENT("SveltynxDesktopSwitch", "sveltynx-desktop-switch", Create
 
 NAPI_MODULE_INIT() {
     const napi_property_descriptor methods[] = {
+        {"calendarRequest", nullptr, CalendarRequest, nullptr, nullptr, nullptr, napi_default, nullptr},
         {"readAppearance", nullptr, ReadAppearance, nullptr, nullptr, nullptr, napi_default, nullptr},
         {"readLocalization", nullptr, ReadLocalization, nullptr, nullptr, nullptr, napi_default, nullptr},
         {"readDevice", nullptr, ReadDevice, nullptr, nullptr, nullptr, napi_default, nullptr},
