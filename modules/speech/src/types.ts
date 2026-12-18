@@ -25,7 +25,7 @@ export type SpeechOptions = {
 	voice?: string;
 	/** Only on the web. */
 	_voiceIndex?: number;
-	/** Where the speech is now, in the text. Only on the web and iOS and Android 8 and later. */
+	/** Where the speech is now, in the text. Available on the web, iOS, macOS, and Android 8 and later. */
 	onBoundary?: NativeBoundaryEventCallback | SpeechEventCallback | null;
 	/** Only on the web. */
 	onMark?: SpeechEventCallback | null;

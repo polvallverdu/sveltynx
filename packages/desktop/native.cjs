@@ -15,6 +15,7 @@ const { createHaptics, createKeepAwake } = require("./power.cjs");
 const { createSecureStore } = require("./secure-store.cjs");
 const { createSharing } = require("./sharing.cjs");
 const { registerShell } = require("./shell.cjs");
+const { createSpeech } = require("./speech.cjs");
 const { createSQLite } = require("./sqlite.cjs");
 const { createBattery, createDevice } = require("./system.cjs");
 
@@ -90,6 +91,7 @@ function registerNativeModules(lynx, window, controls, globalProps = {}, config 
 		modules.set("SQLite", sqlite);
 	}
 	if (controls) {
+		if (controls.speechRequest) modules.set("Speech", createSpeech(window, controls, notify));
 		if (controls.calendarRequest) {
 			const calendar = createCalendar(window, controls);
 			constants.Calendar = calendar.constants;

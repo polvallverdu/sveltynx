@@ -89,13 +89,13 @@ export async function stop(): Promise<void> {
 	await speech.callAsync("stop");
 }
 
-/** Only on iOS and the web. */
+/** Available on iOS, macOS, and the web. */
 export async function pause(): Promise<void> {
 	if (device.platform === "android") throw unavailable("pause");
 	await speech.callAsync("pause");
 }
 
-/** Only on iOS and the web. */
+/** Available on iOS, macOS, and the web. */
 export async function resume(): Promise<void> {
 	if (device.platform === "android") throw unavailable("resume");
 	await speech.callAsync("resume");
