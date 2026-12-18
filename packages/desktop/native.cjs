@@ -2,6 +2,7 @@ const { createBrowser } = require("./browser.cjs");
 const { createClipboard } = require("./clipboard.cjs");
 const { createCrypto, createWebCrypto } = require("./crypto.cjs");
 const { createDialogs } = require("./dialogs.cjs");
+const { createLocalAuthentication } = require("./local-authentication.cjs");
 const { createLocalization } = require("./localization.cjs");
 const { createNetwork } = require("./network.cjs");
 const { createHaptics, createKeepAwake } = require("./power.cjs");
@@ -33,6 +34,9 @@ function registerNativeModules(lynx, window, controls, globalProps = {}, config 
 			const scheme = config.scheme ?? config.id ?? "sveltynx";
 			constants.WebBrowser = { scheme };
 			modules.set("WebBrowser", createBrowser(window, controls, scheme));
+		}
+		if (controls.localAuthentication) {
+			modules.set("LocalAuthentication", createLocalAuthentication(window, controls));
 		}
 		const device = createDevice(controls);
 		constants.Device = device.constants;
