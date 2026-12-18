@@ -17,6 +17,7 @@ This page was checked against the code on `main` on 18 December 2026.
 - **What the emulator and the simulator cannot show.** The camera on iOS: photos, videos and frame processors are written, and the Simulator has no camera to try them. Secrets behind Face ID. Push notifications on an iPhone, which need a paid Apple account. VoiceOver heard on a phone: what each thing is was checked in the Simulator.
 - **Accounts nobody had.** Sign in with Apple is written, and needs a paid Apple account to try. Google's own window on Android was not tried with a real Google project. An upload to Google Play or the App Store: signed builds for Google Play work, and `sveltynx ios --store` builds and checks the app, but no app was uploaded. [Purchases](/guides/purchases/) reach RevenueCat and get its answer to an unknown key, but offerings and buying need a RevenueCat project and were not tried.
 - **Parts of the native modules.** On an iPhone, [background tasks](/guides/background-tasks/) that iOS schedules and those a silent push starts: the Simulator runs neither. Google's own sign-in window on iOS: there it is [Auth Session](/guides/sign-in/). Pinching to zoom the camera, and choosing a lens. Recording sound in the background and choosing the microphone. `@sveltynx/sqlite` has neither SQLCipher nor libSQL. In video, `startPictureInPicture` from code on iOS (the button works).
+- **Parts of the [development app](/guides/development-app/).** Scanning its QR code: the emulator's camera picture gave no code, and the Simulator has no camera. Opening it over Wi-Fi from a real phone. Shaking the phone to open the menu. The inspector on iOS, and connecting the desktop inspector on Android. A ready-made "Sveltynx Go" app from the stores: you build your own development app once.
 - **Parts of `Intl`.** `Segmenter` and `DurationFormat`, and a few options on Android. See [Languages and regions](/guides/languages/#what-does-not-work).
 - **`pushState`, remote functions and promises that a server `load` streams.**
 - **Keeping `$state` when you save.** The app loads again from the start. Svelte's hot reload expects a browser.
@@ -26,7 +27,6 @@ This page was checked against the code on `main` on 18 December 2026.
 
 These are being written on their own branches. Each gets its pages here when it is on `main`, and not before.
 
-- A development app, to try your app on a phone without building it
 - Hot reload that keeps `$state`
 - Maps, and a web view
 - Widgets and Live Activities
