@@ -121,7 +121,8 @@ export class DesktopOverlays {
 		const previous = this.controls;
 		this.controls = new Map();
 		// A page-drawn sheet or popover marks itself `desktop-modal`. AppKit views sit above the whole
-		// page, so the controls outside the topmost one are hidden while it is shown.
+		// page, so the controls outside the topmost one are hidden while it is shown. A popover marks what
+		// it points at `desktop-modal-keep`, so its own button stays.
 		let modal: LynxNode | undefined;
 		const find = (node: LynxNode) => {
 			if (node.attributes?.has("desktop-modal")) modal = node;
@@ -130,7 +131,8 @@ export class DesktopOverlays {
 		find(this.root);
 		const covered = (node: LynxNode) => {
 			if (!modal) return false;
-			for (let at: LynxNode | null = node; at; at = at.parent) if (at === modal) return false;
+			for (let at: LynxNode | null = node; at; at = at.parent)
+				if (at === modal || at.attributes?.has("desktop-modal-keep")) return false;
 			return true;
 		};
 		const visit = (node: LynxNode, parents: LynxNode[], hidden: boolean) => {

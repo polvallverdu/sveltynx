@@ -4,7 +4,7 @@
 
 	// A popover under what it points at, which a click elsewhere closes, as NSPopover's transient
 	// behavior. The page draws it, so `content` can hold any view. While it shows, AppKit's controls in
-	// the page outside it are hidden, as they would draw over it.
+	// the page outside it, except what it points at, are hidden, as they would draw over it.
 	let { children, content, presented = $bindable(false), onDismiss, width = 260, class: className = '', style = '' } = $props();
 	if (!available) throw new Error('Popover from @sveltynx/kit/app-kit needs the macOS desktop host.');
 	const colors = $derived(macColors());
@@ -29,7 +29,7 @@
 	}
 </script>
 
-<view bind:this={anchor} style="display: flex; flex-direction: column; align-items: flex-start">
+<view bind:this={anchor} desktop-modal-keep={presented ? '' : undefined} style="display: flex; flex-direction: column; align-items: flex-start">
 	{@render children?.()}
 </view>
 {#if presented && at}

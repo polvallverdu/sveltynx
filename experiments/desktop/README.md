@@ -102,14 +102,13 @@ Verified on screen:
 - The alert: Delete ran its action and closed it.
 - The context menu: choosing an item reported its id.
 - The sheet hid the controls behind it, and Cancel restored them.
-- The popover is placed below its button.
+- The popover is placed below its button, and its button stays visible while it is open.
 
 Not verified:
 - Physical clicks and real right-clicks. They were driven through an in-process test hook.
 - The universal `BottomSheet`.
 - Scrolling: after DevTool scrolls, the native controls stayed where they were until the next scroll. Synthetic wheel events don't scroll Clay, so real trackpad scrolling is untested.
 
-Known issue: the popover's own button is hidden while it is open.
 
 Screenshots: [form and table](screenshots/appkit-form-table.jpeg), [date pickers](screenshots/appkit-more.jpeg), [sheet](screenshots/appkit-sheet.jpeg), [popover](screenshots/appkit-popover.jpeg). They are the DevTool page capture with the AppKit views composited on top.
 
