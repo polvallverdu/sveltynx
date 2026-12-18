@@ -114,7 +114,7 @@ public enum Tasks {
 			"platform": "ios",
 			"locale": Locale.preferredLanguages.first ?? "en",
 			"storage": Storage.all,
-			"server": Settings.isDebug ? Settings.devServer : Settings.server,
+			"server": Settings.taskServer,
 		])
 		Runtime.start()
 		let fresh = LynxBackgroundRuntime(options: options)
