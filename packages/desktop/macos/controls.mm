@@ -153,6 +153,8 @@ class TextField final : public ControlView {
                 TriggerEvent("confirm", lynx::pub::LynxValue(lynx::pub::LynxValue::kCreateAsMapTag));
             };
             control_ = [NSTextField textFieldWithString:@""];
+            [control_ setAccessibilityElement:YES];
+            [control_ setAccessibilityRole:NSAccessibilityTextFieldRole];
             control_.delegate = target_;
         });
         return true;
@@ -162,16 +164,20 @@ class TextField final : public ControlView {
                              const lynx::pub::LynxValue&) override {
         const bool hasValue = attrs.HasProperty("value");
         const bool hasPlaceholder = attrs.HasProperty("placeholder");
+        const bool hasAccessibilityLabel = attrs.HasProperty("label");
         const std::string value = hasValue ? attrs.GetProperty("value").StdString() : "";
         const std::string placeholder = hasPlaceholder ? attrs.GetProperty("placeholder").StdString() : "";
+        const std::string accessibilityLabel = hasAccessibilityLabel
+            ? attrs.GetProperty("label").StdString() : "";
         OnMain(^{
             if (hasValue) {
                 NSString* text = [NSString stringWithUTF8String:value.c_str()] ?: @"";
                 if (![control_.stringValue isEqualToString:text]) control_.stringValue = text;
             }
-            if (hasPlaceholder) {
-                control_.placeholderString = [NSString stringWithUTF8String:placeholder.c_str()] ?: @"";
-                [control_ setAccessibilityLabel:control_.placeholderString];
+            if (hasPlaceholder) control_.placeholderString = [NSString stringWithUTF8String:placeholder.c_str()];
+            if (hasAccessibilityLabel) label_ = [NSString stringWithUTF8String:accessibilityLabel.c_str()];
+            if (hasPlaceholder || hasAccessibilityLabel) {
+                [control_ setAccessibilityLabel:label_.length ? label_ : control_.placeholderString];
             }
         });
     }
@@ -191,6 +197,7 @@ class TextField final : public ControlView {
     NSView* Control() const override { return control_; }
 
     NSTextField* control_ = nil;
+    NSString* label_ = nil;
     SveltynxTextTarget* target_ = nil;
 };
 

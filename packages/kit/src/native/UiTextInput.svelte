@@ -5,7 +5,7 @@
 	import { fillMaxWidth } from '../jetpack-compose-modifiers.js';
 	import SwiftTextField from './SwiftTextField.svelte';
 
-	let { value = $bindable(''), placeholder, onChangeText, onSubmitEditing, modifiers, class: className = '', style = '' } = $props();
+	let { value = $bindable(''), placeholder, 'aria-label': ariaLabel, onChangeText, onSubmitEditing, modifiers, class: className = '', style = '' } = $props();
 
 	function set(next) {
 		value = next;
@@ -21,6 +21,7 @@
 	<sveltynx-desktop-text-field
 		{value}
 		{placeholder}
+		label={ariaLabel}
 		class={className}
 		style="height: 30px; {style}"
 		oninput={(event) => set(event.detail.value)}
@@ -30,6 +31,7 @@
 	<input
 		{value}
 		{placeholder}
+		aria-label={ariaLabel}
 		class={className}
 		style="height: 48px; font-size: 16px; {style}"
 		oninput={(event) => set(event.detail?.value ?? event.currentTarget.value)}

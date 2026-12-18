@@ -88,7 +88,8 @@ class ControlView : public lynx::pub::LynxNativeView {
         __block bool focused;
         OnMain(^{
             NSView* control = Control();
-            focused = !clip_view_.isHidden && [control.window makeFirstResponder:control];
+            focused = control.window && !control.isHiddenOrHasHiddenAncestor &&
+                control.acceptsFirstResponder && [control.window makeFirstResponder:control];
         });
         reply(focused ? kSuccess : kInvalidStateError,
               lynx::pub::LynxValue(lynx::pub::LynxValue::kCreateAsNullTag));
@@ -109,7 +110,10 @@ class ControlView : public lynx::pub::LynxNativeView {
             clip_view_.clipsToBounds = YES;
             [clip_view_ addSubview:control];
         }
-        if (clip_view_.superview != parent) [parent addSubview:clip_view_];
+        if (clip_view_.superview != parent) {
+            parent.window.autorecalculatesKeyViewLoop = YES;
+            [parent addSubview:clip_view_];
+        }
 
         const NSRect frame = NSOffsetRect(has_measured_frame_ ? measured_frame_ : layout_,
                                          -scroll_.x, -scroll_.y);
