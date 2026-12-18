@@ -14,7 +14,8 @@ import kotlin.concurrent.thread
 import org.json.JSONObject
 
 /**
- * In a debug app, shows the bundle of `sveltynx dev` and loads it again after each save. Without
+ * In a debug app, shows the bundle of `sveltynx dev`. After each save the page puts the changed
+ * components in itself (`hot.ts` in the `sveltynx` package), or the app loads it again. Without
  * that server, the app shows the bundle it was built with.
  */
 internal class DevServer(
@@ -31,11 +32,22 @@ internal class DevServer(
 	@Volatile
 	private var running = true
 
+	/** No error since the page was loaded, so a change can go into it. Only on the UI thread. */
+	private var isWhole = false
+	private var updating = 0
+	private val tooLong = Runnable { updating = 0; reload() }
+
 	fun start() {
 		thread(name = "sveltynx-dev") {
 			var loaded = false
 			while (running) {
-				runCatching { listen { onUi { hideError(); load(address) }; loaded = true } }
+				runCatching {
+					listen { hash ->
+						val isFirst = !loaded
+						onUi { hideError(); if (isFirst) reload() else update(hash) }
+						loaded = true
+					}
+				}
 				if (!loaded) onUi { load(null) }
 				loaded = true
 				if (running) Thread.sleep(1000)
@@ -43,7 +55,27 @@ internal class DevServer(
 		}
 	}
 
-	fun reload() = load(address)
+	fun reload() {
+		root.removeCallbacks(tooLong)
+		updating = 0
+		isWhole = true
+		load(address)
+	}
+
+	/** Asks the page to put the new build in. It answers with `updated`, or the app loads it again. */
+	private fun update(hash: String) {
+		if (hash.isEmpty() || !isWhole || !activity.sendToPage("sveltynx:hot", hash, address)) return reload()
+		updating++
+		root.removeCallbacks(tooLong)
+		root.postDelayed(tooLong, 5000)
+	}
+
+	/** The page's answer. Called from JavaScript's thread. */
+	fun updated(done: Boolean) = onUi {
+		if (updating == 0) return@onUi
+		if (!done) return@onUi reload()
+		if (--updating == 0) root.removeCallbacks(tooLong)
+	}
 
 	fun stop() {
 		running = false
@@ -52,7 +84,7 @@ internal class DevServer(
 	private fun onUi(action: () -> Unit) = activity.runOnUiThread { if (running) action() }
 
 	/** The server says `built` when it starts listening and after each build, or sends the error. */
-	private fun listen(onBuilt: () -> Unit) {
+	private fun listen(onBuilt: (hash: String) -> Unit) {
 		val connection = URL("$address/__sveltynx/events").openConnection() as HttpURLConnection
 		connection.connectTimeout = 1000
 		connection.inputStream.bufferedReader().useLines { lines ->
@@ -61,7 +93,7 @@ internal class DevServer(
 				if (!line.startsWith("data: ")) continue
 				val event = JSONObject(line.removePrefix("data: "))
 				when (event.getString("type")) {
-					"built" -> onBuilt()
+					"built" -> onBuilt(event.optString("hash"))
 					"error" -> onUi { showError("The app did not build", event.getString("message")) }
 				}
 			}
@@ -70,6 +102,7 @@ internal class DevServer(
 
 	/** Asks the server where in the source an error was, since the bundle is one long file. */
 	fun showError(error: LynxError) {
+		onUi { isWhole = false }
 		// One mistake makes more of them, and the first is the one to fix.
 		if (this.error != null || locating) return
 		val raw = readable(error)

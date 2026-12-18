@@ -18,7 +18,7 @@ open class SveltynxViewController: UIViewController {
 	private let cover = SplashCover()
 	private var lifecycle: Lifecycle?
 	private var modules: ModuleHost?
-	private var devServer: DevServer?
+	private(set) var devServer: DevServer?
 	private var keyboardHeight: CGFloat = 0
 	private var laidOut = CGSize.zero
 	private var ready = false
@@ -74,6 +74,13 @@ open class SveltynxViewController: UIViewController {
 	}
 
 	// MARK: Loading
+
+	/// An event for the page's background thread. False if there is no page.
+	func sendToPage(_ name: String, _ values: String...) -> Bool {
+		guard let lynxView else { return false }
+		lynxView.sendGlobalEvent(name, withParams: values)
+		return true
+	}
 
 	/// Shows the newest bundle that the app has, from its start.
 	func reload() {

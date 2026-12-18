@@ -11,7 +11,13 @@ interface Context {
 	dispatchEvent(event: { type: string; data: unknown }): void;
 }
 // The engine passes these in. They are not properties of the global object.
-declare const lynx: { getCoreContext(): Context; fetch: typeof fetch };
+declare const lynx: {
+	getCoreContext(): Context;
+	fetch: typeof fetch;
+	getJSModule(name: "GlobalEventEmitter"): {
+		addListener(name: string, listener: (...args: unknown[]) => void): void;
+	};
+};
 declare const NativeModules: Record<
 	string,
 	Record<string, (...args: unknown[]) => void> | undefined
@@ -95,4 +101,9 @@ context.addEventListener("sveltynx:call", async ({ data }) => {
 		answer = { error: error instanceof Error ? error.message : String(error) };
 	}
 	context.dispatchEvent({ type: "sveltynx:answer", data: { id, ...answer } });
+});
+
+// `sveltynx dev` built the app again. `hot.ts` puts it in, on the main thread.
+lynx.getJSModule("GlobalEventEmitter").addListener("sveltynx:hot", (hash, server) => {
+	context.dispatchEvent({ type: "sveltynx:hot", data: { hash, server } });
 });

@@ -15,7 +15,8 @@
   ],
   "sideEffects": [
     "./dist/prelude.js",
-    "./dist/background.js"
+    "./dist/background.js",
+    "./dist/hot.js"
   ],
   "exports": {
     ".": {
@@ -40,6 +41,13 @@
     "./background": {
       "types": "./dist/background.d.ts",
       "default": "./dist/background.js"
+    },
+    "./hot": {
+      "types": "./dist/hot.d.ts",
+      "default": "./dist/hot.js"
+    },
+    "./hot-style": {
+      "default": "./dist/hot-style.cjs"
     },
     "./device": {
       "svelte-custom-renderer": {

@@ -20,6 +20,7 @@ import androidx.core.view.updatePadding
 import androidx.fragment.app.FragmentActivity
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.withStarted
+import com.lynx.react.bridge.JavaOnlyArray
 import com.lynx.tasm.LynxError
 import com.lynx.tasm.LynxView
 import com.lynx.tasm.LynxViewBuilder
@@ -50,7 +51,8 @@ open class SveltynxActivity : FragmentActivity() {
 	private var view: LynxView? = null
 	private var modules: ModuleHost? = null
 	private var screenReader: ScreenReader? = null
-	private var devServer: DevServer? = null
+	internal var devServer: DevServer? = null
+		private set
 	internal var updates: Updates? = null
 		private set
 	private var isLooking = false
@@ -205,6 +207,13 @@ open class SveltynxActivity : FragmentActivity() {
 
 	/** The website that answers `load` and `fetch`. While developing it is the one on the computer. */
 	private fun server(): String = metaData(if (devServer != null) "dev.sveltynx.devServer" else "dev.sveltynx.server")
+
+	/** An event for the page's background thread. False if there is no page. */
+	internal fun sendToPage(name: String, vararg values: String): Boolean {
+		val view = view ?: return false
+		view.sendGlobalEvent(name, JavaOnlyArray().apply { values.forEach(::pushString) })
+		return true
+	}
 
 	internal fun metaData(name: String): String =
 		packageManager.getApplicationInfo(packageName, PackageManager.GET_META_DATA)

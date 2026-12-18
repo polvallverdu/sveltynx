@@ -2,7 +2,7 @@ import type { IncomingMessage, ServerResponse } from "node:http";
 import path from "node:path";
 import { originalPositionFor, type SourceMapInput, TraceMap } from "@jridgewell/trace-mapping";
 
-type Event = { type: "built" } | { type: "error"; message: string };
+type Event = { type: "built"; hash?: string } | { type: "error"; message: string };
 
 /**
  * What the app on the phone talks to while developing. It hears about each build, so it can load
@@ -16,6 +16,8 @@ export class DevServer {
 		private readonly root: string,
 		/** Reads a file of the last build, which exists only in memory. */
 		private readonly read: (file: string) => string | undefined,
+		/** The names of the files of the last build. */
+		private readonly files: () => string[] = () => [],
 	) {}
 
 	send(event: Event): void {
@@ -37,6 +39,14 @@ export class DevServer {
 			response.write(this.#last ? `data: ${JSON.stringify(this.#last)}\n\n` : ":\n\n");
 			this.#phones.add(response);
 			request.on("close", () => this.#phones.delete(response));
+			return;
+		}
+		// Lynx's CSS extract plugin writes the app's styles for a hot update, under a new name each time.
+		if (request.url === "/__sveltynx/css") {
+			const file = this.files().find((name) => name.endsWith(".css.hot-update.json"));
+			const text = file && this.read(file);
+			response.writeHead(text ? 200 : 404, { "content-type": "application/json" });
+			response.end(text ?? "");
 			return;
 		}
 		if (request.url === "/__sveltynx/stack" && request.method === "POST") {
