@@ -1,0 +1,31 @@
+{
+  "name": "@sveltynx-internal/example-background",
+  "private": true,
+  "type": "module",
+  "imports": {
+    "#lib/*": "./src/lib/*"
+  },
+  "scripts": {
+    "dev": "sveltynx dev",
+    "android": "sveltynx android",
+    "ios": "sveltynx ios",
+    "build": "sveltynx build",
+    "check": "svelte-kit sync && svelte-check"
+  },
+  "devDependencies": {
+    "@sveltejs/adapter-node": "^6.0.7",
+    "@sveltejs/kit": "catalog:",
+    "@sveltejs/vite-plugin-svelte": "catalog:",
+    "@sveltynx/background-task": "workspace:^",
+    "@sveltynx/cli": "workspace:^",
+    "@sveltynx/kit": "workspace:^",
+    "@sveltynx/location": "workspace:^",
+    "@sveltynx/notifications": "workspace:^",
+    "@sveltynx/task-manager": "workspace:^",
+    "svelte": "catalog:",
+    "svelte-check": "^4.8.1",
+    "sveltynx": "workspace:^",
+    "typescript": "catalog:",
+    "vite": "catalog:"
+  }
+}

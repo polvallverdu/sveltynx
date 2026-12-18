@@ -31,6 +31,7 @@ open class SveltynxApplication : Application() {
 			registerService(images())
 			registerService(Http.of(this@SveltynxApplication))
 		}
+		prepareDevTools(this)
 		LynxEnv.inst().init(this, null, null, null)
 	}
 }

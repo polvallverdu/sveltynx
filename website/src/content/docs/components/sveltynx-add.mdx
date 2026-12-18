@@ -4,6 +4,7 @@ description: How components are copied into your app, and what is in the list.
 ---
 
 import { Aside, LinkCard, CardGrid } from '@astrojs/starlight/components';
+import Recording from '../../../components/Recording.astro';
 
 `sveltynx add` copies components into your app. From then on they are part of the app, to change as you like.
 
@@ -28,6 +29,8 @@ They land in `src/lib/components/ui`, and you import them with the `#lib` alias:
 - A new app starts with `Button`, `Card`, `Header`, `Segments` and `Tabs`.
 
 They are drawn with `<view>`, `<text>` and Tailwind classes that use [your color variables](/guides/styling/#color-variables), such as `bg-primary` and `text-foreground`. `Dialog` and `Sheet` import `BackHandler` from `@sveltynx/kit/components`. `Tabs` and `Drawer` draw their look and use `TabHost` and `DrawerHost` from the same package, which keep the screens, the drag and the back button.
+
+<Recording name="components" platforms={["android", "ios"]} caption="The components page of the notes example, the same code on both phones" />
 
 ## The thirty
 

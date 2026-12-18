@@ -5,10 +5,11 @@ import os from "node:os";
 import path from "node:path";
 import { readColors } from "./colors.js";
 import type { ResolvedConfig } from "./config.js";
+import { nativePackages, packageList } from "./dev-app.js";
 import { iconKey, iosAlternateIconName, iosIcons, writeIcons } from "./icons.js";
 import { syncIosSharing } from "./ios-sharing.js";
 import { findModules, swiftPackage } from "./modules.js";
-import { PHONE_PORTS, type Ports } from "./ports.js";
+import type { Ports } from "./ports.js";
 
 const escapeXml = (text: string) =>
 	text.replace(/[&<>"']/g, (character) => `&#${character.charCodeAt(0)};`);
@@ -195,6 +196,22 @@ function privacyInfo(parts: (Record<string, unknown> | undefined)[]): Record<str
 	return info;
 }
 
+/** Updates the generated plist setting in projects created before the Debug plist existed. */
+function syncDebugInfoPlist(root: string): void {
+	const file = path.join(root, "ios", "App.xcodeproj", "project.pbxproj");
+	if (!fs.existsSync(file)) return;
+	const project = fs.readFileSync(file, "utf8");
+	const updated = project.replace(
+		/\t\t[A-F\d]+ \/\* Debug \*\/ = \{\n\t\t\tisa = XCBuildConfiguration;[\s\S]*?\n\t\t\};/g,
+		(configuration) =>
+			configuration.replace(
+				/(\bINFOPLIST_FILE = "?\.\.\/\.sveltynx\/ios\/)Info\.plist("?;)/,
+				"$1Info.Debug.plist$2",
+			),
+	);
+	if (updated !== project) write(file, updated);
+}
+
 /**
  * Writes what the Xcode project in `ios/` takes from `sveltynx.config.js`, next to the project
  * instead of in it, so that the project stays the app's own to change.
@@ -266,12 +283,12 @@ ${alternateIcons(config)}`,
 		SveltynxServer: config.server,
 		// What `@sveltynx/store-review` opens.
 		...(config.ios.appStoreUrl && { SveltynxAppStoreUrl: config.ios.appStoreUrl }),
-		SveltynxDevBundle: `http://localhost:${PHONE_PORTS.native}`,
-		SveltynxDevServer: `http://localhost:${PHONE_PORTS.web}`,
 	});
 	const shortcuts = shortcutItems(config);
 	if (shortcuts.length) merge(info, { UIApplicationShortcutItems: shortcuts });
 	if (config.media.backgroundPlayback) merge(info, { UIBackgroundModes: ["audio"] });
+	if (config.location.isIosBackgroundLocationEnabled)
+		merge(info, { UIBackgroundModes: ["location"] });
 	if (config.media.recording) merge(info, { NSMicrophoneUsageDescription: config.media.recording });
 	merge(info, config.ios.infoPlist);
 	const sharing = config.sharing.ios;
@@ -284,6 +301,18 @@ ${alternateIcons(config)}`,
 		if (typeof value === "string") info[key] = value.replaceAll("$(PRODUCT_NAME)", config.name);
 	}
 	w("Info.plist", plistFile(info));
+	const debugInfo = structuredClone(info);
+	merge(debugInfo, {
+		NSLocalNetworkUsageDescription: "Connect to the development server on your computer.",
+		SveltynxNativePackages: packageList(nativePackages(root).ios),
+	});
+	const urlTypes = Array.isArray(debugInfo.CFBundleURLTypes) ? debugInfo.CFBundleURLTypes : [];
+	debugInfo.CFBundleURLTypes = [
+		...urlTypes,
+		{ CFBundleURLName: "sveltynx-dev", CFBundleURLSchemes: ["sveltynx-dev"] },
+	];
+	w("Info.Debug.plist", plistFile(debugInfo));
+	syncDebugInfoPlist(root);
 	if (server?.protocol === "https:") {
 		merge(entitlements, {
 			"com.apple.developer.associated-domains": [`applinks:${server.hostname}`],

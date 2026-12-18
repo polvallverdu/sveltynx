@@ -2,7 +2,13 @@
  * The background thread's entry. The app runs on the main thread, so this half of the bundle holds
  * only the bridge to what that thread lacks. `bridge.ts` calls it.
  */
-import type { Base64, Calls, FetchRequest, FetchResponse } from "./bridge.js";
+import {
+	type Base64,
+	type Calls,
+	DIRECT,
+	type FetchRequest,
+	type FetchResponse,
+} from "./bridge.js";
 import { fromBase64, toBase64 } from "./bytes.js";
 import { TextDecoder, TextEncoder } from "./globals/text.js";
 
@@ -12,9 +18,9 @@ interface Context {
 }
 // The engine passes these in. They are not properties of the global object.
 declare const lynx: {
-	getCoreContext(): Context;
+	getCoreContext?(): Context | undefined;
 	fetch: typeof fetch;
-	getJSModule(name: "GlobalEventEmitter"): {
+	getJSModule?(name: "GlobalEventEmitter"): {
 		addListener(name: string, listener: (...args: unknown[]) => void): void;
 	};
 };
@@ -91,8 +97,12 @@ const calls: {
 	},
 };
 
-const context = lynx.getCoreContext();
-context.addEventListener("sveltynx:call", async ({ data }) => {
+// Tasks run here too, where the polyfills of `fetch` and `localStorage` find these.
+(globalThis as Record<symbol, unknown>)[DIRECT] = calls;
+
+// A runtime without a page has nobody on the main thread to answer.
+const context = lynx.getCoreContext?.();
+context?.addEventListener("sveltynx:call", async ({ data }) => {
 	const { id, name, args } = data as { id: number; name: keyof Calls; args: never };
 	let answer: { result?: unknown } | { error: string };
 	try {
@@ -104,6 +114,8 @@ context.addEventListener("sveltynx:call", async ({ data }) => {
 });
 
 // `sveltynx dev` built the app again. `hot.ts` puts it in, on the main thread.
-lynx.getJSModule("GlobalEventEmitter").addListener("sveltynx:hot", (hash, server) => {
-	context.dispatchEvent({ type: "sveltynx:hot", data: { hash, server } });
-});
+if (context) {
+	lynx.getJSModule?.("GlobalEventEmitter").addListener("sveltynx:hot", (hash, server) => {
+		context.dispatchEvent({ type: "sveltynx:hot", data: { hash, server } });
+	});
+}

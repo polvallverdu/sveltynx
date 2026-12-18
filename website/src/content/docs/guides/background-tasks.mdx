@@ -1,0 +1,160 @@
+---
+title: Background tasks
+description: Run the app's code while it is closed, now and then, for a place or for a push.
+---
+
+import { Aside } from '@astrojs/starlight/components';
+
+The phone can wake a closed app to run some of its code. Sveltynx has Expo's packages for it:
+
+| Package | Like | Runs a task |
+| --- | --- | --- |
+| `@sveltynx/task-manager` | [expo-task-manager](https://docs.expo.dev/versions/latest/sdk/task-manager/) | It defines the tasks |
+| `@sveltynx/background-task` | [expo-background-task](https://docs.expo.dev/versions/latest/sdk/background-task/) | Now and then, at least every 15 minutes |
+| `@sveltynx/location` | [expo-location](https://docs.expo.dev/versions/latest/sdk/location/#background-location-methods) | When the phone moves, or enters or leaves a place |
+| `@sveltynx/notifications` | [expo-notifications](https://docs.expo.dev/versions/latest/sdk/notifications/#run-javascript-in-response-to-incoming-notifications) | When a push comes |
+
+```sh
+bun add @sveltynx/task-manager @sveltynx/background-task
+```
+
+## Define tasks in `src/tasks.ts`
+
+The phone does not open a page when it wakes the app. It runs `src/tasks.ts` only. Define every task there.
+
+```ts title="src/tasks.ts"
+import * as TaskManager from '@sveltynx/task-manager';
+import { BackgroundTaskResult } from '@sveltynx/background-task';
+
+TaskManager.defineTask('sync', async () => {
+	const response = await fetch('https://example.com/news');
+	localStorage.setItem('news', await response.text());
+	return BackgroundTaskResult.Success;
+});
+```
+
+Then register it anywhere, such as in a page:
+
+```ts
+import * as BackgroundTask from '@sveltynx/background-task';
+
+await BackgroundTask.registerTaskAsync('sync', { minimumInterval: 30 });
+```
+
+`registerTaskAsync` throws if `src/tasks.ts` does not define the task. A registered task stays registered after the app closes and after a reboot, until `unregisterTaskAsync`.
+
+## Where tasks run
+
+A task runs on Lynx's background thread, in an engine of its own. That is also so when the app is open: a task never makes the screen slower.
+
+- It has `fetch`, `localStorage`, timers and the native modules.
+- Its JavaScript is a bit older than a browser's: there is no `Array.prototype.at`, for one. Write `list[list.length - 1]`.
+- It shares no variables with the pages. Keep what it finds in storage, such as `localStorage` or `@sveltynx/sqlite`. A page that is open reads `localStorage` as it was when the page started.
+- A module that needs a screen, such as one that asks for a permission or opens a picker, throws `ERR_NO_ACTIVITY` there.
+- The engine stops 30 seconds after the last task.
+
+<Aside>
+The pages also load `src/tasks.ts`, so that `registerTaskAsync` knows its tasks. Keep its top level short.
+</Aside>
+
+## When the phone runs them
+
+Nothing runs at an exact time. The phone chooses, to save the battery.
+
+- **Android** runs periodic tasks with WorkManager, about as often as you asked, and later when the phone dozes. It keeps them after a reboot. If the user turned background work off for the app, `getStatusAsync` says `Restricted`.
+- **iOS** runs them with `BGTaskScheduler`, mostly at night while the phone charges. It does not wake an app that the user swiped away.
+
+In development, run them now with `triggerTaskWorkerForTestingAsync()`. In the iOS Simulator, pause the app in Xcode and type:
+
+```
+e -l objc -- (void)[[BGTaskScheduler sharedScheduler] _simulateLaunchForTaskWithIdentifier:@"dev.sveltynx.backgroundtask.processing"]
+```
+
+## Follow the location in the background
+
+Turn it on in the config. App stores ask why an app needs it.
+
+```js title="sveltynx.config.js"
+export default defineConfig({
+	location: {
+		isAndroidBackgroundLocationEnabled: true,
+		isIosBackgroundLocationEnabled: true,
+	},
+});
+```
+
+```ts title="src/tasks.ts"
+import * as TaskManager from '@sveltynx/task-manager';
+import type { LocationObject } from '@sveltynx/location';
+
+TaskManager.defineTask<{ locations: LocationObject[] }>('track', ({ data, error }) => {
+	if (error) return;
+	console.log('Positions', data.locations);
+});
+```
+
+```ts
+import * as Location from '@sveltynx/location';
+
+await Location.requestForegroundPermissionsAsync();
+await Location.requestBackgroundPermissionsAsync();
+await Location.startLocationUpdatesAsync('track', {
+	accuracy: Location.Accuracy.Balanced,
+	foregroundService: { notificationTitle: 'Tracking your run', notificationBody: 'Tap to open the app' },
+});
+```
+
+- On Android, without `foregroundService`, the phone gives a closed app a few positions an hour. With it, the app shows a notification and gets them as often as it asked. A reboot starts the updates again.
+- On iOS, positions come while the app is in the background. After the user swiped it away, only a big move (about 500 m) wakes it.
+
+### Places
+
+```ts
+await Location.startGeofencingAsync('places', [
+	{ identifier: 'home', latitude: 41.4036, longitude: 2.1744, radius: 200 },
+]);
+```
+
+The task gets `{ eventType, region }`, where `eventType` is `Location.GeofencingEventType.Enter` or `Exit`. Android needs the precise location for it, and both phones need the background permission to tell a closed app.
+
+## Tasks for a push
+
+```ts
+import * as Notifications from '@sveltynx/notifications';
+
+await Notifications.registerTaskAsync('push');
+```
+
+The task gets the push's `data`. It runs for a push that has data, also when the app is closed. Android needs [Firebase](/guides/notifications/#from-a-server-on-android). iOS needs a push with `content-available: 1`, and the background mode in the config:
+
+```js title="sveltynx.config.js"
+ios: { infoPlist: { UIBackgroundModes: ['remote-notification'] } },
+```
+
+## On the website
+
+A browser runs nothing for a page that is closed. `defineTask` works, so the same `src/tasks.ts` builds, and the rest says that it is not available: `getStatusAsync` gives `Restricted`, and `isAvailableAsync` gives `false`.
+
+## What it costs
+
+Measured with the release build of `examples/background`, on an Android 16 emulator (x86_64) and an iPhone 17 Simulator with iOS 26.5:
+
+| | Android | iOS |
+| --- | --- | --- |
+| Loading the app's JavaScript into the task's engine | 27 ms | 17 to 19 ms |
+| From the start of a closed app's process to the task's first line | 93 ms | 609 ms, woken by a geofence |
+| Memory while a task runs, with no page | 29 to 33 MB | 31 MB |
+| Memory of the same app with its page open | 57 MB | 56 MB |
+
+The task's engine loads the app's JavaScript but draws nothing, so a task does not pay for the page.
+
+## Testing
+
+On Android:
+
+- `adb shell cmd jobscheduler run -f -n androidx.work.systemjobscheduler <app id> <job>` runs the worker now. `adb shell dumpsys jobscheduler` lists the job. WorkManager refuses to run a periodic work before its time, so this works for new work and once the interval has passed.
+- `adb shell dumpsys deviceidle force-idle` puts the phone in Doze. Location with a foreground service still runs there.
+- `adb emu geo fix <longitude> <latitude>` moves the emulator.
+- Without Google Play services, Android looks at the geofences of a closed app every 30 minutes or so. A foreground service with location updates makes them as quick as the updates.
+
+On iOS, `triggerTaskWorkerForTestingAsync` runs the tasks in a development build. The Simulator refuses `BGTaskScheduler` requests and does not hand silent pushes from `xcrun simctl push` to the app: test those on an iPhone. Locations and geofences work in the Simulator, and a geofence starts an app that was closed. In the debugger, `e -l objc -- (void)[[BGTaskScheduler sharedScheduler] _simulateLaunchForTaskWithIdentifier:@"dev.sveltynx.backgroundtask.processing"]` asks the system to start them. Features → Location in the Simulator moves the phone.

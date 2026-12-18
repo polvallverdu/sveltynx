@@ -1,0 +1,141 @@
+// The docs' live examples (examples/docs), as the website shows them: each one draws, and a page
+// that holds one can change its code, its scheme and its theme.
+import assert from "node:assert/strict";
+import fs from "node:fs";
+import http from "node:http";
+import path from "node:path";
+import { after, before, describe, test } from "node:test";
+import { fileURLToPath } from "node:url";
+import { launch } from "./browser.js";
+
+const site = fileURLToPath(new URL("../../website/public", import.meta.url));
+const demos = fileURLToPath(new URL("../../examples/docs/src/demos", import.meta.url));
+const names = fs
+	.readdirSync(demos)
+	.filter((file) => file.endsWith(".svelte"))
+	.map((file) => file.slice(0, -".svelte".length));
+
+const TYPES = {
+	".html": "text/html",
+	".js": "text/javascript",
+	".css": "text/css",
+	".json": "application/json",
+	".svg": "image/svg+xml",
+	".png": "image/png",
+};
+
+// A page of the docs, reduced to what talks to an example.
+const holder = `<!doctype html><link rel="icon" href="data:,">
+<iframe id="frame" src="/demos/button/?scheme=light" style="width: 390px; height: 700px"></iframe>
+<script>
+	window.heights = [];
+	addEventListener("message", (event) => {
+		if (event.data?.type === "sveltynx:height") window.heights.push(event.data.height);
+		if (event.data?.type === "sveltynx:ready") window.ready = true;
+	});
+	window.send = (message) => document.getElementById("frame").contentWindow.postMessage(message, location.origin);
+</script>`;
+
+let server;
+let base;
+let browser;
+before(async () => {
+	assert.ok(
+		fs.existsSync(path.join(site, "demos/index.html")),
+		"Build examples/docs first: bun run build:examples",
+	);
+	server = http.createServer((request, response) => {
+		const { pathname } = new URL(request.url, "http://localhost");
+		if (pathname === "/holder.html") {
+			response.setHeader("content-type", "text/html");
+			response.end(holder);
+			return;
+		}
+		let file = path.join(site, decodeURIComponent(pathname));
+		if (pathname.endsWith("/")) file = path.join(file, "index.html");
+		if (!file.startsWith(site) || !fs.existsSync(file)) {
+			response.writeHead(404).end();
+			return;
+		}
+		response.setHeader("content-type", TYPES[path.extname(file)] ?? "application/octet-stream");
+		response.end(fs.readFileSync(file));
+	});
+	await new Promise((resolve) => server.listen(0, resolve));
+	base = `http://localhost:${server.address().port}`;
+	browser = await launch();
+});
+after(async () => {
+	await browser?.close();
+	server?.close();
+});
+
+describe("each example", () => {
+	test("draws without an error", async () => {
+		const page = await browser.newPage({ viewport: { width: 390, height: 700 } });
+		const problems = [];
+		page.on("pageerror", (error) => problems.push(`${page.url()}: ${error.message}`));
+		for (const name of names) {
+			await page.goto(`${base}/demos/${name}/`, { waitUntil: "networkidle" });
+			const { height } = await page.locator("#demo-root").boundingBox();
+			assert.ok(height > 10, `${name} shows nothing`);
+		}
+		await page.close();
+		assert.deepEqual(problems, []);
+	});
+});
+
+describe("an example in a docs page", () => {
+	let page;
+	let frame;
+	before(async () => {
+		page = await browser.newPage();
+		await page.goto(`${base}/holder.html`, { waitUntil: "networkidle" });
+		await page.waitForFunction(() => window.ready);
+		frame = page.frameLocator("#frame");
+	});
+	after(() => page.close());
+
+	test("says how tall it is", async () => {
+		await page.waitForFunction(() => window.heights.length > 0);
+		const height = await page.evaluate(() => window.heights.at(-1));
+		assert.ok(height > 300 && height < 700, `height ${height}`);
+	});
+
+	test("runs code that was changed in the page", async () => {
+		const code = fs
+			.readFileSync(path.join(demos, "button.svelte"), "utf8")
+			.replace(">Secondary<", ">Changed in the page<");
+		await page.evaluate((code) => window.send({ type: "sveltynx:code", code }), code);
+		await frame.getByText("Changed in the page").waitFor({ timeout: 15000 });
+		await frame.getByText(/Save \(0\)/).click();
+		await frame.getByText(/Save \(1\)/).waitFor();
+	});
+
+	test("says what is wrong with code that does not compile", async () => {
+		await page.evaluate(() => window.send({ type: "sveltynx:code", code: "<view>{#if}</view>" }));
+		await frame.locator(".bg-destructive-subtle").waitFor();
+		const text = await frame.locator("#demo-root").innerText();
+		assert.match(text, /Changed in the page/, "the last code that worked stays");
+	});
+
+	test("follows the page's scheme and theme", async () => {
+		const html = frame.locator("html");
+		await page.evaluate(() => window.send({ type: "sveltynx:scheme", scheme: "dark" }));
+		await assertEventually(async () => (await html.getAttribute("class"))?.includes("dark"));
+		await page.evaluate(() =>
+			window.send({ type: "sveltynx:theme", css: ":root, .dark { --primary: #16a34a; }" }),
+		);
+		const primary = () =>
+			html.evaluate((node) => getComputedStyle(node).getPropertyValue("--primary").trim());
+		await assertEventually(async () => (await primary()) === "#16a34a");
+	});
+});
+
+async function assertEventually(check, timeout = 5000) {
+	const end = Date.now() + timeout;
+	while (Date.now() < end) {
+		if (await check()) return;
+		await new Promise((resolve) => setTimeout(resolve, 100));
+	}
+	assert.fail("It did not happen in time");
+}

@@ -3,9 +3,10 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "dev": "astro dev",
-    "build": "astro build",
-    "check": "astro check"
+    "dev": "bun run demos && astro dev",
+    "build": "bun run demos && astro build",
+    "check": "astro check",
+    "demos": "cd ../examples/docs && bun run build"
   },
   "dependencies": {
     "@astrojs/starlight": "^0.43.3",

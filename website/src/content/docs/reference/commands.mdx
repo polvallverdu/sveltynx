@@ -8,7 +8,10 @@ import { Aside } from '@astrojs/starlight/components';
 ```
 sveltynx <command>
 
-  dev                 Starts the website and the phone's bundle. Both reload on save
+  dev                 Starts the website and the phone's bundle. Both reload on save. Prints a QR
+                      code that opens the project in the app's debug build
+    --host <address>  The address phones on the Wi-Fi reach this computer at, if not the one found
+    --localhost       Only this computer, and phones on a cable, can reach the servers
   android             Builds the app, installs it on a phone or emulator, and starts dev
     --release         The app as users get it. It does not start dev
     --device <id>     Which one, if several are connected. "adb devices" lists them
@@ -35,6 +38,8 @@ A new app has them as scripts: `bun run dev`, `bun run android` and `bun run bui
 Starts the website with Vite and the phone's bundle with Rspeedy. When you save, a changed component goes into the running app on the phone, and the website has Svelte's own hot reload. See [Hot reload](/guides/hot-reload/). The ports are 5173 for the website and 8090 for the bundle, or the next free ones. Only one `sveltynx dev` runs for a project. A second one stops with an error.
 
 While it runs, it connects to phones and emulators that `adb` lists, now and every five seconds, so one that starts later is found.
+
+The servers listen on the local network, so a phone on the same Wi-Fi reaches them. Once they run, it prints a QR code, the address for the Wi-Fi and the one over USB. Scan the code to open the project in the [development app](/guides/development-app/). `--host <address>` gives another address than the one it found, for a computer with several networks. `--localhost` keeps both servers on this computer: phones on a cable and emulators still reach them.
 
 ## `sveltynx android`
 

@@ -10,6 +10,8 @@ import android.graphics.Rect
 import android.os.Build
 import android.os.Bundle
 import android.util.Log
+import android.view.KeyEvent
+import android.view.MotionEvent
 import android.widget.FrameLayout
 import androidx.activity.SystemBarStyle
 import androidx.activity.enableEdgeToEdge
@@ -51,7 +53,8 @@ open class SveltynxActivity : FragmentActivity() {
 	private var view: LynxView? = null
 	private var modules: ModuleHost? = null
 	private var screenReader: ScreenReader? = null
-	internal var devServer: DevServer? = null
+	/** The development app, in a debug build. */
+	internal var dev: DevClient? = null
 		private set
 	internal var updates: Updates? = null
 		private set
@@ -68,7 +71,9 @@ open class SveltynxActivity : FragmentActivity() {
 		// The fragments belong to Svelte's tree, which starts again, so Android must not restore them.
 		super.onCreate(null)
 		history = savedInstanceState?.getString("history")
-		if (savedInstanceState == null && !handleLink(intent)) link = intent.dataString
+		// A `sveltynx-dev://` link is for the development app, not for the page.
+		val isForDev = intent.data?.scheme == "sveltynx-dev"
+		if (savedInstanceState == null && !isForDev && !handleLink(intent)) link = intent.dataString
 		root = FrameLayout(this).apply {
 			// Otherwise Android gives the focus to the first field of the page.
 			isFocusable = true
@@ -99,9 +104,9 @@ open class SveltynxActivity : FragmentActivity() {
 
 		screenReader = ScreenReader(this) { view?.lynxContext?.uiBody }
 		val isDebug = applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE != 0
-		if (isDebug) devServer = DevServer(this, root, ::load)
-		else updates = Updates.of(this, server())
-		root.post { devServer?.start() ?: load(null) }
+		if (isDebug) dev = devClient(DevHost(this, root, ::load))
+		if (dev == null) updates = Updates.of(this, server())
+		root.post { dev?.start() ?: load(null) }
 	}
 
 	internal fun hideSplash() {
@@ -117,11 +122,12 @@ open class SveltynxActivity : FragmentActivity() {
 	/** Shows the newest bundle that the app has, from its start. */
 	internal fun reload() {
 		// Not inside the call from JavaScript, as that goes away.
-		root.post { devServer?.reload() ?: load(null) }
+		root.post { dev?.reload() ?: load(null) }
 	}
 
 	/** Shows the app from the start, from the development server's address or from the app itself. */
 	private fun loadNow(server: String?) {
+		dev?.onLoad()
 		view?.run {
 			root.removeView(this)
 			destroy()
@@ -138,7 +144,7 @@ open class SveltynxActivity : FragmentActivity() {
 		val fresh = LynxViewBuilder()
 			.addBehaviors(ELEMENTS + freshModules.elements())
 			.setTemplateProvider(BundleProvider(applicationContext, server, updates))
-			.setResourceProvider(LynxProviderRegistry.LYNX_PROVIDER_TYPE_FONT, FontProvider(applicationContext))
+			.setResourceProvider(LynxProviderRegistry.LYNX_PROVIDER_TYPE_FONT, FontProvider(applicationContext) { dev?.redirect(it) })
 			.setEnableMTSModule(true)
 			.apply {
 				registerModule("Sveltynx", SveltynxModule::class.java)
@@ -153,6 +159,7 @@ open class SveltynxActivity : FragmentActivity() {
 
 			override fun onFirstScreen() {
 				isShown = true
+				dev?.onFirstScreen()
 				// The page threw before it drew anything.
 				if (fresh.lynxContext?.uiBody?.children.isNullOrEmpty() && goBack(error)) return
 				ready = true
@@ -168,12 +175,13 @@ open class SveltynxActivity : FragmentActivity() {
 				return true
 			}
 
-			override fun shouldRedirectImageUrl(url: String?): String? = Updates.redirect(url)
+			override fun shouldRedirectImageUrl(url: String?): String? =
+				url?.let { dev?.redirect(it) } ?: Updates.redirect(url)
 
 			override fun onLoadFailed(message: String) {
 				if (goBack(message)) return
 				ready = true
-				devServer?.showError("The app did not load", message)
+				dev?.showError("The app did not load", message)
 			}
 
 			override fun onReceivedError(error: LynxError) {
@@ -184,7 +192,7 @@ open class SveltynxActivity : FragmentActivity() {
 					if (!isShown && view === fresh && !goBack(error.msg)) ready = true
 				}, 2000)
 				this.error = error.msg
-				devServer?.showError(error)
+				dev?.showError(error)
 			}
 		})
 		fresh.updateGlobalProps(props() + mapOf("storage" to storage().all, "server" to server(),
@@ -206,7 +214,7 @@ open class SveltynxActivity : FragmentActivity() {
 	}
 
 	/** The website that answers `load` and `fetch`. While developing it is the one on the computer. */
-	private fun server(): String = metaData(if (devServer != null) "dev.sveltynx.devServer" else "dev.sveltynx.server")
+	private fun server(): String = dev?.server ?: metaData("dev.sveltynx.server")
 
 	/** An event for the page's background thread. False if there is no page. */
 	internal fun sendToPage(name: String, vararg values: String): Boolean {
@@ -262,7 +270,7 @@ open class SveltynxActivity : FragmentActivity() {
 
 	override fun onNewIntent(intent: Intent) {
 		super.onNewIntent(intent)
-		if (handleLink(intent)) return
+		if (dev?.onLink(intent) == true || handleLink(intent)) return
 		setIntent(intent)
 		modules?.newIntent(intent)
 		val link = intent.dataString ?: return
@@ -274,6 +282,24 @@ open class SveltynxActivity : FragmentActivity() {
 	override fun onSaveInstanceState(state: Bundle) {
 		super.onSaveInstanceState(state)
 		state.putString("history", history)
+	}
+
+	override fun dispatchTouchEvent(event: MotionEvent): Boolean {
+		dev?.onTouch(event)
+		return super.dispatchTouchEvent(event)
+	}
+
+	override fun onKeyUp(keyCode: Int, event: KeyEvent): Boolean =
+		keyCode == KeyEvent.KEYCODE_MENU && dev?.onMenuKey() == true || super.onKeyUp(keyCode, event)
+
+	override fun onResume() {
+		super.onResume()
+		dev?.onForeground()
+	}
+
+	override fun onPause() {
+		dev?.onBackground()
+		super.onPause()
 	}
 
 	override fun onStart() {
@@ -290,7 +316,7 @@ open class SveltynxActivity : FragmentActivity() {
 
 	override fun onDestroy() {
 		screenReader?.stop()
-		devServer?.stop()
+		dev?.stop()
 		view?.destroy()
 		modules?.destroy()
 		super.onDestroy()
@@ -319,9 +345,12 @@ private class BundleProvider(
 }
 
 /** Lynx only loads fonts from files by itself, so this gives it one for each address. */
-private class FontProvider(private val context: Context) : LynxResourceProvider<Bundle, String>() {
+private class FontProvider(
+	private val context: Context,
+	private val redirect: (String) -> String?,
+) : LynxResourceProvider<Bundle, String>() {
 	override fun request(request: LynxResourceRequest<Bundle>, callback: LynxResourceCallback<String>) {
-		val url = request.url
+		val url = request.url.let { redirect(it) ?: it }
 		val answer: LynxResourceResponse<*> = try {
 			LynxResourceResponse.success(
 				if (url.startsWith("http")) download(url) else Updates.redirect(url) ?: url,

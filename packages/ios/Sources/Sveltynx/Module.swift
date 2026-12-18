@@ -41,9 +41,11 @@ final class SveltynxModule: NSObject, LynxModule {
 		DispatchQueue.main.async { [weak controller] in controller?.updateProps() }
 	}
 
-	/// Whether the page took the changes of `sveltynx dev`. `DevServer.swift` asked it to.
+	/// Whether the page took the changes of `sveltynx dev`. The development app (`DevClient.swift`) asked it to.
 	@objc func hotUpdated(_ done: Bool) {
-		DispatchQueue.main.async { [weak controller] in controller?.devServer?.updated(done) }
+		#if DEBUG
+		DispatchQueue.main.async { [weak controller] in controller?.devClient?.updated(done) }
+		#endif
 	}
 
 	@objc func openUrl(_ url: String, callback: @escaping LynxCallbackBlock) {

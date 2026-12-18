@@ -3,6 +3,9 @@ title: Drawer
 description: A menu that comes from the left.
 ---
 
+import Demo from '../../../components/Demo.astro';
+import Recording from '../../../components/Recording.astro';
+
 A menu that comes from the left, over the page. A button opens it, and on the phone so does a drag.
 
 Copy it into your app with `bunx sveltynx add Drawer`. It is yours from then on, so the menu's look is yours to change. See [`sveltynx add`](/components/sveltynx-add/). The part that moves, drags and closes is `DrawerHost`, which stays in `@sveltynx/kit`, with `getDrawer`.
@@ -14,38 +17,13 @@ import { getDrawer } from '@sveltynx/kit/components';
 
 ## Example
 
-```svelte title="src/routes/+layout.svelte" check="drawer/layout"
-<script lang="ts">
-	import '../app.css';
-	import Drawer from '#lib/components/ui/Drawer.svelte';
-	import type { LayoutProps } from './$types';
-
-	let { children }: LayoutProps = $props();
-</script>
-
-<Drawer>
-	{#snippet drawer()}
-		<a href="/" class="p-4"><text class="text-base text-foreground">Home</text></a>
-		<a href="/settings" class="p-4"><text class="text-base text-foreground">Settings</text></a>
-	{/snippet}
-	{@render children()}
-</Drawer>
-```
+<Demo name="drawer-layout" title="src/routes/+layout.svelte" screen />
 
 A page opens it with `getDrawer()`:
 
-```svelte title="src/routes/+page.svelte" check="drawer/page"
-<script lang="ts">
-	import { getDrawer } from '@sveltynx/kit/components';
-	import Button from '#lib/components/ui/Button.svelte';
+<Demo name="drawer-page" screen />
 
-	const drawer = getDrawer();
-</script>
-
-<view class="p-4">
-	<Button ontap={() => (drawer.open = true)}>Menu</Button>
-</view>
-```
+<Recording name="drawer" platforms={["android", "ios"]} caption="The drawer of the notes example, opened by a button" />
 
 ## Props
 

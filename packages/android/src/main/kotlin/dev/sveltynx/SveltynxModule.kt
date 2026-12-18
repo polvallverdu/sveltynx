@@ -35,10 +35,10 @@ class SveltynxModule(context: Context) : LynxModule(context) {
 		activity?.run { runOnUiThread(::updateProps) }
 	}
 
-	/** Whether the page took the changes of `sveltynx dev`. `DevServer.kt` asked it to. */
+	/** Whether the page took the changes of `sveltynx dev`. The development app (`dev/Client.kt`) asked it to. */
 	@LynxMethod
 	fun hotUpdated(done: Boolean) {
-		activity?.devServer?.updated(done)
+		activity?.dev?.updated(done)
 	}
 
 	@LynxMethod

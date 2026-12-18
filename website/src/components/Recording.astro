@@ -1,0 +1,73 @@
+---
+/**
+ * A short clip of a real app, from website/scripts/record. It loads nothing until it is played,
+ * has no sound, and never plays by itself.
+ */
+interface Props {
+	/** The clip's name: `public/recordings/<name>-<platform>.mp4` and `.jpg`. */
+	name: string;
+	/** What it shows, for a screen reader and as the caption. */
+	caption: string;
+	/** Which phones have a clip. */
+	platforms?: ("android" | "ios")[];
+}
+
+const { name, caption, platforms = ["android"] } = Astro.props;
+const labels = { android: "Android emulator", ios: "iPhone Simulator" };
+---
+
+<figure class="sx-recordings not-content">
+	<div class="sx-recordings__row">
+		{
+			platforms.map((platform) => (
+				<div class="sx-recording">
+					<video
+						src={`/recordings/${name}-${platform}.mp4`}
+						poster={`/recordings/${name}-${platform}.jpg`}
+						preload="none"
+						muted
+						playsinline
+						controls
+						width="360"
+						height="800"
+						aria-label={`${caption}, on the ${labels[platform]}`}
+					/>
+					<span class="sx-recording__label">{labels[platform]}</span>
+				</div>
+			))
+		}
+	</div>
+	<figcaption class="sx-caption">{caption}. A recording of the real app.</figcaption>
+</figure>
+
+<style is:global>
+	.sx-recordings {
+		margin-block: var(--sx-space-6);
+	}
+	.sx-recordings__row {
+		display: flex;
+		flex-wrap: wrap;
+		gap: var(--sx-space-4);
+	}
+	.sx-recording {
+		display: flex;
+		flex-direction: column;
+		gap: var(--sx-space-2);
+		width: min(15rem, 100%);
+	}
+	.sx-recording video {
+		display: block;
+		width: 100%;
+		height: auto;
+		aspect-ratio: 9 / 20;
+		object-fit: cover;
+		border: 1px solid var(--sx-border);
+		border-radius: var(--sx-radius-2xl);
+		background: var(--sx-muted);
+		box-shadow: var(--sx-shadow);
+	}
+	.sx-recording__label {
+		font-size: var(--sl-text-xs);
+		color: var(--sx-muted-fg);
+	}
+</style>

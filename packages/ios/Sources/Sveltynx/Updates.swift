@@ -143,6 +143,16 @@ final class Updates {
 		return folder(update.id).appendingPathComponent(name)
 	}
 
+	/// A file of the bundle that background tasks run: the one on the screen, else the last one that
+	/// got to a first screen. A task's launch is no try of an update.
+	func fileForTasks(_ name: String) -> URL? {
+		locked {
+			let id = current?.id ?? (state.tries == nil ? state.next : state.previous)
+			guard let update = id.flatMap(read), update.files[name] != nil, !isEmbedded(update, name) else { return nil }
+			return folder(update.id).appendingPathComponent(name)
+		}
+	}
+
 	// MARK: The website
 
 	/// Once for each start of the app, and not before the first screen, which it would slow down.

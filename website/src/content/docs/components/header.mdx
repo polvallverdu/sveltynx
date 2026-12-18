@@ -4,8 +4,7 @@ description: The top of a screen.
 ---
 
 import { Aside } from '@astrojs/starlight/components';
-import lightShot from '../../../assets/shots/header-light.png';
-import darkShot from '../../../assets/shots/header-dark.png';
+import Demo from '../../../components/Demo.astro';
 
 The top of a screen. Put it above a `<scroll-view>`, so it stays where it is.
 
@@ -17,32 +16,7 @@ import Header from '#lib/components/ui/Header.svelte';
 
 ## Example
 
-```svelte title="src/routes/+page.svelte" check="shots/header"
-<script lang="ts">
-	import { Icon } from '@sveltynx/kit/components';
-	import Button from '#lib/components/ui/Button.svelte';
-	import Header from '#lib/components/ui/Header.svelte';
-
-	const plus = ['M12 5v14', 'M5 12h14'];
-</script>
-
-<view class="flex flex-col">
-	<Header title="Notes">
-		{#snippet actions()}
-			<Button size="icon" variant="ghost" href="/notes/new" aria-label="New note">
-				{#snippet icon()}<Icon path={plus} class="text-foreground" />{/snippet}
-			</Button>
-		{/snippet}
-	</Header>
-	<Header title="Note" back="/" />
-</view>
-```
-
-<figure>
-	<img class="only-light" src={lightShot.src} width={lightShot.width / 2} height={lightShot.height / 2} alt="Header in light colors" />
-	<img class="only-dark" src={darkShot.src} width={darkShot.width / 2} height={darkShot.height / 2} alt="Header in dark colors" />
-	<figcaption>The website version, in Chrome. Not a phone.</figcaption>
-</figure>
+<Demo name="header" />
 
 ## Props
 
