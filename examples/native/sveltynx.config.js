@@ -16,7 +16,12 @@ export default defineConfig({
 		backgroundPlayback: process.env.MODULES_BACKGROUND === "true",
 	},
 	// MapLibre needs no key. MODULES_MAPS=google tries Google's, with GOOGLE_MAPS_ANDROID_API_KEY set.
-	maps: { android: process.env.MODULES_MAPS ?? "maplibre", userLocation: true },
+	// MODULES_MAPS_IOS=maplibre puts MapLibre in the iOS app instead of Apple's map.
+	maps: {
+		android: process.env.MODULES_MAPS ?? "maplibre",
+		ios: process.env.MODULES_MAPS_IOS ?? "apple",
+		userLocation: true,
+	},
 	// Google Play services, for the steps of the past. MODULES_PLAY_SERVICES=false leaves them out.
 	sensors: { pedometerPlayServicesEnabled: process.env.MODULES_PLAY_SERVICES !== "false" },
 	// The same, for what the user is doing.
