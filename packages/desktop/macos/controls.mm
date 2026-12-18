@@ -11,6 +11,7 @@ napi_value ReadUptime(napi_env env, napi_callback_info info);
 napi_value ReadMemoryLimit(napi_env env, napi_callback_info info);
 napi_value ReadBattery(napi_env env, napi_callback_info info);
 napi_value ReadNetwork(napi_env env, napi_callback_info info);
+napi_value LegacyDigest(napi_env env, napi_callback_info info);
 napi_value PresentDatePicker(napi_env env, napi_callback_info info);
 napi_value DismissDatePicker(napi_env env, napi_callback_info info);
 napi_value OpenBrowserWindow(napi_env env, napi_callback_info info);
@@ -502,6 +503,7 @@ NAPI_MODULE_INIT() {
         {"readMemoryLimit", nullptr, ReadMemoryLimit, nullptr, nullptr, nullptr, napi_default, nullptr},
         {"readBattery", nullptr, ReadBattery, nullptr, nullptr, nullptr, napi_default, nullptr},
         {"readNetwork", nullptr, ReadNetwork, nullptr, nullptr, nullptr, napi_default, nullptr},
+        {"legacyDigest", nullptr, LegacyDigest, nullptr, nullptr, nullptr, napi_default, nullptr},
         {"presentDatePicker", nullptr, PresentDatePicker, nullptr, nullptr, nullptr, napi_default, nullptr},
         {"dismissDatePicker", nullptr, DismissDatePicker, nullptr, nullptr, nullptr, napi_default, nullptr},
         {"openBrowserWindow", nullptr, OpenBrowserWindow, nullptr, nullptr, nullptr, napi_default, nullptr},

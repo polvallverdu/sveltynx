@@ -4,10 +4,10 @@ import {
 	openAuthSessionAsync,
 	type WebBrowserAuthSessionResult,
 } from "@sveltynx/web-browser";
-import { NativeError } from "sveltynx/module";
+import { NativeError, nativeModule } from "sveltynx/module";
 import type { DiscoveryDocument } from "./discovery.js";
 import { AuthError } from "./errors.js";
-import { isPhone } from "./platform.js";
+import { isDesktop, isPhone } from "./platform.js";
 import { TokenResponse } from "./tokens.js";
 
 export const CodeChallengeMethod = {
@@ -91,6 +91,10 @@ const toUrl = (bytes: Uint8Array) =>
 		.replaceAll("/", "_")
 		.replaceAll("=", "");
 const random = (size: number) => toUrl(crypto.getRandomValues(new Uint8Array(size)));
+const randomAsync = async (size: number) =>
+	isDesktop
+		? toUrl(await nativeModule("WebCrypto").callAsync<Uint8Array>("random", size))
+		: random(size);
 
 /** The `code_challenge` of a `code_verifier`: https://www.rfc-editor.org/rfc/rfc7636#section-4.2 */
 export const challenge = async (verifier: string): Promise<string> =>
@@ -108,13 +112,25 @@ export class AuthRequest implements AuthRequestConfig {
 	readonly prompt?: Prompt | Prompt[];
 	readonly extraParams: Record<string, string>;
 	readonly codeChallengeMethod = CodeChallengeMethod.S256;
-	readonly state: string;
 	/** Where the login starts, once `makeAuthUrlAsync` or `loadAsync` made it. */
 	url: string | null = null;
 	/** Your server needs it to exchange the code. Give it to nobody else. */
 	codeVerifier?: string;
 	codeChallenge?: string;
 	private issuer?: string;
+	private requestState?: string;
+	private preparing?: Promise<string>;
+
+	/** On desktop this is ready after preparation, or immediately when supplied in the config. */
+	get state(): string {
+		if (this.requestState === undefined) {
+			throw new NativeError(
+				"ERR_AUTH_REQUEST_NOT_READY",
+				"Prepare the sign-in request before reading its state",
+			);
+		}
+		return this.requestState;
+	}
 
 	constructor(config: AuthRequestConfig) {
 		const wrong = (message: string) => new NativeError("ERR_INVALID_ARGUMENT", message);
@@ -132,12 +148,24 @@ export class AuthRequest implements AuthRequestConfig {
 		this.scopes = config.scopes;
 		this.prompt = config.prompt;
 		this.extraParams = config.extraParams ?? {};
-		this.state = config.state || random(16);
+		this.requestState = config.state || (isDesktop ? undefined : random(16));
+	}
+
+	private prepare(): Promise<string> {
+		this.preparing ??= (async () => {
+			this.requestState ??= await randomAsync(16);
+			this.codeVerifier ??= isDesktop ? await randomAsync(32) : random(32);
+			const codeChallenge = await challenge(this.codeVerifier);
+			this.codeChallenge = codeChallenge;
+			return codeChallenge;
+		})().finally(() => {
+			this.preparing = undefined;
+		});
+		return this.preparing;
 	}
 
 	async getAuthRequestConfigAsync(): Promise<AuthRequestConfig & { codeChallenge: string }> {
-		this.codeVerifier ??= random(32);
-		this.codeChallenge = await challenge(this.codeVerifier);
+		const codeChallenge = await this.prepare();
 		return {
 			clientId: this.clientId,
 			redirectUri: this.redirectUri,
@@ -146,7 +174,7 @@ export class AuthRequest implements AuthRequestConfig {
 			prompt: this.prompt,
 			state: this.state,
 			codeChallengeMethod: this.codeChallengeMethod,
-			codeChallenge: this.codeChallenge,
+			codeChallenge,
 			extraParams: this.extraParams,
 		};
 	}
@@ -192,9 +220,10 @@ export class AuthRequest implements AuthRequestConfig {
 		{ url, ...options }: AuthRequestPromptOptions = {},
 	): Promise<AuthSessionResult> {
 		const start = url ?? this.url ?? (await this.makeAuthUrlAsync(discovery));
+		if (isDesktop && this.requestState === undefined) await this.prepare();
 		const { codeVerifier } = this;
 		const stored: Stored | undefined =
-			isPhone && codeVerifier
+			isPhone && !isDesktop && codeVerifier
 				? { config: this.config(), codeVerifier, url: start, issuer: this.issuer }
 				: undefined;
 		const before = stored && localStorage.getItem(STORED);
@@ -254,7 +283,7 @@ export class AuthRequest implements AuthRequestConfig {
 
 	/** @internal */
 	static async pending(): Promise<{ request: AuthRequest; result: AuthSessionResult } | null> {
-		if (!isPhone) return null;
+		if (!isPhone || isDesktop) return null;
 		const stored: Stored | null = JSON.parse(localStorage.getItem(STORED) ?? "null");
 		if (!stored) return null;
 		const result = await getPendingAuthSessionResultAsync();

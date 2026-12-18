@@ -1,5 +1,6 @@
 // Adapted from expo-crypto (Copyright 2015-present 650 Industries, Inc., MIT). See NOTICE.
 import { CryptoError } from "./error.js";
+import { secureRandomBytes } from "./random.js";
 import {
 	type AESDecryptOptions,
 	type AESEncryptOptions,
@@ -11,7 +12,6 @@ import {
 	type GCMTagByteLength,
 } from "./types.js";
 
-declare const crypto: { getRandomValues(bytes: Uint8Array): Uint8Array };
 declare function atob(text: string): string;
 declare function btoa(text: string): string;
 
@@ -75,7 +75,7 @@ export class AESEncryptionKey {
 	}
 
 	static async generate(size: AESKeySize = AESKeySize.AES256): Promise<AESEncryptionKey> {
-		return new AESEncryptionKey(crypto.getRandomValues(new Uint8Array(size / 8)));
+		return new AESEncryptionKey(await secureRandomBytes(size / 8));
 	}
 	static async import(bytes: Uint8Array): Promise<AESEncryptionKey>;
 	static async import(text: string, encoding: "hex" | "base64"): Promise<AESEncryptionKey>;
@@ -199,10 +199,7 @@ export const sealWith =
 			additionalData,
 		}: AESEncryptOptions = {},
 	): Promise<AESSealedData> => {
-		const iv =
-			"bytes" in nonce
-				? bytesOf(nonce.bytes)
-				: crypto.getRandomValues(new Uint8Array(nonce.length));
+		const iv = "bytes" in nonce ? bytesOf(nonce.bytes) : await secureRandomBytes(nonce.length);
 		const more = additionalData === undefined ? undefined : bytesOf(additionalData);
 		const data = await seal(await key.bytes(), iv, bytesOf(plaintext), tagLength, more);
 		const made = data.length - bytesOf(plaintext).length;

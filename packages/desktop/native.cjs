@@ -1,5 +1,6 @@
 const { createBrowser } = require("./browser.cjs");
 const { createClipboard } = require("./clipboard.cjs");
+const { createCrypto, createWebCrypto } = require("./crypto.cjs");
 const { createDialogs } = require("./dialogs.cjs");
 const { createLocalization } = require("./localization.cjs");
 const { createNetwork } = require("./network.cjs");
@@ -17,7 +18,11 @@ function registerNativeModules(lynx, window, controls, globalProps = {}, config 
 			...(snapshot && { snapshot }),
 		});
 	};
-	const modules = new Map([["Dialogs", createDialogs(lynx, window, controls)]]);
+	const modules = new Map([
+		["Dialogs", createDialogs(lynx, window, controls)],
+		["WebCrypto", createWebCrypto()],
+		["Crypto", createCrypto(controls)],
+	]);
 	if (controls) {
 		modules.set("Clipboard", createClipboard(lynx, controls, notify));
 		modules.set("Haptics", createHaptics(controls));
@@ -58,9 +63,17 @@ function registerNativeModules(lynx, window, controls, globalProps = {}, config 
 			};
 		}
 		try {
-			return { value: (await invoke(...args)) ?? null };
+			const value = await invoke(...args);
+			return Buffer.isBuffer(value)
+				? { value: { $bytes: value.toString("base64") }, bytes: true }
+				: { value: value ?? null };
 		} catch (error) {
-			return { error: { code: "ERR_DESKTOP_MODULE", message: String(error.message ?? error) } };
+			return {
+				error: {
+					code: error.nativeCode ?? "ERR_DESKTOP_MODULE",
+					message: String(error.message ?? error),
+				},
+			};
 		}
 	});
 
