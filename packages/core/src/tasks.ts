@@ -30,7 +30,7 @@ interface Run extends TaskBody {
 	id: number;
 }
 
-declare const lynx: { __presetData?: { sveltynxTasks?: boolean } } | undefined;
+declare const lynx: { __presetData?: { sveltynxTasks?: boolean | number } } | undefined;
 declare const console: { warn(...values: unknown[]): void };
 
 const tasks = new Map<string, TaskExecutor<never>>();
@@ -60,8 +60,11 @@ export function defineTask<Data = unknown>(name: string, executor: TaskExecutor<
 export const isTaskDefined = (name: string): boolean => tasks.has(name);
 
 /** Whether this engine is the one that runs tasks, without a page. */
-export const isTaskRuntime = (): boolean =>
-	typeof lynx !== "undefined" && lynx?.__presetData?.sveltynxTasks === true;
+export const isTaskRuntime = (): boolean => {
+	const flag = typeof lynx === "undefined" ? undefined : lynx?.__presetData?.sveltynxTasks;
+	// Lynx on iOS bridges the native boolean in preset data as the number 1.
+	return flag === true || flag === 1;
+};
 
 let listening: Subscription | undefined;
 

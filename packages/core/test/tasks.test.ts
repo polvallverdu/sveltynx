@@ -6,7 +6,7 @@ import { expect, test } from "bun:test";
  */
 const calls: unknown[][] = [];
 let deliver: ((batch: unknown[]) => void) | undefined;
-const presetData = { sveltynxTasks: false };
+const presetData: { sveltynxTasks: boolean | number } = { sveltynxTasks: false };
 Object.assign(globalThis, {
 	lynx: { __presetData: presetData },
 	NativeModules: {
@@ -67,6 +67,8 @@ test("loads nothing in the app's own page", async () => {
 
 test("in the engine of tasks, loads the file and then says which tasks it has", async () => {
 	presetData.sveltynxTasks = true;
+	expect(isTaskRuntime()).toBe(true);
+	presetData.sveltynxTasks = 1;
 	await runTasks(async () => {
 		defineTask("late", () => "late");
 	});

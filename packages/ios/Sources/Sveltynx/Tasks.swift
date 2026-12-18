@@ -130,6 +130,10 @@ public enum Tasks {
 						self.ready(failure: "The bundle could not be decoded")
 						return
 					}
+					if let error = bundle.errorMsg() {
+						self.ready(failure: error)
+						return
+					}
 					fresh.evaluateTemplateBundle(
 						"/app-service.js", widthBundle: bundle, withJSFile: "/app-service.js")
 				case .failure(let error):
@@ -151,7 +155,7 @@ public enum Tasks {
 	}
 
 	nonisolated func runtime(_ runtime: LynxBackgroundRuntime, didReceiveError error: Error) {
-		NSLog("[sveltynx] A background task's JavaScript failed: %@", error.localizedDescription)
+		NSLog("[sveltynx] A background task's JavaScript failed: %@", (error as? LynxError)?.summaryMessage ?? error.localizedDescription)
 	}
 
 	/// JavaScript loaded the app's tasks.
