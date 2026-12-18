@@ -114,6 +114,10 @@ export interface Config {
 		/** The app's page in the Play Store. `@sveltynx/store-review` opens it. */
 		playStoreUrl?: string;
 	};
+	macos?: {
+		/** Adds or overrides native module settings and permission messages in the macOS Info.plist. */
+		infoPlist?: Record<string, unknown>;
+	};
 	ios?: {
 		/** Goes into Info.plist, over what the modules put there, such as `NSCameraUsageDescription`. */
 		infoPlist?: Record<string, unknown>;
@@ -129,7 +133,7 @@ export interface ResolvedConfig
 	extends Required<
 		Omit<
 			Config,
-			"icon" | "splash" | "updates" | "media" | "sensors" | "sharing" | "android" | "ios"
+			"icon" | "splash" | "updates" | "media" | "sensors" | "sharing" | "android" | "ios" | "macos"
 		>
 	> {
 	sensors: { pedometerPlayServicesEnabled: boolean };
@@ -145,6 +149,7 @@ export interface ResolvedConfig
 		recording: string | false;
 	};
 	android: { googleServicesFile: string | undefined; playStoreUrl: string | undefined };
+	macos: Required<NonNullable<Config["macos"]>>;
 	ios: Required<Omit<NonNullable<Config["ios"]>, "appStoreUrl">> & {
 		appStoreUrl: string | undefined;
 	};
@@ -276,6 +281,7 @@ export async function readConfig(root: string): Promise<ResolvedConfig> {
 			},
 		},
 		android: { googleServicesFile, playStoreUrl: config.android?.playStoreUrl },
+		macos: { infoPlist: config.macos?.infoPlist ?? {} },
 		ios: {
 			infoPlist: {},
 			entitlements: {},

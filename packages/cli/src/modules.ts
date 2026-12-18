@@ -8,9 +8,11 @@ export interface NativeManifest {
 	android?: string;
 	macos?: {
 		/** The folder with Swift sources compiled into a desktop camera processor library. */
-		path: string;
+		path?: string;
 		/** CameraView processor names and their Objective-C classes. */
-		frameProcessors: Record<string, string>;
+		frameProcessors?: Record<string, string>;
+		/** Goes into the macOS app's Info.plist, including permission messages. */
+		infoPlist?: Record<string, unknown>;
 	};
 	ios?: {
 		/** The folder with the Swift files. */

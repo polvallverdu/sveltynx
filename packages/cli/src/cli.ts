@@ -8,9 +8,10 @@ import { addComponents } from "./add.js";
 import { connectPhones, runAndroid, syncAndroid } from "./android.js";
 import { buildForStore, checkStore, createKey } from "./android-store.js";
 import { readConfig } from "./config.js";
+import { prepareMacRuntime } from "./desktop-macos.js";
 import { runIos, syncIos } from "./ios.js";
 import { appleProblems, buildForAppStore, checkAppStore } from "./ios-store.js";
-import { findModules } from "./modules.js";
+import { findModules, type NativePackage } from "./modules.js";
 import { type Ports, runningPorts, takePorts } from "./ports.js";
 import { runTheme } from "./theme-command.js";
 import { describeBundle, prepareUpdate } from "./updates.js";
@@ -128,14 +129,16 @@ async function buildDesktopSQLite(
 	return addon;
 }
 
-async function buildDesktopFrameProcessors(desktop: string) {
+async function buildDesktopFrameProcessors(desktop: string, modules: NativePackage[]) {
 	const names = new Set<string>();
 	const libraries = [];
-	for (const { id, name, manifest, folder } of findModules(root)) {
+	for (const { id, name, manifest, folder } of modules) {
 		if (!manifest.macos) continue;
 		const { path: sources, frameProcessors } = manifest.macos;
-		const entries = Object.entries(frameProcessors);
+		const entries = Object.entries(frameProcessors ?? {});
 		if (!entries.length) continue;
+		if (!sources)
+			throw new Error(`The macOS camera frame processors in ${name} need a source path`);
 		for (const [name, className] of entries) {
 			if (!name || typeof className !== "string" || !className) {
 				throw new Error("macos.frameProcessors needs nonempty names and Objective-C classes");
@@ -230,16 +233,16 @@ async function main(): Promise<void> {
 		return finish(start(bin(fromApp, "vite"), ["build"], { SVELTYNX_UPDATE: update }));
 	}
 	if (command === "desktop") {
-		const lynxtron = bin(fromApp, "@lynx-js/lynxtron", "lynxtron");
 		const nativeModules = createRequire(import.meta.url).resolve("@sveltynx/desktop");
 		const host = path.dirname(nativeModules);
 		await finish(rspeedy("build"));
 		const desktop = path.join(root, ".sveltynx", "desktop");
 		fs.mkdirSync(desktop, { recursive: true });
+		const macModules = process.platform === "darwin" ? findModules(root) : undefined;
 		let controls: string | undefined;
 		let sqlite: string | undefined;
 		let frameProcessors: Awaited<ReturnType<typeof buildDesktopFrameProcessors>> | undefined;
-		if (process.platform === "darwin") {
+		if (macModules) {
 			const headers = fromApp.resolve
 				.paths("@lynx-js/lynx-library-headers")
 				?.map((folder) => path.join(folder, "@lynx-js", "lynx-library-headers", "include"))
@@ -330,7 +333,7 @@ async function main(): Promise<void> {
 					),
 				);
 				sqlite = await buildDesktopSQLite(headers, host, desktop);
-				frameProcessors = await buildDesktopFrameProcessors(desktop);
+				frameProcessors = await buildDesktopFrameProcessors(desktop, macModules);
 			}
 		}
 		fs.copyFileSync(path.join(host, "launcher.cjs"), path.join(desktop, "main.cjs"));
@@ -363,7 +366,12 @@ async function main(): Promise<void> {
 				link: values.link,
 			}),
 		);
-		const child = start(lynxtron, [desktop]);
+		const child = macModules
+			? spawn(await prepareMacRuntime(fromApp, desktop, config, macModules), [desktop], {
+					cwd: root,
+					stdio: "inherit",
+				})
+			: start(bin(fromApp, "@lynx-js/lynxtron", "lynxtron"), [desktop]);
 		const stop = () => child.kill();
 		process.on("SIGINT", stop);
 		process.on("SIGTERM", stop);

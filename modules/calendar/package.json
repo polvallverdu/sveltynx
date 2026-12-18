@@ -19,6 +19,14 @@
   ],
   "sveltynx": {
     "android": "android",
+    "macos": {
+      "infoPlist": {
+        "NSCalendarsUsageDescription": "Allow this app to access your calendars.",
+        "NSCalendarsFullAccessUsageDescription": "Allow this app to read and edit your calendars.",
+        "NSRemindersUsageDescription": "Allow this app to access your reminders.",
+        "NSRemindersFullAccessUsageDescription": "Allow this app to read and edit your reminders."
+      }
+    },
     "ios": {
       "path": "ios",
       "modules": {

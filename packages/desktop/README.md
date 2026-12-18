@@ -2,6 +2,8 @@
 
 Run `sveltynx desktop` from a Sveltynx app to build its Lynx bundle and open it in Lynxtron. Add `@lynx-js/lynxtron@0.0.34` as an app dev dependency. On macOS, add `@lynx-js/lynx-library-headers@0.0.34` and use the Xcode toolchain to build the AppKit controls. Use `--link <url>` to open a route by deep link.
 
+On macOS the CLI copies the Lynxtron runtime into `.sveltynx/desktop/runtime` and ad-hoc signs that copy. The app uses the configured name, bundle ID, version, and icon. Native packages can declare `sveltynx.macos.infoPlist` in their package manifests. Override those permission messages from `macos.infoPlist` in `sveltynx.config.js`. Calendar, Camera and ImagePicker provide defaults, and `media.recording` supplies the configured microphone message. Notes launched from a signed copy with its app icon and Calendar permission descriptions. The original Lynxtron bundle stayed intact.
+
 The launcher reads `server` from `sveltynx.config.js`. It keeps app settings, local storage and route history in the generated `.sveltynx/desktop` directory. The HTTP bridge accepts HTTP(S) requests across origins. It keeps cookies for the configured app origin in memory for the lifetime of the window and strips authorization headers on cross-origin redirects.
 
 ## macOS port status
@@ -28,6 +30,6 @@ The launcher reads `server` from `sveltynx.config.js`. It keeps app settings, lo
 - Network reports the primary interface and its IPv4 address when present. As on iOS, the reported internet reachability follows connection state. Battery reports unknown state and a level of `-1` on Macs without an internal battery. Device reports root status for the running process.
 - Notes has an initial desktop sidebar for signed-in routes. The signed-in layout, full keyboard workflows, screen-reader behavior and distributable packaging need further verification.
 
-The unsigned macOS arm64 packaging trial with `@lynx-js/lynxtron-builder@0.0.34` failed with `Unable to locate a Lynxtron fuse wire in the target binary`. Lynxtron's own read-only fuse API returned the same error for the original release and DevTool framework binaries. Development launches work on this version. Distribution needs a runtime with a valid fuse wire.
+The unsigned macOS arm64 packaging trial with `@lynx-js/lynxtron-builder@0.0.34` failed with `Unable to locate a Lynxtron fuse wire in the target binary`. Lynxtron's own read-only fuse API returned the same error for the original release and DevTool framework binaries. Development launches work on this version. A signed local runtime loaded a minimal app embedded under `Contents/Resources/app` without the builder. Packaging a complete Sveltynx app with that layout and verifying distribution are pending.
 
 Windows comes after macOS. Linux is last.
