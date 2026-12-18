@@ -1,9 +1,12 @@
 package dev.sveltynx
 
 import android.app.Application
+import com.facebook.animated.giflite.GifDecoder
 import com.facebook.drawee.backends.pipeline.Fresco
+import com.facebook.imageformat.DefaultImageFormats
 import com.facebook.imagepipeline.core.ImagePipelineConfig
 import com.facebook.imagepipeline.core.MemoryChunkType
+import com.facebook.imagepipeline.decoder.ImageDecoderConfig
 import com.lynx.service.image.LynxImageService
 import com.lynx.service.log.LynxLogService
 import com.lynx.tasm.LynxEnv
@@ -21,6 +24,13 @@ open class SveltynxApplication : Application() {
 			// Its native code is left out, see build.gradle.kts.
 			ImagePipelineConfig.newBuilder(this)
 				.setMemoryChunkType(MemoryChunkType.BUFFER_MEMORY)
+				// Pictures that move. Fresco's own readers of them are native code too.
+				.setImageDecoderConfig(
+					ImageDecoderConfig.newBuilder()
+						.overrideDecoder(DefaultImageFormats.GIF, GifDecoder())
+						.overrideDecoder(DefaultImageFormats.WEBP_ANIMATED, AnimatedWebpDecoder())
+						.build(),
+				)
 				.experiment().setNativeCodeDisabled(true)
 				.build(),
 			null,

@@ -43,8 +43,9 @@
 	};
 	const sizes = { default: 'h-12 px-5', sm: 'h-10 px-3', icon: 'h-12 w-12' };
 
+	// Lynx lets a flex item shrink below its content, which would break the label inside a word.
 	const box = $derived(
-		`flex flex-row items-center justify-center gap-2 rounded-lg active:opacity-70 ${boxes[variant]} ${sizes[size]} ${disabled ? 'opacity-50' : ''} ${className}`
+		`flex shrink-0 flex-row items-center justify-center gap-2 rounded-lg active:opacity-70 ${boxes[variant]} ${sizes[size]} ${disabled ? 'opacity-50' : ''} ${className}`
 	);
 </script>
 

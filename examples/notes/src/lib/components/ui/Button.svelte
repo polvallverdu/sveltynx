@@ -99,8 +99,9 @@
 	const stretch = swift.frame({ maxWidth: Infinity });
 	// The heights of `sizes`.
 	const heights = { default: 48, sm: 40, lg: 56, icon: 48 };
+	// Lynx lets a flex item shrink below its content, which would break the label inside a word.
 	const box = $derived(
-		`flex flex-row items-center justify-center gap-2 rounded-lg transition-transform duration-100 active:scale-95 active:opacity-80 ${boxes[variant]} ${sizes[size]} ${disabled ? 'opacity-50' : ''} ${className}`
+		`flex shrink-0 flex-row items-center justify-center gap-2 rounded-lg transition-transform duration-100 active:scale-95 active:opacity-80 ${boxes[variant]} ${sizes[size]} ${disabled ? 'opacity-50' : ''} ${className}`
 	);
 </script>
 

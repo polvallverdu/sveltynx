@@ -353,7 +353,8 @@
 			onpictureinpicturestop={() => shownEvents.push('pictureinpicturestop')}
 		/>
 	</view>
-	<view class="flex flex-row gap-3">
+	<!-- Five buttons do not fit in one line on a phone. -->
+	<view class="flex flex-row flex-wrap items-center gap-3">
 		<Button variant="outline" ontap={() => (faded = !faded)}>{faded ? 'Show' : 'Fade'}</Button>
 		<Button variant="outline" ontap={() => (captioned.playing ? captioned.pause() : captioned.play())}>
 			{captioned.playing ? 'Pause' : 'Play'}

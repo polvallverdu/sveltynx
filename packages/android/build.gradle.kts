@@ -33,7 +33,9 @@ dependencies {
 	// 16 KB memory pages that Google Play asks for. It works without them, with
 	// our own `Bitmaps`.
 	val fresco = "2.6.0"
-	for (name in listOf("animated-base", "fresco")) {
+	// GIF and moving WebP pictures: `animated-gif-lite` reads GIF with Android's own `Movie`, and
+	// `AnimatedWebp.kt` reads WebP. Fresco's `animated-gif` and `animated-webp` are native code.
+	for (name in listOf("animated-base", "animated-gif-lite", "fresco")) {
 		implementation("com.facebook.fresco:$name:$fresco") {
 			for (part in listOf("imagepipeline-native", "nativeimagefilters", "nativeimagetranscoder")) {
 				exclude("com.facebook.fresco", part)

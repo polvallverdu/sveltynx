@@ -126,7 +126,7 @@ Left from this part:
 - Lynx's own `<svg>` library has no build for x86_64 emulators, so it draws nothing there. `Icon` is
   an element of ours and works everywhere.
 - Rules in `@media` do nothing on the phone.
-- Pictures that move, such as GIF, have not been tried.
+- Moving APNG pictures have not been tried on Android.
 - Lynx's Tailwind preset is for Tailwind 3. Tailwind 4 is untested.
 
 ## Measurements
