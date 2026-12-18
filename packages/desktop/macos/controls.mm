@@ -8,6 +8,8 @@
 napi_value InitializeNotifications(napi_env env, napi_callback_info info);
 napi_value NotificationRequest(napi_env env, napi_callback_info info);
 napi_value NotificationEvents(napi_env env, napi_callback_info info);
+napi_value MailClients(napi_env env, napi_callback_info info);
+napi_value MailRequest(napi_env env, napi_callback_info info);
 napi_value LocationRequest(napi_env env, napi_callback_info info);
 napi_value LocationEvents(napi_env env, napi_callback_info info);
 napi_value SpeechRequest(napi_env env, napi_callback_info info);
@@ -399,6 +401,8 @@ NAPI_MODULE_INIT() {
         {"initializeNotifications", nullptr, InitializeNotifications, nullptr, nullptr, nullptr, napi_default, nullptr},
         {"notificationRequest", nullptr, NotificationRequest, nullptr, nullptr, nullptr, napi_default, nullptr},
         {"notificationEvents", nullptr, NotificationEvents, nullptr, nullptr, nullptr, napi_default, nullptr},
+        {"mailClients", nullptr, MailClients, nullptr, nullptr, nullptr, napi_default, nullptr},
+        {"mailRequest", nullptr, MailRequest, nullptr, nullptr, nullptr, napi_default, nullptr},
         {"locationRequest", nullptr, LocationRequest, nullptr, nullptr, nullptr, napi_default, nullptr},
         {"locationEvents", nullptr, LocationEvents, nullptr, nullptr, nullptr, napi_default, nullptr},
         {"speechRequest", nullptr, SpeechRequest, nullptr, nullptr, nullptr, napi_default, nullptr},

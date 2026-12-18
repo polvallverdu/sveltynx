@@ -3,6 +3,8 @@ export type MailClient = {
 	label: string;
 	/** On Android. */
 	packageName?: string;
+	/** On macOS. */
+	bundleIdentifier?: string;
 	/** On iOS. */
 	url?: string;
 };
@@ -14,7 +16,7 @@ export type MailComposerOptions = {
 	bccRecipients?: string[];
 	subject?: string;
 	body?: string;
-	/** Whether the body is HTML. On iOS only. */
+	/** Whether the body is HTML. Supported on iOS and macOS. */
 	isHtml?: boolean;
 	/** `file://` addresses of files in the app's own folders. */
 	attachments?: string[];

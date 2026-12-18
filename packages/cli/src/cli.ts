@@ -317,6 +317,7 @@ async function main(): Promise<void> {
 							path.join(host, "macos", "localization.mm"),
 							path.join(host, "macos", "location.mm"),
 							path.join(host, "macos", "notifications.mm"),
+							path.join(host, "macos", "mail-composer.mm"),
 							path.join(host, "macos", "system.mm"),
 							path.join(host, "macos", "picker.mm"),
 							path.join(host, "macos", "browser.mm"),
@@ -365,6 +366,7 @@ async function main(): Promise<void> {
 			backgroundPlayback: config.media.backgroundPlayback,
 			recording: Boolean(config.media.recording),
 			notifications: macModules?.some((module) => module.name === "@sveltynx/notifications"),
+			mailComposer: macModules?.some((module) => module.name === "@sveltynx/mail-composer"),
 			link: values.link,
 		};
 		if (values.package && macModules) {

@@ -22,6 +22,7 @@ export interface DesktopFiles {
 	backgroundPlayback: boolean;
 	recording: boolean;
 	notifications?: boolean;
+	mailComposer?: boolean;
 	link?: string;
 }
 
