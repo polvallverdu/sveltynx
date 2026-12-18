@@ -47,7 +47,7 @@ open class SveltynxAppDelegate: UIResponder, UIApplicationDelegate {
 enum Runtime {
 	private static var started = false
 
-	/// Starts Lynx once, and puts the app's network in the place of Lynx's.
+	/// Starts Lynx once, and gives it the app's network and pictures.
 	static func start() {
 		guard !started else { return }
 		started = true
@@ -57,5 +57,6 @@ enum Runtime {
 		// Without it, what JavaScript says with `console` is not in the phone's log.
 		if Settings.isDebug { InitLynxLog(true) }
 		Http.install()
+		PictureService.install()
 	}
 }

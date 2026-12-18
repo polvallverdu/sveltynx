@@ -168,15 +168,7 @@ It has to be a Mac. Keep the `.p8` file as a secret there, and set these instead
 | `SVELTYNX_APPLE_KEY_ID` | The Key ID |
 | `SVELTYNX_APPLE_KEY_ISSUER` | The Issuer ID |
 
-### What Apple could still refuse
-
-Lynx shows pictures with SDWebImage, a library that Apple has on [a list](https://developer.apple.com/support/third-party-SDK-requirements/) of those that need a privacy manifest and a signature of who made them. Lynx brings it with neither. Sveltynx adds the manifest to your app, but cannot sign in the name of others. If Apple answers with `ITMS-91065: Missing signature`, the way that others report is to sign the library with a certificate of your own and build again. Make the certificate in Xcode, under **Settings > Accounts > Manage Certificates > + > Apple Distribution**:
-
-```sh
-codesign --timestamp -s "Apple Distribution" ~/Library/Caches/sveltynx/ios-packages/artifacts/lynx-spm/SDWebImage/SDWebImage.xcframework
-```
-
-Lynx's tools for developers are in the app too, though nothing opens them. Apps with extensions, such as widgets, cannot be built with `--store` yet.
+Apps with extensions, such as widgets, cannot be built with `--store` yet.
 
 <Aside title="What has been tried">
 The notes example and the one with all native modules were built for real iPhones and passed the checks. The signature, the `.ipa`, the upload and what Apple says about the app were not tried, as there was no account. No iPhone has run it.
