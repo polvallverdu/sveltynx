@@ -88,7 +88,7 @@ export class DevServer {
 			.split("\n")
 			.flatMap((line) => {
 				const [, before, row, column] = /^(\s*at .*?)\(?[^\s(]*?:(\d+):(\d+)\)?$/.exec(line) ?? [];
-				if (!row || !column) return line;
+				if (!row || !column || Number(row) < 1) return line;
 				const found = originalPositionFor(map, {
 					line: Number(row),
 					column: Math.max(0, Number(column) - 1),

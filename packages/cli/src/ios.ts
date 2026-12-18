@@ -9,7 +9,7 @@ import { nativePackages, packageList } from "./dev-app.js";
 import { iconKey, iosAlternateIconName, iosIcons, writeIcons } from "./icons.js";
 import { syncIosSharing } from "./ios-sharing.js";
 import { findModules, swiftPackage } from "./modules.js";
-import { PHONE_PORTS, type Ports } from "./ports.js";
+import type { Ports } from "./ports.js";
 
 const escapeXml = (text: string) =>
 	text.replace(/[&<>"']/g, (character) => `&#${character.charCodeAt(0)};`);
@@ -267,10 +267,6 @@ ${alternateIcons(config)}`,
 		SveltynxServer: config.server,
 		// What `@sveltynx/store-review` opens.
 		...(config.ios.appStoreUrl && { SveltynxAppStoreUrl: config.ios.appStoreUrl }),
-		SveltynxDevBundle: `http://localhost:${PHONE_PORTS.native}`,
-		SveltynxDevServer: `http://localhost:${PHONE_PORTS.web}`,
-		// What the development app compares with the project's packages.
-		SveltynxNativePackages: packageList(nativePackages(root).ios),
 	});
 	const shortcuts = shortcutItems(config);
 	if (shortcuts.length) merge(info, { UIApplicationShortcutItems: shortcuts });
@@ -287,6 +283,17 @@ ${alternateIcons(config)}`,
 		if (typeof value === "string") info[key] = value.replaceAll("$(PRODUCT_NAME)", config.name);
 	}
 	w("Info.plist", plistFile(info));
+	const debugInfo = structuredClone(info);
+	merge(debugInfo, {
+		NSLocalNetworkUsageDescription: "Connect to the development server on your computer.",
+		SveltynxNativePackages: packageList(nativePackages(root).ios),
+	});
+	const urlTypes = Array.isArray(debugInfo.CFBundleURLTypes) ? debugInfo.CFBundleURLTypes : [];
+	debugInfo.CFBundleURLTypes = [
+		...urlTypes,
+		{ CFBundleURLName: "sveltynx-dev", CFBundleURLSchemes: ["sveltynx-dev"] },
+	];
+	w("Info.Debug.plist", plistFile(debugInfo));
 	if (server?.protocol === "https:") {
 		merge(entitlements, {
 			"com.apple.developer.associated-domains": [`applinks:${server.hostname}`],
