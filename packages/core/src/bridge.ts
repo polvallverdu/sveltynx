@@ -48,10 +48,18 @@ function connect(): Context {
 	return connected;
 }
 
+/** Where `background.ts` puts its calls, so that code on the background thread makes them itself. */
+export const DIRECT = Symbol.for("sveltynx.calls");
+
 export function call<Name extends keyof Calls>(
 	name: Name,
 	...args: Parameters<Calls[Name]>
 ): Promise<ReturnType<Calls[Name]>> {
+	const direct = (globalThis as { [DIRECT]?: Record<string, (...args: unknown[]) => unknown> })[
+		DIRECT
+	];
+	if (direct)
+		return Promise.resolve().then(() => direct[name]?.(...args) as ReturnType<Calls[Name]>);
 	context ??= connect();
 	const id = ++lastId;
 	return new Promise((resolve, reject) => {

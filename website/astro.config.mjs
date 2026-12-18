@@ -38,6 +38,7 @@ export default defineConfig({
 						"guides/sign-in",
 						"guides/camera",
 						"guides/notifications",
+						"guides/background-tasks",
 						"guides/sqlite",
 						"guides/languages",
 						"guides/sound",

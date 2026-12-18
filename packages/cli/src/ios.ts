@@ -319,6 +319,8 @@ CURRENT_PROJECT_VERSION = ${config.build}
 		SveltynxDevServer: `http://localhost:${PHONE_PORTS.web}`,
 	});
 	if (config.media.backgroundPlayback) merge(info, { UIBackgroundModes: ["audio"] });
+	if (config.location.isIosBackgroundLocationEnabled)
+		merge(info, { UIBackgroundModes: ["location"] });
 	if (config.media.recording) merge(info, { NSMicrophoneUsageDescription: config.media.recording });
 	merge(info, config.ios.infoPlist);
 	const sharing = config.sharing.ios;

@@ -13,6 +13,7 @@ import androidx.core.app.NotificationManagerCompat
 import androidx.lifecycle.Lifecycle
 import dev.sveltynx.Module
 import dev.sveltynx.ModuleError
+import dev.sveltynx.Tasks
 import java.util.UUID
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -106,6 +107,11 @@ class NotificationsModule : Module() {
 		}
 		asyncFunction("deleteCategory") { args -> categories.delete(args.string(0)) }
 
+		asyncFunction("registerTask") { args ->
+			Push.canRunTasks()
+			Tasks.register(context, args.string(0), TASK, emptyMap())
+		}
+		asyncFunction("unregisterTask") { args -> Tasks.unregister(context, args.string(0)) }
 		asyncFunction("pushToken") { Push.token() }
 		asyncFunction("unregister") { Push.unregister() }
 
@@ -149,3 +155,6 @@ class NotificationsModule : Module() {
 
 	private fun exactPermission() = permissionResponse(if (schedule.canBeExact) "granted" else "denied", true)
 }
+
+/** The kind of the tasks that a push runs, as in Expo. */
+internal const val TASK = "remote-notification"

@@ -49,6 +49,10 @@
       "types": "./dist/device/native.d.ts",
       "default": "./dist/device/web.js"
     },
+    "./tasks": {
+      "types": "./dist/tasks.d.ts",
+      "default": "./dist/tasks.js"
+    },
     "./module": {
       "types": "./dist/module.d.ts",
       "default": "./dist/module.js"

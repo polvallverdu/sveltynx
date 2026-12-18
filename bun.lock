@@ -11,22 +11,21 @@
         "typescript": "catalog:",
       },
     },
-    "examples/_media": {
-      "name": "@sveltynx-internal/example-media-scratch",
+    "examples/background": {
+      "name": "@sveltynx-internal/example-background",
       "devDependencies": {
-        "@lynx-js/tailwind-preset": "^0.6.0",
         "@sveltejs/adapter-node": "^6.0.7",
         "@sveltejs/kit": "catalog:",
         "@sveltejs/vite-plugin-svelte": "catalog:",
-        "@sveltynx/audio": "workspace:^",
-        "@sveltynx/audio-api": "workspace:^",
+        "@sveltynx/background-task": "workspace:^",
         "@sveltynx/cli": "workspace:^",
         "@sveltynx/kit": "workspace:^",
-        "postcss": "^8.5.0",
+        "@sveltynx/location": "workspace:^",
+        "@sveltynx/notifications": "workspace:^",
+        "@sveltynx/task-manager": "workspace:^",
         "svelte": "catalog:",
         "svelte-check": "^4.8.1",
         "sveltynx": "workspace:^",
-        "tailwindcss": "^3.4.19",
         "typescript": "catalog:",
         "vite": "catalog:",
       },
@@ -221,6 +220,20 @@
       "version": "0.0.0",
       "dependencies": {
         "@sveltynx/web-browser": "workspace:^",
+      },
+      "devDependencies": {
+        "sveltynx": "workspace:^",
+        "typescript": "catalog:",
+      },
+      "peerDependencies": {
+        "sveltynx": "workspace:^",
+      },
+    },
+    "modules/background-task": {
+      "name": "@sveltynx/background-task",
+      "version": "0.0.0",
+      "dependencies": {
+        "@sveltynx/task-manager": "workspace:^",
       },
       "devDependencies": {
         "sveltynx": "workspace:^",
@@ -545,6 +558,17 @@
     },
     "modules/store-review": {
       "name": "@sveltynx/store-review",
+      "version": "0.0.0",
+      "devDependencies": {
+        "sveltynx": "workspace:^",
+        "typescript": "catalog:",
+      },
+      "peerDependencies": {
+        "sveltynx": "workspace:^",
+      },
+    },
+    "modules/task-manager": {
+      "name": "@sveltynx/task-manager",
       "version": "0.0.0",
       "devDependencies": {
         "sveltynx": "workspace:^",
@@ -1182,9 +1206,9 @@
 
     "@sveltejs/vite-plugin-svelte": ["@sveltejs/vite-plugin-svelte@7.3.3", "", { "dependencies": { "obug": "^3.0.0", "vitefu": "^1.1.2" }, "peerDependencies": { "svelte": "^5.46.4", "vite": "^8.0.0-beta.7 || ^8.0.0" } }, "sha512-DRlbdAR4JPByiz+9MIUCS101Mx5xLHRAdj85qc0QJurwjsaS+0wt+pyDPqi7iN957mo+LqVqgKeN/F9iv7vqeQ=="],
 
-    "@sveltynx-internal/example-hello": ["@sveltynx-internal/example-hello@workspace:examples/hello"],
+    "@sveltynx-internal/example-background": ["@sveltynx-internal/example-background@workspace:examples/background"],
 
-    "@sveltynx-internal/example-media-scratch": ["@sveltynx-internal/example-media-scratch@workspace:examples/_media"],
+    "@sveltynx-internal/example-hello": ["@sveltynx-internal/example-hello@workspace:examples/hello"],
 
     "@sveltynx-internal/example-native": ["@sveltynx-internal/example-native@workspace:examples/native"],
 
@@ -1213,6 +1237,8 @@
     "@sveltynx/audio-api": ["@sveltynx/audio-api@workspace:modules/audio-api"],
 
     "@sveltynx/auth-session": ["@sveltynx/auth-session@workspace:modules/auth-session"],
+
+    "@sveltynx/background-task": ["@sveltynx/background-task@workspace:modules/background-task"],
 
     "@sveltynx/battery": ["@sveltynx/battery@workspace:modules/battery"],
 
@@ -1275,6 +1301,8 @@
     "@sveltynx/sqlite": ["@sveltynx/sqlite@workspace:modules/sqlite"],
 
     "@sveltynx/store-review": ["@sveltynx/store-review@workspace:modules/store-review"],
+
+    "@sveltynx/task-manager": ["@sveltynx/task-manager@workspace:modules/task-manager"],
 
     "@sveltynx/updates": ["@sveltynx/updates@workspace:modules/updates"],
 

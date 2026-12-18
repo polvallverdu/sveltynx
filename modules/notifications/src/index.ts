@@ -329,3 +329,19 @@ export class LastNotificationResponse extends LastNotificationResponseBase {
 		});
 	}
 }
+
+/**
+ * Runs a task of `src/tasks.ts` when a push comes, also while the app is closed. The task gets a
+ * `NotificationTaskPayload`. Android sends it only a push with `data`, and none while the phone
+ * dozes unless the push has high priority. iOS sends it a push with `content-available: 1`, and none
+ * after the user swiped the app away.
+ */
+export async function registerTaskAsync(taskName: string): Promise<null> {
+	await native.callAsync("registerTask", taskName);
+	return null;
+}
+
+export async function unregisterTaskAsync(taskName: string): Promise<null> {
+	await native.callAsync("unregisterTask", taskName);
+	return null;
+}

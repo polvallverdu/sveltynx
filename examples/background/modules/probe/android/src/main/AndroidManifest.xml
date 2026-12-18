@@ -1,0 +1,5 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+	<application>
+		<meta-data android:name="dev.sveltynx.module.Probe" android:value="dev.sveltynx.probe.ProbeModule" />
+	</application>
+</manifest>

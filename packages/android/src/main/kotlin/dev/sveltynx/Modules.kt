@@ -3,6 +3,8 @@ package dev.sveltynx
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.os.Handler
+import android.os.Looper
 import android.util.Log
 import androidx.fragment.app.FragmentActivity
 import com.lynx.jsbridge.LynxMethod
@@ -14,6 +16,7 @@ import com.lynx.react.bridge.ReadableArray
 import com.lynx.react.bridge.WritableMap
 import com.lynx.tasm.LynxView
 import com.lynx.tasm.behavior.ui.LynxBaseUI
+import java.util.concurrent.CountDownLatch
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
@@ -29,15 +32,31 @@ private const val ELEMENT = "dev.sveltynx.element."
 /** The modules behind the globals of `packages/core`, which every app has. */
 private val BUILT_IN: Map<String, () -> Module> = mapOf(
 	"Intl" to ::IntlModule,
+	"TaskManager" to ::TaskManagerModule,
 	"Material" to ::MaterialModule,
 	"Updates" to ::UpdatesModule,
 	"WebCrypto" to ::WebCryptoModule,
 	"WebSocket" to ::WebSocketModule,
 )
 
-/** The modules of one page. Each is made when JavaScript first asks for it. */
-class ModuleHost internal constructor(internal val activity: FragmentActivity) {
+/**
+ * The modules of one page, or of the engine that runs background tasks, which has no [owner]. Each
+ * is made when JavaScript first asks for it.
+ */
+class ModuleHost internal constructor(context: Context, internal val owner: FragmentActivity?) {
+	internal constructor(activity: FragmentActivity) : this(activity, activity)
+
+	internal val context: Context = context.applicationContext
+	internal val activity: FragmentActivity
+		get() = owner ?: throw ModuleError(
+			"ERR_NO_ACTIVITY",
+			"This needs the app on the screen, and a background task has none",
+		)
+
+	/** The engine of background tasks, if these are its modules. */
+	internal var tasks: TaskRuntime? = null
 	internal val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
+	private val main = Handler(Looper.getMainLooper())
 	private val modules = mutableMapOf<String, Module?>()
 	private var launches = 0
 	private val events = ArrayDeque<Any>()
@@ -45,8 +64,8 @@ class ModuleHost internal constructor(internal val activity: FragmentActivity) {
 	private var isDelivering = false
 	internal val objects = SharedObjects(this)
 
-	private val data = activity.packageManager
-		.getApplicationInfo(activity.packageName, PackageManager.GET_META_DATA).metaData
+	private val data = this.context.packageManager
+		.getApplicationInfo(this.context.packageName, PackageManager.GET_META_DATA).metaData
 	private val classes = classes(MODULE)
 	private var page: LynxView? = null
 
@@ -105,7 +124,7 @@ class ModuleHost internal constructor(internal val activity: FragmentActivity) {
 			put("name", name)
 			put("data", answer(objects) { data })
 		}
-		activity.runOnUiThread {
+		onMain {
 			events.add(fresh)
 			deliver()
 		}
@@ -113,7 +132,7 @@ class ModuleHost internal constructor(internal val activity: FragmentActivity) {
 
 	internal fun wait(callback: Callback) {
 		listener = callback
-		if (!isDelivering && events.isNotEmpty()) activity.window.decorView.post(::deliver)
+		if (!isDelivering && events.isNotEmpty()) main.post(::deliver)
 	}
 
 	/**
@@ -133,6 +152,10 @@ class ModuleHost internal constructor(internal val activity: FragmentActivity) {
 		} finally {
 			isDelivering = false
 		}
+	}
+
+	private fun onMain(action: () -> Unit) {
+		if (Looper.myLooper() == Looper.getMainLooper()) action() else main.post(action)
 	}
 
 	internal fun each(visit: (Module) -> Unit) = modules.values.filterNotNull().forEach(visit)
@@ -179,14 +202,32 @@ class LynxModules(context: Context, param: Any) : LynxModule(context, param) {
 	private fun valuesOf(args: ReadableArray) = Args(args as List<*>, objects)
 
 	@LynxMethod
-	fun call(module: String, method: String, args: ReadableArray): WritableMap = answer(objects) {
-		val found = host.find(module)
-		val function = found.functions[method] ?: throw noMethod(module, method)
-		function(valuesOf(args))
+	fun call(module: String, method: String, args: ReadableArray): WritableMap = onMain {
+		answer(objects) {
+			val found = host.find(module)
+			val function = found.functions[method] ?: throw noMethod(module, method)
+			function(valuesOf(args))
+		}
+	}
+
+	/**
+	 * A `function` runs on Android's main thread. Background tasks call from the engine's own thread,
+	 * so that waits for it. Nothing on the main thread waits for that engine.
+	 */
+	private fun <Value> onMain(body: () -> Value): Value {
+		if (Looper.myLooper() == Looper.getMainLooper()) return body()
+		val done = CountDownLatch(1)
+		var value: Result<Value>? = null
+		Handler(Looper.getMainLooper()).post {
+			value = runCatching(body)
+			done.countDown()
+		}
+		done.await()
+		return value!!.getOrThrow()
 	}
 
 	@LynxMethod
-	fun start(module: String, method: String, args: ReadableArray, done: Callback) {
+	fun start(module: String, method: String, args: ReadableArray, done: Callback) = onMain {
 		val values = valuesOf(args)
 		launch(done) {
 			val found = host.find(module).asyncFunctions[method] ?: throw noMethod(module, method)
@@ -205,27 +246,33 @@ class LynxModules(context: Context, param: Any) : LynxModule(context, param) {
 	}
 
 	@LynxMethod
-	fun describe(module: String, name: String): WritableMap = answer {
+	fun describe(module: String, name: String): WritableMap = onMain { describeNow(module, name) }
+
+	private fun describeNow(module: String, name: String): WritableMap = answer {
 		val found = host.findClass(module, name)
 		found.describe() + ("constructor" to (found.make != null))
 	}
 
 	@LynxMethod
-	fun create(module: String, name: String, args: ReadableArray): WritableMap = answer(objects) {
+	fun create(module: String, name: String, args: ReadableArray): WritableMap = onMain { createNow(module, name, args) }
+
+	private fun createNow(module: String, name: String, args: ReadableArray): WritableMap = answer(objects) {
 		val found = host.findClass(module, name)
 		val make = found.make ?: throw ModuleError("ERR_NO_CONSTRUCTOR", "The class $name of $module has no constructor")
 		make(valuesOf(args)).also { it.definition = found }
 	}
 
 	@LynxMethod
-	fun callObject(id: Int, method: String, args: ReadableArray): WritableMap = answer(objects) {
+	fun callObject(id: Int, method: String, args: ReadableArray): WritableMap = onMain { callObjectNow(id, method, args) }
+
+	private fun callObjectNow(id: Int, method: String, args: ReadableArray): WritableMap = answer(objects) {
 		val target = objects.find(id)
 		val function = target.definition!!.functions[method] ?: throw noMethod(target, method)
 		function(target, valuesOf(args))
 	}
 
 	@LynxMethod
-	fun startObject(id: Int, method: String, args: ReadableArray, done: Callback) {
+	fun startObject(id: Int, method: String, args: ReadableArray, done: Callback) = onMain {
 		val values = valuesOf(args)
 		launch(done) {
 			val target = objects.find(id)
@@ -235,14 +282,18 @@ class LynxModules(context: Context, param: Any) : LynxModule(context, param) {
 	}
 
 	@LynxMethod
-	fun get(id: Int, name: String): WritableMap = answer(objects) {
+	fun get(id: Int, name: String): WritableMap = onMain { getNow(id, name) }
+
+	private fun getNow(id: Int, name: String): WritableMap = answer(objects) {
 		val target = objects.find(id)
 		val getter = target.definition!!.getters[name] ?: throw noMethod(target, name)
 		getter(target)
 	}
 
 	@LynxMethod
-	fun set(id: Int, name: String, args: ReadableArray): WritableMap = answer(objects) {
+	fun set(id: Int, name: String, args: ReadableArray): WritableMap = onMain { setNow(id, name, args) }
+
+	private fun setNow(id: Int, name: String, args: ReadableArray): WritableMap = answer(objects) {
 		val target = objects.find(id)
 		val setter = target.definition!!.setters[name]
 			?: throw ModuleError("ERR_READ_ONLY", "$name of ${target.definition!!.name} cannot be set")
@@ -250,10 +301,11 @@ class LynxModules(context: Context, param: Any) : LynxModule(context, param) {
 	}
 
 	@LynxMethod
-	fun observeObject(id: Int, event: String, on: Boolean): WritableMap = answer { objects.find(id).observe(event, on) }
+	fun observeObject(id: Int, event: String, on: Boolean): WritableMap =
+		onMain { answer { objects.find(id).observe(event, on) } }
 
 	@LynxMethod
-	fun release(id: Int) = objects.release(id)
+	fun release(id: Int) = onMain { objects.release(id) }
 
 	/** How many objects JavaScript holds, in every page. For checks. */
 	@LynxMethod
@@ -261,10 +313,10 @@ class LynxModules(context: Context, param: Any) : LynxModule(context, param) {
 
 	@LynxMethod
 	fun observe(module: String, event: String, on: Boolean): WritableMap =
-		answer { host.find(module).observe(event, on) }
+		onMain { answer { host.find(module).observe(event, on) } }
 
 	@LynxMethod
-	fun wait(callback: Callback) = host.wait(callback)
+	fun wait(callback: Callback) = onMain { host.wait(callback) }
 
 	private fun noMethod(module: String, method: String) =
 		ModuleError("ERR_METHOD_MISSING", "The native module $module has no $method")

@@ -48,6 +48,9 @@ export function syncAndroid(root: string, config: ResolvedConfig): void {
 		pedometerPlayServices: config.sensors.pedometerPlayServicesEnabled,
 		// Whether `@sveltynx/location` gets Google Play services, for what the user is doing.
 		motionActivityPlayServices: config.location.motionActivityPlayServicesEnabled,
+		// What `startLocationUpdatesAsync` and `startGeofencingAsync` may do while the app is closed.
+		backgroundLocation: config.location.isAndroidBackgroundLocationEnabled,
+		locationService: config.location.isAndroidForegroundServiceEnabled,
 		// What `@sveltynx/sharing` lets other apps share with this one.
 		shareSingle: config.sharing.android.singleShareMimeTypes.join(","),
 		shareMultiple: config.sharing.android.multipleShareMimeTypes.join(","),

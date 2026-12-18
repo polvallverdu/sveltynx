@@ -4,7 +4,9 @@ import android.Manifest.permission.ACCESS_BACKGROUND_LOCATION
 import android.Manifest.permission.ACCESS_COARSE_LOCATION
 import android.Manifest.permission.ACCESS_FINE_LOCATION
 import android.Manifest.permission.ACTIVITY_RECOGNITION
+import android.Manifest.permission.FOREGROUND_SERVICE_LOCATION
 import android.annotation.SuppressLint
+import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.hardware.SensorManager
@@ -27,8 +29,10 @@ import androidx.core.location.LocationRequestCompat.QUALITY_LOW_POWER
 import dev.sveltynx.Module
 import dev.sveltynx.ModuleError
 import dev.sveltynx.Options
+import dev.sveltynx.Tasks
 import java.io.IOException
 import java.util.Locale
+import java.util.UUID
 import kotlin.coroutines.resume
 import kotlin.coroutines.resumeWithException
 import kotlinx.coroutines.Dispatchers
@@ -78,7 +82,7 @@ class LocationModule : Module() {
 		asyncFunction("status") {
 			mapOf(
 				"locationServicesEnabled" to isOn(),
-				"backgroundModeEnabled" to false,
+				"backgroundModeEnabled" to isDeclared(ACCESS_BACKGROUND_LOCATION),
 				"gpsAvailable" to isOn(GPS),
 				"networkAvailable" to isOn(NETWORK),
 				"passiveAvailable" to isOn(LocationManager.PASSIVE_PROVIDER),
@@ -111,6 +115,40 @@ class LocationModule : Module() {
 			watches[id] = watch
 		}
 		function("unwatch") { args -> watches.remove(args.int(0))?.stop() }
+		asyncFunction("startUpdates", Dispatchers.Main) { args ->
+			needPermission()
+			val options = args.options(1)
+			if (options.options("foregroundService").keys.isNotEmpty() && !isDeclared(FOREGROUND_SERVICE_LOCATION)) {
+				throw ModuleError(
+					"ERR_FOREGROUND_SERVICE",
+					"The foreground service needs location.isAndroidForegroundServiceEnabled in sveltynx.config.js",
+				)
+			}
+			val name = args.string(0)
+			// Started again with the new options.
+			Tasks.find(context, name)?.let { LocationTasks.stop(context, it) }
+			Tasks.register(context, name, "location", Tasks.plain(options) as Map<String, Any?>)
+			LocationTasks.start(context, Tasks.find(context, name)!!)
+		}
+		asyncFunction("stopUpdates", Dispatchers.Main) { args -> stopTask(args.string(0), "location") }
+		asyncFunction("hasStarted") { args -> Tasks.find(context, args.string(0))?.type == args.string(1) }
+		asyncFunction("startGeofencing", Dispatchers.Main) { args ->
+			if (!has(ACCESS_FINE_LOCATION)) {
+				throw ModuleError("ERR_LOCATION_UNAUTHORIZED", "Geofencing needs the precise location")
+			}
+			val name = args.string(0)
+			val regions = Tasks.plain(args.options(1).list("regions")) as List<*>
+			// Each region keeps its name, so the task can tell them apart.
+			val named = regions.map { region ->
+				@Suppress("UNCHECKED_CAST")
+				val values = region as Map<String, Any?>
+				values + ("identifier" to (values["identifier"] ?: UUID.randomUUID().toString()))
+			}
+			Tasks.find(context, name)?.let { LocationTasks.stop(context, it) }
+			Tasks.register(context, name, "geofencing", mapOf("regions" to named))
+			LocationTasks.start(context, Tasks.find(context, name)!!)
+		}
+		asyncFunction("stopGeofencing", Dispatchers.Main) { args -> stopTask(args.string(0), "geofencing") }
 		asyncFunction("geocode") { args ->
 			geocode(
 				{ getFromLocationName(args.string(0), 1) },
@@ -135,6 +173,16 @@ class LocationModule : Module() {
 		onBackground()
 		watches.clear()
 	}
+
+	private fun stopTask(name: String, type: String) {
+		val task = Tasks.find(context, name) ?: return
+		if (task.type != type) throw ModuleError("ERR_TASK_TYPE", "The task $name is not a $type task")
+		Tasks.unregister(context, name)
+	}
+
+	private fun isDeclared(permission: String) =
+		permission in context.packageManager.getPackageInfo(context.packageName, PackageManager.GET_PERMISSIONS)
+			.requestedPermissions.orEmpty()
 
 	private fun has(permission: String) =
 		ContextCompat.checkSelfPermission(context, permission) == PackageManager.PERMISSION_GRANTED
@@ -183,32 +231,9 @@ class LocationModule : Module() {
 	private fun providers(accuracy: Int): List<String> {
 		needPermission()
 		if (!isOn()) throw isOff()
-		if (Build.VERSION.SDK_INT >= 31 && isOn(FUSED)) return listOf(FUSED)
-		val all = if (accuracy > 3) listOf(GPS, NETWORK) else listOf(NETWORK, GPS)
-		return all.filter { isOn(it) && (it != GPS || has(ACCESS_FINE_LOCATION)) }
+		return providers(context, manager, accuracy)
 	}
 
-	private fun request(options: Options): LocationRequestCompat {
-		val (meters, milliseconds) = when (options.accuracy()) {
-			1 -> 3000f to 10_000L
-			2 -> 1000f to 5000L
-			3 -> 100f to 3000L
-			4 -> 50f to 2000L
-			5 -> 25f to 1000L
-			else -> 0f to 500L
-		}
-		val quality = when (options.accuracy()) {
-			1, 2 -> QUALITY_LOW_POWER
-			3 -> QUALITY_BALANCED_POWER_ACCURACY
-			else -> QUALITY_HIGH_ACCURACY
-		}
-		return LocationRequestCompat.Builder(options.longOrNull("timeInterval") ?: milliseconds)
-			.setMinUpdateDistanceMeters(options.doubleOrNull("distanceInterval")?.toFloat() ?: meters)
-			.setQuality(quality)
-			.build()
-	}
-
-	private fun Options.accuracy() = intOrNull("accuracy") ?: 3
 
 	private suspend fun current(options: Options): Map<String, Any?> {
 		for (provider in providers(options.accuracy())) {
@@ -311,20 +336,6 @@ class LocationModule : Module() {
 
 	private fun fail(id: Int, reason: String) = emit("error", mapOf("id" to id, "reason" to reason))
 
-	private fun Location.toMap(): Map<String, Any?> = mapOf(
-		"coords" to mapOf(
-			"latitude" to latitude,
-			"longitude" to longitude,
-			"altitude" to if (hasAltitude()) altitude else null,
-			"accuracy" to if (hasAccuracy()) accuracy else null,
-			"altitudeAccuracy" to
-				if (LocationCompat.hasVerticalAccuracy(this)) LocationCompat.getVerticalAccuracyMeters(this) else null,
-			"heading" to if (hasBearing()) bearing else null,
-			"speed" to if (hasSpeed()) speed else null,
-		),
-		"timestamp" to time,
-		"mocked" to LocationCompat.isMock(this),
-	)
 
 	/** Android 13 has a way to ask without holding a thread. [ask] is for the older ones. */
 	private suspend fun geocode(
@@ -372,3 +383,51 @@ class LocationModule : Module() {
 			(0..address.maxAddressLineIndex).mapNotNull(address::getAddressLine).joinToString(", ").ifEmpty { null },
 	)
 }
+
+/** Who can tell the position, the best one first. */
+internal fun providers(context: Context, manager: LocationManager, accuracy: Int): List<String> {
+	val isOn = { provider: String -> runCatching { manager.isProviderEnabled(provider) }.getOrDefault(false) }
+	if (Build.VERSION.SDK_INT >= 31 && isOn(FUSED)) return listOf(FUSED)
+	val fine = ContextCompat.checkSelfPermission(context, ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED
+	val all = if (accuracy > 3) listOf(GPS, NETWORK) else listOf(NETWORK, GPS)
+	return all.filter { isOn(it) && (it != GPS || fine) }
+}
+
+internal fun request(options: Options): LocationRequestCompat {
+	val (meters, milliseconds) = when (options.accuracy()) {
+		1 -> 3000f to 10_000L
+		2 -> 1000f to 5000L
+		3 -> 100f to 3000L
+		4 -> 50f to 2000L
+		5 -> 25f to 1000L
+		else -> 0f to 500L
+	}
+	val quality = when (options.accuracy()) {
+		1, 2 -> QUALITY_LOW_POWER
+		3 -> QUALITY_BALANCED_POWER_ACCURACY
+		else -> QUALITY_HIGH_ACCURACY
+	}
+	return LocationRequestCompat.Builder(options.longOrNull("timeInterval") ?: milliseconds)
+		.setMinUpdateDistanceMeters(options.doubleOrNull("distanceInterval")?.toFloat() ?: meters)
+		.setQuality(quality)
+		// The positions of meanwhile come together, which saves the battery.
+		.setMaxUpdateDelayMillis(options.longOrNull("deferredUpdatesInterval") ?: 0)
+		.build()
+}
+
+internal fun Options.accuracy() = intOrNull("accuracy") ?: 3
+
+internal fun Location.toMap(): Map<String, Any?> = mapOf(
+	"coords" to mapOf(
+		"latitude" to latitude,
+		"longitude" to longitude,
+		"altitude" to if (hasAltitude()) altitude else null,
+		"accuracy" to if (hasAccuracy()) accuracy else null,
+		"altitudeAccuracy" to
+			if (LocationCompat.hasVerticalAccuracy(this)) LocationCompat.getVerticalAccuracyMeters(this) else null,
+		"heading" to if (hasBearing()) bearing else null,
+		"speed" to if (hasSpeed()) speed else null,
+	),
+	"timestamp" to time,
+	"mocked" to LocationCompat.isMock(this),
+)

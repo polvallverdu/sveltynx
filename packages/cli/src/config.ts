@@ -92,6 +92,18 @@ export interface Config {
 		 * `watchMotionActivityAsync` of `@sveltynx/location` needs there.
 		 */
 		motionActivityPlayServicesEnabled?: boolean;
+		/**
+		 * Lets the Android app ask for the location in the background (`ACCESS_BACKGROUND_LOCATION`),
+		 * and follow it after a reboot. Google Play asks why an app needs it.
+		 */
+		isAndroidBackgroundLocationEnabled?: boolean;
+		/**
+		 * The foreground service that `foregroundService` of `startLocationUpdatesAsync` starts. As in
+		 * Expo, the same as `isAndroidBackgroundLocationEnabled` unless set.
+		 */
+		isAndroidForegroundServiceEnabled?: boolean;
+		/** The `location` background mode on iOS, for `startLocationUpdatesAsync`. */
+		isIosBackgroundLocationEnabled?: boolean;
 	};
 	/** What other apps can share with this one, as expo-sharing's plugin has it. */
 	sharing?: {
@@ -131,7 +143,12 @@ export interface ResolvedConfig
 		>
 	> {
 	sensors: { pedometerPlayServicesEnabled: boolean };
-	location: { motionActivityPlayServicesEnabled: boolean };
+	location: {
+		motionActivityPlayServicesEnabled: boolean;
+		isAndroidBackgroundLocationEnabled: boolean;
+		isAndroidForegroundServiceEnabled: boolean;
+		isIosBackgroundLocationEnabled: boolean;
+	};
 	sharing: {
 		ios?: Required<IosSharingConfig>;
 		android: { singleShareMimeTypes: string[]; multipleShareMimeTypes: string[] };
@@ -261,6 +278,12 @@ export async function readConfig(root: string): Promise<ResolvedConfig> {
 		location: {
 			motionActivityPlayServicesEnabled:
 				config.location?.motionActivityPlayServicesEnabled === true,
+			isAndroidBackgroundLocationEnabled:
+				config.location?.isAndroidBackgroundLocationEnabled === true,
+			isAndroidForegroundServiceEnabled:
+				config.location?.isAndroidForegroundServiceEnabled ??
+				config.location?.isAndroidBackgroundLocationEnabled === true,
+			isIosBackgroundLocationEnabled: config.location?.isIosBackgroundLocationEnabled === true,
 		},
 		sharing: {
 			...(shareExtension && { ios: shareExtension }),
