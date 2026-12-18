@@ -1,4 +1,5 @@
 const { createBrowser } = require("./browser.cjs");
+const { createCamera } = require("./camera.cjs");
 const { createClipboard } = require("./clipboard.cjs");
 const { createCrypto, createWebCrypto } = require("./crypto.cjs");
 const { createDialogs } = require("./dialogs.cjs");
@@ -35,6 +36,9 @@ function registerNativeModules(lynx, window, controls, globalProps = {}, config 
 		const fileSystem = createFileSystem(window, controls, config);
 		constants.FileSystem = fileSystem.constants;
 		modules.set("FileSystem", fileSystem);
+		if (controls?.scanBarcodes && controls.imagePicker) {
+			modules.set("Camera", createCamera(controls, fileSystem, config));
+		}
 		if (controls?.pickFiles && controls.imagePicker) {
 			modules.set("ImagePicker", createImagePicker(controls, fileSystem, window));
 		}

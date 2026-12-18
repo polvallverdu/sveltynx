@@ -10,6 +10,7 @@ export type AndroidScanner = "zxing" | "google" | "google-bundled";
 const SCANNERS = {
 	android: ["zxing", "google", "google-bundled", false],
 	ios: ["apple", false],
+	macos: ["apple", false],
 } as const;
 
 export type ShareActivationRule =
@@ -64,10 +65,11 @@ export interface Config {
 	/** What sound, video and the camera may do. */
 	media?: {
 		/**
-		 * What reads the codes for `@sveltynx/camera`, on each phone. The app gets only the code of that
-		 * one. `false` leaves it out.
+		 * The scanner for `@sveltynx/camera` on each platform. `false` disables scanning.
 		 */
-		scanner?: false | { android?: AndroidScanner | false; ios?: "apple" | false };
+		scanner?:
+			| false
+			| { android?: AndroidScanner | false; ios?: "apple" | false; macos?: "apple" | false };
 		/**
 		 * Sound plays on with the screen locked or in another app, with its controls on the lock screen.
 		 * Google Play and the App Store ask why an app does it.
@@ -138,7 +140,7 @@ export interface ResolvedConfig
 	};
 	updates: { runtimeVersion?: string } | undefined;
 	media: {
-		scanner: { android: AndroidScanner | false; ios: "apple" | false };
+		scanner: { android: AndroidScanner | false; ios: "apple" | false; macos: "apple" | false };
 		backgroundPlayback: boolean;
 		recording: string | false;
 	};
@@ -192,9 +194,13 @@ export async function readConfig(root: string): Promise<ResolvedConfig> {
 	const chosen = config.media?.scanner;
 	const scanner: ResolvedConfig["media"]["scanner"] =
 		chosen === false
-			? { android: false, ios: false }
-			: { android: chosen?.android ?? "zxing", ios: chosen?.ios ?? "apple" };
-	for (const platform of ["android", "ios"] as const) {
+			? { android: false, ios: false, macos: false }
+			: {
+					android: chosen?.android ?? "zxing",
+					ios: chosen?.ios ?? "apple",
+					macos: chosen?.macos ?? "apple",
+				};
+	for (const platform of ["android", "ios", "macos"] as const) {
 		const known: readonly unknown[] = SCANNERS[platform];
 		if (known.includes(scanner[platform])) continue;
 		const names = known.map((one) => JSON.stringify(one)).join(", ");

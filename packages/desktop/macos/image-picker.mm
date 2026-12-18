@@ -190,13 +190,17 @@ void Execute(NSDictionary* request, napi_threadsafe_function callback) {
         dispatch_async(dispatch_get_global_queue(QOS_CLASS_USER_INITIATED, 0), ^{
             FinishJSON(callback, Describe(request));
         });
-    } else if ([method isEqualToString:@"getCameraPermissions"] || [method isEqualToString:@"requestCameraPermissions"]) {
-        const bool configured = Configured(@"NSCameraUsageDescription");
-        const AVAuthorizationStatus status = [AVCaptureDevice authorizationStatusForMediaType:AVMediaTypeVideo];
-        if ([method hasPrefix:@"request"] && configured && status == AVAuthorizationStatusNotDetermined) {
-            [AVCaptureDevice requestAccessForMediaType:AVMediaTypeVideo completionHandler:^(BOOL granted) {
-                FinishJSON(callback, CameraPermission(
-                    [AVCaptureDevice authorizationStatusForMediaType:AVMediaTypeVideo], configured));
+    } else if ([method hasSuffix:@"CameraPermissions"] || [method hasSuffix:@"MicrophonePermissions"]) {
+        const bool microphone = [method hasSuffix:@"MicrophonePermissions"];
+        const bool configured = Configured(microphone ? @"NSMicrophoneUsageDescription" : @"NSCameraUsageDescription");
+        AVMediaType media = microphone ? AVMediaTypeAudio : AVMediaTypeVideo;
+        const AVAuthorizationStatus status = [AVCaptureDevice authorizationStatusForMediaType:media];
+        const bool requesting = [method hasPrefix:@"request"];
+        if (requesting && microphone && !configured) {
+            FinishJSON(callback, Failure(@"ERR_NO_MICROPHONE", @"The app has no microphone usage description"));
+        } else if (requesting && configured && status == AVAuthorizationStatusNotDetermined) {
+            [AVCaptureDevice requestAccessForMediaType:media completionHandler:^(BOOL granted) {
+                FinishJSON(callback, CameraPermission([AVCaptureDevice authorizationStatusForMediaType:media], configured));
             }];
         } else FinishJSON(callback, CameraPermission(status, configured));
     } else if ([method isEqualToString:@"getLibraryPermissions"] || [method isEqualToString:@"requestLibraryPermissions"]) {
