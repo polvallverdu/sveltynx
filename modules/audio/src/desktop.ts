@@ -1,10 +1,16 @@
 import { reportError } from "sveltynx/internal/shell";
-import { type NativeValue, nativeModule } from "sveltynx/module";
+import { NativeError, type NativeValue, nativeModule } from "sveltynx/module";
 import type { Backend, NativeStatus, Source } from "./player.js";
 import type { AudioPlaylistOptions } from "./types.js";
 
 const audio = nativeModule("Audio");
 let lastId = 0;
+let active: { id: string; backend: Backend } | null = null;
+let selection = 0;
+
+export function desktopActivePlayer() {
+	return active;
+}
 
 export function desktopPlayer(sources: Source[], options: AudioPlaylistOptions) {
 	const id = String(++lastId);
@@ -72,11 +78,29 @@ export function desktopPlayer(sources: Source[], options: AudioPlaylistOptions) 
 		skipTo: (index) => send("skipTo", index),
 		next: () => send("next"),
 		previous: () => send("previous"),
-		lockScreen(active) {
-			if (active) throw new Error("macOS audio does not yet provide Now Playing controls");
+		lockScreen(enabled, metadata = {}, options = {}) {
+			if (enabled && !audio.call<boolean>("backgroundPlayback")) {
+				throw new NativeError(
+					"ERR_BACKGROUND_PLAYBACK",
+					"Enable media.backgroundPlayback for Now Playing",
+				);
+			}
+			if (!enabled && active?.id !== id) return;
+			const previous = active;
+			const request = ++selection;
+			active = enabled ? { id, backend } : null;
+			void call("lockScreen", enabled, metadata, options).catch((error) => {
+				if (selection === request) active = previous;
+				reportError(error);
+			});
 		},
-		lockScreenMetadata() {},
+		lockScreenMetadata: (metadata) => send("lockScreenMetadata", metadata),
 		remove() {
+			if (ended) return;
+			if (active?.id === id) {
+				selection++;
+				active = null;
+			}
 			ended = true;
 			subscription.remove();
 			listeners.clear();

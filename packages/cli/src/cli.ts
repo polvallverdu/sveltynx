@@ -276,6 +276,8 @@ async function main(): Promise<void> {
 							"-framework",
 							"AVKit",
 							"-framework",
+							"MediaPlayer",
+							"-framework",
 							"QuartzCore",
 							"-framework",
 							"CoreMedia",
@@ -344,6 +346,7 @@ async function main(): Promise<void> {
 				sqlite,
 				scanner: config.media.scanner.macos,
 				frameProcessors,
+				backgroundPlayback: config.media.backgroundPlayback,
 				link: values.link,
 			}),
 		);

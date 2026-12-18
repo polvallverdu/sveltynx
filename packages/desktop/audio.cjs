@@ -105,6 +105,19 @@ function createAudio(controls, files, config, notify) {
 		}
 	}
 
+	async function metadata(fields) {
+		const artworkUrl =
+			typeof fields?.artworkUrl === "string"
+				? (await source({ uri: fields.artworkUrl })).uri
+				: null;
+		return {
+			title: typeof fields?.title === "string" ? fields.title : null,
+			artist: typeof fields?.artist === "string" ? fields.artist : null,
+			albumTitle: typeof fields?.albumTitle === "string" ? fields.albumTitle : null,
+			artworkUrl,
+		};
+	}
+
 	const actions = [
 		["play", (id) => invoke("play", id)],
 		["pause", (id) => invoke("pause", id)],
@@ -137,6 +150,25 @@ function createAudio(controls, files, config, notify) {
 		["skipTo", (id, index) => invoke("skipTo", id, number(index, "track index"))],
 		["next", (id) => invoke("next", id)],
 		["previous", (id) => invoke("previous", id)],
+		[
+			"lockScreen",
+			async (id, enabled, fields, options) => {
+				if (enabled && !config.backgroundPlayback) {
+					throw failure(
+						"ERR_BACKGROUND_PLAYBACK",
+						"Enable media.backgroundPlayback for Now Playing",
+					);
+				}
+				return invoke("lockScreen", id, enabled === true, enabled ? await metadata(fields) : {}, {
+					showSeekForward: options?.showSeekForward === true,
+					showSeekBackward: options?.showSeekBackward === true,
+				});
+			},
+		],
+		[
+			"lockScreenMetadata",
+			async (id, fields) => invoke("lockScreenMetadata", id, await metadata(fields)),
+		],
 	];
 
 	const methods = new Map([["$observe", () => undefined]]);
@@ -170,16 +202,22 @@ function createAudio(controls, files, config, notify) {
 			await invoke("remove", id);
 		}),
 	);
-	methods.set("setAudioMode", ({ interruptionMode, interruptionModeAndroid } = {}) => {
-		for (const mode of [interruptionMode, interruptionModeAndroid]) {
-			if (
-				mode != null &&
-				!["mixWithOthers", "doNotMix", "doNotMixPersistent", "duckOthers"].includes(mode)
-			) {
-				throw failure("ERR_INVALID_ARGUMENT", `Unknown audio interruption mode "${mode}"`);
+	methods.set(
+		"setAudioMode",
+		({ interruptionMode, interruptionModeAndroid, shouldPlayInBackground } = {}) => {
+			if (shouldPlayInBackground && !config.backgroundPlayback) {
+				throw failure("ERR_BACKGROUND_PLAYBACK", "Enable media.backgroundPlayback for Now Playing");
 			}
-		}
-	});
+			for (const mode of [interruptionMode, interruptionModeAndroid]) {
+				if (
+					mode != null &&
+					!["mixWithOthers", "doNotMix", "doNotMixPersistent", "duckOthers"].includes(mode)
+				) {
+					throw failure("ERR_INVALID_ARGUMENT", `Unknown audio interruption mode "${mode}"`);
+				}
+			}
+		},
+	);
 	methods.set(
 		"setActive",
 		sequence(async (enabled) => {

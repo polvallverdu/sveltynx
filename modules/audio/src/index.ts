@@ -1,6 +1,6 @@
 import { device } from "sveltynx/device";
 import { nativeModule, type PermissionResponse } from "sveltynx/module";
-import { desktopPlayer } from "./desktop.js";
+import { desktopActivePlayer, desktopPlayer } from "./desktop.js";
 import { type Backend, type NativeStatus, owned, Player, Playlist, sourcesOf } from "./player.js";
 import { Recorder, type RecorderBackend } from "./recorder.js";
 import { optionsFor } from "./recording.js";
@@ -96,7 +96,10 @@ export function useAudioPlaylist(options: AudioPlaylistOptions = {}): AudioPlayl
  * page takes it back with this, to show its controls. Expo has no such function.
  */
 export function getActivePlayer(): AudioPlayer | null {
-	if (device.platform === "desktop") return null;
+	if (device.platform === "desktop") {
+		const current = desktopActivePlayer();
+		return current ? new Player(current.id, current.backend) : null;
+	}
 	const id = audio.call<string | null>("active");
 	return id ? new Player(id, nativeBackend(id)) : null;
 }

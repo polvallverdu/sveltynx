@@ -41,8 +41,10 @@ function registerNativeModules(lynx, window, controls, globalProps = {}, config 
 			config.scanner !== false,
 			JSON.stringify({ libraries: config.frameProcessors ?? [] }),
 		);
-		if (controls?.audioRequest)
+		if (controls?.audioRequest) {
+			constants.Audio = { backgroundPlayback: config.backgroundPlayback === true };
 			modules.set("Audio", createAudio(controls, fileSystem, config, notify));
+		}
 		constants.FileSystem = fileSystem.constants;
 		modules.set("FileSystem", fileSystem);
 		if (controls?.scanBarcodes && controls.imagePicker) {

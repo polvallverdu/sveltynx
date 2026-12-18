@@ -1,4 +1,7 @@
 #import <AVFoundation/AVFoundation.h>
+#import <MediaPlayer/MediaPlayer.h>
+
+@class SveltynxAudioPlayer;
 
 #include <algorithm>
 #include <cmath>
@@ -7,6 +10,8 @@
 
 namespace {
 using sveltynx::desktop::FinishJSON;
+
+void UpdateNowPlaying(SveltynxAudioPlayer* player, NSDictionary* status);
 
 double Seconds(CMTime time) {
     double seconds = CMTimeGetSeconds(time);
@@ -36,6 +41,7 @@ NSDictionary* Failure(NSString* code, NSString* message) {
 - (void)seek:(double)seconds complete:(void (^)(void))complete;
 - (void)dispose;
 - (NSArray*)takeStatuses;
+- (NSDictionary*)status:(BOOL)finished;
 @end
 
 @implementation SveltynxAudioPlayer {
@@ -76,7 +82,9 @@ NSDictionary* Failure(NSString* code, NSString* message) {
 }
 
 - (NSArray*)takeStatuses {
-    [_events addObject:[self status:NO]];
+    NSDictionary* current = [self status:NO];
+    UpdateNowPlaying(self, current);
+    [_events addObject:current];
     NSArray* result = [_events copy];
     [_events removeAllObjects];
     return result;
@@ -196,6 +204,152 @@ namespace {
 NSMutableDictionary<NSString*, NSMutableDictionary<NSString*, SveltynxAudioPlayer*>*>* services;
 NSMutableSet<NSString*>* mutedServices;
 
+// The system exposes one Now Playing session per app.
+SveltynxAudioPlayer* nowPlaying;
+NSString* nowPlayingService;
+NSDictionary* nowPlayingMetadata;
+MPMediaItemArtwork* nowPlayingArtwork;
+NSURLSessionDataTask* artworkTask;
+NSUInteger artworkRequest;
+NSMutableArray<NSArray*>* remoteTargets;
+
+void UpdateNowPlaying(SveltynxAudioPlayer* player, NSDictionary* status) {
+    if (nowPlaying != player) return;
+    NSMutableDictionary* info = [@{
+        MPMediaItemPropertyPlaybackDuration: status[@"duration"],
+        MPNowPlayingInfoPropertyElapsedPlaybackTime: status[@"currentTime"],
+        MPNowPlayingInfoPropertyPlaybackRate: [status[@"playing"] boolValue] ? status[@"playbackRate"] : @0,
+    } mutableCopy];
+    NSDictionary* fields = @{
+        @"title": MPMediaItemPropertyTitle,
+        @"artist": MPMediaItemPropertyArtist,
+        @"albumTitle": MPMediaItemPropertyAlbumTitle,
+    };
+    for (NSString* key in fields) {
+        id value = nowPlayingMetadata[key];
+        if ([value isKindOfClass:NSString.class]) info[fields[key]] = value;
+    }
+    if (nowPlayingArtwork) info[MPMediaItemPropertyArtwork] = nowPlayingArtwork;
+    MPNowPlayingInfoCenter* center = MPNowPlayingInfoCenter.defaultCenter;
+    if (![center.nowPlayingInfo isEqualToDictionary:info]) center.nowPlayingInfo = info;
+    MPNowPlayingPlaybackState playback = [status[@"playing"] boolValue]
+        ? MPNowPlayingPlaybackStatePlaying : MPNowPlayingPlaybackStatePaused;
+    if (center.playbackState != playback) center.playbackState = playback;
+}
+
+void ClearNowPlaying() {
+    for (NSArray* target in remoteTargets) {
+        MPRemoteCommand* command = target[0];
+        [command removeTarget:target[1]];
+        command.enabled = [target[2] boolValue];
+    }
+    [remoteTargets removeAllObjects];
+    [artworkTask cancel];
+    artworkTask = nil;
+    artworkRequest++;
+    nowPlaying = nil;
+    nowPlayingService = nil;
+    nowPlayingMetadata = nil;
+    nowPlayingArtwork = nil;
+    MPNowPlayingInfoCenter.defaultCenter.nowPlayingInfo = nil;
+    MPNowPlayingInfoCenter.defaultCenter.playbackState = MPNowPlayingPlaybackStateStopped;
+}
+
+void SetMetadata(NSDictionary* fields) {
+    nowPlayingMetadata = [fields copy];
+    nowPlayingArtwork = nil;
+    [artworkTask cancel];
+    artworkTask = nil;
+    const NSUInteger request = ++artworkRequest;
+    NSString* address = sveltynx::desktop::StringOption(fields, @"artworkUrl");
+    NSURL* url = address.length ? [NSURL URLWithString:address] : nil;
+    if (url) {
+        void (^apply)(NSData*) = ^(NSData* data) {
+            if (!data) return;
+            dispatch_async(dispatch_get_main_queue(), ^{
+                if (request != artworkRequest || !nowPlaying) return;
+                NSImage* image = [[NSImage alloc] initWithData:data];
+                if (image) {
+                    nowPlayingArtwork = [[MPMediaItemArtwork alloc] initWithBoundsSize:image.size
+                        requestHandler:^NSImage*(CGSize) { return image; }];
+                    UpdateNowPlaying(nowPlaying, [nowPlaying status:NO]);
+                }
+            });
+        };
+        if (url.isFileURL) {
+            dispatch_async(dispatch_get_global_queue(QOS_CLASS_UTILITY, 0), ^{
+                apply([NSData dataWithContentsOfURL:url options:NSDataReadingMappedIfSafe error:nullptr]);
+            });
+        } else {
+            artworkTask = [NSURLSession.sharedSession dataTaskWithURL:url completionHandler:
+                ^(NSData* data, NSURLResponse*, NSError* error) { if (!error) apply(data); }];
+            [artworkTask resume];
+        }
+    }
+    UpdateNowPlaying(nowPlaying, [nowPlaying status:NO]);
+}
+
+void InstallCommand(MPRemoteCommand* command, SveltynxAudioPlayer* player,
+                    void (^action)(SveltynxAudioPlayer*, MPRemoteCommandEvent*)) {
+    const BOOL wasEnabled = command.enabled;
+    command.enabled = YES;
+    __weak SveltynxAudioPlayer* watching = player;
+    id target = [command addTargetWithHandler:^MPRemoteCommandHandlerStatus(MPRemoteCommandEvent* event) {
+        dispatch_async(dispatch_get_main_queue(), ^{
+            SveltynxAudioPlayer* current = watching;
+            if (current && current == nowPlaying) {
+                action(current, event);
+                UpdateNowPlaying(current, [current status:NO]);
+            }
+        });
+        return MPRemoteCommandHandlerStatusSuccess;
+    }];
+    [remoteTargets addObject:@[command, target, @(wasEnabled)]];
+}
+
+void ShowNowPlaying(SveltynxAudioPlayer* player, NSString* service, NSDictionary* metadata, NSDictionary* options) {
+    if (nowPlaying) ClearNowPlaying();
+    nowPlaying = player;
+    nowPlayingService = service;
+    if (!remoteTargets) remoteTargets = [NSMutableArray array];
+    auto* commands = MPRemoteCommandCenter.sharedCommandCenter;
+    InstallCommand(commands.playCommand, player, ^(SveltynxAudioPlayer* audio, MPRemoteCommandEvent*) {
+        if (![mutedServices containsObject:service]) [audio play];
+    });
+    InstallCommand(commands.pauseCommand, player, ^(SveltynxAudioPlayer* audio, MPRemoteCommandEvent*) {
+        [audio pause];
+    });
+    InstallCommand(commands.togglePlayPauseCommand, player, ^(SveltynxAudioPlayer* audio, MPRemoteCommandEvent*) {
+        if (audio.player.timeControlStatus != AVPlayerTimeControlStatusPaused) [audio pause];
+        else if (![mutedServices containsObject:service]) [audio play];
+    });
+    InstallCommand(commands.nextTrackCommand, player, ^(SveltynxAudioPlayer* audio, MPRemoteCommandEvent*) {
+        [audio next];
+    });
+    InstallCommand(commands.previousTrackCommand, player, ^(SveltynxAudioPlayer* audio, MPRemoteCommandEvent*) {
+        [audio previous];
+    });
+    InstallCommand(commands.changePlaybackPositionCommand, player,
+        ^(SveltynxAudioPlayer* audio, MPRemoteCommandEvent* event) {
+            if (![event isKindOfClass:MPChangePlaybackPositionCommandEvent.class]) return;
+            const double time = [(MPChangePlaybackPositionCommandEvent*)event positionTime];
+            if (std::isfinite(time)) [audio seek:std::max(0.0, time) complete:^{}];
+        });
+    if ([options[@"showSeekForward"] boolValue]) {
+        commands.skipForwardCommand.preferredIntervals = @[@10];
+        InstallCommand(commands.skipForwardCommand, player, ^(SveltynxAudioPlayer* audio, MPRemoteCommandEvent*) {
+            [audio seek:Seconds(audio.player.currentTime) + 10 complete:^{}];
+        });
+    }
+    if ([options[@"showSeekBackward"] boolValue]) {
+        commands.skipBackwardCommand.preferredIntervals = @[@10];
+        InstallCommand(commands.skipBackwardCommand, player, ^(SveltynxAudioPlayer* audio, MPRemoteCommandEvent*) {
+            [audio seek:std::max(0.0, Seconds(audio.player.currentTime) - 10) complete:^{}];
+        });
+    }
+    SetMetadata(metadata);
+}
+
 void Execute(NSDictionary* request, napi_threadsafe_function callback) {
     NSString* service = sveltynx::desktop::StringOption(request, @"service");
     NSString* method = sveltynx::desktop::StringOption(request, @"method");
@@ -210,6 +364,7 @@ void Execute(NSDictionary* request, napi_threadsafe_function callback) {
     if (!mutedServices) mutedServices = [NSMutableSet set];
     NSMutableDictionary* players = services[service];
     if ([method isEqualToString:@"close"]) {
+        if ([nowPlayingService isEqualToString:service]) ClearNowPlaying();
         for (SveltynxAudioPlayer* player in players.allValues) [player dispose];
         [services removeObjectForKey:service];
         [mutedServices removeObject:service];
@@ -240,13 +395,15 @@ void Execute(NSDictionary* request, napi_threadsafe_function callback) {
         if (!players) services[service] = players = [NSMutableDictionary dictionary];
         player = [SveltynxAudioPlayer new];
         player.key = key;
-        player.loop = args[1][@"loop"];
+        NSDictionary* options = args[1];
+        player.loop = options[@"loop"];
         players[key] = player;
         [player replace:args[0]];
     } else if (!player) {
         FinishJSON(callback, Failure(@"ERR_AUDIO_PLAYER", @"The audio player has been removed"));
         return;
     } else if ([method isEqualToString:@"remove"]) {
+        if (nowPlaying == player) ClearNowPlaying();
         [player dispose];
         [players removeObjectForKey:key];
     } else if ([method isEqualToString:@"play"]) {
@@ -273,6 +430,10 @@ void Execute(NSDictionary* request, napi_threadsafe_function callback) {
     else if ([method isEqualToString:@"skipTo"]) [player skip:[args.firstObject integerValue]];
     else if ([method isEqualToString:@"next"]) [player next];
     else if ([method isEqualToString:@"previous"]) [player previous];
+    else if ([method isEqualToString:@"lockScreen"]) {
+        if ([args[0] boolValue]) ShowNowPlaying(player, service, args[1], args[2]);
+        else if (nowPlaying == player) ClearNowPlaying();
+    } else if ([method isEqualToString:@"lockScreenMetadata"] && nowPlaying == player) SetMetadata(args[0]);
     FinishJSON(callback, @{@"value": [player takeStatuses]});
 }
 }
