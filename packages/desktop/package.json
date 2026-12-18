@@ -8,7 +8,9 @@
   "files": [
     "*.cjs",
     "macos/*.mm",
-    "macos/*.h"
+    "macos/*.h",
+    "sqlite/*.cc",
+    "sqlite/*.cjs"
   ],
   "scripts": {
     "test": "node --test test/*.test.cjs"

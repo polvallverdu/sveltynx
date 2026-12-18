@@ -8,6 +8,7 @@ const { createLocalization } = require("./localization.cjs");
 const { createNetwork } = require("./network.cjs");
 const { createHaptics, createKeepAwake } = require("./power.cjs");
 const { registerShell } = require("./shell.cjs");
+const { createSQLite } = require("./sqlite.cjs");
 const { createBattery, createDevice } = require("./system.cjs");
 
 const channel = "sveltynx:module";
@@ -31,6 +32,11 @@ function registerNativeModules(lynx, window, controls, globalProps = {}, config 
 		const fileSystem = createFileSystem(window, controls, config);
 		constants.FileSystem = fileSystem.constants;
 		modules.set("FileSystem", fileSystem);
+	}
+	if (config.sqlite) {
+		const sqlite = createSQLite(config, notify);
+		constants.SQLite = sqlite.constants;
+		modules.set("SQLite", sqlite);
 	}
 	if (controls) {
 		modules.set("Clipboard", createClipboard(lynx, controls, notify));

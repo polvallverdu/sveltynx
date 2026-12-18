@@ -79,6 +79,53 @@ const rspeedy = (command: string) =>
 		fileURLToPath(new URL("./rspeedy.config.js", import.meta.url)),
 	]);
 
+async function buildDesktopSQLite(
+	headers: string,
+	host: string,
+	desktop: string,
+): Promise<string | undefined> {
+	let manifest: string;
+	try {
+		manifest = fromApp.resolve("@sveltynx/sqlite/package.json");
+	} catch (error) {
+		if ((error as NodeJS.ErrnoException).code === "MODULE_NOT_FOUND") return;
+		throw error;
+	}
+	const source = path.join(path.dirname(manifest), "native");
+	const include = path.join(source, "include");
+	const object = path.join(desktop, "sqlite.o");
+	const addon = path.join(desktop, "sqlite.node");
+	const build = (command: string, args: string[]) =>
+		finish(spawn(command, args, { cwd: root, stdio: "inherit" }));
+
+	await build("clang", [
+		"-O2",
+		"-fvisibility=hidden",
+		"-I",
+		include,
+		"-c",
+		path.join(source, "sveltynx_sqlite.c"),
+		"-o",
+		object,
+	]);
+	await build("clang++", [
+		"-std=c++17",
+		"-O2",
+		"-bundle",
+		"-undefined",
+		"dynamic_lookup",
+		"-I",
+		headers,
+		"-I",
+		include,
+		path.join(host, "sqlite", "addon.cc"),
+		object,
+		"-o",
+		addon,
+	]);
+	return addon;
+}
+
 /** SvelteKit writes the tsconfig that the app's own one extends. A fresh checkout has none yet. */
 async function sync(): Promise<void> {
 	if (fs.existsSync(path.join(root, "node_modules/$app/tsconfig.json"))) return;
@@ -141,6 +188,7 @@ async function main(): Promise<void> {
 		const desktop = path.join(root, ".sveltynx", "desktop");
 		fs.mkdirSync(desktop, { recursive: true });
 		let controls: string | undefined;
+		let sqlite: string | undefined;
 		if (process.platform === "darwin") {
 			const headers = fromApp.resolve
 				.paths("@lynx-js/lynx-library-headers")
@@ -187,6 +235,7 @@ async function main(): Promise<void> {
 						{ cwd: root, stdio: "inherit" },
 					),
 				);
+				sqlite = await buildDesktopSQLite(headers, host, desktop);
 			}
 		}
 		fs.copyFileSync(path.join(host, "launcher.cjs"), path.join(desktop, "main.cjs"));
@@ -211,6 +260,7 @@ async function main(): Promise<void> {
 				nativeModules,
 				http: path.join(host, "http.cjs"),
 				controls,
+				sqlite,
 				link: values.link,
 			}),
 		);
