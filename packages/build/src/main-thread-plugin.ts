@@ -15,7 +15,15 @@ export class MainThreadPlugin {
 	) {}
 
 	apply(compiler: Rspack.Compiler): void {
-		const { RuntimeGlobals, Compilation } = compiler.webpack;
+		const { RuntimeGlobals, Compilation, RuntimeModule } = compiler.webpack;
+		class HotLoad extends RuntimeModule {
+			constructor() {
+				super("sveltynx hot load");
+			}
+			override generate(): string {
+				return `${RuntimeGlobals.require}.lynxHMRLoad = undefined;`;
+			}
+		}
 		compiler.hooks.thisCompilation.tap(NAME, (compilation) => {
 			// Lynx's chunk loading starts only entries that have chunks to wait for.
 			compilation.hooks.additionalTreeRuntimeRequirements.tap(NAME, (chunk, globals) => {
@@ -23,6 +31,15 @@ export class MainThreadPlugin {
 				globals.add(RuntimeGlobals.startup);
 				globals.add(RuntimeGlobals.require);
 			});
+			// A module gets its own `__webpack_require__` in a hot build, which passes on only the
+			// properties that were there at the start. `sveltynx/hot` sets this one.
+			compilation.hooks.runtimeRequirementInTree
+				.for(RuntimeGlobals.hmrDownloadManifest)
+				.tap(NAME, (chunk) => {
+					if (chunk.getEntryOptions()?.layer === this.layer) {
+						compilation.addRuntimeModule(chunk, new HotLoad());
+					}
+				});
 			// `style="--color: red"` sets a variable, as on the web. The plugin has no option for it.
 			LynxTemplatePlugin.getLynxTemplatePluginHooks(compilation as never).beforeEncode.tap(
 				NAME,
