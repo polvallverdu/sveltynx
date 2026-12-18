@@ -54,7 +54,7 @@ final class QuickActionsModule: NativeModule {
 		function("initial") { _ in Self.launch.map(action) }
 		function("maxCount") { _ in 4 }
 		asyncFunction("isSupported") { _ in true }
-		asyncFunction("setItems") { args in
+		asyncFunction("setItems", on: { _ in .main }) { args in
 			let items = try args.list(0)
 			var shortcuts: [UIApplicationShortcutItem] = []
 			for index in 0..<items.count {
@@ -73,7 +73,7 @@ final class QuickActionsModule: NativeModule {
 					)
 				)
 			}
-			await MainActor.run { UIApplication.shared.shortcutItems = shortcuts }
+			UIApplication.shared.shortcutItems = shortcuts
 			return nil
 		}
 		asyncFunction("isPinShortcutSupported") { _ in false }
