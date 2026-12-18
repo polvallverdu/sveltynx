@@ -38,6 +38,7 @@ function registerNativeModules(lynx, window, controls, globalProps = {}, config 
 			window.getNativeWindowHandle(),
 			fileSystem.constants.folders.cache,
 			config.scanner !== false,
+			JSON.stringify({ libraries: config.frameProcessors ?? [] }),
 		);
 		constants.FileSystem = fileSystem.constants;
 		modules.set("FileSystem", fileSystem);

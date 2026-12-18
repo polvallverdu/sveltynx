@@ -6,6 +6,12 @@ import path from "node:path";
 export interface NativeManifest {
 	/** The folder with the Gradle project of an Android library. */
 	android?: string;
+	macos?: {
+		/** The folder with Swift sources compiled into a desktop camera processor library. */
+		path: string;
+		/** CameraView processor names and their Objective-C classes. */
+		frameProcessors: Record<string, string>;
+	};
 	ios?: {
 		/** The folder with the Swift files. */
 		path: string;

@@ -3,6 +3,12 @@
   "private": true,
   "sveltynx": {
     "android": "android",
+    "macos": {
+      "path": "ios",
+      "frameProcessors": {
+        "lightness": "Lightness"
+      }
+    },
     "ios": {
       "path": "ios",
       "infoPlist": {

@@ -8,6 +8,7 @@
 #include <lynx/registration.h>
 
 #include "barcode-names.h"
+#include "frame-processor.h"
 #include "overlay-view.h"
 #include "window-request.h"
 
@@ -17,10 +18,35 @@ using sveltynx::desktop::OnMain;
 
 char cameraCache;
 char cameraScanner;
+char cameraFrameProcessors;
 using MediaReply = void (^)(NSDictionary*, NSString*, NSString*);
 
 using Value = lynx::pub::LynxValue;
 using ViewReply = std::function<void(int, Value&&)>;
+
+Value FrameValue(id field) {
+    if ([field isKindOfClass:NSString.class]) return Value([field UTF8String]);
+    if ([field isKindOfClass:NSNumber.class]) {
+        if (CFGetTypeID((__bridge CFTypeRef)field) == CFBooleanGetTypeID()) {
+            return Value([field boolValue] == YES);
+        }
+        return Value([field doubleValue]);
+    }
+    if ([field isKindOfClass:NSArray.class]) {
+        Value result(Value::kCreateAsArrayTag);
+        uint32_t index = 0;
+        for (id item in (NSArray*)field) result.InsertValue(index++, FrameValue(item));
+        return result;
+    }
+    if ([field isKindOfClass:NSDictionary.class]) {
+        Value result(Value::kCreateAsMapTag);
+        for (NSString* key in (NSDictionary*)field) {
+            result.SetProperty(key.UTF8String, FrameValue(field[key]));
+        }
+        return result;
+    }
+    return Value(Value::kCreateAsNullTag);
+}
 
 MediaReply AnswerMedia(ViewReply reply) {
     return ^(NSDictionary* fields, NSString* code, NSString* message) {
@@ -205,12 +231,14 @@ NSString* Text(const lynx::pub::LynxValue& attrs, const char* name) {
 @interface SveltynxEmbeddedCamera : NSView <AVCaptureMetadataOutputObjectsDelegate>
 @property(nonatomic, copy) void (^ready)(void);
 @property(nonatomic, copy) void (^failed)(NSString*);
+@property(nonatomic, copy) void (^frameResult)(NSDictionary*);
 @property(nonatomic, copy) void (^scanned)(NSString*, NSString*, CGRect, NSArray<NSValue*>*);
 @property(nonatomic, copy) NSString* facing;
 @property(nonatomic, copy) NSString* mode;
 @property(nonatomic, copy) NSString* quality;
 @property(nonatomic, copy) NSString* flash;
 @property(nonatomic, copy) NSString* barcodeTypes;
+@property(nonatomic, copy) NSString* frameProcessor;
 @property(nonatomic) BOOL wantsPreview;
 @property(nonatomic) BOOL visibleInLynx;
 @property(nonatomic) BOOL torch;
@@ -236,6 +264,7 @@ NSString* Text(const lynx::pub::LynxValue& attrs, const char* name) {
     NSMutableSet<SveltynxPhotoCapture*>* _photos;
     AVCaptureVideoPreviewLayer* _preview;
     AVCaptureMetadataOutput* _visibleScanner;
+    SveltynxCameraFrames* _frames;
     NSDictionary<AVMetadataObjectType, NSString*>* _metadataTypes;
     NSMutableDictionary<NSArray*, NSNumber*>* _sightings;
     NSArray* _windowObservers;
@@ -325,6 +354,7 @@ NSString* Text(const lynx::pub::LynxValue& attrs, const char* name) {
     [_session stopRunning];
     _recording = nil;
     _movieOutput = nil;
+    _frames = nil;
     for (SveltynxPhotoCapture* capture in _photos) {
         capture.reply(nil, @"ERR_CAMERA_NOT_READY", @"The camera stopped");
     }
@@ -374,12 +404,34 @@ NSString* Text(const lynx::pub::LynxValue& attrs, const char* name) {
         ? [NSSet setWithArray:[self.barcodeTypes componentsSeparatedByString:@","]] : nil;
     NSNumber* scannerSetting = window ? objc_getAssociatedObject(window, &cameraScanner) : nil;
     const bool scannerEnabled = !scannerSetting || scannerSetting.boolValue;
+    NSString* processorName = self.frameProcessor;
+    NSDictionary* processors = window ? objc_getAssociatedObject(window, &cameraFrameProcessors) : nil;
+    NSString* className = processorName.length ? processors[processorName] : nil;
     dispatch_async(_captureQueue, ^{
         [self stopSession];
         if (!visible || self->_generation.load() != generation) return;
         if (types && !scannerEnabled) {
             [self report:@"Barcode scanning is disabled in media.scanner" generation:generation];
             return;
+        }
+        if (processorName.length && !className) {
+            [self report:[NSString stringWithFormat:@"No macOS camera frame processor named \"%@\"", processorName]
+              generation:generation];
+            return;
+        }
+        SveltynxCameraFrames* frames = nil;
+        if (className) {
+            __weak SveltynxEmbeddedCamera* observing = self;
+            frames = [[SveltynxCameraFrames alloc] initWithClassName:className result:^(NSDictionary* fields) {
+                SveltynxEmbeddedCamera* camera = observing;
+                if (camera && camera->_generation.load() == generation && camera.frameResult) {
+                    camera.frameResult(fields);
+                }
+            }];
+            if (!frames) {
+                [self report:@"Could not initialize the camera frame processor" generation:generation];
+                return;
+            }
         }
         if ([AVCaptureDevice authorizationStatusForMediaType:AVMediaTypeVideo] != AVAuthorizationStatusAuthorized) {
             [self report:@"Camera access is required. Use requestCameraPermissionsAsync first."
@@ -403,6 +455,11 @@ NSString* Text(const lynx::pub::LynxValue& attrs, const char* name) {
         [session beginConfiguration];
         [session addInput:source];
         if ([session canSetSessionPreset:preset]) session.sessionPreset = preset;
+        if (frames && ![frames attachToSession:session]) {
+            [session commitConfiguration];
+            [self report:@"The camera cannot provide frames to the processor" generation:generation];
+            return;
+        }
         if (takePhotos) {
             AVCapturePhotoOutput* photo = [AVCapturePhotoOutput new];
             if ([session canAddOutput:photo]) {
@@ -446,6 +503,7 @@ NSString* Text(const lynx::pub::LynxValue& attrs, const char* name) {
             photoConnection.automaticallyAdjustsVideoMirroring = NO;
             photoConnection.videoMirrored = NO;
         }
+        self->_frames = frames;
         self->_session = session;
         self->_device = device;
         dispatch_async(dispatch_get_main_queue(), ^{
@@ -677,6 +735,7 @@ NSString* Text(const lynx::pub::LynxValue& attrs, const char* name) {
 - (void)dispose {
     self.ready = nil;
     self.failed = nil;
+    self.frameResult = nil;
     self.scanned = nil;
     _disposed = YES;
     [self removeWindowObservers];
@@ -697,6 +756,9 @@ class CameraView final : public ControlView {
             };
             view_.scanned = ^(NSString* type, NSString* text, CGRect bounds, NSArray<NSValue*>* points) {
                 TriggerEvent("scanned", ScanResult(type, text, bounds, points));
+            };
+            view_.frameResult = ^(NSDictionary* fields) {
+                TriggerEvent("frameresult", FrameValue(fields));
             };
             view_.failed = ^(NSString* message) {
                 lynx::pub::LynxValue detail(lynx::pub::LynxValue::kCreateAsMapTag);
@@ -721,6 +783,7 @@ class CameraView final : public ControlView {
             assign("mode", view_.mode, ^(NSString* value) { view_.mode = value; });
             assign("video-quality", view_.quality, ^(NSString* value) { view_.quality = value; });
             assign("barcode-types", view_.barcodeTypes, ^(NSString* value) { view_.barcodeTypes = value; });
+            assign("frame-processor", view_.frameProcessor, ^(NSString* value) { view_.frameProcessor = value; });
             if (attrs.HasProperty("active")) view_.wantsPreview = attrs.GetProperty("active").Bool();
             if (attrs.HasProperty("zoom")) view_.zoom = attrs.GetProperty("zoom").Number();
             if (attrs.HasProperty("torch")) view_.torch = attrs.GetProperty("torch").Bool();
@@ -805,10 +868,10 @@ lynx_native_view_t* CreateCamera(void* view) { return (new CameraView(view))->na
 LYNX_REGISTER_ELEMENT("SveltynxDesktopCamera", "native-camera", CreateCamera, false, nullptr)
 
 napi_value ConfigureCameraView(napi_env env, napi_callback_info info) {
-    size_t count = 3;
-    napi_value args[3];
-    if (napi_get_cb_info(env, info, &count, args, nullptr, nullptr) != napi_ok || count != 3) {
-        napi_throw_type_error(env, nullptr, "Expected a Lynxtron window, camera cache URL and scanner setting");
+    size_t count = 4;
+    napi_value args[4];
+    if (napi_get_cb_info(env, info, &count, args, nullptr, nullptr) != napi_ok || count != 4) {
+        napi_throw_type_error(env, nullptr, "Expected a Lynxtron window and camera configuration");
         return nullptr;
     }
     NSView* view = sveltynx::desktop::ReadWindowHandle(env, args[0]);
@@ -819,12 +882,21 @@ napi_value ConfigureCameraView(napi_env env, napi_callback_info info) {
         napi_throw_type_error(env, nullptr, "Expected a Lynxtron window and file URL");
         return nullptr;
     }
+    NSDictionary* options = sveltynx::desktop::ReadOptions(env, args[3]);
+    if (!options) return nullptr;
+    NSString* error;
+    NSDictionary* processors = sveltynx::desktop::LoadFrameProcessors(options[@"libraries"], error);
+    if (!processors) {
+        napi_throw_error(env, nullptr, error.UTF8String);
+        return nullptr;
+    }
     __block BOOL configured = NO;
     OnMain(^{
         NSWindow* window = view.window;
         if (!window) return;
         objc_setAssociatedObject(window, &cameraCache, cache, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
         objc_setAssociatedObject(window, &cameraScanner, @(scanner), OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+        objc_setAssociatedObject(window, &cameraFrameProcessors, processors, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
         configured = YES;
     });
     if (!configured) {

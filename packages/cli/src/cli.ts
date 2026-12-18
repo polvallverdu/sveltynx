@@ -10,6 +10,7 @@ import { buildForStore, checkStore, createKey } from "./android-store.js";
 import { readConfig } from "./config.js";
 import { runIos, syncIos } from "./ios.js";
 import { appleProblems, buildForAppStore, checkAppStore } from "./ios-store.js";
+import { findModules } from "./modules.js";
 import { type Ports, runningPorts, takePorts } from "./ports.js";
 import { runTheme } from "./theme-command.js";
 import { describeBundle, prepareUpdate } from "./updates.js";
@@ -65,6 +66,7 @@ const start = (file: string, args: string[], env = {}): ChildProcess =>
 
 const finish = (child: ChildProcess) =>
 	new Promise<void>((resolve, reject) => {
+		child.on("error", reject);
 		child.on("exit", (code) => {
 			if (code === 0) resolve();
 			else reject(new Error("The build failed"));
@@ -124,6 +126,53 @@ async function buildDesktopSQLite(
 		addon,
 	]);
 	return addon;
+}
+
+async function buildDesktopFrameProcessors(desktop: string) {
+	const names = new Set<string>();
+	const libraries = [];
+	for (const { id, name, manifest, folder } of findModules(root)) {
+		if (!manifest.macos) continue;
+		const { path: sources, frameProcessors } = manifest.macos;
+		const entries = Object.entries(frameProcessors);
+		if (!entries.length) continue;
+		for (const [name, className] of entries) {
+			if (!name || typeof className !== "string" || !className) {
+				throw new Error("macos.frameProcessors needs nonempty names and Objective-C classes");
+			}
+			if (names.has(name)) throw new Error(`Duplicate macOS camera frame processor ${name}`);
+			names.add(name);
+		}
+		const source = path.resolve(folder, sources);
+		const files = fs
+			.readdirSync(source, { recursive: true, withFileTypes: true })
+			.filter((file) => file.isFile() && file.name.endsWith(".swift"))
+			.map((file) => path.join(file.parentPath, file.name))
+			.sort();
+		if (!files.length) throw new Error(`No Swift sources for macOS frame processors in ${name}`);
+		const library = path.join(desktop, `frame-processors-${id}.dylib`);
+		await finish(
+			spawn(
+				"swiftc",
+				[
+					"-emit-library",
+					"-module-cache-path",
+					path.join(desktop, "swift-module-cache"),
+					"-module-name",
+					`sveltynx_${id}`,
+					"-o",
+					library,
+					...files,
+				],
+				{
+					cwd: root,
+					stdio: "inherit",
+				},
+			),
+		);
+		libraries.push({ library, processors: frameProcessors });
+	}
+	return libraries;
 }
 
 /** SvelteKit writes the tsconfig that the app's own one extends. A fresh checkout has none yet. */
@@ -189,6 +238,7 @@ async function main(): Promise<void> {
 		fs.mkdirSync(desktop, { recursive: true });
 		let controls: string | undefined;
 		let sqlite: string | undefined;
+		let frameProcessors: Awaited<ReturnType<typeof buildDesktopFrameProcessors>> | undefined;
 		if (process.platform === "darwin") {
 			const headers = fromApp.resolve
 				.paths("@lynx-js/lynx-library-headers")
@@ -230,6 +280,8 @@ async function main(): Promise<void> {
 							"-framework",
 							"CoreImage",
 							"-framework",
+							"CoreVideo",
+							"-framework",
 							"ImageIO",
 							"-framework",
 							"Photos",
@@ -250,6 +302,7 @@ async function main(): Promise<void> {
 							path.join(host, "macos", "image-picker.mm"),
 							path.join(host, "macos", "camera-sheet.mm"),
 							path.join(host, "macos", "camera-view.mm"),
+							path.join(host, "macos", "frame-processor.mm"),
 							path.join(host, "macos", "barcodes.mm"),
 							"-o",
 							controls,
@@ -258,6 +311,7 @@ async function main(): Promise<void> {
 					),
 				);
 				sqlite = await buildDesktopSQLite(headers, host, desktop);
+				frameProcessors = await buildDesktopFrameProcessors(desktop);
 			}
 		}
 		fs.copyFileSync(path.join(host, "launcher.cjs"), path.join(desktop, "main.cjs"));
@@ -284,6 +338,7 @@ async function main(): Promise<void> {
 				controls,
 				sqlite,
 				scanner: config.media.scanner.macos,
+				frameProcessors,
 				link: values.link,
 			}),
 		);
