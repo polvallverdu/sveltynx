@@ -1,11 +1,13 @@
+/// <reference types="bun" />
 /**
  * Serves the built site as a host would: `x/` gives `x/index.html`, and text is gzipped. For
  * Lighthouse and the e2e tests. Usage: bun scripts/serve.ts [port] [folder]
  */
 import path from "node:path";
+import { fileURLToPath } from "node:url";
 
 const port = Number(process.argv[2] ?? 4391);
-const root = path.resolve(process.argv[3] ?? path.join(import.meta.dir, "../dist"));
+const root = path.resolve(process.argv[3] ?? fileURLToPath(new URL("../dist", import.meta.url)));
 const text = /\.(html|css|js|mjs|json|svg|txt|xml|wasm)$/;
 
 Bun.serve({

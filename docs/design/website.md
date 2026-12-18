@@ -26,12 +26,12 @@ is filled in at the end.
 
 Before, on 18 December 2026 (Lighthouse 13.9, phone settings, `astro preview` on this server):
 
-| Page | Performance | Accessibility | Best practices | SEO | LCP | Bytes |
-| ---- | ----------- | ------------- | -------------- | --- | --- | ----- |
-| `/` | 100 | 100 | 100 | 91 | 1.0 s | 72 kB |
-| `/components/button/` | 100 | 97 | 100 | 100 | 1.8 s | 136 kB |
-| `/guides/styling/` | 100 | 97 | 100 | 100 | 1.1 s | 65 kB |
-| `/reference/what-is-missing/` | 100 | 100 | 100 | 100 | 1.1 s | 58 kB |
+| Page                          | Performance | Accessibility | Best practices | SEO | LCP   | Bytes  |
+| ----------------------------- | ----------- | ------------- | -------------- | --- | ----- | ------ |
+| `/`                           | 100         | 100           | 100            | 91  | 1.0 s | 72 kB  |
+| `/components/button/`         | 100         | 97            | 100            | 100 | 1.8 s | 136 kB |
+| `/guides/styling/`            | 100         | 97            | 100            | 100 | 1.1 s | 65 kB  |
+| `/reference/what-is-missing/` | 100         | 100           | 100            | 100 | 1.1 s | 58 kB  |
 
 ## 1. The look
 
