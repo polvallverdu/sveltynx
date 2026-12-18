@@ -1,5 +1,8 @@
 import fs from "node:fs";
+import type { ServerResponse } from "node:http";
+import { createRequire } from "node:module";
 import path from "node:path";
+import { pathToFileURL } from "node:url";
 import { toWeb } from "./to-web.js";
 
 export { toWeb } from "./to-web.js";
@@ -32,6 +35,30 @@ interface PluginContext {
 	emitFile(file: { type: "asset"; fileName: string; source: Uint8Array }): void;
 }
 
+type Files = Map<string, Buffer | string>;
+
+/**
+ * The website's icons and manifest, which `@sveltynx/cli` makes from `sveltynx.config.js`. An app
+ * without the CLI has none.
+ */
+async function readWebFiles(root: string): Promise<Files> {
+	let entry: string;
+	try {
+		entry = createRequire(path.join(root, "package.json")).resolve("@sveltynx/cli/icons");
+	} catch {
+		return new Map();
+	}
+	const { readWebIcons } = (await import(pathToFileURL(entry).href)) as {
+		readWebIcons(root: string): Promise<Files | undefined>;
+	};
+	return (await readWebIcons(root)) ?? new Map();
+}
+
+const TYPES: Record<string, string> = {
+	".png": "image/png",
+	".webmanifest": "application/manifest+json",
+};
+
 /** The elements of Lynx that `src/elements` takes from its package for the web. */
 const ELEMENTS = [
 	"ScrollView",
@@ -47,10 +74,17 @@ const ELEMENTS = [
 
 /** The Vite plugin for the website. Put it before `sveltekit()`, so Svelte compiles its output. */
 export function sveltynx() {
+	let root = process.cwd();
+	let webFiles: Promise<Files> | undefined;
+	const files = () => {
+		webFiles ??= readWebFiles(root);
+		return webFiles;
+	};
 	return {
 		name: "sveltynx",
 		enforce: "pre" as const,
-		config({ root = process.cwd() }: { root?: string }) {
+		config({ root: own = process.cwd() }: { root?: string }) {
+			root = path.resolve(own);
 			const { ours, users } = modules(root);
 			return {
 				// As in the phone's build, a package made for `expo-sqlite` gets `@sveltynx/sqlite`. It comes
@@ -88,11 +122,43 @@ export function sveltynx() {
 				},
 			};
 		},
-		/** Puts the phone's bundle on the website, where installed apps look for a newer one. */
-		generateBundle(this: PluginContext) {
+		/** Serves the icons and the manifest while developing. */
+		configureServer(server: {
+			middlewares: {
+				use(
+					handle: (request: { url?: string }, response: ServerResponse, next: () => void) => void,
+				): void;
+			};
+		}) {
+			server.middlewares.use((request, response, next) => {
+				const name = request.url?.split("?")[0]?.slice(1);
+				if (!name?.startsWith("_sveltynx/")) return next();
+				files().then(
+					(all) => {
+						const file = all.get(name);
+						if (file === undefined) return next();
+						response.setHeader("Content-Type", TYPES[path.extname(name)] ?? "text/plain");
+						response.end(file);
+					},
+					(error: Error) => {
+						response.statusCode = 500;
+						response.end(error.message);
+					},
+				);
+			});
+		},
+		/**
+		 * Puts the icons and the manifest on the website, and the phone's bundle, where installed apps
+		 * look for a newer one.
+		 */
+		async generateBundle(this: PluginContext) {
+			if (this.environment.name !== "client") return;
+			for (const [fileName, content] of await files()) {
+				this.emitFile({ type: "asset", fileName, source: Buffer.from(content) });
+			}
 			// "sveltynx build" sets it.
 			const folder = process.env.SVELTYNX_UPDATE;
-			if (!folder || this.environment.name !== "client") return;
+			if (!folder) return;
 			for (const file of fs.readdirSync(folder, { recursive: true, encoding: "utf8" })) {
 				const full = path.join(folder, file);
 				if (fs.statSync(full).isDirectory()) continue;

@@ -24,6 +24,10 @@
       "types": "./dist/config.d.ts",
       "default": "./dist/config.js"
     },
+    "./icons": {
+      "types": "./dist/icons.d.ts",
+      "default": "./dist/icons.js"
+    },
     "./package.json": "./package.json"
   },
   "scripts": {

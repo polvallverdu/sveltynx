@@ -25,6 +25,26 @@
         "vite": "catalog:",
       },
     },
+    "examples/home-screen": {
+      "name": "@sveltynx-internal/example-home-screen",
+      "devDependencies": {
+        "@lynx-js/tailwind-preset": "^0.6.0",
+        "@sveltejs/adapter-node": "^6.0.7",
+        "@sveltejs/kit": "catalog:",
+        "@sveltejs/vite-plugin-svelte": "catalog:",
+        "@sveltynx/alternate-app-icons": "workspace:^",
+        "@sveltynx/cli": "workspace:^",
+        "@sveltynx/kit": "workspace:^",
+        "@sveltynx/quick-actions": "workspace:^",
+        "postcss": "^8.5.0",
+        "svelte": "catalog:",
+        "svelte-check": "^4.8.1",
+        "sveltynx": "workspace:^",
+        "tailwindcss": "^3.4.19",
+        "typescript": "catalog:",
+        "vite": "catalog:",
+      },
+    },
     "examples/native": {
       "name": "@sveltynx-internal/example-native",
       "devDependencies": {
@@ -149,6 +169,19 @@
         "tailwindcss": "^3.4.19",
         "typescript": "catalog:",
         "vite": "catalog:",
+      },
+    },
+    "modules/alternate-app-icons": {
+      "name": "@sveltynx/alternate-app-icons",
+      "version": "0.0.0",
+      "devDependencies": {
+        "svelte": "catalog:",
+        "sveltynx": "workspace:^",
+        "typescript": "catalog:",
+      },
+      "peerDependencies": {
+        "svelte": "~5.61.1",
+        "sveltynx": "workspace:^",
       },
     },
     "modules/apple-authentication": {
@@ -455,6 +488,19 @@
     },
     "modules/notifications": {
       "name": "@sveltynx/notifications",
+      "version": "0.0.0",
+      "devDependencies": {
+        "svelte": "catalog:",
+        "sveltynx": "workspace:^",
+        "typescript": "catalog:",
+      },
+      "peerDependencies": {
+        "svelte": "~5.61.1",
+        "sveltynx": "workspace:^",
+      },
+    },
+    "modules/quick-actions": {
+      "name": "@sveltynx/quick-actions",
       "version": "0.0.0",
       "devDependencies": {
         "svelte": "catalog:",
@@ -1179,6 +1225,8 @@
 
     "@sveltynx-internal/example-hello": ["@sveltynx-internal/example-hello@workspace:examples/hello"],
 
+    "@sveltynx-internal/example-home-screen": ["@sveltynx-internal/example-home-screen@workspace:examples/home-screen"],
+
     "@sveltynx-internal/example-native": ["@sveltynx-internal/example-native@workspace:examples/native"],
 
     "@sveltynx-internal/example-notes": ["@sveltynx-internal/example-notes@workspace:examples/notes"],
@@ -1194,6 +1242,8 @@
     "@sveltynx-internal/tests": ["@sveltynx-internal/tests@workspace:tests"],
 
     "@sveltynx-internal/website": ["@sveltynx-internal/website@workspace:website"],
+
+    "@sveltynx/alternate-app-icons": ["@sveltynx/alternate-app-icons@workspace:modules/alternate-app-icons"],
 
     "@sveltynx/android": ["@sveltynx/android@workspace:packages/android"],
 
@@ -1256,6 +1306,8 @@
     "@sveltynx/network": ["@sveltynx/network@workspace:modules/network"],
 
     "@sveltynx/notifications": ["@sveltynx/notifications@workspace:modules/notifications"],
+
+    "@sveltynx/quick-actions": ["@sveltynx/quick-actions@workspace:modules/quick-actions"],
 
     "@sveltynx/screen-orientation": ["@sveltynx/screen-orientation@workspace:modules/screen-orientation"],
 
