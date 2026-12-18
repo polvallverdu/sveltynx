@@ -29,6 +29,8 @@ const HELP = `sveltynx <command>
     --store --unsigned  All but the signature, to try it without an Apple account
   key                 Makes the key that android --store signs the app with. Once for each app
   build               Builds the website and the phone's bundle
+  desktop             Builds the Lynx bundle and opens it in Lynxtron
+    --link <url>      Opens a route via its deep link
   add <name...>       Copies components into src/lib/components/ui. Without a name it lists them
     --force           Writes over files that are there
   theme [preset]      Writes the colors and radii of a preset to src/theme.json, src/app.css and
@@ -111,6 +113,7 @@ async function main(): Promise<void> {
 			unsigned: { type: "boolean", default: false },
 			upload: { type: "boolean", default: false },
 			device: { type: "string" },
+			link: { type: "string" },
 			force: { type: "boolean", default: false },
 			check: { type: "boolean", default: false },
 			help: { type: "boolean", short: "h", default: false },
@@ -122,13 +125,88 @@ async function main(): Promise<void> {
 	if (command === "theme") return runTheme(root, names[0], values.check);
 	const config = await readConfig(root);
 	if (command === "key") return createKey(root, config);
-	if (["dev", "build", "android", "ios"].includes(command)) await sync();
+	if (["dev", "build", "android", "ios", "desktop"].includes(command)) await sync();
 	if (command === "dev") return dev();
 	if (command === "build") {
 		await finish(rspeedy("build"));
 		// The plugin in the website's vite.config.js takes it from there.
 		const update = prepareUpdate(root, config) ?? "";
 		return finish(start(bin(fromApp, "vite"), ["build"], { SVELTYNX_UPDATE: update }));
+	}
+	if (command === "desktop") {
+		const lynxtron = bin(fromApp, "@lynx-js/lynxtron", "lynxtron");
+		const nativeModules = createRequire(import.meta.url).resolve("@sveltynx/desktop");
+		const host = path.dirname(nativeModules);
+		await finish(rspeedy("build"));
+		const desktop = path.join(root, ".sveltynx", "desktop");
+		fs.mkdirSync(desktop, { recursive: true });
+		let controls: string | undefined;
+		if (process.platform === "darwin") {
+			const headers = fromApp.resolve
+				.paths("@lynx-js/lynx-library-headers")
+				?.map((folder) => path.join(folder, "@lynx-js", "lynx-library-headers", "include"))
+				.find((folder) => fs.existsSync(path.join(folder, "lynx", "registration.h")));
+			if (headers) {
+				controls = path.join(desktop, "controls.node");
+				await finish(
+					spawn(
+						"clang++",
+						[
+							"-std=c++17",
+							"-fobjc-arc",
+							"-bundle",
+							"-undefined",
+							"dynamic_lookup",
+							"-framework",
+							"AppKit",
+							"-framework",
+							"IOKit",
+							"-I",
+							headers,
+							path.join(host, "macos", "controls.mm"),
+							"-o",
+							controls,
+						],
+						{ cwd: root, stdio: "inherit" },
+					),
+				);
+			}
+		}
+		fs.copyFileSync(path.join(host, "launcher.cjs"), path.join(desktop, "main.cjs"));
+		fs.copyFileSync(path.join(host, "preload.cjs"), path.join(desktop, "preload.cjs"));
+		fs.writeFileSync(
+			path.join(desktop, "package.json"),
+			JSON.stringify({
+				name: config.id,
+				main: "./main.cjs",
+			}),
+		);
+		fs.writeFileSync(
+			path.join(desktop, "config.json"),
+			JSON.stringify({
+				name: config.name,
+				id: config.id,
+				version: config.version,
+				build: config.build,
+				server: config.server,
+				bundle: path.join(root, ".sveltynx", "bundle", "main.lynx.bundle"),
+				nativeModules,
+				http: path.join(host, "http.cjs"),
+				controls,
+				link: values.link,
+			}),
+		);
+		const child = start(lynxtron, [desktop]);
+		const stop = () => child.kill();
+		process.on("SIGINT", stop);
+		process.on("SIGTERM", stop);
+		try {
+			await finish(child);
+		} finally {
+			process.off("SIGINT", stop);
+			process.off("SIGTERM", stop);
+		}
+		return;
 	}
 	if (command === "android") {
 		const key = values.store && checkStore(root, config);

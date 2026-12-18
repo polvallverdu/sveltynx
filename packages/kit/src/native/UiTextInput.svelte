@@ -17,6 +17,15 @@
 	<SwiftTextField text={value} {placeholder} onTextChange={set} onSubmit={() => onSubmitEditing?.(value)} {modifiers} />
 {:else if device.platform === 'android' && !isGlass()}
 	<ComposeTextField {value} {placeholder} onValueChange={set} onSubmit={() => onSubmitEditing?.(value)} modifiers={[fillMaxWidth()]} />
+{:else if device.hasDesktopElement('sveltynx-desktop-text-field')}
+	<sveltynx-desktop-text-field
+		{value}
+		{placeholder}
+		class={className}
+		style="height: 30px; {style}"
+		oninput={(event) => set(event.detail.value)}
+		onconfirm={() => onSubmitEditing?.(value)}
+	/>
 {:else}
 	<input
 		{value}

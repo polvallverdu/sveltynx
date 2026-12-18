@@ -639,6 +639,7 @@
         "@lynx-js/rspeedy": "catalog:",
         "@sveltynx/android": "workspace:^",
         "@sveltynx/build": "workspace:^",
+        "@sveltynx/desktop": "workspace:^",
         "@sveltynx/ios": "workspace:^",
       },
       "devDependencies": {
@@ -665,6 +666,13 @@
       "version": "0.0.0",
       "bin": {
         "create-sveltynx": "./index.js",
+      },
+    },
+    "packages/desktop": {
+      "name": "@sveltynx/desktop",
+      "version": "0.0.0",
+      "dependencies": {
+        "tough-cookie": "^6.0.0",
       },
     },
     "packages/ios": {
@@ -1231,6 +1239,8 @@
     "@sveltynx/contacts": ["@sveltynx/contacts@workspace:modules/contacts"],
 
     "@sveltynx/crypto": ["@sveltynx/crypto@workspace:modules/crypto"],
+
+    "@sveltynx/desktop": ["@sveltynx/desktop@workspace:packages/desktop"],
 
     "@sveltynx/device": ["@sveltynx/device@workspace:modules/device"],
 
@@ -2308,9 +2318,15 @@
 
     "tinyps": ["tinyps@0.5.2", "", {}, "sha512-sYhvdbpuo2rGE7u/jPUMiZz4H2LCaOodUtRD9ot4DLNFQbr884g9zozoJnxLI+1r4hXqWkmdHUl8Yig2Rllxxw=="],
 
+    "tldts": ["tldts@7.6.9", "", { "dependencies": { "tldts-core": "^7.6.9" }, "bin": { "tldts": "bin/cli.js" } }, "sha512-+fZ1JHVP1v8QVngQV2sh6E3gajCG6xB3rw8gteAud/JzE7zQn8THIA44Dtgz5maH7sjXpc6MHa5d7Q3QWBlCiQ=="],
+
+    "tldts-core": ["tldts-core@7.6.9", "", {}, "sha512-Zg/E+Ea4gdr/IyTKRb6oZIR5e5DmtHZxwaYZTd1reO0zF68TgmFBbBlVmmewzmT+qpFZ9U9jKKR/eLlThcBhjQ=="],
+
     "to-regex-range": ["to-regex-range@5.0.1", "", { "dependencies": { "is-number": "^7.0.0" } }, "sha512-65P7iz6X5yEr1cwcgvQxbbIw7Uk3gOy5dIdtZ4rDveLqhrdJP+Li/Hx6tyK0NEb+2GCyneCMJiGqrADCSNk8sQ=="],
 
     "totalist": ["totalist@3.0.1", "", {}, "sha512-sf4i37nQ2LBx4m3wB74y+ubopq6W/dIzXg0FDGjsYnZHVa1Da8FH853wlL2gtUhg+xJXjfk3kUZS3BRoQeoQBQ=="],
+
+    "tough-cookie": ["tough-cookie@6.1.1", "", { "dependencies": { "tldts": "^7.0.5" } }, "sha512-rc1lW5ADTz0l5vDXcz/9SU9ud2n5c3eNyDHOaQjf1Qxiu6F4s/DcyCDRsRQ1E2jrgxrS9ig3WhK50nZtuoQ0Dw=="],
 
     "trim-lines": ["trim-lines@3.0.1", "", {}, "sha512-kRj8B+YHZCc9kQYdWfJB2/oUl9rA99qbowYYBtr4ui4mZyAQ2JpvVBd/6U2YloATfqBhBTSMhTpgBHtU0Mf3Rg=="],
 

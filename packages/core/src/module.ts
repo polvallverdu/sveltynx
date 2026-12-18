@@ -4,6 +4,7 @@
  * call returns its value like any other function.
  */
 import { createSubscriber } from "svelte/reactivity";
+import { call as backgroundCall, onDesktopModuleEvent } from "./bridge.js";
 import { fromBase64, toBase64 } from "./bytes.js";
 import { LynxNode } from "./node.js";
 import { reportError, startProps } from "./shell.js";
@@ -199,7 +200,10 @@ function read(answer: unknown, module: string): unknown {
 }
 const missing = (module: string) => ({
 	code: "ERR_MODULE_MISSING",
-	message: `The installed app does not have the native module ${module}. Build it again with "sveltynx android" or "sveltynx ios"`,
+	message:
+		startProps().platform === "desktop"
+			? `The desktop host does not provide the native module ${module}`
+			: `The installed app does not have the native module ${module}. Build it again with "sveltynx android" or "sveltynx ios"`,
 });
 
 /**
@@ -221,7 +225,12 @@ const listeners = new Map<string, Set<Listener>>();
 let waiting = false;
 
 /** Adds a listener under `key`. `observe` tells native code when the first comes and the last goes. */
-function listen(key: string, listener: (data: never) => void, observe: (on: boolean) => void) {
+function listen(
+	key: string,
+	listener: (data: never) => void,
+	observe: (on: boolean) => void,
+	start = wait,
+) {
 	let heard = listeners.get(key);
 	if (!heard) {
 		heard = new Set();
@@ -230,7 +239,7 @@ function listen(key: string, listener: (data: never) => void, observe: (on: bool
 	// One function can listen twice, and each has its own end.
 	const own: Listener = (data) => listener(data);
 	heard.add(own);
-	if (!waiting) wait();
+	if (!waiting) start();
 	if (heard.size === 1) observe(true);
 	return {
 		remove() {
@@ -246,29 +255,63 @@ function wait(): void {
 	waiting = true;
 	native()?.invoke("wait", (batch: { name: string; data: Answer }[]) => {
 		wait();
-		for (const { name, data } of batch) {
-			const value = read(data, name) as never;
-			for (const listener of [...(listeners.get(name) ?? [])]) {
-				try {
-					listener(value);
-				} catch (error) {
-					reportError(error);
-				}
-			}
+		for (const { name, data } of batch) notify(name, data);
+	});
+}
+
+function notify(name: string, data: Answer): void {
+	const value = read(data, name) as never;
+	for (const listener of [...(listeners.get(name) ?? [])]) {
+		try {
+			listener(value);
+		} catch (error) {
+			reportError(error);
 		}
+	}
+}
+
+function connectDesktopEvents(): void {
+	waiting = true;
+	onDesktopModuleEvent((event) => {
+		const { name, data } = event as { name: string; data: Answer };
+		notify(name, data);
 	});
 }
 
 export function nativeModule(name: string): NativeModule {
-	const call = (method: string, ...args: NativeValue[]) =>
-		read(native()?.invoke("call", name, method, args.map(encode)), name);
+	const { desktopModules, desktopConstants } = startProps();
+	const constants = Object.hasOwn(desktopConstants ?? {}, name)
+		? desktopConstants?.[name]
+		: undefined;
+	const call = (method: string, ...args: NativeValue[]) => {
+		if (!args.length && constants && Object.hasOwn(constants, method)) return constants[method];
+		if (desktopModules) {
+			throw new NativeError(
+				"ERR_UNAVAILABLE",
+				`Desktop ${name}.${method} has no synchronous implementation`,
+			);
+		}
+		return read(native()?.invoke("call", name, method, args.map(encode)), name);
+	};
 	return {
 		get isAvailable() {
+			if (desktopModules) return desktopModules.includes(name) || constants !== undefined;
 			return native()?.invoke("has", name) === true;
 		},
 		call: call as NativeModule["call"],
-		callAsync: ((method: string, ...args: NativeValue[]) =>
-			new Promise<unknown>((resolve, reject) => {
+		callAsync: ((method: string, ...args: NativeValue[]) => {
+			if (desktopModules) {
+				if (!desktopModules.includes(name)) {
+					const { code, message } = missing(name);
+					return Promise.reject(new NativeError(code, message));
+				}
+				return backgroundCall("desktopModule", {
+					module: name,
+					method,
+					args: args.map(encode),
+				}).then((result) => read(result, name));
+			}
+			return new Promise<unknown>((resolve, reject) => {
 				const answer = (result: unknown) => {
 					try {
 						resolve(read(result, name));
@@ -280,8 +323,29 @@ export function nativeModule(name: string): NativeModule {
 				// Nothing calls back if there is nobody to.
 				if (modules?.invoke("has", name) !== true) return answer(null);
 				modules.invoke("start", name, method, args.map(encode), answer);
-			})) as NativeModule["callAsync"],
+			});
+		}) as NativeModule["callAsync"],
 		on(event, listener) {
+			if (desktopModules?.includes(name)) {
+				return listen(
+					`${name}.${event}`,
+					listener,
+					(on) => {
+						void backgroundCall("desktopModule", {
+							module: name,
+							method: "$observe",
+							args: [event, on],
+						})
+							.then((answer) => read(answer, name))
+							.catch(reportError);
+					},
+					connectDesktopEvents,
+				);
+			}
+			if (desktopModules) {
+				const { code, message } = missing(name);
+				throw new NativeError(code, message);
+			}
 			return listen(`${name}.${event}`, listener, (on) => {
 				if (on) read(native()?.invoke("observe", name, event, true), name);
 				else native()?.invoke("observe", name, event, false);

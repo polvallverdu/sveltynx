@@ -4,6 +4,13 @@
  */
 export interface ShellProps {
 	platform: string;
+	/** Native modules supplied by the desktop host. */
+	desktopModules?: string[];
+	/** Values the desktop host knows before the page starts, for synchronous zero-argument getters. */
+	desktopConstants?: Record<string, Record<string, unknown>>;
+	/** Native control tags registered by the desktop host. */
+	desktopElements?: string[];
+	scrollbarAutoHide?: boolean;
 	/** The language tag that `Intl` takes when it is given none. */
 	locale: string;
 	safeArea: { top: number; right: number; bottom: number; left: number };

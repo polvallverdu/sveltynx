@@ -11,10 +11,22 @@ interface Context {
 	dispatchEvent(event: { type: string; data: unknown }): void;
 }
 // The engine passes these in. They are not properties of the global object.
-declare const lynx: { getCoreContext(): Context; fetch: typeof fetch };
+declare const lynx: {
+	getCoreContext(): Context;
+	getJSModule?(name: "GlobalEventEmitter"): {
+		addListener(type: string, listener: (data: unknown) => void): void;
+	};
+	fetch: typeof fetch;
+};
 declare const NativeModules: {
 	Sveltynx?: Record<string, (...args: unknown[]) => void>;
-	nodejs?: { exposed?: { sveltynxFetch?: (request: FetchRequest) => Promise<FetchResponse> } };
+	bridge?: { call(channel: string, data: unknown, reply: (answer: unknown) => void): void };
+	nodejs?: {
+		exposed?: {
+			sveltynxDesktopHost?: boolean;
+			sveltynxFetch?: (request: FetchRequest) => Promise<FetchResponse>;
+		};
+	};
 };
 declare function fetch(
 	url: string,
@@ -48,6 +60,17 @@ const calls: {
 		...args: Parameters<Calls[Name]>
 	) => ReturnType<Calls[Name]> | Promise<ReturnType<Calls[Name]>>;
 } = {
+	desktopModule(request) {
+		const bridge = NativeModules.bridge;
+		if (!bridge) throw new Error("The desktop native module bridge is unavailable");
+		if (request.method === "$observe" && !listeningForDesktopEvents) {
+			lynx.getJSModule?.("GlobalEventEmitter").addListener("sveltynx:module-event", (data) => {
+				context.dispatchEvent({ type: "sveltynx:module-event", data });
+			});
+			listeningForDesktopEvents = true;
+		}
+		return new Promise((resolve) => bridge.call("sveltynx:module", request, resolve));
+	},
 	async fetch(request: FetchRequest): Promise<FetchResponse> {
 		const hostFetch =
 			typeof NativeModules === "undefined"
@@ -83,6 +106,11 @@ const calls: {
 		};
 	},
 	phone(method, ...args) {
+		if (NativeModules.nodejs?.exposed?.sveltynxDesktopHost) {
+			const bridge = NativeModules.bridge;
+			if (!bridge) throw new Error("The desktop shell bridge is unavailable");
+			return new Promise((resolve) => bridge.call("sveltynx:host", { method, args }, resolve));
+		}
 		const module = NativeModules.Sveltynx;
 		// Lynx Explorer and the web preview do not have it.
 		if (typeof module?.[method] !== "function") return undefined;
@@ -92,6 +120,7 @@ const calls: {
 };
 
 const context = lynx.getCoreContext();
+let listeningForDesktopEvents = false;
 context.addEventListener("sveltynx:call", async ({ data }) => {
 	const { id, name, args } = data as { id: number; name: keyof Calls; args: never };
 	let answer: { result?: unknown } | { error: string };

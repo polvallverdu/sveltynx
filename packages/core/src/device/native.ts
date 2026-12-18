@@ -22,6 +22,14 @@ onShellProps((fresh) => {
 export const device = {
 	/** Platform reported by the host. */
 	platform: (startProps().platform ?? "android") as "android" | "ios" | "web" | "desktop",
+	/** Whether the desktop host has registered this Lynx native element. */
+	hasDesktopElement(tag: string): boolean {
+		return props.desktopElements?.includes(tag) ?? false;
+	},
+	get scrollbarAutoHide(): boolean | undefined {
+		subscribe();
+		return props.scrollbarAutoHide;
+	},
 	/** How far the status bar, the notch and the home line reach into the page, in pixels. */
 	get safeArea() {
 		subscribe();

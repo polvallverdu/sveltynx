@@ -1,0 +1,334 @@
+#import <AppKit/AppKit.h>
+#import <IOKit/pwr_mgt/IOPMLib.h>
+
+#include <lynx/registration.h>
+#include <lynx_native_view.h>
+#include <string>
+
+@interface SveltynxButtonTarget : NSObject
+@property(nonatomic, copy) void (^pressed)(void);
+- (void)press:(id)sender;
+@end
+
+@implementation SveltynxButtonTarget
+- (void)press:(id)sender {
+    if (self.pressed) self.pressed();
+}
+@end
+
+@interface SveltynxTextTarget : NSObject <NSTextFieldDelegate>
+@property(nonatomic, copy) void (^changed)(NSString*);
+@property(nonatomic, copy) void (^submitted)(void);
+@end
+
+@implementation SveltynxTextTarget
+- (void)controlTextDidChange:(NSNotification*)notification {
+    NSTextField* field = notification.object;
+    if (self.changed) self.changed(field.stringValue);
+}
+
+- (BOOL)control:(NSControl*)control textView:(NSTextView*)editor
+    doCommandBySelector:(SEL)selector {
+    if (selector != @selector(insertNewline:) || !self.submitted) return NO;
+    self.submitted();
+    return YES;
+}
+@end
+
+namespace {
+void OnMain(void (^work)(void)) {
+    if ([NSThread isMainThread]) work();
+    else dispatch_sync(dispatch_get_main_queue(), work);
+}
+
+class ControlView : public lynx::pub::LynxNativeView {
+ public:
+    explicit ControlView(void* view) : view_(static_cast<lynx_view_t*>(view)) {}
+
+    void OnLayoutChanged(float left, float top, float width, float height, float) override {
+        OnMain(^{
+            NSView* parent = (__bridge NSView*)lynx_view_get_native_window(view_);
+            NSControl* control = Control();
+            if (!parent || !control) return;
+            if (control.superview != parent) [parent addSubview:control];
+            const CGFloat y = parent.isFlipped ? top : NSHeight(parent.bounds) - top - height;
+            control.frame = NSMakeRect(left, y, width, height);
+        });
+    }
+
+    void OnDetach() override { OnMain(^{ [Control() removeFromSuperview]; }); }
+
+    void OnMethodInvoked(const char* method, const lynx::pub::LynxValue& params,
+                         std::function<void(int, lynx::pub::LynxValue&&)> reply) override {
+        if (!method || std::string(method) != "focus") {
+            LynxNativeView::OnMethodInvoked(method, params, reply);
+            return;
+        }
+        __block bool focused;
+        OnMain(^{
+            NSControl* control = Control();
+            focused = [control.window makeFirstResponder:control];
+        });
+        reply(focused ? kSuccess : kInvalidStateError,
+              lynx::pub::LynxValue(lynx::pub::LynxValue::kCreateAsNullTag));
+    }
+
+ protected:
+    virtual NSControl* Control() const = 0;
+
+ private:
+    lynx_view_t* view_;
+};
+
+class Button final : public ControlView {
+ public:
+    using ControlView::ControlView;
+
+    bool OnCreate() override {
+        OnMain(^{
+            target_ = [SveltynxButtonTarget new];
+            target_.pressed = ^{
+                TriggerEvent("press", lynx::pub::LynxValue(lynx::pub::LynxValue::kCreateAsMapTag));
+            };
+            control_ = [NSButton buttonWithTitle:@"" target:target_ action:@selector(press:)];
+            control_.bezelStyle = NSBezelStyleRounded;
+            control_.controlSize = NSControlSizeRegular;
+        });
+        return true;
+    }
+
+    void OnPropertiesChanged(const lynx::pub::LynxValue& attrs,
+                             const lynx::pub::LynxValue&) override {
+        const bool hasTitle = attrs.HasProperty("label");
+        const bool hasDisabled = attrs.HasProperty("disabled");
+        const bool hasVariant = attrs.HasProperty("variant");
+        const std::string title = hasTitle ? attrs.GetProperty("label").StdString() : "";
+        const bool disabled = hasDisabled && attrs.GetProperty("disabled").Bool();
+        const std::string variant = hasVariant ? attrs.GetProperty("variant").StdString() : "";
+        OnMain(^{
+            if (hasTitle) control_.title = [NSString stringWithUTF8String:title.c_str()] ?: @"";
+            if (hasDisabled) control_.enabled = !disabled;
+            if (hasVariant) {
+                control_.bordered = variant != "text";
+                control_.bezelColor = variant == "filled" ? NSColor.controlAccentColor : nil;
+            }
+        });
+    }
+
+    void OnDestroy() override {
+        OnMain(^{
+            target_.pressed = nil;
+            [control_ removeFromSuperview];
+            control_ = nil;
+            target_ = nil;
+        });
+    }
+
+ private:
+    NSControl* Control() const override { return control_; }
+
+    NSButton* control_ = nil;
+    SveltynxButtonTarget* target_ = nil;
+};
+
+class TextField final : public ControlView {
+ public:
+    using ControlView::ControlView;
+
+    bool OnCreate() override {
+        OnMain(^{
+            target_ = [SveltynxTextTarget new];
+            target_.changed = ^(NSString* value) {
+                lynx::pub::LynxValue detail(lynx::pub::LynxValue::kCreateAsMapTag);
+                detail.SetProperty("value", lynx::pub::LynxValue(value.UTF8String ?: ""));
+                TriggerEvent("input", std::move(detail));
+            };
+            target_.submitted = ^{
+                TriggerEvent("confirm", lynx::pub::LynxValue(lynx::pub::LynxValue::kCreateAsMapTag));
+            };
+            control_ = [NSTextField textFieldWithString:@""];
+            control_.delegate = target_;
+        });
+        return true;
+    }
+
+    void OnPropertiesChanged(const lynx::pub::LynxValue& attrs,
+                             const lynx::pub::LynxValue&) override {
+        const bool hasValue = attrs.HasProperty("value");
+        const bool hasPlaceholder = attrs.HasProperty("placeholder");
+        const std::string value = hasValue ? attrs.GetProperty("value").StdString() : "";
+        const std::string placeholder = hasPlaceholder ? attrs.GetProperty("placeholder").StdString() : "";
+        OnMain(^{
+            if (hasValue) {
+                NSString* text = [NSString stringWithUTF8String:value.c_str()] ?: @"";
+                if (![control_.stringValue isEqualToString:text]) control_.stringValue = text;
+            }
+            if (hasPlaceholder) {
+                control_.placeholderString = [NSString stringWithUTF8String:placeholder.c_str()] ?: @"";
+                [control_ setAccessibilityLabel:control_.placeholderString];
+            }
+        });
+    }
+
+    void OnDestroy() override {
+        OnMain(^{
+            control_.delegate = nil;
+            target_.changed = nil;
+            target_.submitted = nil;
+            [control_ removeFromSuperview];
+            control_ = nil;
+            target_ = nil;
+        });
+    }
+
+ private:
+    NSControl* Control() const override { return control_; }
+
+    NSTextField* control_ = nil;
+    SveltynxTextTarget* target_ = nil;
+};
+
+lynx_native_view_t* CreateButton(void* view) { return (new Button(view))->native_view(); }
+lynx_native_view_t* CreateTextField(void* view) { return (new TextField(view))->native_view(); }
+
+napi_value ReadAppearance(napi_env env, napi_callback_info info) {
+    __block bool dark;
+    __block bool overlay;
+    OnMain(^{
+        NSString* match = [NSApp.effectiveAppearance bestMatchFromAppearancesWithNames:
+            @[NSAppearanceNameAqua, NSAppearanceNameDarkAqua]];
+        dark = [match isEqualToString:NSAppearanceNameDarkAqua];
+        overlay = NSScroller.preferredScrollerStyle == NSScrollerStyleOverlay;
+    });
+    napi_value settings;
+    napi_value colorScheme;
+    napi_value scrollbarAutoHide;
+    napi_create_object(env, &settings);
+    napi_create_string_utf8(env, dark ? "dark" : "light", NAPI_AUTO_LENGTH, &colorScheme);
+    napi_get_boolean(env, overlay, &scrollbarAutoHide);
+    napi_set_named_property(env, settings, "colorScheme", colorScheme);
+    napi_set_named_property(env, settings, "scrollbarAutoHide", scrollbarAutoHide);
+    return settings;
+}
+
+napi_value ClipboardChangeCount(napi_env env, napi_callback_info info) {
+    __block int64_t count;
+    OnMain(^{ count = NSPasteboard.generalPasteboard.changeCount; });
+    napi_value result;
+    napi_create_int64(env, count, &result);
+    return result;
+}
+
+napi_value ReadClipboardURL(napi_env env, napi_callback_info info) {
+    __block NSString* text;
+    OnMain(^{
+        text = [NSURL URLFromPasteboard:NSPasteboard.generalPasteboard].absoluteString;
+    });
+    napi_value result;
+    if (text) napi_create_string_utf8(env, text.UTF8String, NAPI_AUTO_LENGTH, &result);
+    else napi_get_null(env, &result);
+    return result;
+}
+
+napi_value WriteClipboardURL(napi_env env, napi_callback_info info) {
+    size_t argc = 1;
+    napi_value value;
+    size_t length;
+    if (napi_get_cb_info(env, info, &argc, &value, nullptr, nullptr) != napi_ok || argc != 1 ||
+        napi_get_value_string_utf8(env, value, nullptr, 0, &length) != napi_ok) {
+        napi_throw_type_error(env, nullptr, "Expected a URL string");
+        return nullptr;
+    }
+    std::string text(length + 1, '\0');
+    napi_get_value_string_utf8(env, value, text.data(), text.size(), nullptr);
+    NSString* address = [NSString stringWithUTF8String:text.c_str()];
+    NSURL* url = address ? [NSURL URLWithString:address] : nil;
+    if (!url.scheme) {
+        napi_throw_type_error(env, nullptr, "Expected an absolute URL");
+        return nullptr;
+    }
+    __block bool written;
+    OnMain(^{
+        NSPasteboard* clipboard = NSPasteboard.generalPasteboard;
+        [clipboard clearContents];
+        written = [clipboard writeObjects:@[url]];
+    });
+    if (!written) {
+        napi_throw_error(env, nullptr, "Could not write the URL to the clipboard");
+        return nullptr;
+    }
+    napi_value result;
+    napi_get_undefined(env, &result);
+    return result;
+}
+
+napi_value KeepDisplayAwake(napi_env env, napi_callback_info info) {
+    IOPMAssertionID assertion = kIOPMNullAssertionID;
+    const IOReturn status = IOPMAssertionCreateWithName(
+        kIOPMAssertionTypePreventUserIdleDisplaySleep, kIOPMAssertionLevelOn,
+        CFSTR("Sveltynx application requested that the display stay awake"), &assertion);
+    if (status != kIOReturnSuccess) {
+        napi_throw_error(env, nullptr, "Could not prevent display sleep");
+        return nullptr;
+    }
+    napi_value result;
+    napi_create_uint32(env, assertion, &result);
+    return result;
+}
+
+napi_value AllowDisplaySleep(napi_env env, napi_callback_info info) {
+    size_t argc = 1;
+    napi_value value;
+    uint32_t assertion;
+    if (napi_get_cb_info(env, info, &argc, &value, nullptr, nullptr) != napi_ok || argc != 1 ||
+        napi_get_value_uint32(env, value, &assertion) != napi_ok) {
+        napi_throw_type_error(env, nullptr, "Expected the display assertion ID");
+        return nullptr;
+    }
+    if (IOPMAssertionRelease(assertion) != kIOReturnSuccess) {
+        napi_throw_error(env, nullptr, "Could not release the display sleep assertion");
+        return nullptr;
+    }
+    napi_value result;
+    napi_get_undefined(env, &result);
+    return result;
+}
+
+napi_value PerformHaptic(napi_env env, napi_callback_info info) {
+    size_t argc = 1;
+    napi_value value;
+    uint32_t pattern;
+    if (napi_get_cb_info(env, info, &argc, &value, nullptr, nullptr) != napi_ok || argc != 1 ||
+        napi_get_value_uint32(env, value, &pattern) != napi_ok || pattern > 2) {
+        napi_throw_type_error(env, nullptr, "Expected an AppKit haptic feedback pattern");
+        return nullptr;
+    }
+    OnMain(^{
+        [NSHapticFeedbackManager.defaultPerformer
+            performFeedbackPattern:static_cast<NSHapticFeedbackPattern>(pattern)
+            performanceTime:NSHapticFeedbackPerformanceTimeNow];
+    });
+    napi_value result;
+    napi_get_undefined(env, &result);
+    return result;
+}
+}  // namespace
+
+LYNX_REGISTER_ELEMENT("SveltynxDesktopButton", "sveltynx-desktop-button", CreateButton, false,
+                      nullptr)
+LYNX_REGISTER_ELEMENT("SveltynxDesktopTextField", "sveltynx-desktop-text-field", CreateTextField,
+                      false, nullptr)
+
+NAPI_MODULE_INIT() {
+    const napi_property_descriptor methods[] = {
+        {"readAppearance", nullptr, ReadAppearance, nullptr, nullptr, nullptr, napi_default, nullptr},
+        {"clipboardChangeCount", nullptr, ClipboardChangeCount, nullptr, nullptr, nullptr, napi_default, nullptr},
+        {"readClipboardURL", nullptr, ReadClipboardURL, nullptr, nullptr, nullptr, napi_default, nullptr},
+        {"writeClipboardURL", nullptr, WriteClipboardURL, nullptr, nullptr, nullptr, napi_default, nullptr},
+        {"keepDisplayAwake", nullptr, KeepDisplayAwake, nullptr, nullptr, nullptr, napi_default, nullptr},
+        {"allowDisplaySleep", nullptr, AllowDisplaySleep, nullptr, nullptr, nullptr, napi_default, nullptr},
+        {"performHaptic", nullptr, PerformHaptic, nullptr, nullptr, nullptr, napi_default, nullptr},
+    };
+    napi_define_properties(env, exports, sizeof(methods) / sizeof(methods[0]), methods);
+    return exports;
+}

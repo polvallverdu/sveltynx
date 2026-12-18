@@ -11,6 +11,7 @@ declare const lynx: { getJSContext(): Context };
 
 export interface Calls {
 	fetch(request: FetchRequest): FetchResponse;
+	desktopModule(request: { module: string; method: string; args: unknown[] }): unknown;
 	/** A method of the app's own `SveltynxModule`. */
 	phone(method: string, ...args: unknown[]): unknown;
 }
@@ -46,6 +47,11 @@ function connect(): Context {
 		else call?.reject(new TypeError(error));
 	});
 	return connected;
+}
+
+export function onDesktopModuleEvent(listener: (data: unknown) => void): void {
+	context ??= connect();
+	context.addEventListener("sveltynx:module-event", ({ data }) => listener(data));
 }
 
 export function call<Name extends keyof Calls>(

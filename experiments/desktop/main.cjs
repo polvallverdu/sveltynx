@@ -1,6 +1,8 @@
 const { existsSync } = require("node:fs");
 const { resolve } = require("node:path");
-const { app, devtool, LynxWindow, Menu } = require("@lynx-js/lynxtron");
+const lynx = require("@lynx-js/lynxtron");
+const { app, devtool, LynxWindow, Menu } = lynx;
+const { registerNativeModules } = require("../../packages/desktop/native.cjs");
 
 const started = performance.now();
 const example = process.argv.includes("--notes") ? "notes" : "hello";
@@ -37,6 +39,7 @@ app
 				lynxPreference: { preload: resolve(__dirname, "preload.cjs") },
 			}),
 		});
+		globalProps.desktopModules = registerNativeModules(lynx, window);
 		window.once("ready-to-show", () => {
 			window.show();
 			const menuCheck = process.argv.includes("--check-menu=components")

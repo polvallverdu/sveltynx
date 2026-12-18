@@ -1,3 +1,4 @@
+import { device } from "sveltynx/device";
 import { elementId, nativeModule } from "sveltynx/module";
 import { answer, type Mode, question } from "./time.js";
 import type {
@@ -114,5 +115,9 @@ export const pickDateTime = (options: TimePickerOptions = {}) => pick("datetime"
 
 /** Closes what this package has open, as if the user canceled. A page can do it when it goes away. */
 export function dismiss(): void {
+	if (device.platform === "desktop") {
+		if (dialogs.isAvailable) void dialogs.callAsync("dismiss");
+		return;
+	}
 	dialogs.call("dismiss");
 }

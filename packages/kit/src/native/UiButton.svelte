@@ -21,6 +21,15 @@
 	<GlassButton {label} {variant} {disabled} {onPress} {children} class={className} {style} />
 {:else if device.platform === 'android'}
 	<Material {label} {children} enabled={!disabled} onClick={onPress} />
+{:else if !children && device.hasDesktopElement('sveltynx-desktop-button')}
+	<sveltynx-desktop-button
+		{label}
+		{disabled}
+		{variant}
+		class={className}
+		style="width: {Math.max(80, (label?.length ?? 0) * 9 + 28)}px; height: 32px; {style}"
+		onpress={() => onPress?.()}
+	/>
 {:else}
 	<button
 		type="button"
