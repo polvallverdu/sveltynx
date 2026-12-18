@@ -1,3 +1,5 @@
+const { bindWindowRequest } = require("./window-module.cjs");
+
 const calendarMethods = [
 	"getCalendarPermissionsAsync",
 	"requestCalendarPermissionsAsync",
@@ -24,32 +26,13 @@ const calendarMethods = [
 ];
 
 function createCalendar(window, controls) {
-	function call(method, args) {
-		return new Promise((resolve, reject) => {
-			controls.calendarRequest(
-				window.getNativeWindowHandle(),
-				JSON.stringify({ method, args }),
-				(error, response) => {
-					try {
-						if (error) throw new Error(error);
-						const result = JSON.parse(response);
-						if (result.error) {
-							throw Object.assign(new Error(result.error.message), {
-								nativeCode: result.error.code,
-							});
-						}
-						resolve(result.value);
-					} catch (cause) {
-						reject(cause);
-					}
-				},
-			);
-		});
-	}
+	const request = bindWindowRequest(window, controls.calendarRequest.bind(controls));
 
 	return {
 		constants: { methods: calendarMethods },
-		methods: new Map(calendarMethods.map((method) => [method, (...args) => call(method, args)])),
+		methods: new Map(
+			calendarMethods.map((method) => [method, (...args) => request({ method, args })]),
+		),
 		close() {},
 	};
 }

@@ -135,7 +135,7 @@ export function createContactsApi(native: Native) {
 	/** Only on iOS. */
 	async function createGroupAsync(name?: string, containerId?: string): Promise<string> {
 		need("createGroupAsync");
-		const groupName = name || globalThis.crypto.randomUUID();
+		const groupName = name || (native.platform === "desktop" ? "" : globalThis.crypto.randomUUID());
 		return call("createGroupAsync", groupName, containerId ?? (await getDefaultContainerIdAsync()));
 	}
 

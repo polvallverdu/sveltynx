@@ -3,6 +3,7 @@ const { createBrowser } = require("./browser.cjs");
 const { createCalendar } = require("./calendar.cjs");
 const { createCamera } = require("./camera.cjs");
 const { createClipboard } = require("./clipboard.cjs");
+const { createContacts } = require("./contacts.cjs");
 const { createCrypto, createWebCrypto } = require("./crypto.cjs");
 const { createDialogs } = require("./dialogs.cjs");
 const { createFileSystem } = require("./file-system.cjs");
@@ -66,10 +67,21 @@ function registerNativeModules(lynx, window, controls, globalProps = {}, config 
 		if (controls?.pickFiles && controls.imagePicker) {
 			modules.set("ImagePicker", createImagePicker(controls, fileSystem, window));
 		}
-		if (controls?.showSharing) {
-			const sharing = createSharing(window, controls, fileSystem);
+		const sharing = controls?.showSharing ? createSharing(window, controls, fileSystem) : undefined;
+		if (sharing) {
 			constants.Sharing = sharing.constants;
 			modules.set("Sharing", sharing);
+		}
+		if (controls?.contactsRequest) {
+			const contacts = createContacts(
+				window,
+				controls,
+				fileSystem,
+				notify,
+				sharing?.methods.get("share"),
+			);
+			constants.Contacts = contacts.constants;
+			modules.set("Contacts", contacts);
 		}
 	}
 	if (config.sqlite) {

@@ -19,6 +19,11 @@
   ],
   "sveltynx": {
     "android": "android",
+    "macos": {
+      "infoPlist": {
+        "NSContactsUsageDescription": "Allow this app to access your contacts."
+      }
+    },
     "ios": {
       "path": "ios",
       "modules": {
