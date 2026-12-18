@@ -4,7 +4,7 @@ import { createRequire } from "node:module";
 import os from "node:os";
 import path from "node:path";
 import { readColors } from "./colors.js";
-import type { ResolvedConfig } from "./config.js";
+import { MISSING_GOOGLE_MAPS_KEY, type ResolvedConfig } from "./config.js";
 import { nativePackages, packageList } from "./dev-app.js";
 import {
 	alternateIconName,
@@ -37,6 +37,10 @@ export function syncAndroid(root: string, config: ResolvedConfig): void {
 	};
 	const library = createRequire(import.meta.url).resolve("@sveltynx/android/package.json");
 	const modules = findModules(root);
+	const hasMaps = modules.some(({ name }) => name === "@sveltynx/maps");
+	if (hasMaps && config.maps.android === "google" && !config.maps.googleMapsApiKey.android) {
+		throw new Error(MISSING_GOOGLE_MAPS_KEY);
+	}
 	const properties = {
 		name: config.name,
 		id: config.id,
@@ -65,6 +69,10 @@ export function syncAndroid(root: string, config: ResolvedConfig): void {
 		// What `@sveltynx/sharing` lets other apps share with this one.
 		shareSingle: config.sharing.android.singleShareMimeTypes.join(","),
 		shareMultiple: config.sharing.android.multipleShareMimeTypes.join(","),
+		// What `@sveltynx/maps` draws with, its key, and whether it may show where the user is.
+		maps: config.maps.android,
+		googleMapsApiKey: hasMaps ? (config.maps.googleMapsApiKey.android ?? "") : "",
+		mapsUserLocation: Boolean(config.maps.userLocation),
 		// What `@sveltynx/widgets` writes a receiver for, each.
 		widgets: JSON.stringify(
 			config.widgets.widgets.flatMap(({ android, ...widget }) =>

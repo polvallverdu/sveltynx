@@ -170,6 +170,22 @@ export interface Config {
 		 */
 		recording?: boolean | string;
 	};
+	/** What `@sveltynx/maps` draws with on each platform. */
+	maps?: {
+		/** `"google"` (default) needs a key and billing. `"maplibre"` needs neither. */
+		android?: "google" | "maplibre";
+		/** `"apple"` (default) or `"maplibre"`. */
+		ios?: "apple" | "maplibre";
+		/** `"maplibre"` (default) or `"google"`, which needs a key and billing. */
+		web?: "maplibre" | "google";
+		/**
+		 * Google's keys. Read them from the environment, as they must not be in the repository. Without
+		 * them the build reads `GOOGLE_MAPS_ANDROID_API_KEY` and `GOOGLE_MAPS_WEB_API_KEY`.
+		 */
+		googleMapsApiKey?: { android?: string; web?: string };
+		/** Maps show the user's dot, so the app asks for the location. iOS shows the text given here. */
+		userLocation?: boolean | string;
+	};
 	sensors?: {
 		/**
 		 * Puts Google Play services in the Android app, which `Pedometer.getStepCountAsync` of
@@ -259,6 +275,7 @@ export interface ResolvedConfig
 			| "splash"
 			| "updates"
 			| "media"
+			| "maps"
 			| "sensors"
 			| "sharing"
 			| "android"
@@ -268,6 +285,13 @@ export interface ResolvedConfig
 			| "alternateAppIcons"
 		>
 	> {
+	maps: {
+		android: "google" | "maplibre";
+		ios: "apple" | "maplibre";
+		web: "maplibre" | "google";
+		googleMapsApiKey: { android: string | undefined; web: string | undefined };
+		userLocation: string | false;
+	};
 	sensors: { pedometerPlayServicesEnabled: boolean };
 	location: {
 		motionActivityPlayServicesEnabled: boolean;
@@ -364,6 +388,7 @@ export async function readConfig(root: string): Promise<ResolvedConfig> {
 		const names = known.map((one) => JSON.stringify(one)).join(", ");
 		throw new Error(`media.scanner.${platform} in ${file} has to be one of ${names}`);
 	}
+	const maps = mapsOf(config.maps, file);
 	const shares = config.sharing?.android ?? {};
 	for (const key of ["singleShareMimeTypes", "multipleShareMimeTypes"] as const) {
 		for (const type of shares[key] ?? []) {
@@ -501,6 +526,7 @@ export async function readConfig(root: string): Promise<ResolvedConfig> {
 			backgroundPlayback: config.media?.backgroundPlayback ?? false,
 			recording: recordingReason(config.media?.recording),
 		},
+		maps,
 		sensors: {
 			pedometerPlayServicesEnabled: config.sensors?.pedometerPlayServicesEnabled === true,
 		},
@@ -548,6 +574,45 @@ function recordingReason(recording: boolean | string | undefined): string | fals
 	if (typeof recording === "string") return recording;
 	return recording ? "$(PRODUCT_NAME) records sound with the microphone." : false;
 }
+
+const MAPS = {
+	android: ["google", "maplibre"],
+	ios: ["apple", "maplibre"],
+	web: ["maplibre", "google"],
+} as const;
+
+/** Checks the maps' choices. The key is checked where a build needs it, as most apps have no map. */
+function mapsOf(maps: Config["maps"], file: string): ResolvedConfig["maps"] {
+	const chosen = {
+		android: maps?.android ?? "google",
+		ios: maps?.ios ?? "apple",
+		web: maps?.web ?? "maplibre",
+	};
+	for (const platform of ["android", "ios", "web"] as const) {
+		const known: readonly string[] = MAPS[platform];
+		if (known.includes(chosen[platform])) continue;
+		const names = known.map((one) => JSON.stringify(one)).join(" or ");
+		throw new Error(`maps.${platform} in ${file} has to be ${names}`);
+	}
+	const reason = maps?.userLocation;
+	return {
+		...chosen,
+		googleMapsApiKey: {
+			android: maps?.googleMapsApiKey?.android ?? process.env.GOOGLE_MAPS_ANDROID_API_KEY,
+			web: maps?.googleMapsApiKey?.web ?? process.env.GOOGLE_MAPS_WEB_API_KEY,
+		},
+		userLocation:
+			typeof reason === "string"
+				? reason
+				: reason
+					? "$(PRODUCT_NAME) shows where you are on the map."
+					: false,
+	};
+}
+
+/** What stops an Android build that chose Google's map without a key. */
+export const MISSING_GOOGLE_MAPS_KEY =
+	'maps.android is "google", which needs a key from Google Cloud: set GOOGLE_MAPS_ANDROID_API_KEY or maps.googleMapsApiKey.android in sveltynx.config.js, or choose maps.android "maplibre", which needs none';
 
 function resolveWidgets(config: Config, iosId: string, file: string): ResolvedConfig["widgets"] {
 	const options = config.widgets ?? {};

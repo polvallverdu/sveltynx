@@ -291,6 +291,9 @@ ${alternateIcons(config)}`,
 	if (config.location.isIosBackgroundLocationEnabled)
 		merge(info, { UIBackgroundModes: ["location"] });
 	if (config.media.recording) merge(info, { NSMicrophoneUsageDescription: config.media.recording });
+	if (config.maps.userLocation) {
+		merge(info, { NSLocationWhenInUseUsageDescription: config.maps.userLocation });
+	}
 	merge(info, config.ios.infoPlist);
 	const sharing = config.sharing.ios;
 	if (sharing) {
@@ -410,7 +413,10 @@ ${alternateIcons(config)}`,
 		}
 	}
 	w("modules/Sources/SveltynxModules/Modules.swift", "// Swift wants a file in every target.\n");
-	w("modules/Package.swift", swiftPackage(modules));
+	w(
+		"modules/Package.swift",
+		swiftPackage(modules, (when) => chosenIn(config, when)),
+	);
 }
 
 function run(command: string, args: string[], options: { quiet?: boolean; cwd?: string } = {}) {
@@ -551,4 +557,12 @@ export function runIos(
 		},
 	);
 	if (status !== 0) throw new Error(`The app ${id} did not start`);
+}
+
+/** Whether a choice such as `maps.ios=maplibre` is the config's. */
+export function chosenIn(config: ResolvedConfig, when: string): boolean {
+	const [key = "", value] = when.split("=");
+	let found: unknown = config;
+	for (const part of key.split(".")) found = (found as Record<string, unknown> | undefined)?.[part];
+	return String(found) === value;
 }

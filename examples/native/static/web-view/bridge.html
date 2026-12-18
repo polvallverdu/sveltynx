@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="en">
+	<head>
+		<meta name="viewport" content="width=device-width, initial-scale=1" />
+		<title>bridge</title>
+		<script>
+			// What the page sees: whether it has the bridge, and whether the early script ran first.
+			var bridge = typeof window.ReactNativeWebView;
+			document.title = `bridge ${bridge} ${window.early || 'late'}`;
+			window.addEventListener('message', (event) => {
+				if (window.ReactNativeWebView) window.ReactNativeWebView.postMessage(`echo:${event.data}`);
+			});
+			window.addEventListener('load', () => {
+				if (window.ReactNativeWebView) {
+					window.ReactNativeWebView.postMessage(`ready:${location.origin}:${window.early || 'late'}`);
+				}
+				var go = new URLSearchParams(location.search).get('go');
+				if (go) setTimeout(() => { location.href = go; }, 100);
+			});
+		</script>
+		<style>
+			body { font-family: sans-serif; padding: 16px; }
+			p { height: 900px; }
+		</style>
+	</head>
+	<body>
+		<h1>Bridge</h1>
+		<a id="tel" href="tel:123">A phone number</a>
+		<a id="blank" href="/web-view/bridge.html?window" target="_blank">A new window</a>
+		<a id="file" href="/api/download?size=1000">A download</a>
+		<p>A long page, to scroll.</p>
+		<input type="file" />
+	</body>
+</html>

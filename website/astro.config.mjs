@@ -89,6 +89,8 @@ export default defineConfig({
 						"guides/video",
 						"guides/sound",
 						"guides/web-audio",
+						"guides/maps",
+						"guides/web-view",
 						"guides/notifications",
 						"guides/background-tasks",
 						"guides/sqlite",
