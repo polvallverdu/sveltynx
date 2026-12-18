@@ -13,7 +13,7 @@ import UIKit
 	private var busy: Set<String> = []
 	private var lastRun: [String: Date] = [:]
 
-	static var hasBackgroundMode: Bool {
+	nonisolated static var hasBackgroundMode: Bool {
 		(Bundle.main.object(forInfoDictionaryKey: "UIBackgroundModes") as? [String])?.contains("location") == true
 	}
 

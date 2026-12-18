@@ -107,8 +107,8 @@ public enum Tasks {
 	private func start() {
 		host.tasks = self
 		let options = LynxBackgroundRuntimeOptions()
-		options.registerModule(SveltynxModule.self, param: NSNull())
-		options.registerModule(LynxModules.self, param: host)
+		options.register(SveltynxModule.self, param: NSNull())
+		options.register(LynxModules.self, param: host)
 		options.presetData = LynxTemplateData(dictionary: ["sveltynxTasks": true])
 		options.globalProps = LynxTemplateData(dictionary: [
 			"platform": "ios",
@@ -126,8 +126,12 @@ public enum Tasks {
 				guard self.engine === fresh else { return }
 				switch loaded {
 				case .success(let data):
+					guard let bundle = LynxTemplateBundle(template: data) else {
+						self.ready(failure: "The bundle could not be decoded")
+						return
+					}
 					fresh.evaluateTemplateBundle(
-						"/app-service.js", widthBundle: LynxTemplateBundle(template: data), withJSFile: "/app-service.js")
+						"/app-service.js", widthBundle: bundle, withJSFile: "/app-service.js")
 				case .failure(let error):
 					self.ready(failure: "The bundle did not load: \(error.localizedDescription)")
 				}
