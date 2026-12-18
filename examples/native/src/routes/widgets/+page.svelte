@@ -5,11 +5,11 @@
 	import { nativeModule } from 'sveltynx/module';
 	import Checks from '#lib/Checks.svelte';
 	import Button from '#lib/components/ui/Button.svelte';
-	import { equal, fails } from '#lib/checks.ts';
+	import { equal, fails, reportCheck } from '#lib/checks.ts';
 	import { delivery, orders, type OrderProps } from '#lib/widgets.ts';
 
 	const from = page.url.searchParams.get('from');
-	if (from === 'widget') console.info(`CHECK NOTE opened from the widget, version ${page.url.searchParams.get('version')}`);
+	if (from === 'widget') reportCheck(`CHECK NOTE opened from the widget, version ${page.url.searchParams.get('version')}`);
 
 	let version = $state(1);
 	const props = (status: string, progress: number): OrderProps => ({
@@ -30,23 +30,23 @@
 		const statuses = ['Baking', 'On the way', 'At the door', 'Delivered'];
 		const step = (version - 1) % statuses.length;
 		await orders.updateSnapshot(props(statuses[step] ?? '', (step + 1) / statuses.length));
-		console.info(`CHECK NOTE widget version ${version}`);
+		reportCheck(`CHECK NOTE widget version ${version}`);
 	}
 	let pinned = $state('');
 	async function pin() {
 		pinned = String(await orders.requestPinAsync());
-		console.info(`CHECK NOTE pin asked ${pinned}`);
+		reportCheck(`CHECK NOTE pin asked ${pinned}`);
 	}
 	let placed = $state('');
 	async function count() {
 		const found = await orders.getInstancesAsync();
 		placed = found.map((one) => one.family).join(', ') || 'none';
-		console.info(`CHECK NOTE widgets placed: ${placed}`);
+		reportCheck(`CHECK NOTE widgets placed: ${placed}`);
 	}
 	let live: Widgets.LiveActivity<{ status: string; progress: number; eta: number }> | undefined;
 	async function startLive() {
 		live = await delivery.start({ status: 'Baking', progress: 0.2, eta: Date.now() + 15 * 60_000 }, 'sveltynx-modules://widgets?from=activity');
-		console.info(`CHECK NOTE live activity ${live.id}`);
+		reportCheck(`CHECK NOTE live activity ${live.id}`);
 	}
 	async function stepLive() {
 		await live?.update({ status: 'On the way', progress: 0.7, eta: Date.now() + 5 * 60_000 });
@@ -87,12 +87,12 @@
 		},
 		'lists the widgets that are placed': async () => {
 			const found = await orders.getInstancesAsync();
-			console.info(`CHECK NOTE widgets placed: ${found.map((one) => one.family).join(', ') || 'none'}`);
+			reportCheck(`CHECK NOTE widgets placed: ${found.map((one) => one.family).join(', ') || 'none'}`);
 		},
 		'starts, updates and ends a Live Activity': async () => {
 			if (device.platform === 'web') return;
 			if (!Widgets.areActivitiesEnabled()) {
-				console.info('CHECK NOTE Live Activities are off for the app');
+				reportCheck('CHECK NOTE Live Activities are off for the app');
 				return;
 			}
 			const one = await delivery.start({ status: 'Checking', progress: 0.1, eta: Date.now() + 60_000 });
@@ -100,7 +100,7 @@
 			if (device.platform === 'android') {
 				const shown = shownState(one.id);
 				equal(shown.shown, true);
-				console.info(`CHECK NOTE promoted ${shown.promoted}, can promote ${shown.canPromote}`);
+				reportCheck(`CHECK NOTE promoted ${shown.promoted}, can promote ${shown.canPromote}`);
 			}
 			await one.update({ status: 'Checked', progress: 0.9, eta: Date.now() + 30_000 });
 			if (device.platform === 'android') equal(await one.getPushToken(), null);

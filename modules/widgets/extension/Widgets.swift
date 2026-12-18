@@ -42,6 +42,9 @@ private func familyName(_ family: WidgetFamily) -> String {
 	case .accessoryCircular: return "accessoryCircular"
 	case .accessoryRectangular: return "accessoryRectangular"
 	case .accessoryInline: return "accessoryInline"
+	#if compiler(>=6.4)
+	case .systemExtraLargePortrait: return "systemLarge"
+	#endif
 	@unknown default: return "systemSmall"
 	}
 }
