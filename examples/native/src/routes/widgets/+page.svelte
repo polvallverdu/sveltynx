@@ -57,7 +57,7 @@
 	}
 
 	/** What the phone shows for an activity, which only the Android module tells. */
-	const state = (id: string) =>
+	const shownState = (id: string) =>
 		nativeModule('Widgets').call<{ shown: boolean; promoted: boolean | null; canPromote: boolean }>('activityState', id);
 
 	const checks = {
@@ -98,7 +98,7 @@
 			const one = await delivery.start({ status: 'Checking', progress: 0.1, eta: Date.now() + 60_000 });
 			equal(delivery.getInstances().some((other) => other.id === one.id), true);
 			if (device.platform === 'android') {
-				const shown = state(one.id);
+				const shown = shownState(one.id);
 				equal(shown.shown, true);
 				console.info(`CHECK NOTE promoted ${shown.promoted}, can promote ${shown.canPromote}`);
 			}

@@ -108,4 +108,6 @@ android {
 dependencies {
 	implementation(project(":sveltynx"))
 	implementation("androidx.glance:glance-appwidget:1.2.0")
+	// Glance asks for WorkManager 2.7, whose old Room finds its database by name, which R8 removes.
+	implementation("androidx.work:work-runtime:2.12.0")
 }

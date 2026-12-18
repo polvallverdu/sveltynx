@@ -10,7 +10,10 @@ import android.content.Intent
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
+import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.glance.GlanceId
+import androidx.glance.appwidget.state.updateAppWidgetState
+import androidx.glance.currentState
 import androidx.glance.GlanceModifier
 import androidx.glance.GlanceTheme
 import androidx.glance.LocalContext
@@ -39,6 +42,9 @@ private val MEDIUM = DpSize(250.dp, 100.dp)
 private val LARGE = DpSize(250.dp, 250.dp)
 private val ORDER = listOf("systemSmall", "systemMedium", "systemLarge")
 
+/** When the app last asked for the widget to be drawn, in Glance's own state of it. */
+private val DRAWN = longPreferencesKey("sveltynx.drawn")
+
 /** One widget of the app. The receiver that Gradle writes for each widget makes one with its name. */
 class SveltynxWidget(private val name: String) : GlanceAppWidget() {
 	override val sizeMode = SizeMode.Responsive(setOf(SMALL, MEDIUM, LARGE))
@@ -48,10 +54,15 @@ class SveltynxWidget(private val name: String) : GlanceAppWidget() {
 		provideContent { GlanceTheme { Content() } }
 	}
 
-	/** It reads the store each time, as `update` draws a running session again without a new `provideGlance`. */
+	/**
+	 * It reads the store again when [redraw] changes the widget's Glance state. A running session
+	 * draws again only for a change of state, not for `update` alone.
+	 */
 	@Composable
 	private fun Content() {
 		val context = LocalContext.current
+		@Suppress("UNUSED_VARIABLE")
+		val drawn = currentState(DRAWN)
 		val store = Store(context)
 		val templates = Template.parse(store.template(name)) as? Map<*, *>
 		val props = Template.parse(store.current(name)?.props)
@@ -93,7 +104,11 @@ internal fun placed(context: Context, name: String): IntArray =
 internal suspend fun redraw(context: Context, name: String) {
 	val widget = SveltynxWidget(name)
 	val manager = GlanceAppWidgetManager(context)
-	for (id in placed(context, name)) widget.update(context, manager.getGlanceIdBy(id))
+	for (id in placed(context, name)) {
+		val glanceId = manager.getGlanceIdBy(id)
+		updateAppWidgetState(context, glanceId) { it[DRAWN] = System.nanoTime() }
+		widget.update(context, glanceId)
+	}
 	scheduleNext(context, name)
 }
 

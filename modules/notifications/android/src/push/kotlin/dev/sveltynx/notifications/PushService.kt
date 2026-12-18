@@ -16,6 +16,7 @@ import org.json.JSONObject
 /** Firebase's marks of a message that has a notification, new and old, and where it is meanwhile. */
 private val MARKS = listOf("gcm.n.e", "gcm.notification.e")
 private const val HIDDEN_MARK = "gcm.sveltynx"
+private const val LIVE_ACTIVITY = "sveltynx.liveActivity"
 
 /** Takes what a server sent, and lets it go the way of the app's own notifications. */
 class PushService : FirebaseMessagingService() {
@@ -32,6 +33,11 @@ class PushService : FirebaseMessagingService() {
 	}
 
 	override fun onMessageReceived(message: RemoteMessage) {
+		// A Live Activity's start, update or end: `@sveltynx/widgets` shows it, if the app has it.
+		message.data[LIVE_ACTIVITY]?.let { payload ->
+			sendBroadcast(Intent("dev.sveltynx.widgets.PUSH").setPackage(packageName).putExtra("payload", payload))
+			return
+		}
 		val extras = message.toIntent().extras
 		if (extras?.getString(HIDDEN_MARK) == "1") extras.putString(MARKS[0], "1")
 		val request = request(if (extras == null) message else RemoteMessage(extras))

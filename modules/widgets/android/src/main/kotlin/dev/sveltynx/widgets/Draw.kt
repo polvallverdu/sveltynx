@@ -204,7 +204,8 @@ private fun Element(node: Map<*, *>, parent: Parent, grow: (GlanceModifier) -> G
 		}
 		"progress" -> LinearProgressIndicator(
 			progress = (node.number("v") ?: 0.0).toFloat().coerceIn(0f, 1f),
-			modifier = if (node["width"] == null) modifier.fillMaxWidth() else modifier,
+			modifier = (if (node["width"] == null) modifier.fillMaxWidth() else modifier)
+				.let { if (node["height"] == null) it.height(6.dp) else it },
 			color = color(node["color"]) ?: GlanceTheme.colors.primary,
 			backgroundColor = color(node["track"]) ?: GlanceTheme.colors.secondaryContainer,
 		)

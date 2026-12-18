@@ -10,6 +10,7 @@ import android.content.Context
 import android.content.Intent
 import android.graphics.Color
 import android.os.Build
+import android.os.Bundle
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import org.json.JSONObject
@@ -52,9 +53,14 @@ internal object LiveUpdates {
 				setOnlyAlertOnce(true)
 				setContentIntent(tap)
 				color?.let(::setColor)
-				// What makes it a Live Update.
-				setRequestPromotedOngoing(true)
-				(parts["shortText"] as? String)?.takeIf { it.isNotEmpty() }?.let(::setShortCriticalText)
+				// What makes it a Live Update. The methods for them came with Android 16 QPR1 (36.1), the
+				// extras that they set with Android 16 itself.
+				addExtras(
+					Bundle().apply {
+						putBoolean("android.requestPromotedOngoing", true)
+						(parts["shortText"] as? String)?.takeIf { it.isNotEmpty() }?.let { putString("android.shortCriticalText", it) }
+					},
+				)
 				if (progress != null) {
 					setStyle(
 						Notification.ProgressStyle()
@@ -96,15 +102,23 @@ internal object LiveUpdates {
 	fun end(context: Context, id: String) = NotificationManagerCompat.from(context).cancel(TAG, id.hashCode())
 
 	/** Whether Android 16 would show it as a Live Update. */
-	fun canPromote(context: Context): Boolean =
-		Build.VERSION.SDK_INT >= 36 && context.getSystemService(NotificationManager::class.java).canPostPromotedNotifications()
+	fun canPromote(context: Context): Boolean = Build.VERSION.SDK_INT >= 36 && try {
+		context.getSystemService(NotificationManager::class.java).canPostPromotedNotifications()
+	} catch (_: NoSuchMethodError) {
+		true
+	}
 
 	/** Whether the shown notification is promoted, for the checks. */
 	fun isPromoted(context: Context, id: String): Boolean? {
 		if (Build.VERSION.SDK_INT < 36) return null
 		val shown = context.getSystemService(NotificationManager::class.java).activeNotifications
 			.firstOrNull { it.tag == TAG && it.id == id.hashCode() } ?: return null
-		return shown.notification.hasPromotableCharacteristics()
+		return try {
+			shown.notification.hasPromotableCharacteristics()
+		} catch (_: NoSuchMethodError) {
+			// Before 36.1: the flag that Android sets on one it promoted.
+			shown.notification.flags and 0x40000 != 0
+		}
 	}
 
 	fun isShown(context: Context, id: String): Boolean = Build.VERSION.SDK_INT < 23 ||

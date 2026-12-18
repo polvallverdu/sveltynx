@@ -14,7 +14,7 @@ class WidgetsModule : Module() {
 	init {
 		/** Android widgets are drawn in the app's own process, so any of its folders will do. */
 		function("sharedDirectory") {
-			File(context.filesDir, "sveltynx-widgets").apply { mkdirs() }.toURI().toString()
+			android.net.Uri.fromFile(File(context.filesDir, "sveltynx-widgets").apply { mkdirs() }).toString()
 		}
 
 		asyncFunction("updateTimeline") { args ->
@@ -49,7 +49,8 @@ class WidgetsModule : Module() {
 			val manager = AppWidgetManager.getInstance(context)
 			placed(context, args.string(0)).map { id ->
 				val options = manager.getAppWidgetOptions(id)
-				val width = options.getInt(AppWidgetManager.OPTION_APPWIDGET_MAX_WIDTH)
+				// In portrait, as the phone is held most of the time.
+				val width = options.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH)
 				val height = options.getInt(AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT)
 				val family = when {
 					width >= 250 && height >= 250 -> "systemLarge"
