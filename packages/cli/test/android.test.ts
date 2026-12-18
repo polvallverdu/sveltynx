@@ -2,8 +2,9 @@ import { afterAll, expect, test } from "bun:test";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import { syncAndroid } from "../src/android.js";
+import { shortcutsXml, syncAndroid } from "../src/android.js";
 import { readConfig } from "../src/config.js";
+import { blank, readPng, writePng } from "../src/image.js";
 
 const root = fs.mkdtempSync(path.join(os.tmpdir(), "sveltynx-cli-"));
 afterAll(() => fs.rmSync(root, { recursive: true }));
@@ -173,4 +174,122 @@ test("adds what Android takes only from the app's manifest, once", async () => {
 	expect(now).toContain('|density|locale|layoutDirection"');
 	syncAndroid(folder, await readConfig(folder));
 	expect(fs.readFileSync(file, "utf8")).toBe(now);
+});
+
+test("makes the icon at each density, with a themed shape", async () => {
+	const folder = configure(`{ name: "A", id: "a.b", icon: "icon.png", iconBackground: "#123456" }`);
+	// A clear square with a white one in the middle.
+	const icon = blank(864, 864);
+	for (let y = 300; y < 564; y++)
+		for (let x = 300; x < 564; x++) icon.data.set([255, 255, 255, 255], (y * 864 + x) * 4);
+	fs.writeFileSync(path.join(folder, "icon.png"), writePng(icon));
+	syncAndroid(folder, await readConfig(folder));
+	const res = (file: string) => readPng(path.join(folder, ".sveltynx/android/res", file));
+	expect(read(folder, "res/mipmap-anydpi-v26/ic_launcher.xml")).toContain(
+		`<monochrome android:drawable="@mipmap/ic_launcher_monochrome" />`,
+	);
+	expect(read(folder, "res/values/ic_launcher_background.xml")).toContain("#123456");
+	expect(res("mipmap-mdpi/ic_launcher_foreground.png").width).toBe(108);
+	expect(res("mipmap-xxxhdpi/ic_launcher_foreground.png").width).toBe(432);
+	expect(res("mipmap-xxhdpi/ic_launcher.png").width).toBe(144);
+	expect(res("drawable-xxxhdpi/sveltynx_icon.png").width).toBe(864);
+	// The older Android's icon is the part a launcher shows: background at the edge, white inside.
+	const legacy = res("mipmap-xxxhdpi/ic_launcher.png");
+	expect([...legacy.data.subarray((96 * 192 + 20) * 4, (96 * 192 + 20) * 4 + 3)]).toEqual([
+		18, 52, 86,
+	]);
+	expect([...legacy.data.subarray((96 * 192 + 96) * 4, (96 * 192 + 96) * 4 + 3)]).toEqual([
+		255, 255, 255,
+	]);
+	// Without a file, the orange circle, and nothing left of the old icon.
+	fs.writeFileSync(path.join(folder, ".sveltynx/android/res/mipmap-hdpi/ic_launcher_old.png"), "");
+	syncAndroid(folder, { ...(await readConfig(folder)), icon: undefined });
+	expect(res("mipmap-mdpi/ic_launcher_foreground.png").data[(54 * 108 + 54) * 4]).toBe(255);
+	const opaque = configure(`{ name: "A", id: "a.b", icon: "icon.png" }`);
+	fs.writeFileSync(path.join(opaque, "icon.png"), writePng(blank(432, 432, [9, 9, 9, 255])));
+	syncAndroid(opaque, await readConfig(opaque));
+	expect(read(opaque, "res/mipmap-anydpi-v26/ic_launcher.xml")).not.toContain("monochrome");
+});
+
+test("gives Android the static shortcuts and the alternate icons", async () => {
+	const folder = configure(`{
+		name: "A",
+		id: "com.example.notes",
+		quickActions: {
+			actions: [
+				{ id: "new", title: "New note", icon: "compose", params: { href: "/new" } },
+				{ id: "search", title: "@search's", icon: "search" },
+			],
+			icons: { compose: "compose.png", heart: { foregroundImage: "compose.png", backgroundColor: "#ff0000" } },
+		},
+		alternateAppIcons: [{ name: "Night", android: { foregroundImage: "compose.png", backgroundColor: "#000000" } }],
+	}`);
+	fs.writeFileSync(path.join(folder, "compose.png"), writePng(blank(96, 96, [0, 0, 0, 255])));
+	const config = await readConfig(folder);
+	syncAndroid(folder, config);
+	const shortcuts = read(folder, "res/xml/sveltynx_shortcuts.xml");
+	expect(shortcuts).toContain(`android:shortcutId="new"`);
+	expect(shortcuts).toContain(`android:icon="@mipmap/compose"`);
+	expect(shortcuts).toContain(`android:targetPackage="com.example.notes"`);
+	expect(shortcuts).toContain(`&#34;href&#34;:&#34;/new&#34;`);
+	// The app has no `@sveltynx/quick-actions`, so nothing is in between.
+	expect(shortcuts).toContain(`android:targetClass="dev.sveltynx.SveltynxActivity"`);
+	expect(shortcutsXml(config)["res/xml/sveltynx_shortcuts.xml"]).toContain(
+		`android:targetClass="dev.sveltynx.quickactions.QuickActionActivity"`,
+	);
+	// "search" is no picture of the config, so Android shows none.
+	expect(shortcuts.split("android:icon=")).toHaveLength(2);
+	expect(read(folder, "res/values/sveltynx_shortcuts.xml")).toContain(`>\\@search\\'s<`);
+	expect(read(folder, "res/raw/sveltynx_keep_icons.xml")).toContain(
+		`tools:keep="@mipmap/compose,@mipmap/heart"`,
+	);
+	expect(read(folder, "res/values/heart_background.xml")).toContain("#ff0000");
+	expect(read(folder, "res/mipmap-anydpi-v26/sveltynx_icon_night.xml")).toContain(
+		"@mipmap/sveltynx_icon_night_foreground",
+	);
+	const manifest = read(folder, "AndroidManifest.xml");
+	expect(manifest).toContain(`<intent-filter tools:node="remove">`);
+	expect(manifest).toContain(`android:name="dev.sveltynx.AppIcon.Default"`);
+	expect(manifest).toMatch(
+		/AppIcon\.Night"[^>]*android:icon="@mipmap\/sveltynx_icon_night"\s+android:enabled="false"/,
+	);
+	expect(manifest.split("android.app.shortcuts")).toHaveLength(3);
+	// An app made before then has to take the manifest in its build.
+	const gradle = path.join(folder, "android/app/build.gradle.kts");
+	fs.mkdirSync(path.dirname(gradle), { recursive: true });
+	fs.writeFileSync(gradle, "android {}\n");
+	expect(() => syncAndroid(folder, config)).toThrow("sourceSets[type].manifest.srcFile");
+	fs.writeFileSync(
+		gradle,
+		fs.readFileSync(new URL("../../create/template/android/app/build.gradle.kts", import.meta.url)),
+	);
+	syncAndroid(folder, config);
+	// Without them, nothing is left.
+	syncAndroid(folder, {
+		...config,
+		quickActions: { actions: [], icons: {} },
+		alternateAppIcons: [],
+	});
+	expect(() => read(folder, "res/xml/sveltynx_shortcuts.xml")).toThrow();
+	expect(() => read(folder, "res/mipmap-anydpi-v26/sveltynx_icon_night.xml")).toThrow();
+	expect(read(folder, "AndroidManifest.xml")).not.toContain("activity");
+});
+
+test("says what is wrong with icons and actions", async () => {
+	const fails = (config: string, message: string) =>
+		expect(readConfig(configure(`{ name: "A", id: "a.b", ${config} }`))).rejects.toThrow(message);
+	await fails(`quickActions: { icons: { "Big-One": "x.png" } }`, '"Big-One"');
+	await fails(`quickActions: { actions: [{ id: "a" }] }`, "an id and a title");
+	await fails(
+		`quickActions: { actions: [{ id: "a", title: "A" }, { id: "a", title: "B" }] }`,
+		'"a" twice',
+	);
+	await fails(`alternateAppIcons: [{ name: "dark", ios: "x.png" }]`, "start with a capital");
+	await fails(`alternateAppIcons: [{ name: "Dark" }]`, "needs a picture");
+	await fails(`alternateAppIcons: [{ name: "Dark", ios: "x.png" }]`, "x.png");
+	await fails(`icon: "icon.jpg"`, "has to be a PNG");
+	await fails(
+		`android: { adaptiveIcon: { backgroundColor: "red" } }`,
+		"android.adaptiveIcon.backgroundColor",
+	);
 });

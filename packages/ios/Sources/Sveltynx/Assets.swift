@@ -34,16 +34,12 @@ final class Pictures: NSObject, LynxMediaResourceFetcher {
 
 	/// For the pictures inside an SVG. Lynx calls it without asking whether it is there.
 	func fetchUIImage(_ request: LynxResourceRequest, onComplete done: @escaping LynxMediaResourceCompletionBlock) -> () -> Void {
-		let address = Assets.redirect(request.url)
-		DispatchQueue.global(qos: .userInitiated).async {
-			do {
-				let image = UIImage(data: try bytes(at: address))
-				done(image, image == nil ? CocoaError(.fileReadCorruptFile) : nil)
-			} catch {
-				done(nil, error)
+		PictureLoader.shared.load(Assets.redirect(request.url), PictureNeed()) { result in
+			switch result {
+			case .success(let image): done(image, nil)
+			case .failure(let error): done(nil, error)
 			}
 		}
-		return {}
 	}
 }
 

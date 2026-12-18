@@ -75,6 +75,7 @@ export default defineConfig({
 						"guides/dialogs",
 						"guides/data-and-your-server",
 						"guides/pictures-and-icons",
+						"guides/home-screen",
 						"guides/screen-readers",
 						"guides/languages",
 					],

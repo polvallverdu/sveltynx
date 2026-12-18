@@ -3,9 +3,9 @@ import fs from "node:fs";
 import { createRequire } from "node:module";
 import os from "node:os";
 import path from "node:path";
-import zlib from "node:zlib";
 import { readColors } from "./colors.js";
 import type { ResolvedConfig } from "./config.js";
+import { iconKey, iosAlternateIconName, iosIcons, writeIcons } from "./icons.js";
 import { syncIosSharing } from "./ios-sharing.js";
 import { findModules, swiftPackage } from "./modules.js";
 import { PHONE_PORTS, type Ports } from "./ports.js";
@@ -27,77 +27,6 @@ const color = (hex: string): [number, number, number] => [
 	Number.parseInt(hex.slice(3, 5), 16),
 	Number.parseInt(hex.slice(5, 7), 16),
 ];
-
-/** A PNG, from the pixels `pixel` gives, `[r, g, b, a]` from 0 to 255. */
-function png(
-	size: number,
-	pixel: (x: number, y: number) => [number, number, number, number],
-	alpha: boolean,
-): Buffer {
-	const channels = alpha ? 4 : 3;
-	const rows = Buffer.alloc((size * channels + 1) * size);
-	for (let y = 0; y < size; y++) {
-		const row = y * (size * channels + 1);
-		for (let x = 0; x < size; x++) {
-			const [r, g, b, a] = pixel(x, y);
-			const at = row + 1 + x * channels;
-			rows[at] = r;
-			rows[at + 1] = g;
-			rows[at + 2] = b;
-			if (alpha) rows[at + 3] = a;
-		}
-	}
-	const chunk = (type: string, data: Buffer) => {
-		const body = Buffer.concat([Buffer.from(type), data]);
-		const length = Buffer.alloc(4);
-		length.writeUInt32BE(data.length);
-		const crc = Buffer.alloc(4);
-		crc.writeUInt32BE(zlib.crc32(body));
-		return Buffer.concat([length, body, crc]);
-	};
-	const header = Buffer.alloc(13);
-	header.writeUInt32BE(size, 0);
-	header.writeUInt32BE(size, 4);
-	header[8] = 8;
-	header[9] = alpha ? 6 : 2;
-	return Buffer.concat([
-		Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]),
-		chunk("IHDR", header),
-		chunk("IDAT", zlib.deflateSync(rows)),
-		chunk("IEND", Buffer.alloc(0)),
-	]);
-}
-
-/** What the icon is without a file: Svelte's orange, in a circle, as on Android. */
-function circle(size: number, background: string | undefined): Buffer {
-	const [r, g, b] = color("#ff3e00");
-	const radius = size * 0.28;
-	const [br, bg, bb] = color(background ?? "#ffffff");
-	return png(
-		size,
-		(x, y) => {
-			// A pixel's share inside the circle, from a grid of four by four points.
-			let inside = 0;
-			for (let i = 0; i < 4; i++) {
-				for (let j = 0; j < 4; j++) {
-					const dx = x + (i + 0.5) / 4 - size / 2;
-					const dy = y + (j + 0.5) / 4 - size / 2;
-					if (dx * dx + dy * dy <= radius * radius) inside++;
-				}
-			}
-			const share = inside / 16;
-			return background
-				? [
-						Math.round(br + (r - br) * share),
-						Math.round(bg + (g - bg) * share),
-						Math.round(bb + (b - bb) * share),
-						255,
-					]
-				: [r, g, b, Math.round(255 * share)];
-		},
-		!background,
-	);
-}
 
 /** Writes a file, but only if it changed, as Xcode does its work again for a file with a new date. */
 function write(file: string, content: string | Buffer) {
@@ -129,52 +58,71 @@ function link(target: string, from: string) {
 	fs.symlinkSync(target, from, "dir");
 }
 
-/** Resizes a picture. `sips` comes with macOS, which iOS apps need to be built on anyway. */
-function resize(from: string, to: string, size: number) {
-	fs.mkdirSync(path.dirname(to), { recursive: true });
-	const { status, error } = spawnSync(
-		"sips",
-		["-z", String(size), String(size), "-s", "format", "png", from, "--out", to],
-		{ stdio: "ignore" },
-	);
-	if (error || status !== 0)
-		throw new Error(`The icon ${from} could not be resized to ${size} pixels`);
+/** Xcode puts the alternate icons of the asset catalog into the app, for `setAlternateIconName`. */
+function alternateIcons(config: ResolvedConfig): string {
+	const names = config.alternateAppIcons.map(({ name }) => iosAlternateIconName(name));
+	if (!names.length) return "";
+	return `ASSETCATALOG_COMPILER_ALTERNATE_APPICON_NAMES = ${names.join(" ")}\nASSETCATALOG_COMPILER_INCLUDE_ALL_APPICON_ASSETS = YES\n`;
 }
 
-/**
- * The picture on a color, without its alpha: App Store Connect refuses an icon that can be seen
- * through. `sips` cannot do that itself, but a BMP from it has the pixels as they are.
- */
-function flatten(file: string, background: string) {
-	const seen = spawnSync("sips", ["-g", "hasAlpha", file], { encoding: "utf8" });
-	if (!seen.stdout.includes("hasAlpha: yes")) return;
-	const bitmap = `${file}.bmp`;
-	const { status } = spawnSync("sips", ["-s", "format", "bmp", file, "--out", bitmap], {
-		stdio: "ignore",
+/** iOS's own pictures for quick actions, by the names that `expo-quick-actions` gives them. */
+export const SHORTCUT_ICON_TYPES = [
+	"compose",
+	"play",
+	"pause",
+	"add",
+	"location",
+	"search",
+	"share",
+	"prohibit",
+	"contact",
+	"home",
+	"markLocation",
+	"favorite",
+	"love",
+	"cloud",
+	"invitation",
+	"confirmation",
+	"mail",
+	"message",
+	"date",
+	"time",
+	"capturePhoto",
+	"captureVideo",
+	"task",
+	"taskCompleted",
+	"alarm",
+	"bookmark",
+	"shuffle",
+	"audio",
+	"update",
+];
+
+/** The quick actions of `sveltynx.config.js`, as Info.plist has the static ones. */
+export function shortcutItems(config: ResolvedConfig): Record<string, unknown>[] {
+	return config.quickActions.actions.map((action) => {
+		const icon = action.icon ?? undefined;
+		const picture: Record<string, string> = {};
+		if (icon?.startsWith("symbol:"))
+			picture.UIApplicationShortcutItemIconSymbolName = icon.slice(7);
+		else if (icon?.startsWith("asset:")) picture.UIApplicationShortcutItemIconFile = icon.slice(6);
+		else if (icon && SHORTCUT_ICON_TYPES.includes(icon)) {
+			picture.UIApplicationShortcutItemIconType = `UIApplicationShortcutIconType${icon[0]?.toUpperCase()}${icon.slice(1)}`;
+		} else if (icon) picture.UIApplicationShortcutItemIconFile = icon;
+		// A property list has no null.
+		const params = Object.fromEntries(
+			Object.entries(action.params ?? {}).filter(
+				([, value]) => value !== null && value !== undefined,
+			),
+		);
+		return {
+			UIApplicationShortcutItemType: action.id,
+			UIApplicationShortcutItemTitle: action.title,
+			...(action.subtitle && { UIApplicationShortcutItemSubtitle: action.subtitle }),
+			...picture,
+			...(Object.keys(params).length && { UIApplicationShortcutItemUserInfo: params }),
+		};
 	});
-	const bytes = status === 0 ? fs.readFileSync(bitmap) : Buffer.alloc(0);
-	fs.rmSync(bitmap, { force: true });
-	// Blue, green, red and alpha. Rows go from the bottom up, unless the height is negative.
-	if (bytes.length < 54 || bytes.readUInt16LE(28) !== 32)
-		throw new Error(`The icon could not be put on its background. Use a PNG without transparency`);
-	const [start, size, height] = [
-		bytes.readUInt32LE(10),
-		bytes.readInt32LE(18),
-		bytes.readInt32LE(22),
-	];
-	const [r, g, b] = color(background);
-	const mix = (over: number, under: number, alpha: number) =>
-		Math.round(under + ((over - under) * alpha) / 255);
-	const flat = png(
-		size,
-		(x, y) => {
-			const at = start + ((height < 0 ? y : size - 1 - y) * size + x) * 4;
-			const [blue = 0, green = 0, red = 0, alpha = 0] = bytes.subarray(at, at + 4);
-			return [mix(red, r, alpha), mix(green, g, alpha), mix(blue, b, alpha), 255];
-		},
-		false,
-	);
-	fs.writeFileSync(file, flat);
 }
 
 /** A property list's value, in XML. */
@@ -182,7 +130,10 @@ function plist(value: unknown, indent = ""): string {
 	const inner = `${indent}\t`;
 	if (typeof value === "string") return `${indent}<string>${escapeXml(value)}</string>`;
 	if (typeof value === "boolean") return `${indent}<${value}/>`;
-	if (typeof value === "number") return `${indent}<integer>${value}</integer>`;
+	if (typeof value === "number")
+		return Number.isInteger(value)
+			? `${indent}<integer>${value}</integer>`
+			: `${indent}<real>${value}</real>`;
 	if (Array.isArray(value)) {
 		return `${indent}<array>\n${value.map((item) => plist(item, inner)).join("\n")}\n${indent}</array>`;
 	}
@@ -272,7 +223,7 @@ export function syncIos(root: string, config: ResolvedConfig): void {
 		`PRODUCT_BUNDLE_IDENTIFIER = ${bundleId(config.id)}
 MARKETING_VERSION = ${config.version}
 CURRENT_PROJECT_VERSION = ${config.build}
-`,
+${alternateIcons(config)}`,
 	);
 	merge(info, {
 		CFBundleDisplayName: config.name,
@@ -318,6 +269,8 @@ CURRENT_PROJECT_VERSION = ${config.build}
 		SveltynxDevBundle: `http://localhost:${PHONE_PORTS.native}`,
 		SveltynxDevServer: `http://localhost:${PHONE_PORTS.web}`,
 	});
+	const shortcuts = shortcutItems(config);
+	if (shortcuts.length) merge(info, { UIApplicationShortcutItems: shortcuts });
 	if (config.media.backgroundPlayback) merge(info, { UIBackgroundModes: ["audio"] });
 	if (config.media.recording) merge(info, { NSMicrophoneUsageDescription: config.media.recording });
 	merge(info, config.ios.infoPlist);
@@ -383,29 +336,8 @@ CURRENT_PROJECT_VERSION = ${config.build}
 	const { light, dark } = readColors(root);
 	colorset("AccentColor", light.primary ?? "#007aff", dark.primary ?? "#0a84ff");
 
-	// The icon: the file, at the size Xcode wants, or the same orange circle as on Android.
-	const icon = path.join(folder, catalog, "AppIcon.appiconset/icon.png");
-	const splash = path.join(folder, catalog, "SveltynxSplash.imageset/icon.png");
-	if (config.icon) {
-		resize(config.icon, icon, 1024);
-		flatten(icon, config.iconBackground);
-		resize(config.icon, splash, 360);
-	} else {
-		write(icon, circle(1024, config.iconBackground));
-		write(splash, circle(360, undefined));
-	}
-	w(
-		`${catalog}/AppIcon.appiconset/Contents.json`,
-		json({
-			images: [{ filename: "icon.png", idiom: "universal", platform: "ios", size: "1024x1024" }],
-			info: author,
-		}),
-	);
-	// The launch screen shows the image at its own size in points, so this is the 360 pixels at 3x.
-	w(
-		`${catalog}/SveltynxSplash.imageset/Contents.json`,
-		json({ images: [{ filename: "icon.png", idiom: "universal", scale: "3x" }], info: author }),
-	);
+	// The icons, the splash screen's picture and the quick actions' pictures, from one file each.
+	writeIcons(path.join(folder, catalog), iconKey(config), () => iosIcons(config));
 
 	// The Swift package of the library, found from the app, as the project takes it from here.
 	const library = path.dirname(

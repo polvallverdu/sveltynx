@@ -33,14 +33,14 @@ test("gives Sveltynx's module to what asks for Expo's", () => {
 	expect(change("expo-sqlite-other")).toBe("expo-sqlite-other");
 });
 
-test("puts the phone's bundle on the website", () => {
+test("puts the phone's bundle on the website", async () => {
 	const folder = path.join(root, "update");
 	fs.mkdirSync(path.join(folder, "files"), { recursive: true });
 	fs.writeFileSync(path.join(folder, "android-1.json"), "{}");
 	fs.writeFileSync(path.join(folder, "files/abc"), "bundle");
-	const build = (name: string) => {
+	const build = async (name: string) => {
 		const files: Record<string, string> = {};
-		sveltynx().generateBundle.call({
+		await sveltynx().generateBundle.call({
 			environment: { name },
 			emitFile: ({ fileName, source }) => {
 				files[fileName] = String(source);
@@ -48,10 +48,10 @@ test("puts the phone's bundle on the website", () => {
 		});
 		return files;
 	};
-	expect(build("client")).toEqual({});
+	expect(await build("client")).toEqual({});
 	process.env.SVELTYNX_UPDATE = folder;
-	expect(build("ssr")).toEqual({});
-	expect(build("client")).toEqual({
+	expect(await build("ssr")).toEqual({});
+	expect(await build("client")).toEqual({
 		"_app/sveltynx/android-1.json": "{}",
 		"_app/sveltynx/files/abc": "bundle",
 	});
