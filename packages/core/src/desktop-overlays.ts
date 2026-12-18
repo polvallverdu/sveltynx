@@ -120,6 +120,19 @@ export class DesktopOverlays {
 		const seen = new Set<LynxNode>();
 		const previous = this.controls;
 		this.controls = new Map();
+		// A page-drawn sheet or popover marks itself `desktop-modal`. AppKit views sit above the whole
+		// page, so the controls outside the topmost one are hidden while it is shown.
+		let modal: LynxNode | undefined;
+		const find = (node: LynxNode) => {
+			if (node.attributes?.has("desktop-modal")) modal = node;
+			for (let child = node.first; child; child = child.next) find(child);
+		};
+		find(this.root);
+		const covered = (node: LynxNode) => {
+			if (!modal) return false;
+			for (let at: LynxNode | null = node; at; at = at.parent) if (at === modal) return false;
+			return true;
+		};
 		const visit = (node: LynxNode, parents: LynxNode[], hidden: boolean) => {
 			const recycled =
 				hidden ||
@@ -128,7 +141,7 @@ export class DesktopOverlays {
 					!this.activeRows.has(node));
 			if (this.tags.has(node.data)) {
 				this.controls.set(node, {
-					hidden: recycled,
+					hidden: recycled || covered(node),
 					frame: recycled ? undefined : previous.get(node)?.frame,
 					viewports: parents.map((parent) => {
 						seen.add(parent);

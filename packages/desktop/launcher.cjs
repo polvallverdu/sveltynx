@@ -19,6 +19,7 @@ let opened = 0;
 app.setName(config.name);
 config.bundle = appFile(config.bundle);
 config.sqlite = appFile(config.sqlite);
+config.audioApi = appFile(config.audioApi);
 config.frameProcessors = config.frameProcessors?.map(({ library, processors }) => ({
 	library: appFile(library),
 	processors,
@@ -54,6 +55,7 @@ app
 		});
 		globalProps = {
 			platform: "desktop",
+			desktopSync: Boolean(controls),
 			locale: Intl.DateTimeFormat().resolvedOptions().locale,
 			desktopElements: config.controls
 				? [
@@ -61,7 +63,6 @@ app
 						"sveltynx-desktop-text-field",
 						"sveltynx-desktop-checkbox",
 						"sveltynx-desktop-switch",
-						"native-camera",
 						"native-appkit-segmented-control",
 						"native-appkit-pop-up-button",
 						"native-appkit-slider",
@@ -69,6 +70,19 @@ app
 						"native-appkit-sidebar",
 						"native-appkit-toolbar",
 						"native-appkit-toolbar-tabs",
+						"native-appkit-date-picker",
+						"native-appkit-stepper",
+						"native-appkit-color-well",
+						"native-appkit-level-indicator",
+						"native-appkit-separator",
+						"native-appkit-secure-text-field",
+						"native-appkit-link",
+						"native-appkit-label",
+						"native-appkit-disclosure",
+						"native-appkit-context-menu",
+						"native-appkit-table",
+						"native-appkit-alert",
+						"native-camera",
 						"native-video",
 						"native-video-surface",
 					]

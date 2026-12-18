@@ -13,6 +13,18 @@ const tags = {
 	Sidebar: "native-appkit-sidebar",
 	Toolbar: "native-appkit-toolbar",
 	ToolbarTabs: "native-appkit-toolbar-tabs",
+	DatePicker: "native-appkit-date-picker",
+	Stepper: "native-appkit-stepper",
+	ColorWell: "native-appkit-color-well",
+	LevelIndicator: "native-appkit-level-indicator",
+	Separator: "native-appkit-separator",
+	SecureTextField: "native-appkit-secure-text-field",
+	Link: "native-appkit-link",
+	Label: "native-appkit-label",
+	Disclosure: "native-appkit-disclosure",
+	ContextMenu: "native-appkit-context-menu",
+	Table: "native-appkit-table",
+	Alert: "native-appkit-alert",
 };
 
 /** Whether the window draws this AppKit view: the macOS desktop host. */

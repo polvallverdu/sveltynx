@@ -1,3 +1,6 @@
+const { createAppleAuthentication } = require("./apple-authentication.cjs");
+const { createApplication } = require("./application.cjs");
+const { createAudioApi, encoded } = require("./audio-api.cjs");
 const { createAudio } = require("./audio.cjs");
 const { createBrightness } = require("./brightness.cjs");
 const { createBrowser } = require("./browser.cjs");
@@ -8,6 +11,7 @@ const { createContacts } = require("./contacts.cjs");
 const { createCrypto, createWebCrypto } = require("./crypto.cjs");
 const { createDialogs } = require("./dialogs.cjs");
 const { createFileSystem } = require("./file-system.cjs");
+const { createGoogleSignIn } = require("./google-sign-in.cjs");
 const { createImagePicker } = require("./image-picker.cjs");
 const { createLocalAuthentication } = require("./local-authentication.cjs");
 const { createLocalization } = require("./localization.cjs");
@@ -18,11 +22,13 @@ const { createNetwork } = require("./network.cjs");
 const { createHaptics, createKeepAwake } = require("./power.cjs");
 const { createScreenOrientation } = require("./screen-orientation.cjs");
 const { createSecureStore } = require("./secure-store.cjs");
+const { createSensors } = require("./sensors.cjs");
 const { createSharing } = require("./sharing.cjs");
 const { registerShell } = require("./shell.cjs");
 const { createSpeech } = require("./speech.cjs");
 const { createSQLite } = require("./sqlite.cjs");
 const { createBattery, createDevice } = require("./system.cjs");
+const { createUpdates } = require("./updates.cjs");
 
 const { createVideo } = require("./video.cjs");
 
@@ -32,7 +38,7 @@ function registerNativeModules(lynx, window, controls, globalProps = {}, config 
 	const notify = (name, value, snapshot) => {
 		window.sendGlobalEvent("sveltynx:module-event", {
 			name,
-			data: { value },
+			data: value?.[encoded] ? { value: value[encoded], bytes: true } : { value },
 			...(snapshot && { snapshot }),
 		});
 	};
@@ -44,6 +50,13 @@ function registerNativeModules(lynx, window, controls, globalProps = {}, config 
 	]);
 	globalProps.desktopConstants ??= {};
 	const constants = globalProps.desktopConstants;
+	const application = createApplication(controls, config);
+	constants.Application = application.constants;
+	modules.set("Application", application);
+	modules.set("Sensors", createSensors());
+	const updates = createUpdates(window, globalProps, config);
+	constants.Updates = updates.constants;
+	modules.set("Updates", updates);
 	if (config.bundle) {
 		const fileSystem = createFileSystem(window, controls, config);
 		controls?.configureCameraView?.(
@@ -99,6 +112,11 @@ function registerNativeModules(lynx, window, controls, globalProps = {}, config 
 			modules.set("Contacts", contacts);
 		}
 	}
+	if (config.audioApi) {
+		const audioApi = createAudioApi(config, notify);
+		constants.AudioApi = audioApi.constants;
+		modules.set("AudioApi", audioApi);
+	}
 	if (config.sqlite) {
 		const sqlite = createSQLite(config, notify);
 		constants.SQLite = sqlite.constants;
@@ -130,7 +148,25 @@ function registerNativeModules(lynx, window, controls, globalProps = {}, config 
 		if (controls.openBrowserWindow) {
 			const scheme = config.scheme ?? config.id ?? "sveltynx";
 			constants.WebBrowser = { scheme };
-			modules.set("WebBrowser", createBrowser(window, controls, scheme));
+			const browser = createBrowser(window, controls, scheme);
+			modules.set("WebBrowser", browser);
+			const keychain =
+				controls.keychainRequest && config.id ? createSecureStore(controls, config.id) : undefined;
+			const own = { keychainService: "sveltynx-google-sign-in" };
+			modules.set(
+				"GoogleSignIn",
+				createGoogleSignIn({
+					openAuthSession: browser.methods.get("openAuthSession"),
+					store: keychain && {
+						get: (key) => keychain.methods.get("get")(key, own),
+						set: (key, value) => keychain.methods.get("set")(key, value, own),
+						delete: (key) => keychain.methods.get("delete")(key, own),
+					},
+				}),
+			);
+		}
+		if (controls.appleAuthenticationRequest) {
+			modules.set("AppleAuthentication", createAppleAuthentication(window, controls, notify));
 		}
 		if (controls.localAuthentication) {
 			modules.set("LocalAuthentication", createLocalAuthentication(window, controls));
@@ -170,6 +206,7 @@ function registerNativeModules(lynx, window, controls, globalProps = {}, config 
 		}
 		try {
 			const value = await invoke(...args);
+			if (value?.[encoded]) return { value: value[encoded], bytes: true };
 			if (Buffer.isBuffer(value))
 				return { value: { $bytes: value.toString("base64") }, bytes: true };
 			if (typeof value === "string" && value.includes("\0")) {

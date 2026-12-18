@@ -1,3 +1,4 @@
+import { device } from "sveltynx/device";
 import { nativeModule } from "sveltynx/module";
 import { createTracker, UpdatesBase } from "./state.js";
 import type { Manifest, UpdateCheckResult, UpdateFetchResult } from "./types.js";
@@ -68,7 +69,9 @@ async function fetchNow(): Promise<UpdateFetchResult> {
 
 /** Starts the app's pages again, with the newest version that was downloaded. */
 async function reloadNow(): Promise<void> {
-	updates.call("reload");
+	// The desktop host has no synchronous calls; it reloads once it has answered.
+	if (device.platform === "desktop") await updates.callAsync("reload");
+	else updates.call("reload");
 }
 
 const tracker = createTracker({

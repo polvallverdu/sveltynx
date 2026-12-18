@@ -47,6 +47,9 @@ napi_value ShowCamera(napi_env env, napi_callback_info info);
 napi_value ScanBarcodes(napi_env env, napi_callback_info info);
 napi_value ShowSharing(napi_env env, napi_callback_info info);
 napi_value CloseBrowserWindow(napi_env env, napi_callback_info info);
+napi_value ReadApplication(napi_env env, napi_callback_info info);
+napi_value AppleAuthenticationRequest(napi_env env, napi_callback_info info);
+napi_value AppleAuthenticationEvents(napi_env env, napi_callback_info info);
 
 namespace {
 int effectiveAppearanceContext;
@@ -652,6 +655,9 @@ NAPI_MODULE_INIT() {
         {"fileMimeType", nullptr, FileMimeType, nullptr, nullptr, nullptr, napi_default, nullptr},
         {"openBrowserWindow", nullptr, OpenBrowserWindow, nullptr, nullptr, nullptr, napi_default, nullptr},
         {"closeBrowserWindow", nullptr, CloseBrowserWindow, nullptr, nullptr, nullptr, napi_default, nullptr},
+        {"readApplication", nullptr, ReadApplication, nullptr, nullptr, nullptr, napi_default, nullptr},
+        {"appleAuthenticationRequest", nullptr, AppleAuthenticationRequest, nullptr, nullptr, nullptr, napi_default, nullptr},
+        {"appleAuthenticationEvents", nullptr, AppleAuthenticationEvents, nullptr, nullptr, nullptr, napi_default, nullptr},
         {"clipboardChangeCount", nullptr, ClipboardChangeCount, nullptr, nullptr, nullptr, napi_default, nullptr},
         {"readClipboardURL", nullptr, ReadClipboardURL, nullptr, nullptr, nullptr, napi_default, nullptr},
         {"writeClipboardURL", nullptr, WriteClipboardURL, nullptr, nullptr, nullptr, napi_default, nullptr},

@@ -2,3 +2,5 @@ cpp/test/build-*
 cpp/build-release-*
 cpp/build-ios
 xcframework
+cpp/build-macos
+/macos

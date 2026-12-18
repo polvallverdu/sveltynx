@@ -17,6 +17,7 @@ export interface DesktopFiles {
 	http: string;
 	controls?: string;
 	sqlite?: string;
+	audioApi?: string;
 	scanner: "apple" | false;
 	frameProcessors?: { library: string; processors: Record<string, string> }[];
 	backgroundPlayback: boolean;
@@ -94,6 +95,7 @@ function copyApp(app: string, source: DesktopFiles) {
 			http: "host/http.cjs",
 			controls: source.controls && copyNativeFile(source.controls),
 			sqlite: source.sqlite && copyNativeFile(source.sqlite),
+			audioApi: source.audioApi && copyNativeFile(source.audioApi),
 			frameProcessors: source.frameProcessors?.map(({ library, processors }) => ({
 				library: copyNativeFile(library),
 				processors,

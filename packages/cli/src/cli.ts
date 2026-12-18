@@ -124,6 +124,31 @@ async function buildDesktopSQLite(
 	return addon;
 }
 
+/** @sveltynx/audio-api's engine as audio-api.node, when the app has the package. */
+async function buildDesktopAudioApi(
+	headers: string,
+	host: string,
+	desktop: string,
+	modules: NativePackage[],
+): Promise<string | undefined> {
+	const module = modules.find(({ name }) => name === "@sveltynx/audio-api");
+	if (!module) return;
+	const { buildAudioApi } = createRequire(import.meta.url)(
+		path.join(host, "audio-api-build.cjs"),
+	) as {
+		buildAudioApi(options: {
+			module: string;
+			output: string;
+			include: string;
+		}): Promise<string | undefined>;
+	};
+	return buildAudioApi({
+		module: module.folder,
+		output: path.join(desktop, "audio-api.node"),
+		include: headers,
+	});
+}
+
 async function buildDesktopFrameProcessors(desktop: string, modules: NativePackage[]) {
 	const names = new Set<string>();
 	const libraries = [];
@@ -240,6 +265,7 @@ async function main(): Promise<void> {
 		const macModules = process.platform === "darwin" ? findModules(root) : undefined;
 		let controls: string | undefined;
 		let sqlite: string | undefined;
+		let audioApi: string | undefined;
 		let frameProcessors: Awaited<ReturnType<typeof buildDesktopFrameProcessors>> | undefined;
 		if (macModules) {
 			const headers = fromApp.resolve
@@ -310,6 +336,7 @@ async function main(): Promise<void> {
 							path.join(host, "macos", "controls.mm"),
 							path.join(host, "macos", "appkit-controls.mm"),
 							path.join(host, "macos", "appkit-window.mm"),
+							path.join(host, "macos", "appkit-more.mm"),
 							path.join(host, "macos", "contacts.mm"),
 							path.join(host, "macos", "contacts-model.mm"),
 							path.join(host, "macos", "contacts-picker.mm"),
@@ -325,7 +352,10 @@ async function main(): Promise<void> {
 							path.join(host, "macos", "system.mm"),
 							path.join(host, "macos", "picker.mm"),
 							path.join(host, "macos", "browser.mm"),
+							path.join(host, "macos", "application.mm"),
+							path.join(host, "macos", "apple-authentication.mm"),
 							path.join(host, "macos", "crypto.mm"),
+							path.join(host, "macos", "synchronous-modules.mm"),
 							path.join(host, "macos", "file-picker.mm"),
 							path.join(host, "macos", "local-authentication.mm"),
 							path.join(host, "macos", "secure-store.mm"),
@@ -350,6 +380,7 @@ async function main(): Promise<void> {
 					),
 				);
 				sqlite = await buildDesktopSQLite(headers, host, desktop);
+				audioApi = await buildDesktopAudioApi(headers, host, desktop, macModules);
 				frameProcessors = await buildDesktopFrameProcessors(desktop, macModules);
 			}
 		}
@@ -365,6 +396,7 @@ async function main(): Promise<void> {
 			http: path.join(host, "http.cjs"),
 			controls,
 			sqlite,
+			audioApi,
 			scanner: config.media.scanner.macos,
 			frameProcessors,
 			backgroundPlayback: config.media.backgroundPlayback,

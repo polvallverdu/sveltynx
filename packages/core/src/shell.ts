@@ -6,6 +6,8 @@ export interface ShellProps {
 	platform: string;
 	/** Native modules supplied by the desktop host. */
 	desktopModules?: string[];
+	/** The host registered a bridge for synchronous native calls. */
+	desktopSync?: boolean;
 	/** Values the desktop host knows before the page starts, for synchronous zero-argument getters. */
 	desktopConstants?: Record<string, Record<string, unknown>>;
 	/** Native control tags registered by the desktop host. */

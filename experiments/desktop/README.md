@@ -81,6 +81,54 @@ Two learnings:
 
 [AppKit gallery screenshot](screenshots/appkit-gallery.jpeg). It is captured in-process with `cacheDisplayInRect`, which leaves the Liquid Glass sidebar blank.
 
+### More components
+
+`appkit-more.mm` adds these elements, each with an `AppKit*` component:
+- `DatePicker` (`NSDatePicker`), `Stepper`, `ColorWell`, `LevelIndicator` (including the rating style), `Separator`, `SecureTextField`, `Link`, `Label`.
+- `Disclosure`.
+- `ContextMenu`: right-click or Control-click opens an `NSMenu`.
+- `Table`: a source-list `NSTableView`.
+- `Alert`: an `NSAlert` sheet.
+
+`Sheet`, `Popover`, `Form`, `Section` and `FormRow` are drawn in Lynx with the macOS colors.
+
+The universal `DateTimePicker`, `Collapsible` and `BottomSheet` route to `DatePicker`, `Disclosure` and `Sheet`. The Notes Components page shows them in its More tab.
+
+AppKit views sit above the whole Lynx page. So a sheet or popover drawn in Lynx marks its layer with `desktop-modal`, and `DesktopOverlays` hides every native control outside the topmost modal layer.
+
+Verified on screen:
+- The date pickers, the form, stepper, color well, level indicators, secure field, link, disclosure, separator and table.
+- The universal date picker and collapsible.
+- The alert: Delete ran its action and closed it.
+- The context menu: choosing an item reported its id.
+- The sheet hid the controls behind it, and Cancel restored them.
+- The popover is placed below its button.
+
+Not verified:
+- Physical clicks and real right-clicks. They were driven through an in-process test hook.
+- The universal `BottomSheet`.
+- Scrolling: after DevTool scrolls, the native controls stayed where they were until the next scroll. Synthetic wheel events don't scroll Clay, so real trackpad scrolling is untested.
+
+Known issue: the popover's own button is hidden while it is open.
+
+Screenshots: [form and table](screenshots/appkit-form-table.jpeg), [date pickers](screenshots/appkit-more.jpeg), [sheet](screenshots/appkit-sheet.jpeg), [popover](screenshots/appkit-popover.jpeg). They are the DevTool page capture with the AppKit views composited on top.
+
+### Native modules
+
+`packages/desktop/native.cjs` now also provides these modules on macOS:
+- `Application`
+- `Sensors`
+- `Updates`
+- `GoogleSignIn`: browser auth session plus a keychain store.
+- `AppleAuthentication`: `ASAuthorizationController`.
+- `AudioApi`: the C++ engine. `modules/audio-api/scripts/build-macos.sh` builds it with clang and `AVAudioEngine` output.
+
+Desktop native calls that must answer synchronously use the `SveltynxDesktopSync` Lynx module (`synchronous-modules.mm`, enabled by `desktopSync`). AudioApi's `run` reaches the engine through an exported symbol, so the Node addon and the Lynx thread share one engine.
+
+In the web-audio example on desktop, 9 of 10 self-tests passed: the clock, effects, timing under JS load, decoding, the compressor, and buffer checks. The app's own audio processors (bitcrusher) are not registered on desktop yet. No test listened to the output.
+
+Not tried in the app: the Apple and Google sign-in flows, Updates, and Sensors.
+
 ## What a `sveltynx desktop` target would need
 
 Generate and package the desktop host and bundle, define the desktop shell contract for links, persistence and window state, and supply an HTTP transport with cookie, redirect, upload and cache behavior. Test desktop wheel, trackpad, keyboard and accessibility. Desktop layouts and menus would live in the app or kit. AppKit-backed controls and native modules would need desktop implementations registered through Lynxtron’s native extension APIs. Validate packaging and runtime support per OS.

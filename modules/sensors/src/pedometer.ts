@@ -16,6 +16,10 @@ export type PedometerUpdateCallback = (result: PedometerResult) => void;
 
 const sensors = nativeModule("Sensors");
 
+/** A Mac has no step counter, so the desktop host answers that it is denied. */
+const hasNativePermission = () =>
+	device.platform === "android" || device.platform === "ios" || device.platform === "desktop";
+
 /** Counts the steps from now on. Android needs the permission to see the physical activity. */
 export function watchStepCount(callback: PedometerUpdateCallback): Subscription {
 	return sensors.on("pedometer", callback);
@@ -49,13 +53,13 @@ export async function isAvailableAsync(): Promise<boolean> {
 }
 
 export async function getPermissionsAsync(): Promise<PermissionResponse> {
-	return device.platform === "android" || device.platform === "ios"
+	return hasNativePermission()
 		? sensors.callAsync("getPedometerPermissions")
 		: defaultPermissionsResponse;
 }
 
 export async function requestPermissionsAsync(): Promise<PermissionResponse> {
-	return device.platform === "android" || device.platform === "ios"
+	return hasNativePermission()
 		? sensors.callAsync("requestPedometerPermissions")
 		: defaultPermissionsResponse;
 }

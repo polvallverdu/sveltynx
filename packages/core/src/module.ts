@@ -286,7 +286,7 @@ function connectDesktopEvents(): void {
 }
 
 export function nativeModule(name: string): NativeModule {
-	const { desktopModules, desktopConstants } = startProps();
+	const { desktopModules, desktopConstants, desktopSync } = startProps();
 	const initial = Object.hasOwn(desktopConstants ?? {}, name)
 		? desktopConstants?.[name]
 		: undefined;
@@ -294,6 +294,11 @@ export function nativeModule(name: string): NativeModule {
 		const constants = desktopSnapshots.get(name) ?? initial;
 		if (!args.length && constants && Object.hasOwn(constants, method)) return constants[method];
 		if (desktopModules) {
+			if (desktopSync && desktopModules.includes(name) && typeof lynx !== "undefined") {
+				const request = JSON.stringify({ module: name, method, args: args.map(encode) });
+				const answer = lynx?.module?.("SveltynxDesktopSync")?.invoke("call", request);
+				if (typeof answer === "string") return read(JSON.parse(answer), name);
+			}
 			throw new NativeError(
 				"ERR_UNAVAILABLE",
 				`Desktop ${name}.${method} has no synchronous implementation`,

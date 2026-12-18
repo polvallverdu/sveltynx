@@ -15,6 +15,7 @@
 	import { Column, controls, Host, NavigationBar, Row, Spacer, TabBar, Text } from '@sveltynx/kit/ui';
 	import ComposeGallery from '#lib/components/ComposeGallery.svelte';
 	import UniversalGallery from '#lib/components/UniversalGallery.svelte';
+	import AppKitGallery from '#lib/components/AppKitGallery.svelte';
 	import SwiftGallery from '#lib/components/SwiftGallery.svelte';
 	import PlatformSearch from '#lib/components/PlatformSearch.svelte';
 	import logo from '#lib/assets/logo.png';
@@ -263,6 +264,8 @@
 				<ComposeGallery />
 			{:else if active === 'more' && swiftUI.available}
 				<SwiftGallery />
+			{:else if active === 'more' && hasAppKit('Table')}
+				<AppKitGallery />
 			{/if}
 			{#if active === 'more'}
 				<UniversalGallery />
