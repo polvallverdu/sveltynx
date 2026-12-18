@@ -168,6 +168,7 @@ static NSString* const tabsIdentifier = @"dev.sveltynx.tabs";
     NSArray<SveltynxSidebarRow*>* rows_;
     NSString* selected_;
     NSArray* toolbarItems_;
+    NSArray* shownItems_;
     void (^sidebarHandler_)(NSString*);
     void (^toolbarHandler_)(NSString*);
     void (^tabsHandler_)(NSString*);
@@ -400,9 +401,13 @@ static NSString* const tabsIdentifier = @"dev.sveltynx.tabs";
         if (!subtitle && entry.subtitle.length) subtitle = entry.subtitle;
     }
     NSWindow* window = window_;
-    window.title = title ?: originalTitle_ ?: @"";
-    window.subtitle = subtitle ?: @"";
+    NSString* windowTitle = title ?: originalTitle_ ?: @"";
+    if (![window.title isEqualToString:windowTitle]) window.title = windowTitle;
+    if (![window.subtitle isEqualToString:subtitle ?: @""]) window.subtitle = subtitle ?: @"";
     [self ensureToolbar];
+    // Rebuilding the toolbar lays the whole title bar out again, so only when its items change.
+    if (shownItems_ && [shownItems_ isEqualToArray:toolbarItems_]) return;
+    shownItems_ = toolbarItems_;
     [self reloadToolbar];
 }
 
@@ -657,7 +662,13 @@ class WindowElement : public lynx::pub::LynxNativeView {
         });
     }
 
-    void OnLayoutChanged(float, float, float, float, float) override { Schedule(); }
+    // Where it sits in the page does not matter to the window, so a layout only installs it once.
+    void OnLayoutChanged(float, float, float, float, float) override {
+        if (!laid_out_) {
+            laid_out_ = true;
+            Schedule();
+        }
+    }
 
     void OnPropertiesChanged(const lynx::pub::LynxValue& attrs, const lynx::pub::LynxValue&) override {
         Read(attrs);
@@ -739,6 +750,7 @@ class WindowElement : public lynx::pub::LynxNativeView {
 
     lynx_view_t* view_;
     bool hidden_ = false;
+    bool laid_out_ = false;
     SveltynxElementLink* link_ = nil;
     __weak SveltynxWindowChrome* chrome_ = nil;
 };
