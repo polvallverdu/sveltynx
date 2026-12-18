@@ -8,6 +8,7 @@
 		background, fillMaxWidth, padding as composePadding, shapes, size, weight, width
 	} from '@sveltynx/kit/jetpack-compose/modifiers';
 	import * as swiftUI from '@sveltynx/kit/swift-ui';
+	import { hasAppKit } from '@sveltynx/kit/app-kit';
 	import { accessibilityLabel, buttonBorderShape, buttonStyle, controlSize, frame } from '@sveltynx/kit/swift-ui/modifiers';
 	import { alert } from '@sveltynx/dialogs';
 	import * as ui from '@sveltynx/kit/ui';
@@ -54,6 +55,8 @@
 	const stripes = ['#ef4444', '#f59e0b', '#22c55e', '#3b82f6', '#a855f7', '#ec4899', '#14b8a6', '#eab308'];
 
 	const desktop = device.platform === 'desktop';
+	// The Mac shows the categories in the window's toolbar, through the universal TabBar.
+	const toolbarTabs = hasAppKit('ToolbarTabs');
 	const drawer = desktop ? undefined : getDrawer();
 	function openDrawer() {
 		if (drawer) drawer.open = true;
@@ -106,7 +109,7 @@
 </script>
 
 <View class="relative flex h-full flex-col">
-	{#if desktop}
+	{#if desktop && !toolbarTabs}
 		<view class="flex h-11 shrink-0 flex-row items-center gap-1 border-b border-border px-4" role="tablist" aria-label="Component categories">
 			{#each tabs as tab (tab.href)}
 				<button
@@ -408,7 +411,7 @@
 			<view style="height: 78px; margin-bottom: var(--safe-bottom); flex-shrink: 0"></view>
 		{/if}
 	</ScrollView>
-	{#if !desktop && !page.data.user && (!swiftUI.available || !drawer?.open)}
+	{#if toolbarTabs || (!desktop && !page.data.user && (!swiftUI.available || !drawer?.open))}
 		<TabBar items={tabs} {active} floating={floatsTabs} onSelect={(href) => (active = href)} />
 	{/if}
 </View>

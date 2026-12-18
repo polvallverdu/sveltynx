@@ -4,6 +4,9 @@
 	import ComposeSegmentedButton from './ComposeSegmentedButton.svelte';
 	import ComposeSingleChoiceSegmentedButtonRow from './ComposeSingleChoiceSegmentedButtonRow.svelte';
 	import SwiftPicker from './SwiftPicker.svelte';
+	import AppKitPopUpButton from './AppKitPopUpButton.svelte';
+	import AppKitSegmentedControl from './AppKitSegmentedControl.svelte';
+	import { hasAppKit } from './appkit-context.js';
 	import { fillMaxWidth } from '../jetpack-compose-modifiers.js';
 	import { disabled as off } from '../swift-ui-modifiers.js';
 
@@ -18,6 +21,10 @@
 
 {#if device.platform === 'ios'}
 	<SwiftPicker {options} {label} selection={value} onSelectionChange={set} pickerStyle={variant} modifiers={[off(disabled), modifiers]} />
+{:else if variant === 'menu' && hasAppKit('PopUpButton')}
+	<AppKitPopUpButton {options} {value} {label} {disabled} onChange={set} />
+{:else if hasAppKit('SegmentedControl')}
+	<AppKitSegmentedControl {options} {value} {label} {disabled} onChange={set} />
 {:else if device.platform === 'android'}
 	{#if variant === 'menu'}
 		<ComposeExposedDropdownMenuBox {options} {label} {value} enabled={!disabled} onValueChange={set} />

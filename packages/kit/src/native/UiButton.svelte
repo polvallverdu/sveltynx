@@ -5,11 +5,14 @@
 	import ComposeTextButton from './ComposeTextButton.svelte';
 	import GlassButton from './GlassButton.svelte';
 	import SwiftButton from './SwiftButton.svelte';
+	import AppKitButton from './AppKitButton.svelte';
+	import { hasAppKit } from './appkit-context.js';
 	import { isGlass } from './controls.svelte.js';
 	import { buttonStyle, disabled as off } from '../swift-ui-modifiers.js';
 
 	let { children, label, variant = 'filled', disabled = false, onPress, modifiers, class: className = '', style = '' } = $props();
 
+	const appKitBezel = { filled: 'prominent', outlined: 'push', text: 'borderless' };
 	const swift = { filled: 'borderedProminent', outlined: 'bordered', text: 'borderless' };
 	const material = { filled: ComposeButton, outlined: ComposeOutlinedButton, text: ComposeTextButton };
 	const Material = $derived(material[variant]);
@@ -21,15 +24,8 @@
 	<GlassButton {label} {variant} {disabled} {onPress} {children} class={className} {style} />
 {:else if device.platform === 'android'}
 	<Material {label} {children} enabled={!disabled} onClick={onPress} />
-{:else if !children && device.hasDesktopElement('sveltynx-desktop-button')}
-	<sveltynx-desktop-button
-		{label}
-		{disabled}
-		{variant}
-		class={className}
-		style="width: {Math.max(80, (label?.length ?? 0) * 9 + 28)}px; height: 32px; {style}"
-		onpress={() => onPress?.()}
-	/>
+{:else if !children && hasAppKit('Button')}
+	<AppKitButton {label} {disabled} bezel={appKitBezel[variant]} {onPress} class={className} {style} />
 {:else}
 	<button
 		type="button"

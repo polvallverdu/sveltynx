@@ -4,6 +4,8 @@
 	import ComposeTextField from './ComposeOutlinedTextField.svelte';
 	import { fillMaxWidth } from '../jetpack-compose-modifiers.js';
 	import SwiftTextField from './SwiftTextField.svelte';
+	import AppKitTextField from './AppKitTextField.svelte';
+	import { hasAppKit } from './appkit-context.js';
 
 	let { value = $bindable(''), placeholder, 'aria-label': ariaLabel, onChangeText, onSubmitEditing, modifiers, class: className = '', style = '' } = $props();
 
@@ -17,16 +19,8 @@
 	<SwiftTextField text={value} {placeholder} onTextChange={set} onSubmit={() => onSubmitEditing?.(value)} {modifiers} />
 {:else if device.platform === 'android' && !isGlass()}
 	<ComposeTextField {value} {placeholder} onValueChange={set} onSubmit={() => onSubmitEditing?.(value)} modifiers={[fillMaxWidth()]} />
-{:else if device.hasDesktopElement('sveltynx-desktop-text-field')}
-	<sveltynx-desktop-text-field
-		{value}
-		{placeholder}
-		label={ariaLabel}
-		class={className}
-		style="height: 30px; {style}"
-		oninput={(event) => set(event.detail.value)}
-		onconfirm={() => onSubmitEditing?.(value)}
-	/>
+{:else if hasAppKit('TextField')}
+	<AppKitTextField {value} {placeholder} aria-label={ariaLabel} onChange={set} onSubmit={() => onSubmitEditing?.(value)} class={className} {style} />
 {:else}
 	<input
 		{value}

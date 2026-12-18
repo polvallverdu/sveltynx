@@ -3,6 +3,8 @@
 	import { isGlass, motion } from './controls.svelte.js';
 	import ComposeSwitch from './ComposeSwitch.svelte';
 	import SwiftToggle from './SwiftToggle.svelte';
+	import AppKitSwitch from './AppKitSwitch.svelte';
+	import { hasAppKit } from './appkit-context.js';
 	import { disabled as off, labelsHidden } from '../swift-ui-modifiers.js';
 
 	let { value = $bindable(false), onValueChange, label, disabled = false, modifiers, class: className = '' } = $props();
@@ -19,16 +21,11 @@
 	<SwiftToggle {label} isOn={value} onIsOnChange={set} modifiers={[off(disabled), !label && labelsHidden(), modifiers]} />
 {:else if device.platform === 'android' && !isGlass()}
 	<ComposeSwitch checked={value} onCheckedChange={set} {label} enabled={!disabled} />
-{:else if device.hasDesktopElement('sveltynx-desktop-switch')}
-	<view class={className} style="display: flex; flex-direction: row; align-items: center; gap: 12px; min-height: 32px">
+{:else if hasAppKit('Switch')}
+	<!-- System Settings puts the words on the left and the switch on the trailing edge. -->
+	<view class={className} style="display: flex; flex-direction: row; align-items: center; gap: 12px; min-height: 28px">
 		{#if label}<text style="flex: 1; font-size: 13px">{label}</text>{/if}
-		<sveltynx-desktop-switch
-			{value}
-			{label}
-			{disabled}
-			style="width: 38px; height: 28px"
-			onchange={(event) => set(event.detail.value)}
-		/>
+		<AppKitSwitch {value} {label} {disabled} onChange={set} />
 	</view>
 {:else}
 	<button

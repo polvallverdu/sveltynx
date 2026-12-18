@@ -62,6 +62,13 @@ app
 						"sveltynx-desktop-checkbox",
 						"sveltynx-desktop-switch",
 						"native-camera",
+						"native-appkit-segmented-control",
+						"native-appkit-pop-up-button",
+						"native-appkit-slider",
+						"native-appkit-progress-indicator",
+						"native-appkit-sidebar",
+						"native-appkit-toolbar",
+						"native-appkit-toolbar-tabs",
 						"native-video",
 						"native-video-surface",
 					]

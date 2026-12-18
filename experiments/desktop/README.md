@@ -58,6 +58,29 @@ Single samples with DevTool enabled. The clock starts in the launcher and ends a
 
 Screenshots: [Hello](screenshots/hello.jpeg), [Notes light](screenshots/notes.jpeg), [Notes dark with input](screenshots/notes-dark.jpeg), [gallery](screenshots/components.jpeg), [scrolled gallery](screenshots/components-scrolled.jpeg), [temporary List fixture](screenshots/native-list.jpeg). DevTool captures the Lynx viewport without the menu bar.
 
+## AppKit components (`@sveltynx/kit/app-kit`)
+
+A Mac component set sits beside `swift-ui` and `jetpack-compose`. `packages/desktop/macos/appkit-controls.mm` and `appkit-window.mm` register the native elements. On desktop, the universal `@sveltynx/kit/ui` components route to them:
+
+| Universal | AppKit |
+| --- | --- |
+| `Button` | `NSButton` (filled → prominent, outlined → push, text → borderless) |
+| `TextInput`, `Switch`, `Checkbox` | `NSTextField`, `NSSwitch`, checkbox `NSButton` |
+| `Picker` | `NSSegmentedControl`, or `NSPopUpButton` for the menu style |
+| `Slider`, `Menu` | `NSSlider`, pull-down `NSPopUpButton` |
+| `TabBar` | Segmented tab group centred in the window toolbar, as SwiftUI's `TabView` does on Mac |
+| `NavigationBar` | Toolbar title and items. A page's bar covers the app's and restores it when the page leaves. |
+
+`AppKit.Sidebar` puts a source-list `NSOutlineView` in the sidebar item of an `NSSplitViewController`. It has a toggle button and a tracking separator in a unified `NSToolbar`. Notes uses it for app navigation, and `AppKit.Toolbar` holds New Note.
+
+Verified: the gallery showed native toolbar tabs, the "…" menu and the AppKit controls. Clicking the Search tab switched views. Selecting a sidebar row navigated between Sign In and Components, and the title and toolbar updated. Not verified: the signed-in sidebar sections, the segmented, pop-up, slider and progress controls on screen, physical clicks on sidebar rows, and window resizing.
+
+Two learnings:
+- Changing the window inside a Lynx property callback resizes the Lynx view, which deadlocks on Clay's renderer. Window changes are dispatched asynchronously to the main queue.
+- Lynxtron pins the Lynx view to the window, so it is hosted in a flipped view below the toolbar. `lynx_view_set_viewport` sets the layout size.
+
+[AppKit gallery screenshot](screenshots/appkit-gallery.jpeg). It is captured in-process with `cacheDisplayInRect`, which leaves the Liquid Glass sidebar blank.
+
 ## What a `sveltynx desktop` target would need
 
 Generate and package the desktop host and bundle, define the desktop shell contract for links, persistence and window state, and supply an HTTP transport with cookie, redirect, upload and cache behavior. Test desktop wheel, trackpad, keyboard and accessibility. Desktop layouts and menus would live in the app or kit. AppKit-backed controls and native modules would need desktop implementations registered through Lynxtron’s native extension APIs. Validate packaging and runtime support per OS.

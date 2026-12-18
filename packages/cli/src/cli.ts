@@ -308,6 +308,8 @@ async function main(): Promise<void> {
 							"-I",
 							headers,
 							path.join(host, "macos", "controls.mm"),
+							path.join(host, "macos", "appkit-controls.mm"),
+							path.join(host, "macos", "appkit-window.mm"),
 							path.join(host, "macos", "contacts.mm"),
 							path.join(host, "macos", "contacts-model.mm"),
 							path.join(host, "macos", "contacts-picker.mm"),

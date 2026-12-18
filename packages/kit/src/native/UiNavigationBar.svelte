@@ -4,6 +4,8 @@
 	import TopAppBar from './ComposeTopAppBar.svelte';
 	import GlassNavigationBar from './GlassNavigationBar.svelte';
 	import Icon from './Icon.svelte';
+	import AppKitToolbar from './AppKitToolbar.svelte';
+	import { hasAppKit } from './appkit-context.js';
 	import { isGlass } from './controls.svelte.js';
 
 	// `items` are the buttons on the right: { label, systemImage, icon, onPress, menu }. `systemImage`
@@ -33,7 +35,18 @@
 	});
 </script>
 
-{#if device.platform === 'ios'}
+{#if hasAppKit('Toolbar')}
+	<!-- The window's unified toolbar: its title, and the buttons at its trailing edge. -->
+	<AppKitToolbar
+		{title}
+		items={[
+			...(onBack ? [{ label: 'Back', symbol: 'chevron.backward', onPress: onBack }] : []),
+			...[...leadingItems, ...items].map(function toolbar({ systemImage, icon, menu, ...item }) {
+				return { ...item, symbol: systemImage, ...(menu && { menu: menu.map(toolbar) }) };
+			})
+		]}
+	/>
+{:else if device.platform === 'ios'}
 	<native-screen-header
 		flatten={false}
 		options={{ title, large, tint, back: !!onBack, items: actions.items, leadingItems: actions.leadingItems }}

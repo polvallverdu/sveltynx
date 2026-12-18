@@ -4,6 +4,8 @@
 	import ComposeCheckbox from './ComposeCheckbox.svelte';
 	import SwiftToggle from './SwiftToggle.svelte';
 	import SwiftLabel from './SwiftLabel.svelte';
+	import AppKitCheckbox from './AppKitCheckbox.svelte';
+	import { hasAppKit } from './appkit-context.js';
 	import { buttonStyle, disabled as off, toggleStyle } from '../swift-ui-modifiers.js';
 
 	let { value = $bindable(false), onValueChange, label, disabled = false, modifiers, class: className = '' } = $props();
@@ -20,15 +22,8 @@
 	</SwiftToggle>
 {:else if device.platform === 'android' && !isGlass()}
 	<ComposeCheckbox checked={value} onCheckedChange={set} {label} enabled={!disabled} />
-{:else if device.hasDesktopElement('sveltynx-desktop-checkbox')}
-	<sveltynx-desktop-checkbox
-		{value}
-		{label}
-		{disabled}
-		class={className}
-		style="width: {Math.max(24, (label?.length ?? 0) * 9 + 28)}px; height: 28px"
-		onchange={(event) => set(event.detail.value)}
-	/>
+{:else if hasAppKit('Checkbox')}
+	<AppKitCheckbox {value} {label} {disabled} onChange={set} class={className} />
 {:else}
 	<button
 		type="button"
