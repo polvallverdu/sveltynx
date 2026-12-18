@@ -103,6 +103,20 @@ NSImage* Symbol(NSString* name, NSString* label) {
 
 - (void)dealloc { [NSNotificationCenter.defaultCenter removeObserver:self]; }
 
+// Lynxtron destroys the Lynx view when the window closes, and AppKit still lays the window out once
+// more after that, so the view is let go of as the window starts to close.
+- (void)viewDidMoveToWindow {
+    [super viewDidMoveToWindow];
+    NSNotificationCenter* center = NSNotificationCenter.defaultCenter;
+    [center removeObserver:self name:NSWindowWillCloseNotification object:nil];
+    if (self.window)
+        [center addObserver:self selector:@selector(windowWillClose:) name:NSWindowWillCloseNotification object:self.window];
+}
+
+- (void)windowWillClose:(NSNotification*)notification {
+    self.lynx = nullptr;
+}
+
 - (void)pageMoved:(NSNotification*)notification {
     if (fitting_ || NSEqualRects(self.page.frame, host_.bounds)) return;
     // Not now: Lynxtron is in the middle of its own resize.
@@ -117,7 +131,7 @@ NSImage* Symbol(NSString* name, NSString* label) {
     if (!NSEqualRects(host_.frame, frame)) host_.frame = frame;
     if (!NSEqualRects(self.page.frame, host_.bounds)) {
         self.page.frame = host_.bounds;
-        if (self.lynx) lynx_view_set_viewport(self.lynx, NSWidth(frame), 1, NSHeight(frame), 1);
+        if (self.lynx && self.window) lynx_view_set_viewport(self.lynx, NSWidth(frame), 1, NSHeight(frame), 1);
     }
     fitting_ = NO;
 }
