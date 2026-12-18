@@ -4,8 +4,7 @@ description: Short messages over the screen.
 ---
 
 import { Aside } from '@astrojs/starlight/components';
-import lightShot from '../../../assets/shots/toaster-light.png';
-import darkShot from '../../../assets/shots/toaster-dark.png';
+import Demo from '../../../components/Demo.astro';
 
 Short messages over the screen. Put one `<Toaster />` in the outermost layout, then call `toast()` from anywhere.
 
@@ -17,25 +16,7 @@ import Toaster from '#lib/components/ui/Toaster.svelte';
 
 ## Example
 
-```svelte title="src/routes/+page.svelte" check="shots/toaster"
-<script lang="ts">
-	import Button from '#lib/components/ui/Button.svelte';
-	import { toast } from '#lib/components/ui/Toaster.svelte';
-</script>
-
-<view class="flex flex-col gap-3 p-4">
-	<Button ontap={() => toast('Saved')}>Saved</Button>
-	<Button variant="destructive" ontap={() => toast('It failed', { variant: 'destructive', duration: 5000 })}>
-		It failed
-	</Button>
-</view>
-```
-
-<figure>
-	<img class="only-light" src={lightShot.src} width={lightShot.width / 2} height={lightShot.height / 2} alt="Toaster in light colors" />
-	<img class="only-dark" src={darkShot.src} width={darkShot.width / 2} height={darkShot.height / 2} alt="Toaster in dark colors" />
-	<figcaption>The website version, in Chrome. Not a phone.</figcaption>
-</figure>
+<Demo name="toaster" />
 
 ## `toast(message, options)`
 

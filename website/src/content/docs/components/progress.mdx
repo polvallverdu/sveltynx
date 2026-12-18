@@ -4,8 +4,7 @@ description: A bar that fills up, or moves while you do not know how far it is.
 ---
 
 import { Aside } from '@astrojs/starlight/components';
-import lightShot from '../../../assets/shots/progress-light.png';
-import darkShot from '../../../assets/shots/progress-dark.png';
+import Demo from '../../../components/Demo.astro';
 
 A bar that fills up. Without a `value` it moves by itself.
 
@@ -17,25 +16,7 @@ import Progress from '#lib/components/ui/Progress.svelte';
 
 ## Example
 
-```svelte title="src/routes/+page.svelte" check="shots/progress"
-<script lang="ts">
-	import Progress from '#lib/components/ui/Progress.svelte';
-
-	let sent = $state(60);
-</script>
-
-<view class="flex flex-col gap-4 p-4">
-	<Progress value={sent} aria-label="Upload" />
-	<Progress aria-label="Waiting for the server" />
-	<text class="text-muted-foreground">{sent}% sent</text>
-</view>
-```
-
-<figure>
-	<img class="only-light" src={lightShot.src} width={lightShot.width / 2} height={lightShot.height / 2} alt="Progress in light colors" />
-	<img class="only-dark" src={darkShot.src} width={darkShot.width / 2} height={darkShot.height / 2} alt="Progress in dark colors" />
-	<figcaption>The website version, in Chrome. Not a phone.</figcaption>
-</figure>
+<Demo name="progress" />
 
 ## Props
 

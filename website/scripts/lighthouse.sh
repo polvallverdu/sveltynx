@@ -5,7 +5,8 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 port="${1:-4391}"
 out="$(mktemp -d)"
-bunx astro preview --port "$port" >/dev/null 2>&1 &
+# A static server of our own, as `astro preview` may go to the background and outlive this script.
+bun scripts/serve.ts "$port" >/dev/null 2>&1 &
 server=$!
 trap 'kill $server 2>/dev/null; rm -rf "$out"' EXIT
 for _ in $(seq 50); do curl -sf "http://localhost:$port/" >/dev/null && break; sleep 0.2; done

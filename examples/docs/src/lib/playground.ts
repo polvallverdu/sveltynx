@@ -23,6 +23,10 @@ const known: Record<string, Load> = {
 	"svelte/store": () => import("svelte/store"),
 	"svelte/transition": () => import("svelte/transition"),
 	"sveltynx/device": () => import("sveltynx/device"),
+	"$app/navigation": () => import("$app/navigation"),
+	"$app/state": () => import("$app/state"),
+	"#lib/icons.ts": () => import("#lib/icons.ts"),
+	"#lib/assets/logo.png": () => import("#lib/assets/logo.png"),
 	"@sveltynx/kit/components": () => import("@sveltynx/kit/components"),
 	"@sveltynx/kit/ui": () => import("@sveltynx/kit/ui"),
 	"@sveltynx/kit/swift-ui": () => import("@sveltynx/kit/swift-ui"),
@@ -54,7 +58,9 @@ for (const [file, load] of Object.entries(components)) {
 async function load(name: string): Promise<Record<string, unknown>> {
 	const found = known[name];
 	if (!found) {
-		throw new Error(`"${name}" cannot be imported here. The docs' examples know Svelte, the components, @sveltynx/kit, @sveltynx/dialogs and @sveltynx/haptics.`);
+		throw new Error(
+			`"${name}" cannot be imported here. The docs' examples know Svelte, the components, @sveltynx/kit, @sveltynx/dialogs and @sveltynx/haptics.`,
+		);
 	}
 	return found();
 }
@@ -65,7 +71,10 @@ const destructure = (names: string) => names.replace(/\s+as\s+/g, ": ");
 /** Turns the compiler's `import` lines into calls of `load`, so the code can run from a string. */
 export function linkImports(code: string): string {
 	return code
-		.replace(/^import\s+(['"])([^'"]+)\1;?$/gm, (_, __, name) => `await __load(${JSON.stringify(name)});`)
+		.replace(
+			/^import\s+(['"])([^'"]+)\1;?$/gm,
+			(_, __, name) => `await __load(${JSON.stringify(name)});`,
+		)
 		.replace(
 			/^import\s+([\s\S]+?)\s+from\s+(['"])([^'"]+)\2;?$/gm,
 			(_, what: string, __, name: string) => {

@@ -16,6 +16,7 @@ hero:
 import { Aside, Card, CardGrid, Tabs, TabItem } from '@astrojs/starlight/components';
 import { Image } from 'astro:assets';
 import notes from '../../assets/notes-android.png';
+import Demo from '../../components/Demo.astro';
 
 <Aside type="caution" title="Early development">
 Nothing is on npm yet. Android, iOS and the website work. All phone testing so far was on an Android emulator and the iOS Simulator. No real phone has been tried.
@@ -25,15 +26,7 @@ Nothing is on npm yet. Android, iOS and the website work. All phone testing so f
 
 You write `<view>` and `<text>`. On the phone they are native views. On the website the same file is a page that SvelteKit renders on the server.
 
-```svelte title="src/routes/+page.svelte" check="home"
-<script lang="ts">
-	let count = $state(0);
-</script>
-
-<view class="card" ontap={() => count++}>
-	<text>Tapped {count} times</text>
-</view>
-```
+<Demo name="home" />
 
 ## Start an app
 

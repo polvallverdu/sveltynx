@@ -4,8 +4,7 @@ description: A text field of several lines, with a label and an error.
 ---
 
 import { Aside } from '@astrojs/starlight/components';
-import lightShot from '../../../assets/shots/textarea-light.png';
-import darkShot from '../../../assets/shots/textarea-dark.png';
+import Demo from '../../../components/Demo.astro';
 
 A text field of several lines, with a label and an error. It takes any attribute of a `<textarea>`.
 
@@ -17,24 +16,7 @@ import Textarea from '#lib/components/ui/Textarea.svelte';
 
 ## Example
 
-```svelte title="src/routes/+page.svelte" check="shots/textarea"
-<script lang="ts">
-	import Textarea from '#lib/components/ui/Textarea.svelte';
-
-	let body = $state('');
-</script>
-
-<view class="flex flex-col gap-4 p-4">
-	<Textarea name="body" label="Note" bind:value={body} placeholder="Write here" />
-	<Textarea label="Message" error="Write a message" />
-</view>
-```
-
-<figure>
-	<img class="only-light" src={lightShot.src} width={lightShot.width / 2} height={lightShot.height / 2} alt="Textarea in light colors" />
-	<img class="only-dark" src={darkShot.src} width={darkShot.width / 2} height={darkShot.height / 2} alt="Textarea in dark colors" />
-	<figcaption>The website version, in Chrome. Not a phone.</figcaption>
-</figure>
+<Demo name="textarea" />
 
 ## Props
 

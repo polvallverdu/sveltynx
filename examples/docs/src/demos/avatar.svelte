@@ -1,0 +1,9 @@
+<script lang="ts">
+	import Avatar from '#lib/components/ui/Avatar.svelte';
+</script>
+
+<view class="flex flex-row items-center gap-3 p-4">
+	<Avatar name="Ada Lovelace" src="/favicon.png" size="lg" />
+	<Avatar name="Grace Hopper" />
+	<Avatar name="Alan Turing" size="sm" />
+</view>

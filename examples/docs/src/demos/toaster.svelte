@@ -1,0 +1,11 @@
+<script lang="ts">
+	import Button from '#lib/components/ui/Button.svelte';
+	import { toast } from '#lib/components/ui/Toaster.svelte';
+</script>
+
+<view class="flex flex-col gap-3 p-4">
+	<Button ontap={() => toast('Saved')}>Saved</Button>
+	<Button variant="destructive" ontap={() => toast('It failed', { variant: 'destructive', duration: 5000 })}>
+		It failed
+	</Button>
+</view>

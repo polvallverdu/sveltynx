@@ -3,8 +3,8 @@ title: DatePicker
 description: A field that opens the phone's own picker for a day or a time.
 ---
 
-import lightShot from '../../../assets/shots/date-picker-light.png';
-import darkShot from '../../../assets/shots/date-picker-dark.png';
+import Demo from '../../../components/Demo.astro';
+
 
 A field that opens the phone's own picker for a day, a time, or both. It is made with [`@sveltynx/dialogs`](/guides/dialogs/).
 
@@ -21,30 +21,7 @@ import DatePicker from '#lib/components/ui/DatePicker.svelte';
 
 ## Example
 
-```svelte title="src/routes/+page.svelte" check="shots/date-picker"
-<script lang="ts">
-	import DatePicker from '#lib/components/ui/DatePicker.svelte';
-
-	let day = $state<Date | null>(new Date(2026, 11, 24));
-	let alarm = $state<Date | null>(null);
-</script>
-
-<view class="flex flex-col gap-4 p-4">
-	<DatePicker
-		name="day"
-		label="Day"
-		bind:value={day}
-		format={(day) => `${day.getDate()}/${day.getMonth() + 1}/${day.getFullYear()}`}
-	/>
-	<DatePicker mode="time" label="Alarm" placeholder="No alarm" bind:value={alarm} />
-</view>
-```
-
-<figure>
-	<img class="only-light" src={lightShot.src} width={lightShot.width / 2} height={lightShot.height / 2} alt="DatePicker in light colors" />
-	<img class="only-dark" src={darkShot.src} width={darkShot.width / 2} height={darkShot.height / 2} alt="DatePicker in dark colors" />
-	<figcaption>The website version, in Chrome. Not a phone.</figcaption>
-</figure>
+<Demo name="date-picker" />
 
 ## Props
 

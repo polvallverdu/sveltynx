@@ -4,8 +4,7 @@ description: A box that is checked or not, with a label.
 ---
 
 import { Aside } from '@astrojs/starlight/components';
-import lightShot from '../../../assets/shots/checkbox-light.png';
-import darkShot from '../../../assets/shots/checkbox-dark.png';
+import Demo from '../../../components/Demo.astro';
 
 A box that is checked or not, with a label. On Android it is Material's own checkbox, in your colors. On iOS and on the website it is drawn here.
 
@@ -17,26 +16,7 @@ import Checkbox from '#lib/components/ui/Checkbox.svelte';
 
 ## Example
 
-```svelte title="src/routes/+page.svelte" check="shots/checkbox"
-<script lang="ts">
-	import Checkbox from '#lib/components/ui/Checkbox.svelte';
-
-	let agreed = $state(true);
-	let news = $state(false);
-</script>
-
-<view class="flex flex-col gap-2 p-4">
-	<Checkbox label="I agree" bind:checked={agreed} />
-	<Checkbox label="Send me news" bind:checked={news} onchange={(checked) => console.log(checked)} />
-	<Checkbox label="Not available" disabled />
-</view>
-```
-
-<figure>
-	<img class="only-light" src={lightShot.src} width={lightShot.width / 2} height={lightShot.height / 2} alt="Checkbox in light colors" />
-	<img class="only-dark" src={darkShot.src} width={darkShot.width / 2} height={darkShot.height / 2} alt="Checkbox in dark colors" />
-	<figcaption>The website version, in Chrome. Not a phone.</figcaption>
-</figure>
+<Demo name="checkbox" />
 
 ## Props
 

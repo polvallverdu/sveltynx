@@ -29,16 +29,19 @@ export function followParent(onCode: (code: string) => void): () => void {
 	};
 	addEventListener("message", onMessage);
 
-	// The page makes the frame as tall as the example, so it never scrolls inside.
+	// The page makes the frame as tall as the example, so it never scrolls inside. An example of a
+	// whole screen (`?fit=screen`) has the height the page gives it instead.
+	const root = document.getElementById("demo-root");
 	let last = 0;
 	const tell = () => {
-		const height = Math.ceil(document.documentElement.getBoundingClientRect().height);
+		if (!root || new URLSearchParams(location.search).get("fit") === "screen") return;
+		const height = Math.ceil(root.getBoundingClientRect().height);
 		if (height === last) return;
 		last = height;
 		parent.postMessage({ type: "sveltynx:height", height }, location.origin);
 	};
 	const observer = new ResizeObserver(tell);
-	observer.observe(document.documentElement);
+	if (root) observer.observe(root);
 	parent.postMessage({ type: "sveltynx:ready" }, location.origin);
 	return () => {
 		removeEventListener("message", onMessage);

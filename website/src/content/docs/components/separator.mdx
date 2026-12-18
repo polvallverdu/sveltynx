@@ -4,8 +4,7 @@ description: A thin line between things.
 ---
 
 import { Aside } from '@astrojs/starlight/components';
-import lightShot from '../../../assets/shots/separator-light.png';
-import darkShot from '../../../assets/shots/separator-dark.png';
+import Demo from '../../../components/Demo.astro';
 
 A thin line between things, across or down.
 
@@ -17,27 +16,7 @@ import Separator from '#lib/components/ui/Separator.svelte';
 
 ## Example
 
-```svelte title="src/routes/+page.svelte" check="shots/separator"
-<script lang="ts">
-	import Separator from '#lib/components/ui/Separator.svelte';
-</script>
-
-<view class="flex flex-col gap-3 p-4">
-	<text class="text-foreground">Above</text>
-	<Separator />
-	<view class="flex h-6 flex-row items-center gap-3">
-		<text class="text-foreground">Left</text>
-		<Separator orientation="vertical" />
-		<text class="text-foreground">Right</text>
-	</view>
-</view>
-```
-
-<figure>
-	<img class="only-light" src={lightShot.src} width={lightShot.width / 2} height={lightShot.height / 2} alt="Separator in light colors" />
-	<img class="only-dark" src={darkShot.src} width={darkShot.width / 2} height={darkShot.height / 2} alt="Separator in dark colors" />
-	<figcaption>The website version, in Chrome. Not a phone.</figcaption>
-</figure>
+<Demo name="separator" />
 
 ## Props
 

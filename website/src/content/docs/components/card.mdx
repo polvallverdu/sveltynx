@@ -4,8 +4,7 @@ description: A box with a border, an optional title and description, and room fo
 ---
 
 import { Aside } from '@astrojs/starlight/components';
-import lightShot from '../../../assets/shots/card-light.png';
-import darkShot from '../../../assets/shots/card-dark.png';
+import Demo from '../../../components/Demo.astro';
 
 A box with a border, an optional title and description, and room for anything else.
 
@@ -17,25 +16,7 @@ import Card from '#lib/components/ui/Card.svelte';
 
 ## Example
 
-```svelte title="src/routes/+page.svelte" check="shots/card"
-<script lang="ts">
-	import Button from '#lib/components/ui/Button.svelte';
-	import Card from '#lib/components/ui/Card.svelte';
-</script>
-
-<view class="flex flex-col gap-4 p-4">
-	<Card title="Appearance" description="Light, dark, or what the phone says." />
-	<Card title="Account">
-		<Button class="mt-3" variant="outline">Sign out</Button>
-	</Card>
-</view>
-```
-
-<figure>
-	<img class="only-light" src={lightShot.src} width={lightShot.width / 2} height={lightShot.height / 2} alt="Card in light colors" />
-	<img class="only-dark" src={darkShot.src} width={darkShot.width / 2} height={darkShot.height / 2} alt="Card in dark colors" />
-	<figcaption>The website version, in Chrome. Not a phone.</figcaption>
-</figure>
+<Demo name="card" />
 
 ## Props
 

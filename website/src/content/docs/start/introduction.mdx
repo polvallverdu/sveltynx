@@ -4,6 +4,7 @@ description: What Sveltynx is, how it works, and how it relates to SvelteKit, Ly
 ---
 
 import { Aside, LinkCard } from '@astrojs/starlight/components';
+import Demo from '../../../components/Demo.astro';
 
 Sveltynx runs one Svelte app in two places. On a phone it draws native views. On the web it is a server-rendered SvelteKit site.
 
@@ -13,15 +14,7 @@ Sveltynx runs one Svelte app in two places. On a phone it draws native views. On
 - All phone testing so far was on an Android emulator and the iOS Simulator, not on a real phone.
 </Aside>
 
-```svelte title="src/routes/+page.svelte" check="intro"
-<script lang="ts">
-	let count = $state(0);
-</script>
-
-<view class="card" ontap={() => count++}>
-	<text>Tapped {count} times</text>
-</view>
-```
+<Demo name="intro" />
 
 You write `<view>` and `<text>` instead of `<div>` and `<p>`. On the phone Svelte creates Lynx elements. On the website the same file becomes `<x-view>` and `ontap` becomes `onclick`, and after that it is an ordinary SvelteKit page.
 
