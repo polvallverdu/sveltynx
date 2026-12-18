@@ -59,8 +59,8 @@ interface PackageJson {
 const read = (file: string) => JSON.parse(fs.readFileSync(file, "utf8")) as PackageJson;
 
 /** Its folder is looked for by hand, as `exports` may hide the package.json. */
-function find(from: string, name: string): string | undefined {
-	for (const folder of createRequire(from).resolve.paths(name) ?? []) {
+export function findPackageManifest(from: NodeJS.Require, name: string): string | undefined {
+	for (const folder of from.resolve.paths(name) ?? []) {
 		const manifest = path.join(folder, name, "package.json");
 		if (fs.existsSync(manifest)) return fs.realpathSync(manifest);
 	}
@@ -90,8 +90,9 @@ export function findModules(root: string): NativePackage[] {
 			const uses = Object.keys({ ...dependencies, ...peerDependencies });
 			found.set(id, { name, id, folder, manifest: sveltynx, uses });
 		}
+		const from = createRequire(file);
 		for (const other of Object.keys({ ...dependencies, ...(isApp && devDependencies) })) {
-			const next = find(file, other);
+			const next = findPackageManifest(from, other);
 			if (next) visit(next, false);
 		}
 	};

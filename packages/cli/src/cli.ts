@@ -9,9 +9,10 @@ import { connectPhones, runAndroid, syncAndroid } from "./android.js";
 import { buildForStore, checkStore, createKey } from "./android-store.js";
 import { readConfig } from "./config.js";
 import { prepareMacRuntime } from "./desktop-macos.js";
+import { type DesktopFiles, packageMacApp } from "./desktop-package.js";
 import { runIos, syncIos } from "./ios.js";
 import { appleProblems, buildForAppStore, checkAppStore } from "./ios-store.js";
-import { findModules, type NativePackage } from "./modules.js";
+import { findModules, findPackageManifest, type NativePackage } from "./modules.js";
 import { type Ports, runningPorts, takePorts } from "./ports.js";
 import { runTheme } from "./theme-command.js";
 import { describeBundle, prepareUpdate } from "./updates.js";
@@ -33,6 +34,7 @@ const HELP = `sveltynx <command>
   build               Builds the website and the phone's bundle
   desktop             Builds the Lynx bundle and opens it in Lynxtron
     --link <url>      Opens a route via its deep link
+    --package         On macOS, writes a standalone .app into .sveltynx/desktop/package
   add <name...>       Copies components into src/lib/components/ui. Without a name it lists them
     --force           Writes over files that are there
   theme [preset]      Writes the colors and radii of a preset to src/theme.json, src/app.css and
@@ -45,17 +47,10 @@ const fromApp = createRequire(path.join(root, "package.json"));
 
 /** The file behind a package's command. Its folder is found first, as `exports` may hide the file. */
 function bin(require: NodeJS.Require, name: string, command = name): string {
-	const manifest = findManifest(require, name);
+	const manifest = findPackageManifest(require, name);
+	if (!manifest) throw new Error(`${name} is not installed`);
 	const { bin } = JSON.parse(fs.readFileSync(manifest, "utf8"));
 	return path.join(path.dirname(manifest), typeof bin === "string" ? bin : bin[command]);
-}
-
-function findManifest(require: NodeJS.Require, name: string): string {
-	for (const folder of require.resolve.paths(name) ?? []) {
-		const manifest = path.join(folder, name, "package.json");
-		if (fs.existsSync(manifest)) return manifest;
-	}
-	throw new Error(`${name} is not installed`);
 }
 
 const start = (file: string, args: string[], env = {}): ChildProcess =>
@@ -134,8 +129,8 @@ async function buildDesktopFrameProcessors(desktop: string, modules: NativePacka
 	const libraries = [];
 	for (const { id, name, manifest, folder } of modules) {
 		if (!manifest.macos) continue;
-		const { path: sources, frameProcessors } = manifest.macos;
-		const entries = Object.entries(frameProcessors ?? {});
+		const { path: sources, frameProcessors = {} } = manifest.macos;
+		const entries = Object.entries(frameProcessors);
 		if (!entries.length) continue;
 		if (!sources)
 			throw new Error(`The macOS camera frame processors in ${name} need a source path`);
@@ -208,6 +203,7 @@ async function main(): Promise<void> {
 		allowPositionals: true,
 		options: {
 			release: { type: "boolean", default: false },
+			package: { type: "boolean", default: false },
 			store: { type: "boolean", default: false },
 			unsigned: { type: "boolean", default: false },
 			upload: { type: "boolean", default: false },
@@ -233,6 +229,9 @@ async function main(): Promise<void> {
 		return finish(start(bin(fromApp, "vite"), ["build"], { SVELTYNX_UPDATE: update }));
 	}
 	if (command === "desktop") {
+		if (values.package && process.platform !== "darwin") {
+			throw new Error("Standalone desktop packaging is currently available on macOS");
+		}
 		const nativeModules = createRequire(import.meta.url).resolve("@sveltynx/desktop");
 		const host = path.dirname(nativeModules);
 		await finish(rspeedy("build"));
@@ -336,36 +335,37 @@ async function main(): Promise<void> {
 				frameProcessors = await buildDesktopFrameProcessors(desktop, macModules);
 			}
 		}
+		const files: DesktopFiles = {
+			name: config.name,
+			id: config.id,
+			version: config.version,
+			build: config.build,
+			server: config.server,
+			bundle: path.join(root, ".sveltynx", "bundle", "main.lynx.bundle"),
+			scheme: config.scheme ?? config.id,
+			nativeModules,
+			http: path.join(host, "http.cjs"),
+			controls,
+			sqlite,
+			scanner: config.media.scanner.macos,
+			frameProcessors,
+			backgroundPlayback: config.media.backgroundPlayback,
+			recording: Boolean(config.media.recording),
+			link: values.link,
+		};
+		if (values.package && macModules) {
+			const runtime = await prepareMacRuntime(fromApp, desktop, config, macModules, "release");
+			const app = packageMacApp(runtime, desktop, files);
+			console.log(`Packaged ${path.relative(root, app)}`);
+			return;
+		}
 		fs.copyFileSync(path.join(host, "launcher.cjs"), path.join(desktop, "main.cjs"));
 		fs.copyFileSync(path.join(host, "preload.cjs"), path.join(desktop, "preload.cjs"));
 		fs.writeFileSync(
 			path.join(desktop, "package.json"),
-			JSON.stringify({
-				name: config.id,
-				main: "./main.cjs",
-			}),
+			JSON.stringify({ name: config.id, main: "./main.cjs" }),
 		);
-		fs.writeFileSync(
-			path.join(desktop, "config.json"),
-			JSON.stringify({
-				name: config.name,
-				id: config.id,
-				version: config.version,
-				build: config.build,
-				server: config.server,
-				bundle: path.join(root, ".sveltynx", "bundle", "main.lynx.bundle"),
-				scheme: config.scheme ?? config.id,
-				nativeModules,
-				http: path.join(host, "http.cjs"),
-				controls,
-				sqlite,
-				scanner: config.media.scanner.macos,
-				frameProcessors,
-				backgroundPlayback: config.media.backgroundPlayback,
-				recording: Boolean(config.media.recording),
-				link: values.link,
-			}),
-		);
+		fs.writeFileSync(path.join(desktop, "config.json"), JSON.stringify(files));
 		const child = macModules
 			? spawn(await prepareMacRuntime(fromApp, desktop, config, macModules), [desktop], {
 					cwd: root,

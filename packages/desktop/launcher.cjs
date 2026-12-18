@@ -1,17 +1,43 @@
-const { join } = require("node:path");
-const lynx = require("@lynx-js/lynxtron");
+const { mkdirSync } = require("node:fs");
+const { join, resolve } = require("node:path");
+const lynx = require("lynxtron");
 const config = require("./config.json");
-const { registerNativeModules, registerShell } = require(config.nativeModules);
 const { app, devtool, LynxWindow, Menu } = lynx;
+const appFile = (file) => (file ? resolve(__dirname, file) : undefined);
+const { registerNativeModules, registerShell } = require(appFile(config.nativeModules));
 
 let window;
-
+let globalProps;
+let link = config.link;
+let opened = 0;
 app.setName(config.name);
+config.bundle = appFile(config.bundle);
+config.sqlite = appFile(config.sqlite);
+config.frameProcessors = config.frameProcessors?.map(({ library, processors }) => ({
+	library: appFile(library),
+	processors,
+}));
+config.dataDirectory = config.packaged ? join(app.getPath("appData"), config.id) : __dirname;
+if (config.packaged) {
+	mkdirSync(config.dataDirectory, { recursive: true });
+	app.setPath("userData", config.dataDirectory);
+}
+app.on("open-url", (event, url) => {
+	const scheme = `${config.scheme.toLowerCase()}:`;
+	if (url.slice(0, scheme.length).toLowerCase() !== scheme) return;
+	event.preventDefault();
+	link = url;
+	if (window && globalProps) {
+		globalProps.openedLink = link;
+		globalProps.openedAt = String(++opened);
+		window.setGlobalProps(globalProps);
+	}
+});
 app.on("window-all-closed", () => app.quit());
 app
 	.whenReady()
 	.then(() => {
-		const controls = config.controls ? require(config.controls) : undefined;
+		const controls = config.controls ? require(appFile(config.controls)) : undefined;
 		if (process.env.SVELTYNX_DESKTOP_DEVTOOL === "1") devtool.setDevToolEnabled(true);
 		window = new LynxWindow({
 			title: config.name,
@@ -20,7 +46,7 @@ app
 			show: false,
 			lynxPreference: { preload: join(__dirname, "preload.cjs") },
 		});
-		const globalProps = {
+		globalProps = {
 			platform: "desktop",
 			locale: Intl.DateTimeFormat().resolvedOptions().locale,
 			desktopElements: config.controls
@@ -45,11 +71,11 @@ app
 				},
 			},
 			...(config.server && { server: config.server }),
-			...(config.link && { link: config.link }),
+			...(link && { link }),
 		};
 		globalProps.desktopModules = registerNativeModules(lynx, window, controls, globalProps, config);
 		registerShell(lynx, window, globalProps, {
-			stateFile: join(__dirname, "state.json"),
+			stateFile: join(config.dataDirectory, "state.json"),
 			controls,
 		});
 

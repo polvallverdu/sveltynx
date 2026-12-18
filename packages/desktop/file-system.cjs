@@ -22,11 +22,11 @@ async function stat(file) {
 	}
 }
 
-function createFileSystem(window, controls, { bundle }) {
-	const app = path.dirname(path.dirname(bundle));
+function createFileSystem(window, controls, { bundle, dataDirectory }) {
+	const app = dataDirectory ?? path.resolve(path.dirname(bundle), "../desktop");
 	const locations = {
-		document: path.join(app, "desktop", "documents"),
-		cache: path.join(app, "desktop", "cache"),
+		document: path.join(app, "documents"),
+		cache: path.join(app, "cache"),
 		bundle: path.dirname(bundle),
 	};
 	const folders = Object.fromEntries(

@@ -1,8 +1,9 @@
 const path = require("node:path");
 const { Worker } = require("node:worker_threads");
 
-function createSQLite({ bundle, sqlite }, notify) {
-	const directory = path.resolve(path.dirname(bundle), "../desktop/documents/SQLite");
+function createSQLite({ bundle, sqlite, dataDirectory }, notify) {
+	const app = dataDirectory ?? path.resolve(path.dirname(bundle), "../desktop");
+	const directory = path.join(app, "documents", "SQLite");
 	let worker;
 	let closed = false;
 	let workerError;

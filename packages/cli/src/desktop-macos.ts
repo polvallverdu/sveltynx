@@ -72,11 +72,12 @@ export async function prepareMacRuntime(
 	desktop: string,
 	config: ResolvedConfig,
 	modules: NativePackage[],
+	defaultVariant = "devtool",
 ) {
 	const manager = pathToFileURL(fromApp.resolve("@lynx-js/lynxtron/runtime-manager"));
 	const { ensureRuntime } = (await import(manager.href)) as RuntimeManager;
 	const { executablePath } = await ensureRuntime({
-		variant: process.env.LYNXTRON_RUNTIME_VARIANT ?? "devtool",
+		variant: process.env.LYNXTRON_RUNTIME_VARIANT ?? defaultVariant,
 		customUrl: process.env.LYNXTRON_BINARY_URL || process.env.npm_config_custom_lynxtron_binary_url,
 	});
 	const original = path.dirname(path.dirname(path.dirname(executablePath)));
@@ -119,18 +120,8 @@ export async function prepareMacRuntime(
 			["-convert", "xml1", "-o", path.join(bundle, "Contents", "Info.plist"), "-"],
 			{ input: info },
 		);
-		// The downloaded framework may have an incomplete signature. Sign the local bundle and its
-		// nested code with the existing flags and entitlements and verify the result.
-		execFileSync("/usr/bin/codesign", [
-			"--force",
-			"--deep",
-			"--sign",
-			"-",
-			"--timestamp=none",
-			"--preserve-metadata=entitlements,flags",
-			bundle,
-		]);
-		execFileSync("/usr/bin/codesign", ["--verify", "--deep", "--strict", bundle]);
+		// The downloaded framework may have an incomplete signature.
+		signMacRuntime(bundle, true);
 		try {
 			fs.renameSync(stage, destination);
 		} catch (error) {
@@ -140,4 +131,17 @@ export async function prepareMacRuntime(
 	} finally {
 		fs.rmSync(stage, { force: true, recursive: true });
 	}
+}
+
+export function signMacRuntime(bundle: string, nested = false) {
+	execFileSync("/usr/bin/codesign", [
+		"--force",
+		...(nested ? ["--deep"] : []),
+		"--sign",
+		"-",
+		"--timestamp=none",
+		"--preserve-metadata=entitlements,flags",
+		bundle,
+	]);
+	execFileSync("/usr/bin/codesign", ["--verify", "--deep", "--strict", bundle]);
 }
