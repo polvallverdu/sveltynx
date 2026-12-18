@@ -3,6 +3,7 @@
 #include <algorithm>
 #include <cmath>
 
+#include "video-fairplay.h"
 #include "video-player.h"
 #include "window-request.h"
 
@@ -54,6 +55,8 @@ CGFloat Dimension(NSDictionary* size, NSString* name) {
     BOOL _atEnd;
     NSUInteger _endCount;
     double _playbackRate;
+    SveltynxFairPlay* _fairPlay;
+    NSString* _drmFailure;
     NSDictionary<NSString*, NSArray*>* _cues;
     NSMutableArray<NSDictionary*>* _visibleCues;
     NSUInteger _cueIndex;
@@ -79,6 +82,9 @@ CGFloat Dimension(NSDictionary* size, NSString* name) {
         _ended = nil;
     }
     _atEnd = NO;
+    [_fairPlay dispose];
+    _fairPlay = nil;
+    _drmFailure = nil;
     _externalSubtitles = [source[@"subtitles"] copy] ?: @[];
     _cues = nil;
     [self setExternalTrack:nil];
@@ -92,6 +98,14 @@ CGFloat Dimension(NSDictionary* size, NSString* name) {
     NSURL* url = [NSURL URLWithString:source[@"uri"]];
     AVURLAsset* asset = [AVURLAsset URLAssetWithURL:url options:
         headers.count ? @{@"AVURLAssetHTTPHeaderFieldsKey": headers} : nil];
+    NSDictionary* drm = source[@"drm"];
+    if ([drm isKindOfClass:NSDictionary.class]) {
+        __weak SveltynxVideoPlayer* observing = self;
+        _fairPlay = [[SveltynxFairPlay alloc] initWithAsset:asset options:drm failed:^(NSString* error) {
+            SveltynxVideoPlayer* player = observing;
+            if (player.av.currentItem.asset == asset) player->_drmFailure = error;
+        }];
+    }
     AVPlayerItem* item = [AVPlayerItem playerItemWithAsset:asset automaticallyLoadedAssetKeys:
         @[@"tracks", @"duration", @"availableMediaCharacteristicsWithMediaSelectionOptions"]];
     item.audioTimePitchAlgorithm = _preservesPitch ? AVAudioTimePitchAlgorithmSpectral : AVAudioTimePitchAlgorithmVarispeed;
@@ -264,6 +278,7 @@ CGFloat Dimension(NSDictionary* size, NSString* name) {
         status = item.status == AVPlayerItemStatusFailed ? @"error" :
             item.status == AVPlayerItemStatusReadyToPlay ? @"readyToPlay" : @"loading";
     }
+    if (_drmFailure) status = @"error";
     const double position = Seconds(item.currentTime);
     double buffered = 0;
     for (NSValue* value in item.loadedTimeRanges) {
@@ -300,7 +315,7 @@ CGFloat Dimension(NSDictionary* size, NSString* name) {
     }
     return @{
         @"key": self.key, @"revision": @(_revision), @"playing": @(_av.timeControlStatus == AVPlayerTimeControlStatusPlaying),
-        @"status": status, @"error": item.error.localizedDescription ?: NSNull.null,
+        @"status": status, @"error": _drmFailure ?: item.error.localizedDescription ?: NSNull.null,
         @"currentTime": @(position), @"duration": @(Seconds(item.duration)), @"bufferedPosition": @(buffered),
         @"isLive": @(live), @"currentLiveTimestamp": date ? @(date.timeIntervalSince1970 * 1000) : NSNull.null,
         @"currentOffsetFromLive": live && edge > 0 ? @(std::max(0.0, edge - position)) : NSNull.null,

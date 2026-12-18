@@ -87,8 +87,26 @@ function createVideo(controls, files, config, notify) {
 
 	async function resolveSource(source) {
 		if (!source) return null;
-		if (source.drm)
-			throw failure("ERR_DRM_UNSUPPORTED", "Protected video needs a desktop DRM provider");
+		let drm;
+		if (source.drm) {
+			if (source.drm.type !== "fairplay")
+				throw failure("ERR_DRM_UNSUPPORTED", "macOS protected video uses FairPlay");
+			const { licenseServer, certificateUrl, contentId, headers } = source.drm;
+			if (!licenseServer || !certificateUrl)
+				throw failure("ERR_DRM_OPTIONS", "FairPlay needs licenseServer and certificateUrl");
+			const license = await resolveURL(licenseServer);
+			const certificate = await resolveURL(certificateUrl);
+			if (license.protocol === "file:")
+				throw failure("ERR_DRM_OPTIONS", "FairPlay needs an HTTP(S) license server");
+			drm = {
+				licenseServer: license.href,
+				certificateUrl: certificate.href,
+				contentId: typeof contentId === "string" ? contentId : null,
+				headers: Object.fromEntries(
+					Object.entries(headers ?? {}).filter(([, value]) => typeof value === "string"),
+				),
+			};
+		}
 		if (["dash", "smoothStreaming"].includes(source.contentType))
 			throw failure("ERR_VIDEO_UNSUPPORTED", "AVFoundation expects a progressive file or HLS");
 		const url = await resolveURL(source.uri);
@@ -97,7 +115,7 @@ function createVideo(controls, files, config, notify) {
 			language: typeof track.language === "string" ? track.language : null,
 			label: typeof track.label === "string" ? track.label : null,
 		}));
-		return { uri: url.href, headers: source.headers ?? undefined, subtitles };
+		return { uri: url.href, headers: source.headers ?? undefined, subtitles, drm };
 	}
 
 	async function subtitleText(address, origin, headers, signal) {
