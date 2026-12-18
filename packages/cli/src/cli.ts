@@ -313,6 +313,7 @@ async function main(): Promise<void> {
 							path.join(host, "macos", "calendar-model.mm"),
 							path.join(host, "macos", "calendar-sheet.mm"),
 							path.join(host, "macos", "localization.mm"),
+							path.join(host, "macos", "location.mm"),
 							path.join(host, "macos", "system.mm"),
 							path.join(host, "macos", "picker.mm"),
 							path.join(host, "macos", "browser.mm"),

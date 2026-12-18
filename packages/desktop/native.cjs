@@ -10,6 +10,7 @@ const { createFileSystem } = require("./file-system.cjs");
 const { createImagePicker } = require("./image-picker.cjs");
 const { createLocalAuthentication } = require("./local-authentication.cjs");
 const { createLocalization } = require("./localization.cjs");
+const { createLocation } = require("./location.cjs");
 const { createNetwork } = require("./network.cjs");
 const { createHaptics, createKeepAwake } = require("./power.cjs");
 const { createSecureStore } = require("./secure-store.cjs");
@@ -91,6 +92,7 @@ function registerNativeModules(lynx, window, controls, globalProps = {}, config 
 		modules.set("SQLite", sqlite);
 	}
 	if (controls) {
+		if (controls.locationRequest) modules.set("Location", createLocation(window, controls, notify));
 		if (controls.speechRequest) modules.set("Speech", createSpeech(window, controls, notify));
 		if (controls.calendarRequest) {
 			const calendar = createCalendar(window, controls);

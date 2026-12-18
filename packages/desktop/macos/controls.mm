@@ -5,6 +5,8 @@
 #include "overlay-view.h"
 #include <string>
 
+napi_value LocationRequest(napi_env env, napi_callback_info info);
+napi_value LocationEvents(napi_env env, napi_callback_info info);
 napi_value SpeechRequest(napi_env env, napi_callback_info info);
 napi_value SpeechEvents(napi_env env, napi_callback_info info);
 napi_value ContactsRequest(napi_env env, napi_callback_info info);
@@ -391,6 +393,8 @@ LYNX_REGISTER_ELEMENT("SveltynxDesktopSwitch", "sveltynx-desktop-switch", Create
 
 NAPI_MODULE_INIT() {
     const napi_property_descriptor methods[] = {
+        {"locationRequest", nullptr, LocationRequest, nullptr, nullptr, nullptr, napi_default, nullptr},
+        {"locationEvents", nullptr, LocationEvents, nullptr, nullptr, nullptr, napi_default, nullptr},
         {"speechRequest", nullptr, SpeechRequest, nullptr, nullptr, nullptr, napi_default, nullptr},
         {"speechEvents", nullptr, SpeechEvents, nullptr, nullptr, nullptr, napi_default, nullptr},
         {"contactsRequest", nullptr, ContactsRequest, nullptr, nullptr, nullptr, napi_default, nullptr},

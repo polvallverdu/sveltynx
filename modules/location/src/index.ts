@@ -108,7 +108,8 @@ async function watch<Data>(
 		remove() {
 			if (!heard.length) return;
 			stop();
-			native.call("unwatch", id);
+			if (device.platform === "desktop") void native.callAsync("unwatch", id).catch(console.error);
+			else native.call("unwatch", id);
 		},
 	};
 }
