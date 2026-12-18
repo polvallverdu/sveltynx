@@ -10,6 +10,14 @@ enum Settings {
 	/// The website that answers `load` and `fetch` in a released app.
 	static var server: String { info("SveltynxServer") }
 
+	static var taskServer: String {
+		#if DEBUG
+		return environment("SVELTYNX_DEV_SERVER") ?? "http://localhost:5173"
+		#else
+		return server
+		#endif
+	}
+
 	#if DEBUG
 	/// Where `sveltynx dev` serves the phone's bundle and the website. A simulator shares the
 	/// computer's network, so `sveltynx ios` says which ports are in use when it opens the app.
