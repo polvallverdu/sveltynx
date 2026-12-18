@@ -47,11 +47,11 @@ Android asks for one. A click either opens the app, opens a URI or calls the han
 
 What we take:
 
-| From                         | What                                                                   |
-| ---------------------------- | ---------------------------------------------------------------------- |
-| `expo-widgets`               | The names, the config's fields, the Live Activity regions              |
-| `react-native-android-widget`| A small set of our own elements, not the platform's whole UI kit       |
-| Neither                      | No JavaScript engine in the widget, and the same features on both phones |
+| From                          | What                                                                     |
+| ----------------------------- | ------------------------------------------------------------------------ |
+| `expo-widgets`                | The names, the config's fields, the Live Activity regions                |
+| `react-native-android-widget` | A small set of our own elements, not the platform's whole UI kit         |
+| Neither                       | No JavaScript engine in the widget, and the same features on both phones |
 
 Why not a JavaScript engine in the widget, as Expo does:
 
@@ -72,16 +72,19 @@ layout cannot work, because the layout runs before there is a count. The templat
 // src/lib/widgets.ts
 import { column, createWidget, progress, row, spacer, text, timer, when } from "@sveltynx/widgets";
 
-export const orders = createWidget<{ title: string; status: string; progress: number; done: boolean }>(
-	"Orders",
-	(props, { family }) =>
-		column({ padding: 14, spacing: 6, link: "myapp://orders" }, [
-			text(props.title, { size: 15, weight: "semibold", lines: 1 }),
-			text(`Now: ${props.status}`, { color: "secondary" }),
-			spacer(),
-			when(props.done, text("Delivered ✓", { color: "green" }), progress(props.progress)),
-			family === "systemSmall" ? null : text("Tap to open", { size: 11, color: "secondary" }),
-		]),
+export const orders = createWidget<{
+	title: string;
+	status: string;
+	progress: number;
+	done: boolean;
+}>("Orders", (props, { family }) =>
+	column({ padding: 14, spacing: 6, link: "myapp://orders" }, [
+		text(props.title, { size: 15, weight: "semibold", lines: 1 }),
+		text(`Now: ${props.status}`, { color: "secondary" }),
+		spacer(),
+		when(props.done, text("Delivered ✓", { color: "green" }), progress(props.progress)),
+		family === "systemSmall" ? null : text("Tap to open", { size: 11, color: "secondary" }),
+	]),
 );
 ```
 
@@ -97,18 +100,18 @@ it. Only `props` are placeholders.
 
 ### The elements
 
-| Element                        | iOS (SwiftUI)                | Android (Glance)                  |
-| ------------------------------ | ---------------------------- | --------------------------------- |
-| `column(style, children)`      | `VStack`                     | `Column`                          |
-| `row(style, children)`         | `HStack`                     | `Row`                             |
-| `stack(style, children)`       | `ZStack`                     | `Box`                             |
-| `text(content, style)`         | `Text`                       | `Text`                            |
-| `image(src, style)`            | `Image(uiImage:)`            | `Image(ImageProvider(bitmap))`    |
-| `spacer(size?)`                | `Spacer`                     | `Spacer` with `defaultWeight()`   |
-| `progress(value, style)`       | `ProgressView(value:)`       | `LinearProgressIndicator`         |
-| `timer(date, style)`           | `Text(date, style: .timer)`  | `Chronometer`, in `AndroidRemoteViews` |
-| `when(condition, then, else?)` | Chosen when drawn            | Chosen when drawn                 |
-| `each(list, item => element)`  | Repeated when drawn          | Repeated when drawn               |
+| Element                        | iOS (SwiftUI)               | Android (Glance)                       |
+| ------------------------------ | --------------------------- | -------------------------------------- |
+| `column(style, children)`      | `VStack`                    | `Column`                               |
+| `row(style, children)`         | `HStack`                    | `Row`                                  |
+| `stack(style, children)`       | `ZStack`                    | `Box`                                  |
+| `text(content, style)`         | `Text`                      | `Text`                                 |
+| `image(src, style)`            | `Image(uiImage:)`           | `Image(ImageProvider(bitmap))`         |
+| `spacer(size?)`                | `Spacer`                    | `Spacer` with `defaultWeight()`        |
+| `progress(value, style)`       | `ProgressView(value:)`      | `LinearProgressIndicator`              |
+| `timer(date, style)`           | `Text(date, style: .timer)` | `Chronometer`, in `AndroidRemoteViews` |
+| `when(condition, then, else?)` | Chosen when drawn           | Chosen when drawn                      |
+| `each(list, item => element)`  | Repeated when drawn         | Repeated when drawn                    |
 
 The style of any element: `padding`, `background`, `radius`, `width` and `height` (a number or
 `"fill"`), `grow`, `align`, `spacing` (rows and columns), and `link`. Text adds `size`, `weight`,
@@ -136,10 +139,19 @@ working. Native code walks the template, puts in the values and formats numbers.
 `item.name` the path `$0.name`, where `$0` is the item of the outer `each`.
 
 ```json
-{ "t": "column", "padding": 14, "c": [
-	{ "t": "text", "v": "Now: status", "color": "secondary" },
-	{ "t": "when", "if": { "$": "done" }, "yes": { "t": "text", "v": "Delivered ✓" }, "no": { "t": "progress", "v": { "$": "progress" } } }
-] }
+{
+	"t": "column",
+	"padding": 14,
+	"c": [
+		{ "t": "text", "v": "Now: status", "color": "secondary" },
+		{
+			"t": "when",
+			"if": { "$": "done" },
+			"yes": { "t": "text", "v": "Delivered ✓" },
+			"no": { "t": "progress", "v": { "$": "progress" } }
+		}
+	]
+}
 ```
 
 ### Families and sizes
@@ -209,11 +221,19 @@ export const delivery = createLiveActivity<{ status: string; progress: number; e
 		minimal: text("🍕"),
 		expandedCenter: text(props.status),
 		expandedBottom: progress(props.progress),
-		android: { title: props.status, progress: props.progress, shortText: "Pizza", timer: props.eta },
+		android: {
+			title: props.status,
+			progress: props.progress,
+			shortText: "Pizza",
+			timer: props.eta,
+		},
 	}),
 );
 
-const activity = await delivery.start({ status: "Baking", progress: 0.2, eta: Date.now() + 9e5 }, "myapp://orders/12");
+const activity = await delivery.start(
+	{ status: "Baking", progress: 0.2, eta: Date.now() + 9e5 },
+	"myapp://orders/12",
+);
 await activity.update({ status: "On the way", progress: 0.6, eta: Date.now() + 4e5 });
 await activity.end("default");
 ```
@@ -248,7 +268,13 @@ them by the type's name **[assumed]**, as other React Native libraries do it so.
 A server updates an activity with ActivityKit's push. The props are the `content-state`:
 
 ```json
-{ "aps": { "timestamp": 1765000000, "event": "update", "content-state": { "status": "On the way", "progress": 0.6, "eta": 1765000400000 } } }
+{
+	"aps": {
+		"timestamp": 1765000000,
+		"event": "update",
+		"content-state": { "status": "On the way", "progress": 0.6, "eta": 1765000400000 }
+	}
+}
 ```
 
 Push to start (iOS 17.2) sends `"event": "start"`, `"attributes-type": "SveltynxActivityAttributes"`
@@ -267,13 +293,13 @@ at the top of the notifications **[source]**. Only the platform's own styles can
 custom views. So the layout's `android` part is not a template of elements. It names the parts of a
 notification, and they can be placeholders too:
 
-| `android` field | Android 16 and newer                                  | Before 16                         |
-| --------------- | ----------------------------------------------------- | --------------------------------- |
-| `title`, `text` | Title and text                                        | The same                          |
-| `progress`      | `Notification.ProgressStyle`, 0 to 1                  | `setProgress(1000, value)`        |
-| `shortText`     | `setShortCriticalText`: the status bar's chip          | Not shown                         |
-| `timer`         | `setWhen` with a countdown chronometer                | The same                          |
-| `icon`          | The small icon, from the app's drawables              | The same                          |
+| `android` field | Android 16 and newer                          | Before 16                  |
+| --------------- | --------------------------------------------- | -------------------------- |
+| `title`, `text` | Title and text                                | The same                   |
+| `progress`      | `Notification.ProgressStyle`, 0 to 1          | `setProgress(1000, value)` |
+| `shortText`     | `setShortCriticalText`: the status bar's chip | Not shown                  |
+| `timer`         | `setWhen` with a countdown chronometer        | The same                   |
+| `icon`          | The small icon, from the app's drawables      | The same                   |
 
 `start` posts the notification with `setOngoing(true)` and `setRequestPromotedOngoing(true)`. The
 manifest gets `POST_PROMOTED_NOTIFICATIONS`, a normal permission. It also needs
@@ -285,7 +311,14 @@ A server updates it through Firebase. That works only if the app also uses
 `sveltynx.liveActivity` field goes to this package instead of becoming a notification:
 
 ```json
-{ "message": { "token": "…", "data": { "sveltynx.liveActivity": "{\"id\":\"…\",\"name\":\"Delivery\",\"event\":\"update\",\"props\":{…}}" } } }
+{
+	"message": {
+		"token": "…",
+		"data": {
+			"sveltynx.liveActivity": "{\"id\":\"…\",\"name\":\"Delivery\",\"event\":\"update\",\"props\":{…}}"
+		}
+	}
+}
 ```
 
 `getPushToken()` is `null` on Android. The server uses the device's FCM token and the activity's
