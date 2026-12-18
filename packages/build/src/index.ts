@@ -31,6 +31,8 @@ export interface Options {
 	 * `server` is the website's address, where the released app sends its requests.
 	 */
 	routes?: boolean | { source?: string; server?: string };
+	/** What the development server answers at `/__sveltynx/manifest`: the project's name, ports and native packages. */
+	devManifest?: () => unknown;
 }
 
 /** SvelteKit's modules, and the files that stand in for them on the phone. */
@@ -40,7 +42,7 @@ const APP_MODULES = ["state", "navigation", "forms", "paths", "env"];
  * The Rspeedy plugin. The app and Svelte run on Lynx's main thread, so that half of the bundle
  * holds them, and the background half holds only Sveltynx's bridges.
  */
-export function sveltynx({ routes }: Options = {}): RsbuildPlugin {
+export function sveltynx({ routes, devManifest }: Options = {}): RsbuildPlugin {
 	return {
 		name: "sveltynx",
 		async setup(api) {
@@ -65,10 +67,14 @@ export function sveltynx({ routes }: Options = {}): RsbuildPlugin {
 				fs.writeFileSync(publicEnv, await writePublicEnv(source));
 			}
 
-			const devServer = new DevServer(root, (file) => {
-				const asset = compilation?.getAsset(file);
-				return asset && String(asset.source.source());
-			});
+			const devServer = new DevServer(
+				root,
+				(file) => {
+					const asset = compilation?.getAsset(file);
+					return asset && String(asset.source.source());
+				},
+				devManifest,
+			);
 			let compilation: Rspack.Compilation | undefined;
 			api.onBeforeStartDevServer(({ server }) => {
 				server.middlewares.use(devServer.middleware);

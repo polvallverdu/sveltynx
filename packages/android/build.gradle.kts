@@ -49,4 +49,10 @@ dependencies {
 	implementation("androidx.core:core-splashscreen:1.2.0")
 	// `WebSocket`'s other half.
 	implementation("com.squareup.okhttp3:okhttp:5.5.1")
+	// The inspector of the development app, when the config asks for it. It is large.
+	val app = gradle.extra.properties["app"] as? java.util.Properties
+	if (app?.getProperty("inspector") == "true") {
+		debugImplementation("org.lynxsdk.lynx:lynx-devtool:$lynx")
+		debugImplementation("org.lynxsdk.lynx:lynx-service-devtool:$lynx")
+	}
 }

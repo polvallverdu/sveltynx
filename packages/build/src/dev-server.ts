@@ -1,3 +1,4 @@
+import fs from "node:fs";
 import type { IncomingMessage, ServerResponse } from "node:http";
 import path from "node:path";
 import { originalPositionFor, type SourceMapInput, TraceMap } from "@jridgewell/trace-mapping";
@@ -16,6 +17,8 @@ export class DevServer {
 		private readonly root: string,
 		/** Reads a file of the last build, which exists only in memory. */
 		private readonly read: (file: string) => string | undefined,
+		/** What the development app checks the project against. */
+		private readonly manifest: () => unknown = () => ({}),
 	) {}
 
 	send(event: Event): void {
@@ -37,6 +40,11 @@ export class DevServer {
 			response.write(this.#last ? `data: ${JSON.stringify(this.#last)}\n\n` : ":\n\n");
 			this.#phones.add(response);
 			request.on("close", () => this.#phones.delete(response));
+			return;
+		}
+		if (request.url === "/__sveltynx/manifest") {
+			response.writeHead(200, { "content-type": "application/json", "cache-control": "no-store" });
+			response.end(JSON.stringify(this.manifest()));
 			return;
 		}
 		if (request.url === "/__sveltynx/stack" && request.method === "POST") {
@@ -62,7 +70,10 @@ export class DevServer {
 		return new TraceMap(found.map);
 	}
 
-	/** Puts source positions in a stack, and leaves out the lines of Svelte and Sveltynx. */
+	/**
+	 * Puts source positions in a stack, and leaves out the lines of Svelte and Sveltynx. The lines
+	 * around the first of the app's own follow.
+	 */
 	#locate(stack: string): string {
 		let map: TraceMap;
 		try {
@@ -70,7 +81,8 @@ export class DevServer {
 		} catch {
 			return stack;
 		}
-		return stack
+		const frames: { file: string; line: number; column: number }[] = [];
+		const located = stack
 			.replace(/^main-thread\.js exception: /, "")
 			.replace(/ backtrace:$/m, "")
 			.split("\n")
@@ -84,8 +96,41 @@ export class DevServer {
 				if (!found.source) return line;
 				const file = found.source.replace(/^file:\/\//, "").replace(/^\w+:\/\/[^/]*\//, "");
 				if (/node_modules|^webpack\/|packages\/core\/dist/.test(file)) return [];
-				return `${before}(${path.relative(this.root, path.resolve(this.root, file))}:${found.line}:${(found.column ?? 0) + 1})`;
+				const relative = path.relative(this.root, path.resolve(this.root, file));
+				const at = (found.column ?? 0) + 1;
+				frames.push({ file: relative, line: found.line, column: at });
+				return `${before}(${relative}:${found.line}:${at})`;
 			})
 			.join("\n");
+		// The app's own file, rather than a package of the same repository.
+		const first = frames.find(({ file }) => !file.startsWith("..")) ?? frames[0];
+		return first ? `${located}\n\n${codeFrame(this.root, first)}` : located;
 	}
+}
+
+/** The lines around one in a source file, with a mark under its column. */
+export function codeFrame(
+	root: string,
+	{ file, line, column }: { file: string; line: number; column: number },
+	around = 2,
+): string {
+	let lines: string[];
+	try {
+		lines = fs.readFileSync(path.resolve(root, file), "utf8").split("\n");
+	} catch {
+		return "";
+	}
+	const from = Math.max(1, line - around);
+	const to = Math.min(lines.length, line + around);
+	const width = String(to).length;
+	const out = [`${file}:${line}:${column}`];
+	for (let number = from; number <= to; number++) {
+		const text = (lines[number - 1] ?? "").replace(/\t/g, "  ");
+		out.push(`${number === line ? ">" : " "} ${String(number).padStart(width)} | ${text}`);
+		if (number === line) {
+			const before = (lines[number - 1] ?? "").slice(0, column - 1).replace(/\t/g, "  ");
+			out.push(`  ${" ".repeat(width)} | ${" ".repeat(before.length)}^`);
+		}
+	}
+	return out.join("\n");
 }

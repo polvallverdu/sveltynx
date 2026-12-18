@@ -42,6 +42,8 @@ android {
 		kotlin.directories.add(if (isGoogles) "src/google/kotlin" else "src/$scanner/kotlin")
 		manifest.srcFile(chosen)
 	}
+	// The development app's launcher scans with it. A release build has none of it.
+	sourceSets["debug"].kotlin.directories.add("src/dev/kotlin")
 }
 
 dependencies {

@@ -111,6 +111,11 @@ export interface Config {
 		googleServicesFile?: string;
 		/** The app's page in the Play Store. `@sveltynx/store-review` opens it. */
 		playStoreUrl?: string;
+		/**
+		 * Lynx DevTool in the debug build, for its desktop app over USB. It makes the debug build about
+		 * 40 MB bigger. A release build never has it.
+		 */
+		inspector?: boolean;
 	};
 	ios?: {
 		/** Goes into Info.plist, over what the modules put there, such as `NSCameraUsageDescription`. */
@@ -142,7 +147,11 @@ export interface ResolvedConfig
 		backgroundPlayback: boolean;
 		recording: string | false;
 	};
-	android: { googleServicesFile: string | undefined; playStoreUrl: string | undefined };
+	android: {
+		googleServicesFile: string | undefined;
+		playStoreUrl: string | undefined;
+		inspector: boolean;
+	};
 	ios: Required<Omit<NonNullable<Config["ios"]>, "appStoreUrl">> & {
 		appStoreUrl: string | undefined;
 	};
@@ -269,7 +278,11 @@ export async function readConfig(root: string): Promise<ResolvedConfig> {
 				multipleShareMimeTypes: shares.multipleShareMimeTypes ?? [],
 			},
 		},
-		android: { googleServicesFile, playStoreUrl: config.android?.playStoreUrl },
+		android: {
+			googleServicesFile,
+			playStoreUrl: config.android?.playStoreUrl,
+			inspector: config.android?.inspector === true,
+		},
 		ios: {
 			infoPlist: {},
 			entitlements: {},

@@ -29,6 +29,7 @@
     "@sveltynx/clipboard": "workspace:^",
     "@sveltynx/contacts": "workspace:^",
     "@sveltynx/crypto": "workspace:^",
+    "@sveltynx/dev-client": "workspace:^",
     "@sveltynx/device": "workspace:^",
     "@sveltynx/dialogs": "workspace:^",
     "@sveltynx/file-system": "workspace:^",
