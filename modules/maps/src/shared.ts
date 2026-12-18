@@ -1,0 +1,155 @@
+import type {
+	Annotation,
+	CameraPosition,
+	Circle,
+	Coordinates,
+	MapColorScheme,
+	MapStyle,
+	MapViewProps,
+	Marker,
+	Polygon,
+	Polyline,
+} from "./types.js";
+
+/** OpenFreeMap's styles of OpenStreetMap: free, without a key or a limit. */
+export const DEFAULT_STYLES = {
+	light: "https://tiles.openfreemap.org/styles/liberty",
+	dark: "https://tiles.openfreemap.org/styles/dark",
+};
+
+/**
+ * MapLibre's tiles are 512 points wide and Google's 256, so the same view is one zoom level lower
+ * in MapLibre. The API takes Google's, as Expo's does, on every map.
+ */
+export const MAPLIBRE_ZOOM_OFFSET = 1;
+
+/** Things without an `id` get one from their place, so the phone can tell which one changed. */
+export function withIds<Item extends { id?: string }>(
+	items: readonly Item[] | undefined,
+	kind: string,
+): (Item & { id: string })[] {
+	return (items ?? []).map((item, index) => ({ ...item, id: item.id ?? `${kind}-${index}` }));
+}
+
+export function isDarkScheme(scheme: MapColorScheme | undefined, appIsDark: boolean): boolean {
+	if (scheme === "DARK") return true;
+	if (scheme === "LIGHT") return false;
+	return appIsDark;
+}
+
+/** The style for now: the app's own, or OpenFreeMap's. */
+export function styleFor(style: MapStyle | undefined, dark: boolean): string {
+	if (typeof style === "string") return style;
+	return (style ?? DEFAULT_STYLES)[dark ? "dark" : "light"];
+}
+
+/** What the phone gets: each list in a prop of its own, as JSON, so it changes only what changed. */
+export function nativeProps(props: MapViewProps) {
+	const markers = [
+		...withIds(props.markers, "marker").map((marker) => ({ ...marker, kind: "marker" })),
+		...withIds(props.annotations, "annotation").map((one) => ({ ...one, kind: "annotation" })),
+	];
+	return {
+		markers: JSON.stringify(markers),
+		polylines: JSON.stringify(withIds(props.polylines, "polyline")),
+		polygons: JSON.stringify(withIds(props.polygons, "polygon")),
+		circles: JSON.stringify(withIds(props.circles, "circle")),
+		ui: JSON.stringify(props.uiSettings ?? {}),
+		properties: JSON.stringify(props.properties ?? {}),
+		padding: JSON.stringify(props.contentPadding ?? {}),
+		camera: props.cameraPosition ? JSON.stringify(props.cameraPosition) : null,
+		userLocation: props.userLocation ? JSON.stringify(props.userLocation) : null,
+		mapId: props.mapOptions?.mapId ?? null,
+	};
+}
+
+/** The events that somebody listens to, with commas, as only those cross. */
+export function listenedEvents(props: MapViewProps): string {
+	const events: [keyof MapViewProps, string][] = [
+		["onmapclick", "mapclick"],
+		["onmaplongclick", "maplongclick"],
+		["onpoiclick", "poiclick"],
+		["oncameramove", "cameramove"],
+		["onpolylineclick", "polylineclick"],
+		["onpolygonclick", "polygonclick"],
+		["oncircleclick", "circleclick"],
+	];
+	return events
+		.filter(([prop]) => props[prop])
+		.map(([, event]) => event)
+		.join(",");
+}
+
+/** Finds what a tap hit by the id the phone sends back. */
+export function byId<Item extends { id?: string }>(
+	items: readonly Item[] | undefined,
+	kind: string,
+	id: string,
+): Item | undefined {
+	return items?.find((item, index) => (item.id ?? `${kind}-${index}`) === id);
+}
+
+/** Calls the handler of what was tapped with the page's own object, as Expo does. */
+export function clicked(props: MapViewProps, detail: { kind: string; id: string }): void {
+	switch (detail.kind) {
+		case "marker": {
+			const marker = byId<Marker>(props.markers, "marker", detail.id);
+			if (marker) props.onmarkerclick?.(marker);
+			return;
+		}
+		case "annotation": {
+			const annotation = byId<Annotation>(props.annotations, "annotation", detail.id);
+			if (annotation) props.onannotationclick?.(annotation);
+			return;
+		}
+		case "polyline": {
+			const line = byId<Polyline>(props.polylines, "polyline", detail.id);
+			if (line) props.onpolylineclick?.(line);
+			return;
+		}
+		case "polygon": {
+			const polygon = byId<Polygon>(props.polygons, "polygon", detail.id);
+			if (polygon) props.onpolygonclick?.(polygon);
+			return;
+		}
+		case "circle": {
+			const circle = byId<Circle>(props.circles, "circle", detail.id);
+			if (circle) props.oncircleclick?.(circle);
+		}
+	}
+}
+
+const EARTH_RADIUS = 6_371_008.8;
+
+/** A circle on the earth as a ring of points, for maps that only draw polygons. */
+export function circleRing(center: Coordinates, radius: number, steps = 64): [number, number][] {
+	const latitude = ((center.latitude ?? 0) * Math.PI) / 180;
+	const longitude = ((center.longitude ?? 0) * Math.PI) / 180;
+	const angle = radius / EARTH_RADIUS;
+	const ring: [number, number][] = [];
+	for (let step = 0; step <= steps; step++) {
+		const bearing = (2 * Math.PI * step) / steps;
+		const lat = Math.asin(
+			Math.sin(latitude) * Math.cos(angle) +
+				Math.cos(latitude) * Math.sin(angle) * Math.cos(bearing),
+		);
+		const lng =
+			longitude +
+			Math.atan2(
+				Math.sin(bearing) * Math.sin(angle) * Math.cos(latitude),
+				Math.cos(angle) - Math.sin(latitude) * Math.sin(lat),
+			);
+		ring.push([(lng * 180) / Math.PI, (lat * 180) / Math.PI]);
+	}
+	return ring;
+}
+
+/** `[longitude, latitude]`, as GeoJSON has them. */
+export const lngLat = (point: Coordinates | undefined): [number, number] => [
+	point?.longitude ?? 0,
+	point?.latitude ?? 0,
+];
+
+/** A changed `cameraPosition` moves the map; the same one again does not. */
+export const sameCamera = (a: CameraPosition | undefined, b: CameraPosition | undefined) =>
+	JSON.stringify(a ?? null) === JSON.stringify(b ?? null);

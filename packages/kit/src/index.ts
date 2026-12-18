@@ -1,5 +1,6 @@
 import fs from "node:fs";
 import path from "node:path";
+import { pathToFileURL } from "node:url";
 import { toWeb } from "./to-web.js";
 
 export { toWeb } from "./to-web.js";
@@ -26,6 +27,24 @@ function modules(root: string): { ours: string[]; users: string[] } {
 	return { ours, users };
 }
 
+/** The map that `maps.web` chose, and Google's key for it, which a web page shows anyway. */
+async function webMaps(root: string): Promise<{ provider: string; googleMapsApiKey?: string }> {
+	const file = ["sveltynx.config.js", "sveltynx.config.ts"]
+		.map((name) => path.join(root, name))
+		.find((name) => fs.existsSync(name));
+	const config = file
+		? (
+				(await import(pathToFileURL(file).href)) as {
+					default?: { maps?: { web?: string; googleMapsApiKey?: { web?: string } } };
+				}
+			).default
+		: undefined;
+	const provider = config?.maps?.web ?? "maplibre";
+	if (provider !== "google") return { provider };
+	const key = config?.maps?.googleMapsApiKey?.web ?? process.env.GOOGLE_MAPS_WEB_API_KEY;
+	return { provider, ...(key && { googleMapsApiKey: key }) };
+}
+
 /** The part of Rollup's that is used here. */
 interface PluginContext {
 	environment: { name: string };
@@ -50,9 +69,13 @@ export function sveltynx() {
 	return {
 		name: "sveltynx",
 		enforce: "pre" as const,
-		config({ root = process.cwd() }: { root?: string }) {
+		async config({ root = process.cwd() }: { root?: string }) {
 			const { ours, users } = modules(root);
 			return {
+				// What `@sveltynx/maps` draws with on the website, from sveltynx.config.js.
+				...(ours.includes("maps") && {
+					define: { __SVELTYNX_MAPS__: JSON.stringify(await webMaps(root)) },
+				}),
 				// As in the phone's build, a package made for `expo-sqlite` gets `@sveltynx/sqlite`. It comes
 				// from the app, as that package does not have it.
 				resolve: {
@@ -72,6 +95,8 @@ export function sveltynx() {
 						"@sveltynx/sqlite",
 						"@sqlite.org/sqlite-wasm",
 						"@sveltynx/camera",
+						// Its code reads what `define` above puts there.
+						"@sveltynx/maps",
 						"barcode-detector",
 						"zxing-wasm",
 					],

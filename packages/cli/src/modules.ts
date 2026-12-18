@@ -20,8 +20,11 @@ export interface NativeManifest {
 		/** Apple's frameworks and libraries it links, such as `AVFoundation` or `sqlite3`. */
 		frameworks?: string[];
 		libraries?: string[];
-		/** Swift packages it uses. */
-		packages?: { url: string; version: string; products: string[] }[];
+		/**
+		 * Swift packages it uses. With `when`, such as `"maps.ios=maplibre"`, only if the app's config
+		 * says so.
+		 */
+		packages?: { url: string; version: string; products: string[]; when?: string }[];
 		/** Goes into the app's Info.plist, such as the reason it asks for the camera. */
 		infoPlist?: Record<string, unknown>;
 		entitlements?: Record<string, unknown>;
@@ -112,18 +115,23 @@ const LYNX = {
 export const binaryName = (file: string) => path.posix.basename(file, ".xcframework");
 
 /** The Swift package that holds every module's files, in a target of its own for each. */
-export function swiftPackage(modules: NativePackage[]): string {
+export function swiftPackage(
+	modules: NativePackage[],
+	chosen: (when: string) => boolean = () => false,
+): string {
 	const lines = (items: string[], indent: string) =>
 		items.map((item) => `${indent}${item},\n`).join("");
+	const wanted = (one: { when?: string }) => !one.when || chosen(one.when);
 	const used = modules.flatMap(({ manifest }) => [
-		...(manifest.ios?.packages ?? []),
+		...(manifest.ios?.packages ?? []).filter(wanted),
 		...(manifest.ios?.elements ? [LYNX] : []),
 	]);
 	const packages = new Map(used.map((one) => [one.url, one]));
 	// Swift names a package after the end of its address.
 	const packageName = (url: string) => path.posix.basename(url).replace(/\.git$/, "");
 	const targets = modules.flatMap(({ id, manifest, uses }) => {
-		const { frameworks = [], libraries = [], packages = [], elements } = manifest.ios ?? {};
+		const { frameworks = [], libraries = [], elements } = manifest.ios ?? {};
+		const packages = (manifest.ios?.packages ?? []).filter(wanted);
 		const dependencies = [
 			`.product(name: "Sveltynx", package: "package")`,
 			...modules.filter(({ name }) => uses.includes(name)).map((other) => quote(other.id)),

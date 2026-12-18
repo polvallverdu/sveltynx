@@ -1,0 +1,110 @@
+---
+title: Web views
+description: Show a web page in a page with the API of react-native-webview, and talk to it.
+---
+
+import { Aside } from '@astrojs/starlight/components';
+
+`@sveltynx/web-view` has the `<WebView>` of [`react-native-webview`](https://github.com/react-native-webview/react-native-webview). It is Android's WebView, iOS's WKWebView, and an `<iframe>` on the website.
+
+```sh
+bun add @sveltynx/web-view
+```
+
+```svelte
+<script lang="ts">
+	import { WebView } from '@sveltynx/web-view';
+</script>
+
+<WebView class="h-96 w-full" source={{ uri: 'https://example.com' }} />
+```
+
+The props, events and methods are React Native's, in lower case: `onmessage`, not `onMessage`. Events keep their shape, `{ nativeEvent }`, so handlers written for React Native work.
+
+## What it loads
+
+`source` is an address, `{ uri, headers }`, or a page of your own, `{ html, baseUrl }`. A new `source` loads the new page in the same view.
+
+`loading` and `error` are snippets shown over the view while the first page loads and when a page cannot load:
+
+```svelte
+<WebView source={{ uri }}>
+	{#snippet loading()}<text>Loading…</text>{/snippet}
+	{#snippet error(error)}<text>{error.description}</text>{/snippet}
+</WebView>
+```
+
+`onloadstart`, `onload`, `onloadend`, `onloadprogress`, `onerror`, `onhttperror` and `onnavigationstatechange` tell what it does. With `bind:this`, `goBack`, `goForward`, `reload` and `stopLoading` move it.
+
+## Talking to the page
+
+The page sends with `window.ReactNativeWebView.postMessage(text)`, as in React Native. The app sends with `postMessage(text)`, which reaches the page as a `message` event on `window`.
+
+```svelte
+<script lang="ts">
+	import { WebView } from '@sveltynx/web-view';
+
+	let web = $state.raw<WebView>();
+</script>
+
+<WebView
+	bind:this={web}
+	source={{ uri: 'https://my.site/chart' }}
+	injectedJavaScript="document.body.style.margin = '0'"
+	onmessage={(event) => console.log(event.nativeEvent.data)}
+/>
+<button onclick={() => web?.postMessage('reload-data')}>Refresh</button>
+```
+
+`injectedJavaScriptBeforeContentLoaded` runs before the page's own scripts, `injectedJavaScript` after it loads, and `injectJavaScript(code)` when you call it.
+
+Only the page you loaded can do this: its origin, the origin of `uri` or of `baseUrl`. A link to another site opens in the view, but that site gets no `ReactNativeWebView`, no injected scripts and no messages. `messagingOrigins` adds origins that may. An `html` source without `baseUrl` has an origin of its own that nothing on the network answers.
+
+## Where it may go
+
+Addresses that match `originWhitelist`, by default `http://*`, `https://*` and `about:*`, open in the view. Others, such as `tel:`, `mailto:` and other apps' links, open with the phone. Links that open a new window open in the browser, unless you listen to `onopenwindow`.
+
+`onshouldstartloadwithrequest` decides about each page of the top frame:
+
+```svelte
+<WebView
+	source={{ uri: 'https://my.site' }}
+	onshouldstartloadwithrequest={(request) => request.url.startsWith('https://my.site')}
+/>
+```
+
+It may answer later, with a promise. On Android the view stops and loads the address again when the answer is `true`. A form sent with `POST` is not asked about on Android, as it could not be sent again the same way.
+
+## Cookies
+
+By default the web views of the app share their own cookies, kept between starts.
+
+- `sharedCookiesEnabled` shares them with the app's `fetch` too: a login in the page reaches your server, and the other way. They are copied before a page loads and back after it.
+- `incognito` keeps none: the view has cookies and storage of its own, gone with it. On Android this needs a WebView of 2023 or later; on an older one nothing loads and `onerror` says why.
+
+## Files
+
+`<input type="file">` opens the phone's picker. A download goes to Android's Downloads with a notification, and on iOS to the share sheet. With `onfiledownload`, the app gets the address instead and does what it wants.
+
+## Safe by default
+
+- No files: `file://` does not load, unless `allowFileAccess` on Android or `allowingReadAccessToURL` on iOS.
+- The page cannot use the location, the camera or the microphone.
+- Debugging with Chrome or Safari works in debug builds only, unless `webviewDebuggingEnabled`.
+
+## Also
+
+`userAgent` and `applicationNameForUserAgent`, `textZoom`, `setBuiltInZoomControls`, `scalesPageToFit`, `scrollEnabled`, `allowsBackForwardNavigationGestures`, `mediaPlaybackRequiresUserAction`, `cacheEnabled`, `clearCache` and `clearHistory`. In a scrolling page, a drag scrolls the web page until its end, and then the app's page.
+
+## On the website
+
+An `<iframe>`, with what a browser allows a page:
+
+- An `html` source is sandboxed, with an origin of its own. Messages, injected scripts and back and forward work.
+- A page of the app's own origin gets `ReactNativeWebView` and `injectedJavaScript` once it has loaded. `injectedJavaScriptBeforeContentLoaded` works only for `html`.
+- A page of another site shows if it lets itself be framed. The app cannot inject into it, see where it goes, or move its history. `onshouldstartloadwithrequest` is not called, and `goBack` throws.
+- Cookies, incognito, the user agent and downloads are the browser's.
+
+<Aside>
+Messages from the page are only text. To send an object, send `JSON.stringify(value)` and read it with `JSON.parse`.
+</Aside>

@@ -22,11 +22,11 @@ How sure each statement is:
 3. The developer chooses the map for each platform in `sveltynx.config.js`. The app gets the code of
    that one only.
 
-   | Platform | Choices                          | Default      | Needs                       |
-   | -------- | -------------------------------- | ------------ | --------------------------- |
-   | Android  | `"google"`, `"maplibre"`         | `"google"`   | Google: a key, and billing  |
-   | iOS      | `"apple"`, `"maplibre"`          | `"apple"`    | Nothing                     |
-   | Web      | `"maplibre"`, `"google"`         | `"maplibre"` | Google: a key, and billing  |
+   | Platform | Choices                  | Default      | Needs                      |
+   | -------- | ------------------------ | ------------ | -------------------------- |
+   | Android  | `"google"`, `"maplibre"` | `"google"`   | Google: a key, and billing |
+   | iOS      | `"apple"`, `"maplibre"`  | `"apple"`    | Nothing                    |
+   | Web      | `"maplibre"`, `"google"` | `"maplibre"` | Google: a key, and billing |
 
    Google stays Android's default because it is what Expo does and what users know. An app that
    chooses it without a key fails to build, with a message that names both ways out: a key, or
@@ -47,14 +47,14 @@ How sure each statement is:
 
 Svelte runs on the thread that draws, so the rules of [media.md](media.md) hold.
 
-| Goes through JavaScript                      | Never does                                     |
-| -------------------------------------------- | ---------------------------------------------- |
-| Markers, lines and shapes, when they change  | Tiles, or the map's frames                     |
-| A tap on the map or a marker                 | The camera's position on every frame           |
-| The camera's position, 10 times a second     | Touches while the user pans                    |
-| Messages between the page and the app        | The page's requests and answers                |
-| Navigation: started, finished, failed        | Each resource the page loads                   |
-| "May the view open this address?"            |                                                |
+| Goes through JavaScript                     | Never does                           |
+| ------------------------------------------- | ------------------------------------ |
+| Markers, lines and shapes, when they change | Tiles, or the map's frames           |
+| A tap on the map or a marker                | The camera's position on every frame |
+| The camera's position, 10 times a second    | Touches while the user pans          |
+| Messages between the page and the app       | The page's requests and answers      |
+| Navigation: started, finished, failed       | Each resource the page loads         |
+| "May the view open this address?"           |                                      |
 
 ## 1. Maps
 
@@ -109,15 +109,15 @@ The types are the union of Expo's `AppleMaps` and `GoogleMaps` ones where they a
 names and enum values. What only one map can do is marked so in the types, and is ignored by the
 others, as in Expo. `MapView`, `AppleMaps.View` and `GoogleMaps.View` are one component.
 
-| Expo                                         | Sveltynx                                      | Why                                     |
-| -------------------------------------------- | --------------------------------------------- | --------------------------------------- |
-| `AppleMaps.View`, `GoogleMaps.View`          | `MapView`, and both names for it              | One page for every platform             |
-| The map is chosen in the page                | In `sveltynx.config.js`, for each platform    | Native code is chosen at build time     |
-| `onMarkerClick`                              | `onmarkerclick`                               | Svelte's events are lower case          |
-| `icon` is an image `SharedRef`               | `icon` is an address: a file, an asset, https | We have no image refs yet               |
-| `useLocationPermissions`                     | The two async functions                       | Our other modules do it so              |
-| No MapLibre                                  | `"maplibre"` on every platform                | Google needs a key and billing          |
-| `GoogleStreetView`, `openLookAroundAsync`    | Not built                                     | Rarely used. Listed in the docs         |
+| Expo                                      | Sveltynx                                      | Why                                 |
+| ----------------------------------------- | --------------------------------------------- | ----------------------------------- |
+| `AppleMaps.View`, `GoogleMaps.View`       | `MapView`, and both names for it              | One page for every platform         |
+| The map is chosen in the page             | In `sveltynx.config.js`, for each platform    | Native code is chosen at build time |
+| `onMarkerClick`                           | `onmarkerclick`                               | Svelte's events are lower case      |
+| `icon` is an image `SharedRef`            | `icon` is an address: a file, an asset, https | We have no image refs yet           |
+| `useLocationPermissions`                  | The two async functions                       | Our other modules do it so          |
+| No MapLibre                               | `"maplibre"` on every platform                | Google needs a key and billing      |
+| `GoogleStreetView`, `openLookAroundAsync` | Not built                                     | Rarely used. Listed in the docs     |
 
 ### How it works
 
@@ -184,21 +184,21 @@ repository.
 1. A Google Cloud project with **billing on** (a card; Google's free monthly credit covers small
    apps).
 2. Turn on **Maps SDK for Android** and, for the website, **Maps JavaScript API**.
-3. Two API keys, under *APIs & Services → Credentials*:
-   - Android: restricted to *Android apps*, with the app id from `sveltynx.config.js` and the SHA-1
+3. Two API keys, under _APIs & Services → Credentials_:
+   - Android: restricted to _Android apps_, with the app id from `sveltynx.config.js` and the SHA-1
      of each signing key (the debug keystore's, and the release or Play App Signing one).
-   - Web: restricted to *Websites*, with the site's address. It ends up in the page, which is
+   - Web: restricted to _Websites_, with the site's address. It ends up in the page, which is
      normal for this key.
 4. For the web, a **Map ID** if the map should use Google's cloud styles or advanced markers.
 
 ### Size and permissions
 
-| Choice          | Adds to the app                                 | Permission                         |
-| --------------- | ----------------------------------------------- | ---------------------------------- |
-| Android Google  | Small: the code is in Play services **[assumed]** | None. Location only if shown       |
-| Android MapLibre | Native code, measured in the build             | None. Location only if shown       |
-| iOS Apple       | Nothing                                         | `NSLocationWhenInUseUsageDescription` if shown |
-| iOS MapLibre    | A framework, measured in the build              | The same                           |
+| Choice           | Adds to the app                                   | Permission                                     |
+| ---------------- | ------------------------------------------------- | ---------------------------------------------- |
+| Android Google   | Small: the code is in Play services **[assumed]** | None. Location only if shown                   |
+| Android MapLibre | Native code, measured in the build                | None. Location only if shown                   |
+| iOS Apple        | Nothing                                           | `NSLocationWhenInUseUsageDescription` if shown |
+| iOS MapLibre     | A framework, measured in the build                | The same                                       |
 
 The location permission is asked for only by `requestPermissionsAsync`, and declared only by apps
 that turn `maps.userLocation` on, as `media.recording` does for the microphone. Apps that show the
@@ -264,14 +264,14 @@ thread while its own JavaScript thread answers; we have no second thread to wait
 
 ### Security
 
-| Default                           | Android                                                                   | iOS                                                 |
-| --------------------------------- | ------------------------------------------------------------------------- | --------------------------------------------------- |
-| Files                             | `allowFileAccess`, `allowContentAccess` and both `FromFileURLs` are false | `file://` only with `allowingReadAccessToURL`       |
-| The bridge                        | `WebViewCompat.addWebMessageListener`, for the loaded page's origin only  | A message handler that checks frame and origin      |
-| Injected JavaScript               | Only into pages of that origin                                            | The same, main frame only                           |
-| Mixed content                     | Never                                                                     | The system's                                        |
-| Debugging (Chrome, Safari)        | In debug builds only, unless `webviewDebuggingEnabled`                    | The same (`isInspectable`)                          |
-| Geolocation, camera, microphone   | Refused                                                                   | Refused                                             |
+| Default                         | Android                                                                   | iOS                                            |
+| ------------------------------- | ------------------------------------------------------------------------- | ---------------------------------------------- |
+| Files                           | `allowFileAccess`, `allowContentAccess` and both `FromFileURLs` are false | `file://` only with `allowingReadAccessToURL`  |
+| The bridge                      | `WebViewCompat.addWebMessageListener`, for the loaded page's origin only  | A message handler that checks frame and origin |
+| Injected JavaScript             | Only into pages of that origin                                            | The same, main frame only                      |
+| Mixed content                   | Never                                                                     | The system's                                   |
+| Debugging (Chrome, Safari)      | In debug builds only, unless `webviewDebuggingEnabled`                    | The same (`isInspectable`)                     |
+| Geolocation, camera, microphone | Refused                                                                   | Refused                                        |
 
 `addJavascriptInterface`, which React Native uses on Android, gives its object to every frame of
 every page **[source]**. `addWebMessageListener` from `androidx.webkit` takes the origins that may
@@ -282,12 +282,12 @@ nothing on the network answers.
 
 ### Cookies
 
-| Prop                         | What                                                                                            |
-| ---------------------------- | ----------------------------------------------------------------------------------------------- |
-| Default                      | The web view's own cookies, kept between starts, shared by all web views of the app             |
-| `sharedCookiesEnabled`       | Also the app's `fetch` cookies: copied in before a page loads, and back after it, for its site  |
-| `incognito`                  | None kept: a separate store that ends with the view                                             |
-| `thirdPartyCookiesEnabled`   | Android, default true as in React Native                                                        |
+| Prop                       | What                                                                                           |
+| -------------------------- | ---------------------------------------------------------------------------------------------- |
+| Default                    | The web view's own cookies, kept between starts, shared by all web views of the app            |
+| `sharedCookiesEnabled`     | Also the app's `fetch` cookies: copied in before a page loads, and back after it, for its site |
+| `incognito`                | None kept: a separate store that ends with the view                                            |
+| `thirdPartyCookiesEnabled` | Android, default true as in React Native                                                       |
 
 `sharedCookiesEnabled` is how a login in the page reaches the app's server, or the other way.
 Incognito is `WKWebsiteDataStore.nonPersistent()` on iOS and an `androidx.webkit` profile on
@@ -319,19 +319,38 @@ already. Measured like the maps.
 
 ## 3. Order to build it
 
-| #   | Step                                           | Proof                                                                                          |
-| --- | ---------------------------------------------- | ---------------------------------------------------------------------------------------------- |
-| 1   | This document                                  |                                                                                                |
-| 2   | `@sveltynx/web-view`: Android and the web      | A page checks itself: html and url sources, messages both ways, injection, a blocked address, an error, back and forward, a message from another origin dropped, `file://` refused |
-| 3   | `@sveltynx/maps`: config, MapLibre on Android  | Markers, a line, a shape, taps, camera, dark. A screenshot shows the tiles                     |
-| 4   | Maps on the web, both                          | MapLibre in Chrome; Google up to the missing key                                                |
-| 5   | Google on Android                              | Builds with a key from the environment; without, the build stops with the message              |
-| 6   | Scrolling, measured                            | Frame times with and without maps and web views                                                 |
-| 7   | iOS, one turn on the Mac                       | Both built and run in the Simulator                                                            |
+| #   | Step                                          | Proof                                                                                                                                                                              |
+| --- | --------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1   | This document                                 |                                                                                                                                                                                    |
+| 2   | `@sveltynx/web-view`: Android and the web     | A page checks itself: html and url sources, messages both ways, injection, a blocked address, an error, back and forward, a message from another origin dropped, `file://` refused |
+| 3   | `@sveltynx/maps`: config, MapLibre on Android | Markers, a line, a shape, taps, camera, dark. A screenshot shows the tiles                                                                                                         |
+| 4   | Maps on the web, both                         | MapLibre in Chrome; Google up to the missing key                                                                                                                                   |
+| 5   | Google on Android                             | Builds with a key from the environment; without, the build stops with the message                                                                                                  |
+| 6   | Scrolling, measured                           | Frame times with and without maps and web views                                                                                                                                    |
+| 7   | iOS, one turn on the Mac                      | Both built and run in the Simulator                                                                                                                                                |
 
 ## What building it changed
 
-Nothing yet.
+- **Android cannot know a WebView's address of an `html` page.** `getUrl()` gives `about:blank` for
+  `loadDataWithBaseURL` without a history address, so injected scripts went nowhere. The page is now
+  loaded with its base address as the history address too, and trust is checked with the address
+  that `onPageFinished` gets.
+- **Chromium replaces a page that a script leaves right after it loads**, so it is not in the
+  history. The check of back and forward now changes `source`, as an app would.
+- **MapLibre GL JS 6 finds its worker next to its own file**, by an address that no bundler sees, so
+  the built website had no worker and no tiles. The worker is imported with Vite's `?url` and given
+  to `setWorkerUrl`.
+- **On the web, a function the app puts into a frame sends its messages from the app's window**, not
+  the frame's, so they were dropped. The bridge for a page of the app's own origin is now made
+  inside the frame. Such a page gets it only after it has loaded: a browser has no moment before
+  the page's own scripts. `injectedJavaScriptBeforeContentLoaded` works on the web only for `html`.
+- **Scrolling, measured** on the shared emulator (no GPU, release build, 16 flings with
+  `dumpsys gfxinfo`): a page of text alone, 182 frames, p50 65 ms, p90 93 ms, p99 121 ms; the same
+  page with three MapLibre maps and a web view, 235 frames, p50 69 ms, p90 97 ms, p99 113 ms. The
+  emulator is slow for everything; the maps add little to it. A phone with a GPU will tell more.
+- Google's map on Android is built with a placeholder key and compiles; it is not run, as it needs a
+  real key. Without a key the build stops with the message.
+- iOS is written for both packages and built on the Mac in one turn, see the notes of that turn.
 
 ## Links
 

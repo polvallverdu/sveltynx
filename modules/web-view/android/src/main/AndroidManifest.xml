@@ -1,0 +1,7 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+	<uses-permission android:name="android.permission.INTERNET" />
+	<application>
+		<meta-data android:name="dev.sveltynx.module.WebView" android:value="dev.sveltynx.webview.WebViewModule" />
+		<meta-data android:name="dev.sveltynx.element.native-web-view" android:value="dev.sveltynx.webview.WebViewElement" />
+	</application>
+</manifest>

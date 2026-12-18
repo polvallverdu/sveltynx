@@ -1,0 +1,133 @@
+---
+title: Maps
+description: Show a map in a page with the API of expo-maps, on Apple Maps, Google Maps or MapLibre.
+---
+
+import { Aside } from '@astrojs/starlight/components';
+
+`@sveltynx/maps` has the `<MapView>` of [`expo-maps`](https://docs.expo.dev/versions/latest/sdk/maps/). The map is the phone's own, in the page between your other elements. You choose which map each platform draws with:
+
+| Platform | Choices                    | Default      | Needs                    |
+| -------- | -------------------------- | ------------ | ------------------------ |
+| Android  | `"google"`, `"maplibre"`   | `"google"`   | Google: a key and billing |
+| iOS      | `"apple"`, `"maplibre"`    | `"apple"`    | Nothing                  |
+| Web      | `"maplibre"`, `"google"`   | `"maplibre"` | Google: a key and billing |
+
+[MapLibre](https://maplibre.org) is free and needs no key. Its default tiles are [OpenFreeMap](https://openfreemap.org)'s, of OpenStreetMap, without a key or a limit.
+
+```sh
+bun add @sveltynx/maps
+```
+
+```js title="sveltynx.config.js"
+export default {
+	// ...
+	maps: { android: 'maplibre' },
+};
+```
+
+```svelte
+<script lang="ts">
+	import { MapView } from '@sveltynx/maps';
+
+	const BARCELONA = { latitude: 41.3874, longitude: 2.1686 };
+</script>
+
+<MapView
+	class="h-80 w-full"
+	cameraPosition={{ coordinates: BARCELONA, zoom: 12 }}
+	markers={[{ id: 'home', coordinates: BARCELONA, title: 'Barcelona' }]}
+	onmarkerclick={(marker) => console.log(marker.title)}
+/>
+```
+
+`AppleMaps.View` and `GoogleMaps.View` are the same `<MapView>`, so code written for Expo works. Only the chosen map goes into the app: an app with MapLibre on Android has no Google code, and an app with Apple's map on iOS has no MapLibre.
+
+## What a map shows
+
+- `markers`, with `title`, `snippet`, `tintColor`, an `icon` of the web or a file, and an `anchor`. On Apple's map also `systemImage`, an SF Symbol, and `monogram`, up to 3 letters. `annotations` are markers too.
+- `polylines`, `polygons` and `circles`, with their colors and widths in points.
+- `uiSettings`: the compass, the scale bar, and which gestures the map takes.
+- `properties`: `isMyLocationEnabled`, `mapType`, `isTrafficEnabled`, `minZoomPreference` and `maxZoomPreference`.
+- `contentPadding`, for what lies over the map.
+
+Give each thing an `id`. Then a change to one marker changes only that marker on the phone, and a tap tells you which one. Things without one get one from their place in the list.
+
+## Taps
+
+`onmapclick` and `onmaplongclick` get the coordinates. `onmarkerclick`, `onannotationclick`, `onpolylineclick`, `onpolygonclick` and `oncircleclick` get your own object back, the one in the list. An event crosses from the phone only when you listen to it.
+
+## The camera
+
+Zoom levels are Google's on every map: 0 shows the whole world, 20 a house. MapLibre and Apple's map get the same view.
+
+A new `cameraPosition` moves the map there; the same one again does not. To move it smoothly, call `setCameraPosition`:
+
+```svelte
+<script lang="ts">
+	import { MapView } from '@sveltynx/maps';
+
+	let map = $state.raw<MapView>();
+</script>
+
+<MapView bind:this={map} class="h-80" oncameramove={(camera) => console.log(camera.zoom)} />
+<button onclick={() => map?.setCameraPosition({ coordinates: { latitude: 48.86, longitude: 2.35 }, zoom: 14, duration: 400 })}>
+	Paris
+</button>
+```
+
+`selectMarker(id)` moves to a marker and shows its bubble. `oncameramove` comes at most 10 times a second while the map moves, and once when it stops, with `latitudeDelta` and `longitudeDelta` of what shows.
+
+## Light and dark
+
+The map follows the app's light or dark mode, unless `colorScheme` says `LIGHT` or `DARK`. With MapLibre, `mapStyle` is your own style: an address, the style as JSON, or `{ light, dark }`. Without it MapLibre shows OpenFreeMap's `liberty`, and `dark` in dark mode.
+
+## Where the user is
+
+```js title="sveltynx.config.js"
+maps: { android: 'maplibre', userLocation: 'To show cafés near you' },
+```
+
+`userLocation` adds the location permission to the app, and on iOS the text is why it asks. Then:
+
+```ts
+import { requestPermissionsAsync } from '@sveltynx/maps';
+
+const { granted } = await requestPermissionsAsync();
+```
+
+and `properties={{ isMyLocationEnabled: granted }}` shows the dot. Apps without `userLocation` never ask.
+
+## Scrolling a page with a map
+
+A map takes the drags that start on it, so the page does not scroll from there. A map that should not move in a list gets `uiSettings={{ scrollGesturesEnabled: false, zoomGesturesEnabled: false }}`, and then the page scrolls over it. On Android, MapLibre draws on a `TextureView`, which moves with the page as it scrolls.
+
+## Google's map
+
+Google's map needs a key, which only you can make. Without one, an Android build with `android: "google"` stops and says so.
+
+1. Make a project in the [Google Cloud console](https://console.cloud.google.com) and turn **billing** on. Google's free monthly credit covers a small app.
+2. Turn on **Maps SDK for Android**, and for the website **Maps JavaScript API**.
+3. In *APIs & Services → Credentials*, make two API keys:
+   - For Android, restricted to *Android apps*: your app's `id` from `sveltynx.config.js`, and the SHA-1 of each key that signs it. That is the debug key's (`keytool -list -v -keystore ~/.android/debug.keystore -storepass android`) and the release key's, or Play App Signing's from the Play Console.
+   - For the website, restricted to *Websites*, with your site's address. This key ends up in the page, which is how Google means it.
+4. For Google's cloud styles on the web, a **Map ID**, given as `mapOptions={{ mapId }}`.
+
+Put the keys in the environment, never in the repository:
+
+```sh
+GOOGLE_MAPS_ANDROID_API_KEY=... GOOGLE_MAPS_WEB_API_KEY=... bun run android
+```
+
+or in the config with `maps: { googleMapsApiKey: { android: ..., web: ... } }`.
+
+## What is not there
+
+- Google's map on iOS. Choose Apple's or MapLibre.
+- Street View, Look Around, and dragging markers.
+- With MapLibre, taps on the map's own places (`onpoiclick`) and traffic.
+- `mapType` with MapLibre: its look is its style.
+
+<Aside>
+On the website MapLibre GL JS draws the map, or Google's Maps JavaScript API with `maps: { web: "google" }`. It loads only on a page that shows a map.
+</Aside>
