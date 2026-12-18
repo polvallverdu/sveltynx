@@ -302,6 +302,8 @@ async function main(): Promise<void> {
 							"-framework",
 							"CoreLocation",
 							"-framework",
+							"StoreKit",
+							"-framework",
 							"UserNotifications",
 							"-I",
 							headers,

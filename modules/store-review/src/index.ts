@@ -3,7 +3,7 @@ import { nativeModule } from "sveltynx/module";
 
 const storeReview = nativeModule("StoreReview");
 
-/** Whether the phone can show the store's rating screen: the Play Store has to be there. */
+/** Whether the installed app can request the store’s built-in rating screen. */
 export async function isAvailableAsync(): Promise<boolean> {
 	return storeReview.callAsync("isAvailable");
 }
@@ -21,7 +21,7 @@ export async function requestReview(): Promise<void> {
 	const url = storeUrl();
 	if (!url) {
 		console.warn(
-			"StoreReview.requestReview(): Couldn't link to store, please make sure the `android.playStoreUrl` & `ios.appStoreUrl` fields are filled out in your `sveltynx.config.js`",
+			"StoreReview.requestReview(): Couldn't link to store, set the store URL for this platform in `sveltynx.config.js`",
 		);
 		return;
 	}
@@ -33,8 +33,8 @@ export async function requestReview(): Promise<void> {
 let url: string | null | undefined;
 
 /**
- * The address of the app in the store: `android.playStoreUrl` or `ios.appStoreUrl` of
- * `sveltynx.config.js`, where Expo has them in `app.json`. `null` when there is none.
+ * The app’s store address from `sveltynx.config.js`. Use `android.playStoreUrl`, `ios.appStoreUrl`,
+ * or `macos.appStoreUrl`. Returns `null` when the app has no configured store address.
  */
 export function storeUrl(): string | null {
 	if (url === undefined) {

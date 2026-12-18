@@ -115,6 +115,8 @@ export interface Config {
 		playStoreUrl?: string;
 	};
 	macos?: {
+		/** The app's page in the Mac App Store. `@sveltynx/store-review` opens it. */
+		appStoreUrl?: string;
 		/** Adds or overrides native module settings and permission messages in the macOS Info.plist. */
 		infoPlist?: Record<string, unknown>;
 	};
@@ -149,7 +151,7 @@ export interface ResolvedConfig
 		recording: string | false;
 	};
 	android: { googleServicesFile: string | undefined; playStoreUrl: string | undefined };
-	macos: Required<NonNullable<Config["macos"]>>;
+	macos: { infoPlist: Record<string, unknown>; appStoreUrl: string | undefined };
 	ios: Required<Omit<NonNullable<Config["ios"]>, "appStoreUrl">> & {
 		appStoreUrl: string | undefined;
 	};
@@ -187,6 +189,7 @@ export async function readConfig(root: string): Promise<ResolvedConfig> {
 	for (const [name, url] of [
 		["android.playStoreUrl", config.android?.playStoreUrl],
 		["ios.appStoreUrl", config.ios?.appStoreUrl],
+		["macos.appStoreUrl", config.macos?.appStoreUrl],
 	]) {
 		if (url !== undefined && !URL.canParse(url)) {
 			throw new Error(`${name} in ${file} is not an address, such as https://...`);
@@ -281,7 +284,7 @@ export async function readConfig(root: string): Promise<ResolvedConfig> {
 			},
 		},
 		android: { googleServicesFile, playStoreUrl: config.android?.playStoreUrl },
-		macos: { infoPlist: config.macos?.infoPlist ?? {} },
+		macos: { infoPlist: config.macos?.infoPlist ?? {}, appStoreUrl: config.macos?.appStoreUrl },
 		ios: {
 			infoPlist: {},
 			entitlements: {},

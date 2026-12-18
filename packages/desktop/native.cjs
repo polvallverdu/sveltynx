@@ -104,6 +104,16 @@ function registerNativeModules(lynx, window, controls, globalProps = {}, config 
 		modules.set("SQLite", sqlite);
 	}
 	if (controls) {
+		if (controls.storeReviewUrl) {
+			constants.StoreReview = { storeUrl: controls.storeReviewUrl() };
+			modules.set("StoreReview", {
+				methods: new Map([
+					["isAvailable", () => controls.canRequestStoreReview()],
+					["requestReview", () => controls.requestStoreReview()],
+				]),
+				close() {},
+			});
+		}
 		if (controls.locationRequest) modules.set("Location", createLocation(window, controls, notify));
 		if (controls.speechRequest) modules.set("Speech", createSpeech(window, controls, notify));
 		if (controls.calendarRequest) {

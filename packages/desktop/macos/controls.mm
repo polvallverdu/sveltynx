@@ -1,5 +1,6 @@
 #import <AppKit/AppKit.h>
 #import <IOKit/pwr_mgt/IOPMLib.h>
+#import <StoreKit/StoreKit.h>
 
 #include <lynx/registration.h>
 #include "overlay-view.h"
@@ -397,6 +398,41 @@ napi_value SetWindowAppearance(napi_env env, napi_callback_info info) {
     return nullptr;
 }
 
+bool HasAppStoreReceipt() {
+#pragma clang diagnostic push
+#pragma clang diagnostic ignored "-Wdeprecated-declarations"
+    NSURL* receipt = NSBundle.mainBundle.appStoreReceiptURL;
+#pragma clang diagnostic pop
+    return receipt && [receipt checkResourceIsReachableAndReturnError:nil];
+}
+
+napi_value StoreReviewUrl(napi_env env, napi_callback_info info) {
+    id raw = [NSBundle.mainBundle objectForInfoDictionaryKey:@"SveltynxAppStoreUrl"];
+    NSString* url = [raw isKindOfClass:NSString.class] ? raw : nil;
+    napi_value value;
+    if (url.length) napi_create_string_utf8(env, url.UTF8String, NAPI_AUTO_LENGTH, &value);
+    else napi_get_null(env, &value);
+    return value;
+}
+
+napi_value CanRequestStoreReview(napi_env env, napi_callback_info info) {
+    napi_value value;
+    napi_get_boolean(env, HasAppStoreReceipt(), &value);
+    return value;
+}
+
+napi_value RequestStoreReview(napi_env env, napi_callback_info info) {
+    if (HasAppStoreReceipt()) {
+        OnMain(^{
+#pragma clang diagnostic push
+#pragma clang diagnostic ignored "-Wdeprecated-declarations"
+            [SKStoreReviewController requestReview];
+#pragma clang diagnostic pop
+        });
+    }
+    return nullptr;
+}
+
 napi_value ClipboardChangeCount(napi_env env, napi_callback_info info) {
     __block int64_t count;
     OnMain(^{ count = NSPasteboard.generalPasteboard.changeCount; });
@@ -526,6 +562,9 @@ NAPI_MODULE_INIT() {
         {"readAppearance", nullptr, ReadAppearance, nullptr, nullptr, nullptr, napi_default, nullptr},
         {"observeAppearance", nullptr, ObserveAppearance, nullptr, nullptr, nullptr, napi_default, nullptr},
         {"setWindowAppearance", nullptr, SetWindowAppearance, nullptr, nullptr, nullptr, napi_default, nullptr},
+        {"storeReviewUrl", nullptr, StoreReviewUrl, nullptr, nullptr, nullptr, napi_default, nullptr},
+        {"canRequestStoreReview", nullptr, CanRequestStoreReview, nullptr, nullptr, nullptr, napi_default, nullptr},
+        {"requestStoreReview", nullptr, RequestStoreReview, nullptr, nullptr, nullptr, napi_default, nullptr},
         {"readLocalization", nullptr, ReadLocalization, nullptr, nullptr, nullptr, napi_default, nullptr},
         {"readDevice", nullptr, ReadDevice, nullptr, nullptr, nullptr, napi_default, nullptr},
         {"readUptime", nullptr, ReadUptime, nullptr, nullptr, nullptr, napi_default, nullptr},

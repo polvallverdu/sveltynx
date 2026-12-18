@@ -25,6 +25,7 @@ function metadata(config: ResolvedConfig, modules: NativePackage[]) {
 			CFBundleDisplayName: config.name,
 			CFBundleShortVersionString: config.version,
 			CFBundleVersion: String(config.build),
+			...(config.macos.appStoreUrl && { SveltynxAppStoreUrl: config.macos.appStoreUrl }),
 			...(config.icon && { CFBundleIconFile: "Sveltynx.icns" }),
 		},
 	) as Record<string, unknown>;
