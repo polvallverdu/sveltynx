@@ -45,6 +45,7 @@ export default defineConfig({
 						"guides/video",
 						"guides/release",
 						"guides/updates",
+						"guides/hot-reload",
 					],
 				},
 				{

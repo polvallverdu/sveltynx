@@ -56,7 +56,7 @@ sveltynx.config.js                name, icon, splash screen, app id
 
 1. **Foundations.** Done: elements, events, CSS, Tailwind, packages, SvelteKit with server rendering.
 2. **Writing an app is pleasant.** Done: fields with `bind:value`, the keyboard, scrolling, images,
-   types, reload on save, and errors on the phone's screen with the line they came from.
+   types, hot reload of components and styles, and errors on the phone's screen with the line they came from.
 3. **It is an app.** Done: `bun create sveltynx`, the commands, the Android project, icon, splash
    screen, safe area, dark mode.
 4. **It has screens.** Done: `src/routes` on native screens, with layouts, params, error pages, tabs,
@@ -74,7 +74,7 @@ Left from this part:
 - A cheap Android phone. All measurements are from an emulator.
 - Dates and numbers: the phone's engine has no `Intl`.
 - `pushState`, remote functions and promises that a server `load` streams.
-- Keeping `$state` on reload.
+- Keeping `$state` when a plain module changes. Components and styles keep it.
 
 ## Part two: native modules
 
@@ -91,7 +91,7 @@ Left from this part:
 | -------------------------------- | ------------------------------------------------------- | ---- |
 | React Native's `View`, `Text`    | Lynx's elements                                         | 1    |
 | NativeWind                       | Tailwind with Lynx's preset                             | 1    |
-| Fast Refresh                     | Reload on save. Keeping state is open                   | 2    |
+| Fast Refresh                     | Hot reload of components and styles                     | 2    |
 | `create-expo-app`, prebuild      | `create-sveltynx`, with the native projects in the repo | 3    |
 | Expo Router                      | `src/routes`, on native screens                         | 4    |
 | Standard globals                 | A small set of fills, loaded only when used             | 5    |
@@ -109,7 +109,8 @@ Left from this part:
   for real iPhones compile and pass our checks. Signing, universal links and a real iPhone are
   untried. Apple may want a signature on SDWebImage, which Lynx brings without one. Lynx 4.3.0 comes from Swift Package Manager, as
   CocoaPods has only 4.0.3.
-- **Keeping state on reload.** Svelte's hot reload expects a browser. Until then the app loads again.
+- **Keeping state on reload.** Answered: Rspack's hot update runs on the main thread, and components
+  and styles go into the running app. Other modules load it again.
 - **Svelte's renderer API is experimental.** Its version stays pinned, and the tests run before each
   update.
 
