@@ -35,24 +35,51 @@ const isAlive = (pid: number) => {
 
 function claim(port: number): boolean {
 	const file = path.join(claims, String(port));
-	for (let tries = 0; tries < 2; tries++) {
-		try {
-			fs.writeFileSync(file, String(process.pid), { flag: "wx" });
-			return true;
-		} catch {
+	try {
+		fs.writeFileSync(file, String(process.pid), { flag: "wx" });
+		return true;
+	} catch {
+		// Taken. It can be taken over only by one project at a time, or two would both see a dead
+		// pid, both remove the file and both write their own.
+		return locked(() => {
 			try {
 				const pid = Number(fs.readFileSync(file, "utf8"));
 				if (pid === process.pid) return true;
 				// Empty: another one is writing it right now, unless that was long ago.
 				const fresh = Date.now() - fs.statSync(file).mtimeMs < 5000;
 				if (pid ? isAlive(pid) : fresh) return false;
-				fs.rmSync(file, { force: true });
 			} catch {
-				// Gone in the meantime: try again.
+				// Gone in the meantime.
 			}
+			fs.writeFileSync(file, String(process.pid));
+			return true;
+		});
+	}
+}
+
+/** Runs `take` while this process alone holds the claims' lock. */
+function locked(take: () => boolean): boolean {
+	const lock = path.join(claims, ".lock");
+	const until = Date.now() + 10_000;
+	for (;;) {
+		try {
+			fs.mkdirSync(lock);
+			break;
+		} catch {
+			// A lock older than 5 s belongs to a process that died holding it.
+			try {
+				if (Date.now() - fs.statSync(lock).mtimeMs > 5000)
+					fs.rmSync(lock, { recursive: true, force: true });
+			} catch {}
+			if (Date.now() > until) return false;
+			Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 5);
 		}
 	}
-	return false;
+	try {
+		return take();
+	} finally {
+		fs.rmSync(lock, { recursive: true, force: true });
+	}
 }
 
 async function freePort(port: number): Promise<number> {
