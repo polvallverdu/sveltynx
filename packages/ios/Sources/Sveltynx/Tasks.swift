@@ -145,11 +145,13 @@ public enum Tasks {
 
 	/// In development the computer's, if it answers. Else the update the app runs, or its own.
 	nonisolated private static func bundle() throws -> Data {
-		if Settings.isDebug, let address = URL(string: "\(Settings.devBundle)/main.lynx.bundle"),
+		#if DEBUG
+		if let address = URL(string: "\(Settings.devBundle)/main.lynx.bundle"),
 			let data = try? Data(contentsOf: address)
 		{
 			return data
 		}
+		#endif
 		let file = Updates.shared?.fileForTasks("main.lynx.bundle") ?? Assets.folder.appendingPathComponent("main.lynx.bundle")
 		return try Data(contentsOf: file)
 	}
