@@ -118,7 +118,9 @@ body {
 }
 .sidebar-content a {
 	border-radius: var(--sx-radius-sm);
-	transition: background-color var(--sx-duration) var(--sx-ease), color var(--sx-duration) var(--sx-ease);
+	transition:
+		background-color var(--sx-duration) var(--sx-ease),
+		color var(--sx-duration) var(--sx-ease);
 }
 .sidebar-content a:hover {
 	background-color: var(--sx-muted);
@@ -183,7 +185,9 @@ h1#_top {
 	border-radius: var(--sx-radius-xl);
 	background: var(--sx-card);
 	box-shadow: var(--sx-shadow);
-	transition: border-color var(--sx-duration) var(--sx-ease), transform var(--sx-duration) var(--sx-ease);
+	transition:
+		border-color var(--sx-duration) var(--sx-ease),
+		transform var(--sx-duration) var(--sx-ease);
 }
 .sl-link-card:hover {
 	border-color: var(--sx-primary) !important;
@@ -235,7 +239,9 @@ h1#_top {
 .sl-link-button {
 	border-radius: var(--sx-radius-lg) !important;
 	font-weight: 600;
-	transition: transform var(--sx-duration) var(--sx-ease), background-color var(--sx-duration) var(--sx-ease);
+	transition:
+		transform var(--sx-duration) var(--sx-ease),
+		background-color var(--sx-duration) var(--sx-ease);
 }
 .sl-link-button.primary {
 	background: var(--sx-primary) !important;
@@ -250,7 +256,11 @@ h1#_top {
 [data-has-hero] .main-frame {
 	background:
 		radial-gradient(60rem 28rem at 70% -6rem, var(--sx-glow), transparent 70%),
-		radial-gradient(40rem 20rem at 0% 0%, color-mix(in srgb, var(--sx-glow) 50%, transparent), transparent 70%);
+		radial-gradient(
+			40rem 20rem at 0% 0%,
+			color-mix(in srgb, var(--sx-glow) 50%, transparent),
+			transparent 70%
+		);
 }
 .hero h1 {
 	font-size: clamp(2.5rem, 6vw, 4rem);

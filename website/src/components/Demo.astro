@@ -25,7 +25,8 @@ const files = import.meta.glob<string>("../../../examples/docs/src/demos/*.svelt
 	eager: true,
 });
 const found = files[`../../../examples/docs/src/demos/${name}.svelte`];
-if (found === undefined) throw new Error(`There is no example "${name}" in examples/docs/src/demos`);
+if (found === undefined)
+	throw new Error(`There is no example "${name}" in examples/docs/src/demos`);
 const source = found.trimEnd();
 const label = Astro.locals.starlightRoute?.entry?.data?.title ?? name;
 ---

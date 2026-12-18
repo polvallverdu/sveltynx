@@ -696,6 +696,7 @@
       "name": "@sveltynx-internal/tests",
       "devDependencies": {
         "@lynx-js/web-core": "catalog:",
+        "@sveltynx-internal/example-docs": "workspace:*",
         "@sveltynx-internal/example-hello": "workspace:*",
         "@sveltynx-internal/example-native": "workspace:*",
         "@sveltynx-internal/example-notes": "workspace:*",
