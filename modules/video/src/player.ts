@@ -54,6 +54,9 @@ export function sourceOf(source: VideoSource): Exclude<VideoSource, string> {
 
 /** What `<VideoView>` names a player by. */
 const keys = new WeakMap<object, number>();
+export function registerVideoKey(player: VideoPlayer, key: number): void {
+	keys.set(player, key);
+}
 export const keyOf = (player: VideoPlayer | null): number => (player && keys.get(player)) ?? 0;
 
 /** A player of the phone: Media3 on Android, AVPlayer on iOS. */
@@ -78,7 +81,7 @@ export class NativeVideoPlayer extends Native implements VideoPlayer {
 
 	constructor(source: VideoSource) {
 		super(sourceOf(source) as NativeValue);
-		keys.set(this, this.#value("key"));
+		registerVideoKey(this, this.#value("key"));
 	}
 
 	/** The phone's property, past the reactive one of this class. */

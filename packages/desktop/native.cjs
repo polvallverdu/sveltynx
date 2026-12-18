@@ -16,6 +16,8 @@ const { registerShell } = require("./shell.cjs");
 const { createSQLite } = require("./sqlite.cjs");
 const { createBattery, createDevice } = require("./system.cjs");
 
+const { createVideo } = require("./video.cjs");
+
 const channel = "sveltynx:module";
 
 function registerNativeModules(lynx, window, controls, globalProps = {}, config = {}) {
@@ -47,6 +49,13 @@ function registerNativeModules(lynx, window, controls, globalProps = {}, config 
 				recording: config.recording === true && Boolean(controls.audioRecorderRequest),
 			};
 			modules.set("Audio", createAudio(controls, fileSystem, config, notify));
+		}
+		if (controls?.videoRequest) {
+			constants.Video = {
+				isPictureInPictureSupported: controls.videoCanPictureInPicture(),
+				cacheSize: 0,
+			};
+			modules.set("Video", createVideo(controls, fileSystem, config, notify));
 		}
 		constants.FileSystem = fileSystem.constants;
 		modules.set("FileSystem", fileSystem);
