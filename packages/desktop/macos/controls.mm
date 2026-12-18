@@ -42,6 +42,17 @@ napi_value ReadNetwork(napi_env env, napi_callback_info info);
 }
 @end
 
+@interface SveltynxControlClipView : NSView
+@end
+
+@implementation SveltynxControlClipView
+- (BOOL)isFlipped { return YES; }
+- (NSView*)hitTest:(NSPoint)point {
+    NSView* target = [super hitTest:point];
+    return target == self ? nil : target;
+}
+@end
+
 namespace {
 void OnMain(void (^work)(void)) {
     if ([NSThread isMainThread]) work();
@@ -54,27 +65,52 @@ class ControlView : public lynx::pub::LynxNativeView {
 
     void OnLayoutChanged(float left, float top, float width, float height, float) override {
         OnMain(^{
-            NSView* parent = (__bridge NSView*)lynx_view_get_native_window(view_);
-            NSControl* control = Control();
-            if (!parent || !control) return;
-            if (control.superview != parent) [parent addSubview:control];
-            const CGFloat y = parent.isFlipped ? top : NSHeight(parent.bounds) - top - height;
-            control.frame = NSMakeRect(left, y, width, height);
+            layout_ = NSMakeRect(left, top, width, height);
+            has_layout_ = true;
+            UpdateFrame();
         });
     }
 
-    void OnDetach() override { OnMain(^{ [Control() removeFromSuperview]; }); }
+    void OnDetach() override {
+        OnMain(^{
+            has_layout_ = false;
+            [clip_view_ removeFromSuperview];
+        });
+    }
+
+    void OnDestroy() override {
+        OnDetach();
+        OnMain(^{ clip_view_ = nil; });
+    }
 
     void OnMethodInvoked(const char* method, const lynx::pub::LynxValue& params,
                          std::function<void(int, lynx::pub::LynxValue&&)> reply) override {
-        if (!method || std::string(method) != "focus") {
+        const std::string name = method ? method : "";
+        if (name == "setScrollGeometry") {
+            const double x = params.GetProperty("x").Number();
+            const double y = params.GetProperty("y").Number();
+            const bool clipped = params.HasProperty("left");
+            const NSRect clip = clipped ? NSMakeRect(params.GetProperty("left").Number(),
+                params.GetProperty("top").Number(), params.GetProperty("width").Number(),
+                params.GetProperty("height").Number()) : NSZeroRect;
+            OnMain(^{
+                scroll_ = NSMakePoint(x, y);
+                has_geometry_ = true;
+                has_clip_ = clipped;
+                clip_ = clip;
+                UpdateFrame();
+            });
+            reply(kSuccess, lynx::pub::LynxValue(lynx::pub::LynxValue::kCreateAsNullTag));
+            return;
+        }
+        if (name != "focus") {
             LynxNativeView::OnMethodInvoked(method, params, reply);
             return;
         }
         __block bool focused;
         OnMain(^{
             NSControl* control = Control();
-            focused = [control.window makeFirstResponder:control];
+            focused = !clip_view_.isHidden && [control.window makeFirstResponder:control];
         });
         reply(focused ? kSuccess : kInvalidStateError,
               lynx::pub::LynxValue(lynx::pub::LynxValue::kCreateAsNullTag));
@@ -84,7 +120,35 @@ class ControlView : public lynx::pub::LynxNativeView {
     virtual NSControl* Control() const = 0;
 
  private:
+    void UpdateFrame() {
+        if (!has_layout_ || !has_geometry_) return;
+        NSView* parent = (__bridge NSView*)lynx_view_get_native_window(view_);
+        NSControl* control = Control();
+        if (!parent || !control) return;
+        if (!clip_view_) {
+            clip_view_ = [SveltynxControlClipView new];
+            clip_view_.clipsToBounds = YES;
+            [clip_view_ addSubview:control];
+        }
+        if (clip_view_.superview != parent) [parent addSubview:clip_view_];
+
+        const NSRect frame = NSOffsetRect(layout_, -scroll_.x, -scroll_.y);
+        const NSRect viewport = NSMakeRect(0, 0, NSWidth(parent.bounds), NSHeight(parent.bounds));
+        const NSRect clip = has_clip_ ? NSIntersectionRect(viewport, clip_) : viewport;
+        clip_view_.hidden = NSIsEmptyRect(NSIntersectionRect(clip, frame));
+        const CGFloat y = parent.isFlipped ? NSMinY(clip) : NSHeight(viewport) - NSMaxY(clip);
+        clip_view_.frame = NSMakeRect(NSMinX(clip), y, NSWidth(clip), NSHeight(clip));
+        control.frame = NSOffsetRect(frame, -NSMinX(clip), -NSMinY(clip));
+    }
+
     lynx_view_t* view_;
+    SveltynxControlClipView* clip_view_ = nil;
+    NSRect layout_ = NSZeroRect;
+    NSRect clip_ = NSZeroRect;
+    NSPoint scroll_ = NSZeroPoint;
+    bool has_layout_ = false;
+    bool has_geometry_ = false;
+    bool has_clip_ = false;
 };
 
 class Button final : public ControlView {
@@ -123,9 +187,9 @@ class Button final : public ControlView {
     }
 
     void OnDestroy() override {
+        ControlView::OnDestroy();
         OnMain(^{
             target_.pressed = nil;
-            [control_ removeFromSuperview];
             control_ = nil;
             target_ = nil;
         });
@@ -178,11 +242,11 @@ class TextField final : public ControlView {
     }
 
     void OnDestroy() override {
+        ControlView::OnDestroy();
         OnMain(^{
             control_.delegate = nil;
             target_.changed = nil;
             target_.submitted = nil;
-            [control_ removeFromSuperview];
             control_ = nil;
             target_ = nil;
         });

@@ -10,6 +10,8 @@ export interface ShellProps {
 	desktopConstants?: Record<string, Record<string, unknown>>;
 	/** Native control tags registered by the desktop host. */
 	desktopElements?: string[];
+	/** The window content size in logical pixels. */
+	desktopViewport?: [width: number, height: number];
 	scrollbarAutoHide?: boolean;
 	/** The language tag that `Intl` takes when it is given none. */
 	locale: string;

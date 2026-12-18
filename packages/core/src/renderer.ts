@@ -1,19 +1,29 @@
 import { createRenderer } from "svelte/renderer";
 import { hasDefault, isDisabled, runDefault } from "./defaults.js";
+import { DesktopOverlays } from "./desktop-overlays.js";
 import { parseEvent } from "./events.js";
 import { type LynxEventObject, LynxNode } from "./node.js";
 import type { NativeElement } from "./papi.js";
-import { startProps } from "./shell.js";
+import { onShellProps, startProps } from "./shell.js";
 
 /** The page's unique id, which Lynx's create functions take to know where an element belongs. */
 let pageId = 0;
 
 /** Keeps every element on the page alive, since the engine only has weak references to them. */
 let root: LynxNode;
+let desktopOverlays: DesktopOverlays | undefined;
+
+onShellProps((props) => {
+	if (props.desktopViewport) desktopOverlays?.afterLayout();
+});
 
 export function setPage(page: NativeElement): LynxNode {
 	pageId = __GetElementUniqueID(page);
 	root = new LynxNode("element", "page", page);
+	const controls = startProps().desktopElements;
+	desktopOverlays = controls?.length
+		? new DesktopOverlays(new Set(controls), root, (node) => updateListener(node, "scroll"))
+		: undefined;
 	return root;
 }
 
@@ -42,6 +52,7 @@ export function flush(): void {
 	staleFields.clear();
 	for (const field of newFields) if (field.attributes?.has("autofocus")) field.focus();
 	newFields.clear();
+	desktopOverlays?.afterLayout();
 }
 
 const isField = (node: LynxNode) => node.data === "input" || node.data === "textarea";
@@ -197,6 +208,7 @@ function detach(node: LynxNode): void {
 	const parent = owner?.native;
 	if (parent && node.native) __RemoveElement(parent, node.native);
 	node.unlink();
+	desktopOverlays?.invalidateTree();
 	if (node.type === "text") syncWords(owner);
 }
 
@@ -229,6 +241,8 @@ function updateListener(element: LynxNode, source: string): void {
 	// A form has no such event on the phone. `submit()` calls its handlers.
 	if (source === "submit") return;
 	const { type, name } = parseEvent(source);
+	const observeScroll =
+		type === "bindEvent" && name === "scroll" && desktopOverlays?.tracks(element);
 	// The engine never frees an element whose listener leads back to it, and handlers usually do.
 	const target = new WeakRef(element);
 	// Lynx keeps one listener per event, where Svelte may add several (a spread and an attribute).
@@ -236,12 +250,14 @@ function updateListener(element: LynxNode, source: string): void {
 		nativeOf(element),
 		type,
 		name,
-		element.listeners?.get(source)?.size || hasDefault(element, source)
+		observeScroll || element.listeners?.get(source)?.size || hasDefault(element, source)
 			? {
 					type: "worklet",
 					value: (event) => {
 						const node = target.deref();
-						if (node) dispatch(node, source, event);
+						if (!node) return;
+						if (observeScroll) desktopOverlays?.scroll(node, event.detail);
+						dispatch(node, source, event);
 					},
 				}
 			: undefined,

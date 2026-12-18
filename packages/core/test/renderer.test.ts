@@ -90,6 +90,71 @@ test("flushes once however much changes", async () => {
 	expect(flushes).toBe(1);
 });
 
+test("desktop native controls follow nested scroll views and lose their listeners on removal", async () => {
+	const host = Object.assign(globalThis, {
+		lynx: { __globalProps: { desktopElements: ["desktop-control"] } },
+		__InvokeUIMethod(
+			node: FakeElement,
+			method: string,
+			params: Record<string, unknown>,
+			reply: (result: { code: number; data: unknown }) => void,
+		) {
+			const outer = node.attributes.id === "outer";
+			if (method === "boundingClientRect") {
+				reply({
+					code: 0,
+					data: outer
+						? { left: 0, top: 20, width: 300, height: 200 }
+						: { left: 25, top: 70, width: 200, height: 80 },
+				});
+			} else if (method === "getScrollInfo") {
+				reply({ code: 0, data: { scrollX: 0, scrollY: 0 } });
+			} else {
+				expect(method).toBe("setScrollGeometry");
+				geometry.push(params);
+				reply({ code: 0, data: null });
+			}
+		},
+	});
+	const geometry: Record<string, unknown>[] = [];
+	const innerEvents: number[] = [];
+	const current = () => geometry.at(-1);
+	try {
+		root = setPage(page as never);
+		await render(
+			`<script>
+				let { onInner } = $props();
+				let shown = $state(true);
+			</script>
+			<view id="remove" ontap={() => (shown = false)} />
+			<scroll-view id="outer">
+				<scroll-view id="inner" onscroll={(event) => onInner(event.detail.scrollTop)}>
+					{#if shown}<desktop-control />{/if}
+				</scroll-view>
+			</scroll-view>`,
+			{ onInner: (offset: number) => innerEvents.push(offset) },
+		);
+		await Bun.sleep(0);
+		expect(current()).toEqual({ x: 0, y: 0, left: 25, top: 70, width: 200, height: 80 });
+
+		const outer = find(page, "outer");
+		const inner = find(page, "inner");
+		outer.events["bindEvent:scroll"]?.value({ detail: { scrollLeft: 10, scrollTop: 60 } });
+		inner.events["bindEvent:scroll"]?.value({ detail: { scrollLeft: 0, scrollTop: 40 } });
+		await Bun.sleep(0);
+		expect(current()).toEqual({ x: 10, y: 100, left: 15, top: 20, width: 200, height: 70 });
+		expect(innerEvents).toEqual([40]);
+
+		tap("remove");
+		await Bun.sleep(0);
+		expect(outer.events["bindEvent:scroll"]).toBeUndefined();
+		expect(inner.events["bindEvent:scroll"]).toBeDefined();
+	} finally {
+		Reflect.deleteProperty(host, "lynx");
+		Reflect.deleteProperty(host, "__InvokeUIMethod");
+	}
+});
+
 test("calls both handlers of a spread and an attribute, and drops them", async () => {
 	const calls: string[] = [];
 	const app = await render(

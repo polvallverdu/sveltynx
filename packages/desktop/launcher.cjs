@@ -53,6 +53,12 @@ app
 			]),
 		);
 		window.once("ready-to-show", () => window.show());
+		if (controls) {
+			window.on("resize", () => {
+				globalProps.desktopViewport = window.getContentSize();
+				window.setGlobalProps(globalProps);
+			});
+		}
 		window.on("--lynx-error", (...args) => console.error(...args));
 		if (!window.loadFile(config.bundle, { globalProps })) {
 			throw new Error(`Lynxtron could not load ${config.bundle}`);
