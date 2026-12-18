@@ -242,6 +242,7 @@ async function main(): Promise<void> {
 							path.join(host, "macos", "secure-store.mm"),
 							path.join(host, "macos", "sharing.mm"),
 							path.join(host, "macos", "image-picker.mm"),
+							path.join(host, "macos", "camera-sheet.mm"),
 							"-o",
 							controls,
 						],

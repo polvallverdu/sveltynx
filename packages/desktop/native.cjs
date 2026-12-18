@@ -36,7 +36,7 @@ function registerNativeModules(lynx, window, controls, globalProps = {}, config 
 		constants.FileSystem = fileSystem.constants;
 		modules.set("FileSystem", fileSystem);
 		if (controls?.pickFiles && controls.imagePicker) {
-			modules.set("ImagePicker", createImagePicker(controls, fileSystem));
+			modules.set("ImagePicker", createImagePicker(controls, fileSystem, window));
 		}
 		if (controls?.showSharing) {
 			const sharing = createSharing(window, controls, fileSystem);

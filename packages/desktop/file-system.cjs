@@ -268,6 +268,13 @@ function createFileSystem(window, controls, { bundle }) {
 		return hash.digest("hex");
 	}
 
+	async function createCacheFolder(prefix) {
+		const uri = pathToFileURL(path.join(locations.cache, `${prefix}-${randomUUID()}`));
+		const folder = await address(uri.href, true);
+		await fs.mkdir(folder);
+		return { folder, dispose: () => fs.rm(folder, { recursive: true, force: true }) };
+	}
+
 	async function pick(options) {
 		if (picking) return { files: [], dispose() {} };
 		picking = true;
@@ -284,9 +291,7 @@ function createFileSystem(window, controls, { bundle }) {
 				);
 			});
 			if (!paths.length) return { files: [], dispose() {} };
-			const picked = pathToFileURL(path.join(locations.cache, `picked-${randomUUID()}`));
-			const folder = await address(picked.href, true);
-			await fs.mkdir(folder);
+			const { folder, dispose } = await createCacheFolder("picked");
 			try {
 				const copied = [];
 				for (const file of paths) {
@@ -297,9 +302,9 @@ function createFileSystem(window, controls, { bundle }) {
 					await fs.copyFile(file, output);
 					copied.push(pathToFileURL(output).href);
 				}
-				return { files: copied, dispose: () => fs.rm(folder, { recursive: true, force: true }) };
+				return { files: copied, dispose };
 			} catch (error) {
-				await fs.rm(folder, { recursive: true, force: true });
+				await dispose();
 				throw error;
 			}
 		} finally {
@@ -338,6 +343,7 @@ function createFileSystem(window, controls, { bundle }) {
 		constants: { folders },
 		methods,
 		pick,
+		createCacheFolder,
 		async readableFile(uri) {
 			const file = await address(uri);
 			await needFile(file);

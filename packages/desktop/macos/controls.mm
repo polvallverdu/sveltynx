@@ -21,6 +21,7 @@ napi_value LocalAuthentication(napi_env env, napi_callback_info info);
 napi_value KeychainRequest(napi_env env, napi_callback_info info);
 napi_value KeychainBiometrics(napi_env env, napi_callback_info info);
 napi_value ImagePickerRequest(napi_env env, napi_callback_info info);
+napi_value ShowCamera(napi_env env, napi_callback_info info);
 napi_value ShowSharing(napi_env env, napi_callback_info info);
 napi_value CloseBrowserWindow(napi_env env, napi_callback_info info);
 
@@ -513,6 +514,7 @@ NAPI_MODULE_INIT() {
         {"legacyDigest", nullptr, LegacyDigest, nullptr, nullptr, nullptr, napi_default, nullptr},
         {"presentDatePicker", nullptr, PresentDatePicker, nullptr, nullptr, nullptr, napi_default, nullptr},
         {"dismissDatePicker", nullptr, DismissDatePicker, nullptr, nullptr, nullptr, napi_default, nullptr},
+        {"showCamera", nullptr, ShowCamera, nullptr, nullptr, nullptr, napi_default, nullptr},
         {"imagePicker", nullptr, ImagePickerRequest, nullptr, nullptr, nullptr, napi_default, nullptr},
         {"showSharing", nullptr, ShowSharing, nullptr, nullptr, nullptr, napi_default, nullptr},
         {"keychainRequest", nullptr, KeychainRequest, nullptr, nullptr, nullptr, napi_default, nullptr},
