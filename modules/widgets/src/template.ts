@@ -23,7 +23,7 @@ export type Placeholders<T> = [T] extends [readonly (infer Item)[]]
 	? ListPlaceholder<Item>
 	: [T] extends [Date]
 		? Placeholder<T>
-		: [T] extends [Record<string, unknown>]
+		: [T] extends [object]
 			? Placeholder<T> & { readonly [K in keyof T]-?: Placeholders<T[K]> }
 			: Placeholder<T>;
 /** A value now, or one that the data gives later. */
