@@ -20,6 +20,7 @@ const methods = [
 	"removeContactFromGroupAsync",
 	"writeContactToFileAsync",
 	"presentContactPickerAsync",
+	"presentFormAsync",
 ];
 
 function createContacts(window, controls, files, notify, share) {
@@ -27,15 +28,20 @@ function createContacts(window, controls, files, notify, share) {
 	const cache = fileURLToPath(files.constants.folders.cache);
 
 	async function call(method, args) {
-		if (method === "addContactAsync" || method === "updateContactAsync") {
-			const [contact, ...remaining] = args;
-			const image = contact?.image;
-			if (typeof image?.uri === "string" && !image.base64) {
-				const file = await files.readableFile(image.uri);
-				args = [{ ...contact, image: { validatedPath: file } }, ...remaining];
-			} else if (image?.validatedPath) {
-				args = [{ ...contact, image: { base64: image.base64 } }, ...remaining];
-			}
+		const index =
+			method === "addContactAsync" || method === "updateContactAsync"
+				? 0
+				: method === "presentFormAsync"
+					? 1
+					: -1;
+		const contact = args[index];
+		const image = contact?.image;
+		if (image && typeof image === "object") {
+			const parsed =
+				typeof image.uri === "string" && !image.base64
+					? { validatedPath: await files.readableFile(image.uri) }
+					: { base64: image.base64 };
+			args[index] = { ...contact, image: parsed };
 		}
 		return request({ method, args, cache });
 	}

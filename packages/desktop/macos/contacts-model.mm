@@ -260,9 +260,13 @@ void Apply(CNMutableContact* person, NSDictionary* details) {
             if (![record isKindOfClass:NSDictionary.class]) continue;
             id value = DecodeLabel(field, record);
             if (!value) continue;
-            NSString* label = Label(StringOption(record, @"label"));
+            NSString* displayLabel = StringOption(record, @"label");
             NSString* identifier = StringOption(record, @"id");
             CNLabeledValue* existing = identifier ? previous[identifier] : nil;
+            NSString* label = Label(displayLabel);
+            if (existing.label && [displayLabel isEqual:[CNLabeledValue localizedStringForLabel:existing.label]]) {
+                label = existing.label;
+            }
             [values addObject:existing ? [existing labeledValueBySettingLabel:label value:value]
                                        : [CNLabeledValue labeledValueWithLabel:label value:value]];
         }

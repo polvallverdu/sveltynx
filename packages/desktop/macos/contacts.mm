@@ -1,6 +1,7 @@
 #import <Contacts/Contacts.h>
 
 #include "cache-file.h"
+#include "contacts-form.h"
 #include "contacts-model.h"
 #include "contacts-picker.h"
 #include "window-request.h"
@@ -247,6 +248,56 @@ CNMutableGroup* FindGroup(id identifier, napi_threadsafe_function callback) {
     return [group mutableCopy];
 }
 
+void PresentForm(NSView* view, NSArray* args, napi_threadsafe_function callback) {
+    if (!RequirePermission(callback)) return;
+    NSString* identifier = Text(Argument(args, 0));
+    NSDictionary* input = Details(Argument(args, 1));
+    NSDictionary* options = Details(Argument(args, 2));
+    bool creating = !identifier || [options[@"isNew"] isEqual:@YES];
+    CNMutableContact* source = identifier ? FindContact(identifier, Descriptors(nil), callback) : nil;
+    if (identifier && !source) return;
+    CNMutableContact* person = creating ? [CNMutableContact new] : source;
+    if (creating && source) {
+        Apply(person, Serialize(source, nil, nil));
+        person.imageData = source.imageData;
+    }
+    Apply(person, input);
+    NSString* groupId = StringOption(options, @"groupId");
+    CNMutableGroup* group = groupId.length ? FindGroup(groupId, callback) : nil;
+    if (groupId.length && !group) return;
+    NSString* containerId = nil;
+    if (creating && group) {
+        NSError* error = nil;
+        NSPredicate* predicate = [CNContainer predicateForContainerOfGroupWithIdentifier:group.identifier];
+        containerId = [Store() containersMatchingPredicate:predicate error:&error].firstObject.identifier;
+        if (error) {
+            StoreError(callback, error);
+            return;
+        }
+    }
+
+    NSDictionary* snapshot = Serialize(person, nil, nil);
+    dispatch_async(dispatch_get_main_queue(), ^{
+        bool presented = ShowContactForm(view.window, snapshot, options, creating,
+            ^(NSDictionary* edits, FormSaved done) {
+                dispatch_async(StoreQueue(), ^{
+                    Apply(person, edits);
+                    CNSaveRequest* request = [CNSaveRequest new];
+                    if (creating) {
+                        [request addContact:person toContainerWithIdentifier:containerId];
+                        if (group) [request addMember:person toGroup:group];
+                    } else [request updateContact:person];
+                    NSError* error = nil;
+                    BOOL saved = [Store() executeSaveRequest:request error:&error];
+                    NSString* message = saved ? nil : error.localizedDescription ?: @"Could not save the contact";
+                    dispatch_async(dispatch_get_main_queue(), ^{ done(message); });
+                });
+            },
+            ^{ Reply(callback, nil); });
+        if (!presented) Fail(callback, @"ERR_CONTACTS_FORM", @"The window cannot present a contact form right now");
+    });
+}
+
 void SaveGroup(NSString* method, NSArray* args, napi_threadsafe_function callback) {
     bool creating = [method isEqual:@"createGroupAsync"];
     bool renaming = [method isEqual:@"updateGroupNameAsync"];
@@ -337,6 +388,8 @@ napi_value ContactsRequest(napi_env env, napi_callback_info info) {
     NSArray* args = List(options[@"args"]) ?: @[];
     if ([method isEqual:@"presentContactPickerAsync"]) {
         dispatch_async(dispatch_get_main_queue(), ^{ ShowContactPicker(view, cache, callback); });
+    } else if ([method isEqual:@"presentFormAsync"]) {
+        dispatch_async(StoreQueue(), ^{ PresentForm(view, args, callback); });
     } else dispatch_async(StoreQueue(), ^{ HandleRequest(method, args, cache, callback); });
     return nullptr;
 }
