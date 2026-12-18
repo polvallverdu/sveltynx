@@ -1,0 +1,2 @@
+# `sveltynx add all` copies them in before each build, so they are always the ones in packages/cli.
+src/lib/components/ui

@@ -1,0 +1,251 @@
+---
+/**
+ * An example that runs: its code, and the example itself in a frame from `examples/docs`. The code
+ * on the page is the file that runs, `examples/docs/src/demos/<name>.svelte`.
+ */
+import fs from "node:fs";
+import { Code } from "@astrojs/starlight/components";
+
+interface Props {
+	/** The file's name in `examples/docs/src/demos`, without `.svelte`. */
+	name: string;
+	/** The code's title. */
+	title?: string;
+	/** The least height of the example, in pixels, for dialogs and sheets that cover it. */
+	height?: number;
+}
+
+const { name, title = "src/routes/+page.svelte", height = 120 } = Astro.props;
+const file = new URL(`../../../examples/docs/src/demos/${name}.svelte`, import.meta.url);
+if (!fs.existsSync(file)) throw new Error(`There is no example "${name}" in examples/docs/src/demos`);
+const source = fs.readFileSync(file, "utf8").trimEnd();
+const label = Astro.locals.starlightRoute?.entry?.data?.title ?? name;
+---
+
+<figure class="sx-demo not-content" data-demo={name}>
+	<div class="sx-demo__stage">
+		<iframe
+			data-src={`/demos/${name}/`}
+			loading="lazy"
+			title={`${label}: the example, running`}
+			style={`height: ${height}px`}
+			data-min={height}></iframe>
+	</div>
+	<div class="sx-demo__bar">
+		<span class="sx-demo__note">Runs here: the website build of the same file</span>
+		<span class="sx-demo__actions">
+			<button type="button" class="sx-demo__button" data-edit aria-pressed="false">Edit</button>
+			<button type="button" class="sx-demo__button" data-reset hidden>Reset</button>
+			<a class="sx-demo__button" href={`/demos/${name}/`} target="_blank" rel="noopener">Open</a>
+		</span>
+	</div>
+	<div class="sx-demo__code" data-code>
+		<Code code={source} lang="svelte" title={title} />
+	</div>
+	<div class="sx-demo__editor" data-editor hidden>
+		<label class="sr-only" for={`sx-edit-${name}`}>The example's code</label>
+		<textarea id={`sx-edit-${name}`} spellcheck="false" autocapitalize="off" autocomplete="off" data-original={source}>{source}</textarea>
+		<p class="sx-demo__hint">
+			It runs as you type, only in this page. Imports from Svelte, the components, <code>@sveltynx/kit</code>,
+			<code>@sveltynx/dialogs</code> and <code>@sveltynx/haptics</code> work. A Tailwind class that no page of these
+			docs uses has no CSS here.
+		</p>
+	</div>
+</figure>
+
+<script>
+	type Frame = HTMLIFrameElement & { dataset: { src: string; min: string } };
+
+	const scheme = () => (document.documentElement.dataset.theme === "light" ? "light" : "dark");
+	const frames = () => [...document.querySelectorAll<Frame>(".sx-demo iframe")];
+	const send = (frame: Frame, message: unknown) =>
+		frame.contentWindow?.postMessage(message, location.origin);
+
+	for (const frame of frames()) {
+		if (!frame.src) frame.src = `${frame.dataset.src}?scheme=${scheme()}`;
+	}
+
+	// The frames say how tall they are, and when they are ready for the code being edited.
+	const pending = new Map<Window, string>();
+	addEventListener("message", (event) => {
+		if (event.origin !== location.origin) return;
+		const frame = frames().find((one) => one.contentWindow === event.source);
+		if (!frame) return;
+		if (event.data?.type === "sveltynx:height") {
+			frame.style.height = `${Math.max(Number(frame.dataset.min), event.data.height)}px`;
+		}
+		if (event.data?.type === "sveltynx:ready") {
+			send(frame, { type: "sveltynx:scheme", scheme: scheme() });
+			const code = pending.get(event.source as Window);
+			if (code) send(frame, { type: "sveltynx:code", code });
+		}
+	});
+
+	// Starlight's light and dark switch.
+	new MutationObserver(() => {
+		for (const frame of frames()) send(frame, { type: "sveltynx:scheme", scheme: scheme() });
+	}).observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
+
+	for (const demo of document.querySelectorAll<HTMLElement>(".sx-demo")) {
+		const frame = demo.querySelector<Frame>("iframe")!;
+		const edit = demo.querySelector<HTMLButtonElement>("[data-edit]")!;
+		const reset = demo.querySelector<HTMLButtonElement>("[data-reset]")!;
+		const code = demo.querySelector<HTMLElement>("[data-code]")!;
+		const editor = demo.querySelector<HTMLElement>("[data-editor]")!;
+		const field = editor.querySelector("textarea")!;
+		let timer = 0;
+
+		const run = () => {
+			if (frame.contentWindow) pending.set(frame.contentWindow, field.value);
+			send(frame, { type: "sveltynx:code", code: field.value });
+		};
+		const fit = () => {
+			field.style.height = "auto";
+			field.style.height = `${field.scrollHeight + 2}px`;
+		};
+
+		edit.addEventListener("click", () => {
+			const editing = editor.hidden;
+			if (editing) field.style.minHeight = `${code.offsetHeight}px`;
+			editor.hidden = !editing;
+			code.hidden = editing;
+			reset.hidden = !editing;
+			edit.textContent = editing ? "Done" : "Edit";
+			edit.setAttribute("aria-pressed", String(editing));
+			if (editing) {
+				fit();
+				field.focus();
+			}
+		});
+		reset.addEventListener("click", () => {
+			field.value = field.dataset.original ?? "";
+			fit();
+			run();
+		});
+		field.addEventListener("input", () => {
+			fit();
+			clearTimeout(timer);
+			timer = window.setTimeout(run, 400);
+		});
+		// Tab puts a tab in the code. Escape, then Tab, leaves the field, as in other code editors.
+		let escaped = false;
+		field.addEventListener("keydown", (event) => {
+			if (event.key === "Escape") escaped = true;
+			else if (event.key === "Tab" && !escaped && !event.shiftKey) {
+				event.preventDefault();
+				document.execCommand("insertText", false, "\t");
+			} else escaped = false;
+		});
+	}
+</script>
+
+<style is:global>
+	.sx-demo {
+		margin-block: var(--sx-space-6);
+		border: 1px solid var(--sx-border);
+		border-radius: var(--sx-radius-xl);
+		background: var(--sx-card);
+		box-shadow: var(--sx-shadow);
+		overflow: hidden;
+	}
+	.sx-demo__stage {
+		background-color: var(--sx-stage);
+		background-image: radial-gradient(var(--sx-stage-dot) 1px, transparent 1px);
+		background-size: 16px 16px;
+		padding: var(--sx-space-4);
+	}
+	.sx-demo__stage iframe {
+		display: block;
+		width: 100%;
+		max-width: 26rem;
+		margin-inline: auto;
+		border: 1px solid var(--sx-border);
+		border-radius: var(--sx-radius-lg);
+		background: var(--sx-bg);
+		color-scheme: normal;
+		transition: height var(--sx-duration) var(--sx-ease);
+	}
+	.sx-demo__bar {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		justify-content: space-between;
+		gap: var(--sx-space-2);
+		padding: var(--sx-space-2) var(--sx-space-3);
+		border-block: 1px solid var(--sx-border);
+		background: var(--sx-card-raised);
+		font-size: var(--sl-text-xs);
+	}
+	.sx-demo__note {
+		color: var(--sx-muted-fg);
+	}
+	.sx-demo__actions {
+		display: flex;
+		gap: var(--sx-space-1);
+	}
+	.sx-demo__button {
+		display: inline-flex;
+		align-items: center;
+		height: 1.875rem;
+		padding-inline: var(--sx-space-3);
+		border: 1px solid var(--sx-border);
+		border-radius: var(--sx-radius-sm);
+		background: var(--sx-card);
+		color: var(--sx-fg);
+		font: inherit;
+		font-weight: 550;
+		text-decoration: none;
+		cursor: pointer;
+		transition: background-color var(--sx-duration) var(--sx-ease), border-color var(--sx-duration) var(--sx-ease);
+	}
+	.sx-demo__button:hover {
+		border-color: var(--sx-border-strong);
+		background: var(--sx-muted);
+	}
+	.sx-demo__button[aria-pressed="true"] {
+		border-color: var(--sx-primary);
+		color: var(--sx-link);
+	}
+	.sx-demo__button[hidden] {
+		display: none;
+	}
+	.sx-demo__code .expressive-code {
+		margin: 0;
+	}
+	.sx-demo__code .expressive-code .frame,
+	.sx-demo__code .expressive-code figure {
+		border-radius: 0 !important;
+		border: 0 !important;
+		box-shadow: none !important;
+	}
+	.sx-demo__code .expressive-code pre {
+		border: 0 !important;
+		max-height: 32rem;
+	}
+	.sx-demo__editor textarea {
+		display: block;
+		width: 100%;
+		border: 0;
+		padding: var(--sx-space-4);
+		background: var(--sx-code-bg);
+		color: var(--sx-fg);
+		font-family: var(--sx-font-mono);
+		font-size: var(--sl-text-code);
+		line-height: 1.65;
+		tab-size: 4;
+		white-space: pre;
+		overflow: auto;
+		resize: vertical;
+	}
+	.sx-demo__editor textarea:focus-visible {
+		outline-offset: -2px;
+		border-radius: 0;
+	}
+	.sx-demo__hint {
+		margin: 0;
+		padding: var(--sx-space-2) var(--sx-space-3);
+		border-top: 1px solid var(--sx-border);
+		font-size: var(--sl-text-xs);
+		color: var(--sx-muted-fg);
+	}
+</style>

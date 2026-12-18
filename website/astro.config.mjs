@@ -5,16 +5,58 @@ import starlightLinksValidator from "starlight-links-validator";
 const repo = "https://github.com/polvallverdu/sveltynx";
 
 // There is no `site` yet, because the site has no address. Every link is a path, so none is needed.
+/** `astro dev` serves `public/demos/x/index.html` only by its whole name. A host serves it at `/demos/x/`. */
+const demoIndexes = {
+	name: "demo-indexes",
+	configureServer(server) {
+		server.middlewares.use((request, _response, next) => {
+			const url = new URL(request.url ?? "/", "http://localhost");
+			if (url.pathname.startsWith("/demos/") && url.pathname.endsWith("/")) {
+				request.url = `${url.pathname}index.html${url.search}`;
+			}
+			next();
+		});
+	},
+};
+
 export default defineConfig({
-	vite: { environments: { prerender: { resolve: { external: ["satteri"] } } } },
+	vite: {
+		plugins: [demoIndexes],
+		environments: { prerender: { resolve: { external: ["satteri"] } } },
+	},
 	integrations: [
 		starlight({
 			title: "Sveltynx",
 			description: "Svelte on Lynx: one app for phones and the web.",
 			favicon: "/favicon.svg",
+			logo: { src: "./src/assets/brand/mark.svg", alt: "" },
 			social: [{ icon: "github", label: "GitHub", href: repo }],
 			editLink: { baseUrl: `${repo}/edit/main/website/` },
-			customCss: ["./src/styles/custom.css"],
+			customCss: ["./src/styles/tokens.css", "./src/styles/custom.css"],
+			// Code blocks take the tokens of tokens.css.
+			expressiveCode: {
+				themes: ["github-dark-default", "github-light-default"],
+				useStarlightDarkModeSwitch: true,
+				styleOverrides: {
+					borderRadius: "var(--sx-radius-lg)",
+					borderColor: "var(--sx-border)",
+					codeBackground: "var(--sx-code-bg)",
+					codeFontFamily: "var(--sx-font-mono)",
+					uiFontFamily: "var(--sx-font-sans)",
+					codeLineHeight: "1.65",
+					frames: {
+						editorTabBarBackground: "var(--sx-code-bar)",
+						editorActiveTabBackground: "var(--sx-code-bg)",
+						editorActiveTabIndicatorTopColor: "var(--sx-primary)",
+						editorActiveTabIndicatorBottomColor: "transparent",
+						editorTabBarBorderBottomColor: "var(--sx-border)",
+						terminalTitlebarBackground: "var(--sx-code-bar)",
+						terminalTitlebarBorderBottomColor: "var(--sx-border)",
+						terminalBackground: "var(--sx-code-bg)",
+						frameBoxShadowCssValue: "none",
+					},
+				},
+			},
 			plugins: [starlightLinksValidator()],
 			sidebar: [
 				{

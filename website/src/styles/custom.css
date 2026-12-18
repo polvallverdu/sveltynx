@@ -1,44 +1,226 @@
-/* The accent is the template's `--primary`: #c2410c in light and #f97316 in dark. */
+/*
+ * The site's look. Colors, radii, spaces and fonts come from tokens.css; this file only uses them.
+ */
+
+/* Starlight's variables, from the tokens. */
 :root {
-	--sl-font: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
-	--sl-font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-	--sl-color-accent-low: #ffedd5;
-	--sl-color-accent: #c2410c;
-	--sl-color-accent-high: #9a3412;
+	--sl-font: var(--sx-font-sans);
+	--sl-font-mono: var(--sx-font-mono);
+
+	--sl-color-white: var(--sx-fg);
+	--sl-color-gray-1: var(--sx-zinc-200);
+	--sl-color-gray-2: var(--sx-zinc-300);
+	--sl-color-gray-3: var(--sx-zinc-400);
+	--sl-color-gray-4: var(--sx-zinc-500);
+	--sl-color-gray-5: var(--sx-zinc-700);
+	--sl-color-gray-6: var(--sx-zinc-800);
+	--sl-color-black: var(--sx-bg);
+
+	--sl-color-accent-low: var(--sx-ember-950);
+	--sl-color-accent: var(--sx-ember-500);
+	--sl-color-accent-high: var(--sx-ember-300);
+
+	--sl-color-text: var(--sx-text);
+	--sl-color-text-accent: var(--sx-link);
+	--sl-color-bg-nav: var(--sx-glass);
+	--sl-color-bg-sidebar: var(--sx-bg);
+	--sl-color-bg-inline-code: var(--sx-muted);
+	--sl-color-hairline: var(--sx-border);
+	--sl-color-hairline-light: var(--sx-border);
+	--sl-color-hairline-shade: var(--sx-border);
+	--sl-color-backdrop-overlay: rgba(9, 9, 11, 0.6);
+
+	--sl-text-h1: 2.5rem;
+	--sl-text-h2: 1.625rem;
+	--sl-text-h3: 1.25rem;
+	--sl-text-h4: 1.0625rem;
+	--sl-line-height: 1.7;
+	--sl-line-height-headings: 1.2;
+	--sl-nav-height: 3.75rem;
+	--sl-content-width: 46rem;
 }
 
 :root[data-theme="light"] {
-	--sl-color-accent-low: #ffedd5;
-	--sl-color-accent: #c2410c;
-	--sl-color-accent-high: #9a3412;
+	--sl-color-white: var(--sx-fg);
+	--sl-color-gray-1: var(--sx-zinc-900);
+	--sl-color-gray-2: var(--sx-zinc-700);
+	--sl-color-gray-3: var(--sx-zinc-600);
+	--sl-color-gray-4: var(--sx-zinc-500);
+	--sl-color-gray-5: var(--sx-zinc-200);
+	--sl-color-gray-6: var(--sx-zinc-100);
+	--sl-color-gray-7: var(--sx-zinc-50);
+	--sl-color-black: var(--sx-bg);
+
+	--sl-color-accent-low: var(--sx-ember-100);
+	--sl-color-accent: var(--sx-ember-700);
+	--sl-color-accent-high: var(--sx-ember-800);
+	--sl-color-text-accent: var(--sx-link);
+	--sl-color-backdrop-overlay: rgba(255, 255, 255, 0.6);
 }
 
-:root[data-theme="dark"] {
-	--sl-color-accent-low: #431407;
-	--sl-color-accent: #f97316;
-	--sl-color-accent-high: #fdba74;
+body {
+	-webkit-font-smoothing: antialiased;
+	-moz-osx-font-smoothing: grayscale;
+	text-rendering: optimizeLegibility;
+	font-feature-settings: "cv11", "ss01";
 }
 
-/* A screenshot of a component, on its own line, with its caption below. */
-.sl-markdown-content figure {
-	margin: 1.5rem 0;
+::selection {
+	background: var(--sx-primary-soft);
+	color: var(--sx-fg);
 }
-.sl-markdown-content figure img {
-	max-width: 100%;
-	height: auto;
-	border: 1px solid var(--sl-color-gray-5);
-	border-radius: 0.5rem;
+
+/* Focus: a ring a keyboard can always see, never on a mouse click. */
+:focus-visible {
+	outline: 2px solid var(--sx-ring);
+	outline-offset: 2px;
+	border-radius: var(--sx-radius-xs);
 }
-.sl-markdown-content figcaption {
-	margin-top: 0.5rem;
+
+@media (prefers-reduced-motion: reduce) {
+	*,
+	*::before,
+	*::after {
+		animation-duration: 0.01ms !important;
+		animation-iteration-count: 1 !important;
+		transition-duration: 0.01ms !important;
+		scroll-behavior: auto !important;
+	}
+}
+
+/* The header is glass: translucent, and what scrolls under it is blurred. */
+.page > .header {
+	background-color: var(--sx-glass);
+	border-bottom: 1px solid var(--sx-border);
+	-webkit-backdrop-filter: saturate(180%) blur(var(--sx-blur));
+	backdrop-filter: saturate(180%) blur(var(--sx-blur));
+}
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+	.page > .header {
+		background-color: var(--sx-bg);
+	}
+}
+.site-title {
+	gap: var(--sx-space-2);
+	font-size: 1.125rem;
+	font-weight: var(--sx-weight-heading);
+	letter-spacing: var(--sx-tracking-tight);
+	color: var(--sx-fg);
+}
+.site-title img {
+	height: 1.75rem;
+	width: auto;
+}
+
+/* The sidebar: quiet, and the page you are on is a soft pill. */
+.sidebar-pane {
+	border-inline-end: 1px solid var(--sx-border);
+}
+.sidebar-content a {
+	border-radius: var(--sx-radius-sm);
+	transition: background-color var(--sx-duration) var(--sx-ease), color var(--sx-duration) var(--sx-ease);
+}
+.sidebar-content a:hover {
+	background-color: var(--sx-muted);
+	color: var(--sx-fg);
+}
+.sidebar-content a[aria-current="page"],
+.sidebar-content a[aria-current="page"]:hover,
+.sidebar-content a[aria-current="page"]:focus {
+	background-color: var(--sx-primary-soft);
+	color: var(--sx-link);
+	font-weight: 600;
+}
+.sidebar-content .group-label .large {
 	font-size: var(--sl-text-sm);
-	color: var(--sl-color-gray-2);
+	font-weight: 650;
+	color: var(--sx-fg);
+}
+
+/* Headings. */
+.sl-markdown-content :is(h1, h2, h3, h4, h5),
+h1#_top {
+	color: var(--sx-fg);
+	font-weight: var(--sx-weight-heading);
+	letter-spacing: var(--sx-tracking-tight);
+}
+h1#_top {
+	letter-spacing: var(--sx-tracking-tighter);
+}
+.sl-markdown-content h2 {
+	margin-top: var(--sx-space-12);
+	padding-top: var(--sx-space-2);
+}
+.content-panel + .content-panel {
+	border-top-color: var(--sx-border);
+}
+
+/* Links. */
+.sl-markdown-content a:not(:where(.not-content *)) {
+	color: var(--sx-link);
+	text-decoration-thickness: 1px;
+	text-underline-offset: 0.2em;
+	text-decoration-color: color-mix(in srgb, currentColor 40%, transparent);
+	transition: text-decoration-color var(--sx-duration) var(--sx-ease);
+}
+.sl-markdown-content a:not(:where(.not-content *)):hover {
+	text-decoration-color: currentColor;
+}
+
+/* Inline code. */
+.sl-markdown-content :not(pre) > code {
+	border: 1px solid var(--sx-border);
+	border-radius: var(--sx-radius-xs);
+	padding: 0.1em 0.35em;
+	font-size: 0.875em;
+	color: var(--sx-fg);
+}
+
+/* Cards and link cards. */
+.card,
+.sl-link-card {
+	border: 1px solid var(--sx-border) !important;
+	border-radius: var(--sx-radius-xl);
+	background: var(--sx-card);
+	box-shadow: var(--sx-shadow);
+	transition: border-color var(--sx-duration) var(--sx-ease), transform var(--sx-duration) var(--sx-ease);
+}
+.sl-link-card:hover {
+	border-color: var(--sx-primary) !important;
+	transform: translateY(-1px);
+}
+.card .title {
+	font-weight: var(--sx-weight-heading);
+	letter-spacing: var(--sx-tracking-tight);
+	color: var(--sx-fg);
+}
+.card .icon {
+	color: var(--sx-primary);
+	background: var(--sx-primary-soft);
+	border: none;
+	border-radius: var(--sx-radius-sm);
+}
+
+/* Asides. */
+.starlight-aside {
+	border-radius: var(--sx-radius-lg);
+	border-inline-start-width: 3px;
 }
 
 /* Wide tables scroll inside their own box, never the page. */
 .sl-markdown-content table {
 	display: block;
 	overflow-x: auto;
+	border-collapse: separate;
+	border-spacing: 0;
+}
+.sl-markdown-content :is(th, td) {
+	border-bottom: 1px solid var(--sx-border);
+}
+.sl-markdown-content th {
+	color: var(--sx-fg);
+	font-weight: 600;
+	background: var(--sx-card-raised);
 }
 @media (max-width: 50rem) {
 	.sl-markdown-content :is(th, td) {
@@ -49,13 +231,64 @@
 	}
 }
 
-/* The phone's screenshot on the home page. */
+/* Buttons of the home page's hero and elsewhere. */
+.sl-link-button {
+	border-radius: var(--sx-radius-lg) !important;
+	font-weight: 600;
+	transition: transform var(--sx-duration) var(--sx-ease), background-color var(--sx-duration) var(--sx-ease);
+}
+.sl-link-button.primary {
+	background: var(--sx-primary) !important;
+	border-color: var(--sx-primary) !important;
+	color: var(--sx-primary-fg) !important;
+}
+.sl-link-button:active {
+	transform: scale(0.98);
+}
+
+/* The home page: a warm glow behind the hero. */
+[data-has-hero] .main-frame {
+	background:
+		radial-gradient(60rem 28rem at 70% -6rem, var(--sx-glow), transparent 70%),
+		radial-gradient(40rem 20rem at 0% 0%, color-mix(in srgb, var(--sx-glow) 50%, transparent), transparent 70%);
+}
+.hero h1 {
+	font-size: clamp(2.5rem, 6vw, 4rem);
+	line-height: 1.05;
+	letter-spacing: var(--sx-tracking-tighter);
+	font-weight: 700;
+}
+.hero .tagline {
+	color: var(--sx-text);
+	max-width: 36rem;
+}
+.hero img {
+	filter: drop-shadow(0 20px 40px var(--sx-glow));
+}
+
+/* A picture or a screenshot on its own line, with its caption below. */
+.sl-markdown-content figure {
+	margin: var(--sx-space-6) 0;
+}
+.sl-markdown-content figure img {
+	max-width: 100%;
+	height: auto;
+	border: 1px solid var(--sx-border);
+	border-radius: var(--sx-radius-lg);
+}
+.sl-markdown-content figcaption,
+.sx-caption {
+	margin-top: var(--sx-space-2);
+	font-size: var(--sl-text-sm);
+	color: var(--sx-muted-fg);
+}
+
 img.phone {
 	display: block;
 	max-width: 100%;
 	height: auto;
-	border: 1px solid var(--sl-color-gray-5);
-	border-radius: 0.5rem;
+	border: 1px solid var(--sx-border);
+	border-radius: var(--sx-radius-xl);
 }
 
 .only-dark {

@@ -12,3 +12,4 @@ test-results
 .data
 /examples/*/build
 .astro
+/website/public/demos
