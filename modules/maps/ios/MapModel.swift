@@ -210,11 +210,18 @@ extension UIColor {
 	}
 }
 
-/// Google's zoom levels and the width that MapKit shows, in degrees of longitude.
-func longitudeDelta(zoom: Double, width: Double) -> Double {
-	360 * max(width, 1) / (256 * pow(2, zoom))
-}
-
+/// Converts MapKit's visible longitude span to Google's zoom levels.
 func zoomOf(longitudeDelta delta: Double, width: Double) -> Double {
 	log2(360 * max(width, 1) / (256 * max(delta, 1e-9)))
+}
+
+/// Map SDKs add their own tap recognizers. Let both see a single tap.
+final class MapTapDelegate: NSObject, UIGestureRecognizerDelegate {
+	static let shared = MapTapDelegate()
+
+	func gestureRecognizer(
+		_ gesture: UIGestureRecognizer, shouldRecognizeSimultaneouslyWith other: UIGestureRecognizer
+	) -> Bool {
+		true
+	}
 }

@@ -170,7 +170,7 @@ final class MapHost: UIView, MapEvents {
 
 /// MapLibre when the app chose it, as only then is it linked. Apple's map otherwise.
 @MainActor private func makeEngine(events: MapEvents, camera: CameraData?) -> MapEngine {
-	#if canImport(MapLibre)
+	#if SVELTYNX_MAPLIBRE
 		return MapLibreEngine(events: events, camera: camera)
 	#else
 		return AppleEngine(events: events, camera: camera)

@@ -9,7 +9,7 @@
 	} from '@sveltynx/maps';
 	import Button from '#lib/components/ui/Button.svelte';
 	import Checks from '#lib/Checks.svelte';
-	import { equal, waitFor } from '#lib/checks.ts';
+	import { equal, reportCheck, waitFor } from '#lib/checks.ts';
 
 	const BARCELONA = { latitude: 41.3874, longitude: 2.1686 };
 	const SAGRADA = { latitude: 41.4036, longitude: 2.1744 };
@@ -31,7 +31,7 @@
 	const last = () => moves[moves.length - 1];
 	const tapped = (what: string) => {
 		taps = [...taps, what];
-		console.info(`CHECK NOTE maps tap ${what}`);
+		reportCheck(`CHECK NOTE maps tap ${what}`);
 	};
 
 	const checks = {
@@ -43,7 +43,7 @@
 			await map?.setCameraPosition({ coordinates: SAGRADA, zoom: 15, duration: 400 });
 			await waitFor('the move', () => near(last()?.coordinates, SAGRADA) && Math.abs((last()?.zoom ?? 0) - 15) < 0.01);
 			const count = moves.length;
-			console.info(`CHECK NOTE maps: ${count} camera events for a 400 ms move, latitudeDelta ${last()?.latitudeDelta.toFixed(4)}`);
+			reportCheck(`CHECK NOTE maps: ${count} camera events for a 400 ms move, latitudeDelta ${last()?.latitudeDelta.toFixed(4)}`);
 			// At most 10 a second, and the last when it stops.
 			equal(count <= 7, true);
 		},
@@ -99,7 +99,7 @@
 		uiSettings={{ compassEnabled: true }}
 		onmaploaded={() => {
 			isLoaded = true;
-			console.info('CHECK NOTE maps loaded');
+			reportCheck('CHECK NOTE maps loaded');
 		}}
 		oncameramove={(event) => moves.push(event)}
 		onmarkerclick={(marker) => tapped(`marker ${marker.id}`)}

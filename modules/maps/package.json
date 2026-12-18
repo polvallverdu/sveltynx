@@ -38,7 +38,8 @@
           "products": [
             "MapLibre"
           ],
-          "when": "maps.ios=maplibre"
+          "when": "maps.ios=maplibre",
+          "define": "SVELTYNX_MAPLIBRE"
         }
       ]
     }

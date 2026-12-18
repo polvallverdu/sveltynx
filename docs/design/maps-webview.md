@@ -5,7 +5,7 @@ A design, written on 18 December 2026, before any of it is built.
 How sure each statement is:
 
 - **[source]**: read in source code or official docs.
-- **[measured]**: built or run, on Linux and the Android emulator.
+- **[measured]**: built or run on the named platform.
 - **[assumed]**: known from experience or worked out, and not checked. The step that builds it has
   to.
 
@@ -139,7 +139,7 @@ is measured as it is **[source]**. The key goes into the manifest as
 `MKMarkerAnnotationView` for markers (title, tint, SF Symbol, picture), overlays for the rest.
 
 **iOS, MapLibre.** The `MapLibre` Swift package 7.1.0 (BSD-2), linked only when chosen. Same
-approach as Android.
+approach as Android. The framework requires iOS 15.5 or later.
 
 **The web.** MapLibre GL JS (BSD-3) or the Maps JavaScript API, loaded with `import()` when the
 first map appears, so a page without a map loads neither. On the server the component renders an
@@ -350,7 +350,23 @@ already. Measured like the maps.
   emulator is slow for everything; the maps add little to it. A phone with a GPU will tell more.
 - Google's map on Android is built with a placeholder key and compiles; it is not run, as it needs a
   real key. Without a key the build stops with the message.
-- iOS is written for both packages and built on the Mac in one turn, see the notes of that turn.
+- **iOS.** Release builds on an iPhone 17 Pro Simulator (iOS 26.5) passed all 10 WebView checks
+  and all 7 map checks on each engine. Both maps drew dark tiles, three pins after the update, a
+  line, a polygon and a circle. Marker, polygon, circle and empty-map taps reached the page on
+  both. The new window opened Safari, the 1 KB download opened the share sheet, and the file
+  input opened the Files picker. The Simulator refused the telephone link.
+  MapKit now takes the camera width in projected map points. SwiftPM sets a compiler condition
+  when it links MapLibre, so switching engines also recompiles the Swift code that picks one.
+  MapLibre uses its native expression initializer, reports immediate camera changes and lets
+  its own gestures and the page's tap recognizer run together. The 400 ms camera request gave
+  two events on Apple's map and five on MapLibre. Apple's region update came back immediately. WebKit reads the title from the
+  finished document, and the native Svelte wrapper converts Lynx's numeric history flags to
+  booleans. Incognito keeps its own cookies even with cookie sharing enabled.
+  Eight flings per engine with three maps and a web view mostly scrolled steadily, with brief
+  pauses in both captures. In 30 fps screen recordings, the median gap between visibly changed
+  frames during the swipes was 33 ms on both engines. The largest gaps were 100 ms for Apple
+  Maps and 133 ms for MapLibre. The Animation Hitches instrument does not support the Simulator,
+  so these numbers describe the recordings.
 
 ## Links
 
