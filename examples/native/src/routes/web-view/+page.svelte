@@ -25,8 +25,8 @@
 	let view = $state.raw<WebView>();
 	let key = 0;
 
-	const record = (type: string) => (event: { nativeEvent: Record<string, unknown> }) => {
-		seen.push({ type, detail: event.nativeEvent });
+	const record = (type: string) => (event: { nativeEvent: object }) => {
+		seen.push({ type, detail: event.nativeEvent as Record<string, unknown> });
 		console.info(`CHECK NOTE web-view ${type} ${JSON.stringify(event.nativeEvent).slice(0, 160)}`);
 	};
 	/** Shows a new view with these props, and forgets what the last one did. */

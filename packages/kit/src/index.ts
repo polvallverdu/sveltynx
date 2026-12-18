@@ -69,13 +69,9 @@ export function sveltynx() {
 	return {
 		name: "sveltynx",
 		enforce: "pre" as const,
-		async config({ root = process.cwd() }: { root?: string }) {
+		config({ root = process.cwd() }: { root?: string }) {
 			const { ours, users } = modules(root);
-			return {
-				// What `@sveltynx/maps` draws with on the website, from sveltynx.config.js.
-				...(ours.includes("maps") && {
-					define: { __SVELTYNX_MAPS__: JSON.stringify(await webMaps(root)) },
-				}),
+			const config = {
 				// As in the phone's build, a package made for `expo-sqlite` gets `@sveltynx/sqlite`. It comes
 				// from the app, as that package does not have it.
 				resolve: {
@@ -112,6 +108,13 @@ export function sveltynx() {
 					],
 				},
 			};
+			// What `@sveltynx/maps` draws with on the website, from sveltynx.config.js. Only then does
+			// the hook wait, to read it.
+			if (!ours.includes("maps")) return config;
+			return webMaps(root).then((maps) => ({
+				...config,
+				define: { __SVELTYNX_MAPS__: JSON.stringify(maps) },
+			}));
 		},
 		/** Puts the phone's bundle on the website, where installed apps look for a newer one. */
 		generateBundle(this: PluginContext) {

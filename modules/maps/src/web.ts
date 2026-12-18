@@ -1,5 +1,5 @@
 import { type PermissionResponse, PermissionStatus } from "sveltynx/module";
-import type { MapViewComponent } from "./types.js";
+import type { MapViewComponent, MapView as MapViewInstance } from "./types.js";
 import View from "./web/MapView.svelte";
 
 export { PermissionStatus } from "sveltynx/module";
@@ -7,6 +7,8 @@ export * from "./types.js";
 
 /** A map: MapLibre GL JS, or Google's when `maps.web` in sveltynx.config.js says `"google"`. */
 export const MapView = View as unknown as MapViewComponent;
+/** What `bind:this` gives. */
+export type MapView = MapViewInstance;
 
 export const AppleMaps = { View: MapView };
 export const GoogleMaps = { View: MapView };
