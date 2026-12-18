@@ -6,7 +6,7 @@ The launcher reads `server` from `sveltynx.config.js`. It keeps app settings, lo
 
 ## macOS port status
 
-- AppKit buttons and text fields are live Lynx native elements. AppKit events reached main-thread Svelte in the test gallery. The shell reads the system appearance and scroller style at launch.
+- AppKit buttons and text fields are live Lynx native elements. AppKit events reached main-thread Svelte in the test gallery. The shell reads the system appearance and scroller style at launch. In a nested scroll view probe, scrolling by 118 px left the AppKit button at its original window-relative frame. This host adds native views to the Lynx window content view, and Lynxtron 0.0.34 did not send another layout callback on scroll. `boundingClientRect` also returned the original control frame after scrolling. Embedded controls need scroll tracking and ancestor clipping.
 - Async native module calls and events run through Lynxtron's Node bridge. Synchronous application and device metadata use the startup props. Locale and calendar snapshots also update while a Svelte subscriber is active. Preserving mutable synchronous APIs and shared native object semantics requires a separate runtime integration.
 - Native alerts and dismissal were verified with Notes. Action sheets and popup menus have host implementations. Date/time pickers and anchored menu positioning are pending.
 - Clipboard text, image, URL and change methods have host implementations. Clipboard events were verified with an isolated fixture. HTML plain-text fallback, browser parity options and real pasteboard integration tests are pending.
