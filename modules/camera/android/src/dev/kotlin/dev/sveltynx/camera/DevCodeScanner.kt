@@ -3,7 +3,6 @@ package dev.sveltynx.camera
 import android.Manifest
 import android.content.pm.PackageManager
 import android.graphics.Color
-import android.util.Log
 import android.view.Gravity
 import android.widget.FrameLayout
 import android.widget.TextView
@@ -80,16 +79,13 @@ class DevCodeScanner : CodeScanner {
 		close.setOnClickListener { finish(null, null) }
 
 		var scanner: Scanner? = null
-		var frames = 0
 		frames.setAnalyzer(thread) { frame ->
 			frame.use {
 				if (isOver.get()) return@use
 				try {
 					val reader = scanner ?: createScanner(activity, setOf("qr"))?.also { scanner = it }
 						?: return@use finish(null, "The app has no code scanner: media.scanner is off in its config. Type the address.")
-					val codes = reader.read(frame)
-					if (++frames % 30 == 1) Log.d("sveltynx-dev", "Frame $frames, ${frame.width}x${frame.height}: ${codes.size} codes")
-					codes.firstOrNull()?.let {
+					reader.read(frame).firstOrNull()?.let {
 						reader.close()
 						finish(it.data, null)
 					}

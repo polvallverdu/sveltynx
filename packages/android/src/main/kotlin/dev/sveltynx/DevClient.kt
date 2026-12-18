@@ -2,6 +2,7 @@ package dev.sveltynx
 
 import android.app.Application
 import android.content.Intent
+import android.content.pm.ApplicationInfo
 import android.view.MotionEvent
 import android.widget.FrameLayout
 import com.lynx.tasm.LynxError
@@ -60,6 +61,7 @@ internal fun devClient(host: DevHost): DevClient? = runCatching {
 
 /** Before Lynx starts: the inspector has to be set up first. Nothing in a release build. */
 internal fun prepareDevTools(app: Application) {
+	if (app.applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE == 0) return
 	runCatching {
 		Class.forName("dev.sveltynx.dev.Inspector").getMethod("prepare", Application::class.java).invoke(null, app)
 	}

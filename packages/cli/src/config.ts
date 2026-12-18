@@ -113,7 +113,7 @@ export interface Config {
 		playStoreUrl?: string;
 		/**
 		 * Lynx DevTool in the debug build, for its desktop app over USB. It makes the debug build about
-		 * 40 MB bigger. A release build never has it.
+		 * 110 MB bigger. A release build never has it.
 		 */
 		inspector?: boolean;
 	};

@@ -95,7 +95,7 @@ It has:
 
 Lynx has a desktop DevTool. On Android it is two libraries, `lynx-devtool` and
 `lynx-service-devtool`, and a call before Lynx starts [source]. They bring V8 and a router for the
-desktop app, which is several megabytes. They go only into debug builds. On iOS Lynx comes from Swift
+desktop app. They go only into debug builds. On iOS Lynx comes from Swift
 Package Manager, and the DevTool is only in CocoaPods [source], so iOS has no inspector for now.
 
 ## The error screen
@@ -171,4 +171,30 @@ Android for trying things: scan another project's code from its launcher.
 
 ## What building it changed
 
-To be written when it is built.
+Built and run on the Android emulator on 18 December 2026 **[measured]**:
+
+- The whole path works: `sveltynx dev` prints the code; the app found the server over USB
+  (`adb reverse`) and, from a `sveltynx-dev://` link, at `10.0.2.2`, the emulator's address for the
+  computer, which stands in for the Wi-Fi. A save with an error showed the red screen with the line
+  and the lines around it; the next save loaded the page again. A native package added to the
+  project showed "Build the app again" with its name. The menu opened with the menu key; Reload,
+  Go home, the performance bar and an item of the page's own worked. The `dev-client` page passed.
+- **The scanner reads no code from the emulator's camera.** Frames reach zxing-cpp at 640×480, and it
+  finds nothing in them; `@sveltynx/camera`'s own `CameraView` finds nothing in the same picture
+  either, also mirrored. Our emulators show a picture file as the camera, not Google's virtual scene.
+  The launcher's scanner is the same code as the camera's, so it needs a real phone to be shown.
+- **Release builds**: `examples/notes`, built with this branch and with main. The APKs have the same
+  size, 48,201,557 bytes; the code in them is 2.6 kB smaller with this branch, as the dev server
+  moved to the debug source set. Neither has the `sveltynx-dev` link. Cold start, 10 times each on
+  a shared emulator: a median of 963 ms with this branch and 905 ms with main, with spreads of 709 to
+  1,170 and 715 to 1,359 ms. That is within what this machine varies; a release build does no more
+  work than before.
+- **The inspector** makes the debug APK of `examples/notes` 173 MB instead of 62 MB: Lynx DevTool has
+  27 MB of native code for each of four kinds of processor, and V8. So it is off until
+  `android.inspector` asks for it. Whether the desktop app connects was not tried: it needs a
+  desktop with Lynx DevTool and a phone on USB.
+- A page's own items in the menu come through a native module, `DevMenu`, which only the debug build
+  declares. `@sveltynx/dev-client` has `expo-dev-client`'s functions on top, and
+  `isDevelopmentBuild()`. Expo's `setToolsButtonVisible` is left out: there is no floating button.
+- `$app/environment` does not exist on the phone. The page uses `import.meta.env.DEV`, which Rspeedy
+  and Vite both define.
