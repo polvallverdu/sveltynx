@@ -42,6 +42,6 @@ The CLI selects Lynxtron's release runtime for packaging. Set `LYNXTRON_RUNTIME_
 - Brightness controls dimming inside the current AppKit window. Notes verified overlay geometry after resizing, keyboard focus and hit testing, change listeners, and restoring the undimmed window. Display-level brightness methods are unavailable through the macOS host.
 - ScreenOrientation reports portrait or landscape from the window content size. Notes verified both transitions, listener removal, and suppression of repeat events within the same orientation. Desktop windows keep free resizing.
 - Network reports the primary interface and its IPv4 address when present. As on iOS, the reported internet reachability follows connection state. Battery reports unknown state and a level of `-1` on Macs without an internal battery. Device reports root status for the running process.
-- Notes has an initial desktop sidebar for signed-in routes. The signed-in layout, full keyboard workflows, and screen-reader behavior need further verification.
+- Notes uses a fixed, Lynx-rendered sidebar on desktop. The component gallery and sign-in page share the sidebar and highlight the active route. Navigation between those pages was verified on macOS. The gallery uses a toolbar for its categories. The signed-in layout, keyboard workflows, and VoiceOver still need verification.
 
 Windows comes after macOS. Linux is last.

@@ -1,0 +1,51 @@
+<script lang="ts">
+	import { goto } from '$app/navigation';
+	import { page } from '$app/state';
+	import { Button } from '@sveltynx/kit/ui';
+	import { theme } from 'sveltynx/device';
+
+	let { signedIn }: { signedIn: boolean } = $props();
+
+	const mainItems = [
+		{ href: '/', label: 'All Notes' },
+		{ href: '/search', label: 'Search' },
+		{ href: '/settings', label: 'Settings' }
+	];
+	const gallery = { href: '/components', label: 'Components' };
+	const items = $derived(signedIn ? [...mainItems, gallery] : [gallery, { href: '/login', label: 'Sign In' }]);
+	const dark = $derived(theme.current === 'dark');
+
+	function selected(href: string) {
+		const route = page.route.id;
+		return href === '/' ? route === '/' || route?.startsWith('/notes/') : route === href;
+	}
+</script>
+
+<view
+	id="notes-desktop-sidebar"
+	class="h-full w-[218px] shrink-0 border-r border-border px-3 pt-4"
+	style="background-color: {dark ? '#222225' : '#f4f4f6'};"
+>
+	<view class="flex h-10 flex-row items-center px-2">
+		<text class="text-[15px] font-semibold text-foreground" role="heading" aria-level="2">Notes</text>
+	</view>
+	{#if signedIn}
+		<view class="mb-3 px-2">
+			<Button label="New Note" variant="outlined" style="width: 100%;" onPress={() => void goto('/notes/new')} />
+		</view>
+	{/if}
+	<view role="navigation" aria-label="Notes sidebar" class="gap-0.5">
+		{#each items as item (item.href)}
+			{@const active = selected(item.href)}
+			{@const foreground = active ? (dark ? '#e3edff' : '#173c70') : 'var(--foreground)'}
+			<a
+				href={item.href}
+				aria-current={active ? 'page' : undefined}
+				class="flex h-8 flex-row items-center rounded-md px-3"
+				style="background-color: {active ? (dark ? '#344866' : '#dce8f8') : 'transparent'};"
+			>
+				<text class="text-[13px] {active ? 'font-medium' : ''}" style="color: {foreground};">{item.label}</text>
+			</a>
+		{/each}
+	</view>
+</view>

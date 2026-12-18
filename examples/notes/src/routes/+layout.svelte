@@ -3,6 +3,7 @@
 	import { page } from '$app/state';
 	import { Icon } from '@sveltynx/kit/components';
 	import { device } from 'sveltynx/device';
+	import DesktopSidebar from '#lib/components/DesktopSidebar.svelte';
 	import Drawer from '#lib/components/ui/Drawer.svelte';
 	import Tabs from '#lib/components/ui/Tabs.svelte';
 	import Toaster from '#lib/components/ui/Toaster.svelte';
@@ -21,22 +22,10 @@
 
 <svelte:head><title>Notes</title></svelte:head>
 
-{#if data.user && device.platform === 'desktop' && page.route.id !== '/components'}
+{#if device.platform === 'desktop' && (data.user || page.route.id === '/components' || page.route.id === '/login')}
 	<view class="flex h-full w-full flex-row bg-background">
-		<view class="w-52 shrink-0 gap-1 border-r border-border bg-muted p-3">
-			<text class="px-3 py-2 text-lg font-semibold text-foreground">Notes</text>
-			{#each [{ href: '/notes/new', label: 'New note', icon: plus }, ...items] as item (item.href)}
-				<a
-					href={item.href}
-					aria-current={page.url.pathname === item.href ? 'page' : undefined}
-					class="flex h-9 flex-row items-center gap-2 rounded-md px-3 {page.url.pathname === item.href ? 'bg-accent' : ''}"
-				>
-					<Icon path={item.icon} class="text-muted-foreground" />
-					<text class="text-sm text-foreground">{item.label}</text>
-				</a>
-			{/each}
-		</view>
-		<view class="min-w-0 flex-1">{@render children()}</view>
+		<DesktopSidebar signedIn={Boolean(data.user)} />
+		<view class="min-h-0 min-w-0 flex-1">{@render children()}</view>
 	</view>
 {:else if data.user || page.route.id === '/components'}
 	<Drawer bind:open>

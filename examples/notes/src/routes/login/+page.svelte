@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { enhance, type SubmitFunction } from '$app/forms';
+	import { device } from 'sveltynx/device';
 	import Button from '#lib/components/ui/Button.svelte';
 	import Input from '#lib/components/ui/Input.svelte';
 	import logo from '#lib/assets/logo.png';
@@ -20,7 +21,7 @@
 </script>
 
 <scroll-view scroll-orientation="vertical" class="h-full">
-	<view class="screen flex flex-col px-6">
+	<view class="screen flex flex-col px-6" class:desktop={device.platform === 'desktop'}>
 		<image src={logo} class="h-16 w-16" />
 		<text class="mt-4 text-3xl font-bold text-foreground" role="heading" aria-level="1">Notes</text>
 		<text class="mb-6 mt-1 text-base text-muted-foreground">A new name makes a new account.</text>
@@ -49,5 +50,11 @@
 <style>
 	.screen {
 		padding-top: calc(var(--safe-top) + 72px);
+	}
+	.screen.desktop {
+		width: 100%;
+		max-width: 420px;
+		margin: 0 auto;
+		padding-top: 48px;
 	}
 </style>
