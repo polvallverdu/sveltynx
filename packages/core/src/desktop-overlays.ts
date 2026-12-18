@@ -43,6 +43,18 @@ export class DesktopOverlays {
 		this.structureChanged = true;
 	}
 
+	/** Looks again soon, for a change that may lay nothing out again, such as switching tabs. */
+	private rescanQueued = false;
+	rescan(): void {
+		this.invalidateTree();
+		if (this.rescanQueued) return;
+		this.rescanQueued = true;
+		queueMicrotask(() => {
+			this.rescanQueued = false;
+			this.afterLayout();
+		});
+	}
+
 	listRow(node: LynxNode, active: boolean): void {
 		if (active) this.activeRows.add(node);
 		else this.activeRows.delete(node);
@@ -129,7 +141,11 @@ export class DesktopOverlays {
 			for (let child = node.first; child; child = child.next) find(child);
 		};
 		find(this.root);
+		// What is on a screen the app has left, such as another tab or a screen under the top one, is
+		// hidden in the page but still laid out, so its AppKit views are hidden too.
 		const covered = (node: LynxNode) => {
+			for (let at: LynxNode | null = node; at; at = at.parent)
+				if (at.attributes?.has("desktop-inactive")) return true;
 			if (!modal) return false;
 			for (let at: LynxNode | null = node; at; at = at.parent)
 				if (at === modal || at.attributes?.has("desktop-modal-keep")) return false;

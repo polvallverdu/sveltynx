@@ -13,11 +13,16 @@
 <native-stack
 	class="fill"
 	active={isActive}
+	desktop-inactive={isActive ? undefined : ''}
 	catches-back={tab.back !== undefined}
 	onback={() => tab.back?.()}
 >
-	{#each router.stack(tab.name) as entry (entry.key)}
-		<native-screen class="fill screen" onpopped={() => router.back(entry)}>
+	{#each router.stack(tab.name) as entry, index (entry.key)}
+		<native-screen
+			class="fill screen"
+			desktop-inactive={index < router.stack(tab.name).length - 1 ? '' : undefined}
+			onpopped={() => router.back(entry)}
+		>
 			<Screen {router} {entry} />
 		</native-screen>
 	{/each}

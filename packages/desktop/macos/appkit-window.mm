@@ -665,6 +665,31 @@ class WindowElement : public lynx::pub::LynxNativeView {
     }
 
     void OnDetach() override { OnMain(^{ Remove(); }); }
+
+    // The page hides what is on a screen it has left, such as another tab or a screen under the top.
+    void OnMethodInvoked(const char* method, const lynx::pub::LynxValue& params,
+                         std::function<void(int, lynx::pub::LynxValue&&)> callback) override {
+        if (std::string(method) != "setScrollGeometry") {
+            callback(kMethodNotFound, lynx::pub::LynxValue(lynx::pub::LynxValue::kCreateAsNullTag));
+            return;
+        }
+        const bool hidden = params.HasProperty("hidden") && params.GetProperty("hidden").Bool();
+        SveltynxElementLink* link = link_;
+        dispatch_async(dispatch_get_main_queue(), ^{
+            auto* element = static_cast<WindowElement*>(link.element);
+            if (!element || element->hidden_ == hidden) return;
+            element->hidden_ = hidden;
+            if (hidden) {
+                element->Remove();
+            } else {
+                element->restoring_ = true;
+                element->Apply();
+                element->restoring_ = false;
+            }
+        });
+        callback(kSuccess, lynx::pub::LynxValue(lynx::pub::LynxValue::kCreateAsNullTag));
+    }
+
     void OnDestroy() override {
         OnMain(^{
             link_.element = nullptr;
@@ -687,6 +712,8 @@ class WindowElement : public lynx::pub::LynxNativeView {
     }
 
     NSObject* token_ = [NSObject new];
+    // Set while it comes back after being hidden, so what it had shown is put back.
+    bool restoring_ = false;
 
  private:
     void Schedule() {
@@ -697,6 +724,7 @@ class WindowElement : public lynx::pub::LynxNativeView {
     }
 
     void Apply() {
+        if (hidden_) return;
         NSView* page = (__bridge NSView*)lynx_view_get_native_window(view_);
         SveltynxWindowChrome* chrome = [SveltynxWindowChrome chromeForPage:page lynx:view_];
         if (!chrome) return;
@@ -710,6 +738,7 @@ class WindowElement : public lynx::pub::LynxNativeView {
     }
 
     lynx_view_t* view_;
+    bool hidden_ = false;
     SveltynxElementLink* link_ = nil;
     __weak SveltynxWindowChrome* chrome_ = nil;
 };
@@ -730,7 +759,10 @@ class Sidebar final : public WindowElement {
 
     void Install(SveltynxWindowChrome* chrome) override {
         auto* owner = this;
-        [chrome setSidebar:pending_rows_ selected:pending_selected_
+        if (pending_rows_) rows_ = pending_rows_;
+        if (pending_selected_) selected_ = pending_selected_;
+        [chrome setSidebar:pending_rows_ ?: (restoring_ ? rows_ : nil)
+                  selected:pending_selected_ ?: (restoring_ ? selected_ : nil)
                    handler:^(NSString* identifier) { if (owner->Alive()) owner->Emit("select", identifier); }
                      owner:token_];
         pending_rows_ = nil;
@@ -741,6 +773,8 @@ class Sidebar final : public WindowElement {
 
     NSArray<SveltynxSidebarRow*>* pending_rows_ = nil;
     NSString* pending_selected_ = nil;
+    NSArray<SveltynxSidebarRow*>* rows_ = nil;
+    NSString* selected_ = nil;
 };
 
 class Toolbar final : public WindowElement {
@@ -795,10 +829,10 @@ class Tabs final : public WindowElement {
 
     void Install(SveltynxWindowChrome* chrome) override {
         auto* owner = this;
+        // The items are kept, as the tabs go when their screen is left and come back with it.
         [chrome setTabs:pending_ selected:selected_
                 handler:^(NSString* identifier) { if (owner->Alive()) owner->Emit("select", identifier); }
                   owner:token_];
-        pending_ = nil;
     }
 
     void Uninstall(SveltynxWindowChrome* chrome) override { [chrome removeTabsOwner:token_]; }

@@ -195,7 +195,8 @@ function setAttribute(element: LynxNode, name: string, value: unknown): void {
 	if (value == null) element.attributes.delete(name);
 	else element.attributes.set(name, value);
 	// Svelte sets attributes after it inserts the element, so the overlays look again.
-	if (name === "desktop-modal" || name === "desktop-modal-keep") desktopOverlays?.invalidateTree();
+	if (name === "desktop-modal" || name === "desktop-modal-keep" || name === "desktop-inactive")
+		desktopOverlays?.rescan();
 
 	if (name === "src" && typeof value === "string" && /^\/(?!\/)/.test(value)) {
 		__SetAttribute(native, name, imageBase + value);

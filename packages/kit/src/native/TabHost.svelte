@@ -22,7 +22,11 @@
 <view class="sveltynx-tabs">
 	<view class="sveltynx-tab-screens">
 		{#each tabs as name (name)}
-			<view class="sveltynx-tab-screen" class:sveltynx-tab-hidden={router.active.value !== name}>
+			<view
+				class="sveltynx-tab-screen"
+				class:sveltynx-tab-hidden={router.active.value !== name}
+				desktop-inactive={router.active.value !== name ? '' : undefined}
+			>
 				<Tab {name} back={name === tabs[0] ? undefined : back}>{@render children()}</Tab>
 			</view>
 		{/each}
