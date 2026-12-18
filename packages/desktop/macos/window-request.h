@@ -54,6 +54,30 @@ inline NSString* StringOption(NSDictionary* options, NSString* key) {
     return [value isKindOfClass:NSString.class] ? value : nil;
 }
 
+inline NSDictionary* ReadOptions(napi_env env, napi_value value) {
+    NSString* encoded = ReadText(env, value);
+    NSData* json = [encoded dataUsingEncoding:NSUTF8StringEncoding];
+    id decoded = json ? [NSJSONSerialization JSONObjectWithData:json options:0 error:nullptr] : nil;
+    if (![decoded isKindOfClass:NSDictionary.class]) {
+        napi_throw_type_error(env, nullptr, "Expected encoded native options");
+        return nil;
+    }
+    return decoded;
+}
+
+inline bool ReadReply(napi_env env, napi_value value, const char* operation,
+                      napi_threadsafe_function& callback) {
+    napi_value name;
+    napi_create_string_utf8(env, operation, NAPI_AUTO_LENGTH, &name);
+    if (napi_create_threadsafe_function(env, value, nullptr, name, 0, 1, nullptr, nullptr,
+                                      nullptr, Deliver, &callback) != napi_ok) {
+        napi_throw_type_error(env, nullptr, "Expected a native callback");
+        return false;
+    }
+    napi_unref_threadsafe_function(env, callback);
+    return true;
+}
+
 inline bool ReadWindowRequest(napi_env env, napi_callback_info info, const char* operation,
                               NSView* __strong& view, NSDictionary* __strong& options, napi_threadsafe_function& callback) {
     size_t argc = 3;
@@ -65,35 +89,19 @@ inline bool ReadWindowRequest(napi_env env, napi_callback_info info, const char*
         napi_throw_type_error(env, nullptr, "Expected a Lynxtron window handle, options and callback");
         return false;
     }
-
-    NSString* encoded = ReadText(env, args[1]);
-    NSData* json = [encoded dataUsingEncoding:NSUTF8StringEncoding];
-    id decoded = json ? [NSJSONSerialization JSONObjectWithData:json options:0 error:nullptr] : nil;
-    if (![decoded isKindOfClass:NSDictionary.class]) {
-        napi_throw_type_error(env, nullptr, "Expected encoded window options");
-        return false;
-    }
-
-    napi_value name;
-    napi_create_string_utf8(env, operation, NAPI_AUTO_LENGTH, &name);
-    if (napi_create_threadsafe_function(env, args[2], nullptr, name, 0, 1, nullptr, nullptr,
-                                      nullptr, Deliver, &callback) != napi_ok) {
-        napi_throw_type_error(env, nullptr, "Expected a window callback");
-        return false;
-    }
-    napi_unref_threadsafe_function(env, callback);
+    options = ReadOptions(env, args[1]);
+    if (!options || !ReadReply(env, args[2], operation, callback)) return false;
 
     void* pointer;
     std::memcpy(&pointer, data, sizeof(pointer));
     view = (__bridge NSView*)pointer;
-    options = decoded;
     return true;
 }
 
 inline void FinishJSON(napi_threadsafe_function callback, NSDictionary* result) {
     NSData* data = [NSJSONSerialization dataWithJSONObject:result options:0 error:nullptr];
     NSString* json = data ? [[NSString alloc] initWithData:data encoding:NSUTF8StringEncoding] : nil;
-    if (!json) Finish(callback, @"Could not encode the macOS window response", true);
+    if (!json) Finish(callback, @"Could not encode the macOS native response", true);
     else Finish(callback, json);
 }
 }  // namespace sveltynx::desktop

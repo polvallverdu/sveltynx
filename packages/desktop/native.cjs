@@ -7,6 +7,7 @@ const { createLocalAuthentication } = require("./local-authentication.cjs");
 const { createLocalization } = require("./localization.cjs");
 const { createNetwork } = require("./network.cjs");
 const { createHaptics, createKeepAwake } = require("./power.cjs");
+const { createSecureStore } = require("./secure-store.cjs");
 const { registerShell } = require("./shell.cjs");
 const { createSQLite } = require("./sqlite.cjs");
 const { createBattery, createDevice } = require("./system.cjs");
@@ -49,6 +50,11 @@ function registerNativeModules(lynx, window, controls, globalProps = {}, config 
 		}
 		if (controls.localAuthentication) {
 			modules.set("LocalAuthentication", createLocalAuthentication(window, controls));
+		}
+		if (controls.keychainRequest && config.id) {
+			const store = createSecureStore(controls, config.id);
+			constants.SecureStore = store.constants;
+			modules.set("SecureStore", store);
 		}
 		const device = createDevice(controls);
 		constants.Device = device.constants;

@@ -1,3 +1,4 @@
+import { device } from "sveltynx/device";
 import { nativeModule } from "sveltynx/module";
 import type { SecureStoreOptions } from "./types.js";
 
@@ -39,7 +40,8 @@ export async function deleteItemAsync(
 	options: SecureStoreOptions = {},
 ): Promise<void> {
 	check(key);
-	store.call("delete", key, plain(options));
+	if (device.platform === "desktop") await store.callAsync("delete", key, plain(options));
+	else store.call("delete", key, plain(options));
 }
 
 /** Reads a value at once. One with `requireAuthentication` needs `getItemAsync` on Android. */
