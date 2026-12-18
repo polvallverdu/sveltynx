@@ -17,6 +17,33 @@ using sveltynx::desktop::OnMain;
 char cameraCache;
 using MediaReply = void (^)(NSDictionary*, NSString*, NSString*);
 
+using Value = lynx::pub::LynxValue;
+using ViewReply = std::function<void(int, Value&&)>;
+
+MediaReply AnswerMedia(ViewReply reply) {
+    return ^(NSDictionary* fields, NSString* code, NSString* message) {
+        dispatch_async(dispatch_get_main_queue(), ^{
+            Value data(Value::kCreateAsMapTag);
+            Value result(Value::kCreateAsMapTag);
+            if (code) {
+                result.SetProperty("code", Value(code.UTF8String));
+                result.SetProperty("message", Value(message.UTF8String));
+            } else {
+                for (NSString* key in fields) {
+                    id value = fields[key];
+                    if ([value isKindOfClass:NSNumber.class]) {
+                        result.SetProperty(key.UTF8String, Value([value doubleValue]));
+                    } else {
+                        result.SetProperty(key.UTF8String, Value([value UTF8String]));
+                    }
+                }
+            }
+            data.SetProperty(code ? "error" : "value", std::move(result));
+            reply(ControlView::kSuccess, std::move(data));
+        });
+    };
+}
+
 NSURL* CameraFile(NSURL* cache, NSString* extension) {
     if (!cache) return nil;
     if ([NSFileManager.defaultManager destinationOfSymbolicLinkAtPath:cache.path error:nullptr]) return nil;
@@ -99,6 +126,37 @@ NSString* Text(const lynx::pub::LynxValue& attrs, const char* name) {
 }
 @end
 
+@interface SveltynxMovieCapture : NSObject <AVCaptureFileOutputRecordingDelegate>
+@property(nonatomic, strong) dispatch_queue_t queue;
+@property(nonatomic, copy) void (^finished)(NSURL*, NSError*);
+@property(nonatomic) BOOL stopRequested;
+- (void)stop:(AVCaptureMovieFileOutput*)output;
+@end
+
+@implementation SveltynxMovieCapture
+// The capture queue owns the stop flag, including requests before recording starts.
+- (void)stop:(AVCaptureMovieFileOutput*)output {
+    if (self.stopRequested) return;
+    self.stopRequested = YES;
+    if (output.isRecording) [output stopRecording];
+}
+
+- (void)captureOutput:(AVCaptureFileOutput*)output didStartRecordingToOutputFileAtURL:(NSURL*)url
+      fromConnections:(NSArray<AVCaptureConnection*>*)connections {
+    dispatch_async(self.queue, ^{
+        if (self.stopRequested && output.isRecording) [output stopRecording];
+    });
+}
+
+- (void)captureOutput:(AVCaptureFileOutput*)output didFinishRecordingToOutputFileAtURL:(NSURL*)url
+      fromConnections:(NSArray<AVCaptureConnection*>*)connections error:(NSError*)error {
+    dispatch_async(self.queue, ^{
+        if (self.finished) self.finished(url, error);
+        self.finished = nil;
+    });
+}
+@end
+
 @interface SveltynxEmbeddedCamera : NSView
 @property(nonatomic, copy) void (^ready)(void);
 @property(nonatomic, copy) void (^failed)(NSString*);
@@ -109,12 +167,15 @@ NSString* Text(const lynx::pub::LynxValue& attrs, const char* name) {
 @property(nonatomic) BOOL wantsPreview;
 @property(nonatomic) BOOL visibleInLynx;
 @property(nonatomic) BOOL torch;
+@property(nonatomic) BOOL mute;
 @property(nonatomic) double zoom;
 - (void)refresh:(BOOL)reconfigure;
 - (void)applyLens;
 - (void)focusAt:(NSPoint)point complete:(void (^)(BOOL))complete;
 - (void)takePhotoWithQuality:(double)quality base64:(BOOL)base64 mirror:(BOOL)mirror
                        reply:(MediaReply)reply;
+- (void)recordFor:(double)seconds fileSize:(double)bytes reply:(MediaReply)reply;
+- (void)stopRecording:(void (^)(void))complete;
 - (void)dispose;
 @end
 
@@ -123,6 +184,8 @@ NSString* Text(const lynx::pub::LynxValue& attrs, const char* name) {
     AVCaptureSession* _session;
     AVCaptureDevice* _device;
     AVCapturePhotoOutput* _photoOutput;
+    AVCaptureMovieFileOutput* _movieOutput;
+    SveltynxMovieCapture* _recording;
     NSMutableSet<SveltynxPhotoCapture*>* _photos;
     AVCaptureVideoPreviewLayer* _preview;
     NSArray* _windowObservers;
@@ -204,7 +267,10 @@ NSString* Text(const lynx::pub::LynxValue& attrs, const char* name) {
         _device.torchMode = AVCaptureTorchModeOff;
         [_device unlockForConfiguration];
     }
+    [_recording stop:_movieOutput];
     [_session stopRunning];
+    _recording = nil;
+    _movieOutput = nil;
     for (SveltynxPhotoCapture* capture in _photos) {
         capture.reply(nil, @"ERR_CAMERA_NOT_READY", @"The camera stopped");
     }
@@ -280,6 +346,12 @@ NSString* Text(const lynx::pub::LynxValue& attrs, const char* name) {
             if ([session canAddOutput:photo]) {
                 [session addOutput:photo];
                 self->_photoOutput = photo;
+            }
+        } else {
+            AVCaptureMovieFileOutput* movie = [AVCaptureMovieFileOutput new];
+            if ([session canAddOutput:movie]) {
+                [session addOutput:movie];
+                self->_movieOutput = movie;
             }
         }
         [session commitConfiguration];
@@ -397,6 +469,88 @@ NSString* Text(const lynx::pub::LynxValue& attrs, const char* name) {
     });
 }
 
+- (void)recordFor:(double)seconds fileSize:(double)bytes reply:(MediaReply)reply {
+    NSWindow* window = self.window;
+    NSURL* cache = window ? objc_getAssociatedObject(window, &cameraCache) : nil;
+    const bool mute = self.mute;
+    const unsigned generation = _generation.load();
+    dispatch_async(_captureQueue, ^{
+        AVCaptureConnection* video = [self->_movieOutput connectionWithMediaType:AVMediaTypeVideo];
+        if (self->_generation.load() != generation || !self->_session.isRunning || !video.isActive) {
+            reply(nil, @"ERR_CAMERA_NOT_READY", @"Recording requires an active camera in video mode");
+            return;
+        }
+        if (self->_recording) {
+            reply(nil, @"ERR_RECORDING", @"The camera is already recording");
+            return;
+        }
+        if (!mute && [AVCaptureDevice authorizationStatusForMediaType:AVMediaTypeAudio] !=
+            AVAuthorizationStatusAuthorized) {
+            reply(nil, @"ERR_NO_MICROPHONE", @"Request microphone permission or set mute");
+            return;
+        }
+        if (!std::isfinite(seconds) || !std::isfinite(bytes) || seconds < 0 ||
+            bytes < 0 || bytes >= 0x1p63) {
+            reply(nil, @"ERR_INVALID_ARGUMENT", @"Expected valid limits in seconds and bytes");
+            return;
+        }
+        CMTime duration = seconds > 0 ? CMTimeMakeWithSeconds(seconds, 600) : kCMTimeInvalid;
+        if (seconds > 0 && (!CMTIME_IS_NUMERIC(duration) || duration.value == 0)) {
+            reply(nil, @"ERR_INVALID_ARGUMENT", @"The record duration is outside the supported range");
+            return;
+        }
+        NSURL* file = CameraFile(cache, @"mov");
+        if (!file) {
+            reply(nil, @"ERR_RECORDING", @"Could not create the camera cache folder");
+            return;
+        }
+        AVCaptureSession* session = self->_session;
+        AVCaptureDeviceInput* audio = nil;
+        if (!mute) {
+            AVCaptureDevice* microphone = [AVCaptureDevice defaultDeviceWithMediaType:AVMediaTypeAudio];
+            NSError* error;
+            if (microphone) audio = [AVCaptureDeviceInput deviceInputWithDevice:microphone error:&error];
+            if (!audio || ![session canAddInput:audio]) {
+                reply(nil, @"ERR_NO_MICROPHONE", error.localizedDescription ?: @"Could not open a microphone");
+                return;
+            }
+            [session beginConfiguration];
+            [session addInput:audio];
+            [session commitConfiguration];
+        }
+        AVCaptureMovieFileOutput* output = self->_movieOutput;
+        output.maxRecordedDuration = duration;
+        output.maxRecordedFileSize = static_cast<int64_t>(bytes);
+        SveltynxMovieCapture* recording = [SveltynxMovieCapture new];
+        recording.queue = self->_captureQueue;
+        self->_recording = recording;
+        recording.finished = ^(NSURL* saved, NSError* error) {
+            if (self->_movieOutput == output) {
+                self->_recording = nil;
+                if (audio) {
+                    [session beginConfiguration];
+                    [session removeInput:audio];
+                    [session commitConfiguration];
+                }
+            }
+            if (saved && (!error || [error.userInfo[AVErrorRecordingSuccessfullyFinishedKey] boolValue])) {
+                reply(@{@"uri": saved.absoluteString}, nil, nil);
+            } else {
+                [NSFileManager.defaultManager removeItemAtURL:file error:nullptr];
+                reply(nil, @"ERR_RECORDING", error.localizedDescription ?: @"Could not record video");
+            }
+        };
+        [output startRecordingToOutputFileURL:file recordingDelegate:recording];
+    });
+}
+
+- (void)stopRecording:(void (^)(void))complete {
+    dispatch_async(_captureQueue, ^{
+        [self->_recording stop:self->_movieOutput];
+        dispatch_async(dispatch_get_main_queue(), complete);
+    });
+}
+
 - (void)dispose {
     self.ready = nil;
     self.failed = nil;
@@ -443,6 +597,7 @@ class CameraView final : public ControlView {
             if (attrs.HasProperty("zoom")) view_.zoom = attrs.GetProperty("zoom").Number();
             if (attrs.HasProperty("torch")) view_.torch = attrs.GetProperty("torch").Bool();
             if (attrs.HasProperty("flash")) view_.flash = Text(attrs, "flash");
+            if (attrs.HasProperty("mute")) view_.mute = attrs.GetProperty("mute").Bool();
             [view_ refresh:reconfigure];
             if (attrs.HasProperty("zoom") || attrs.HasProperty("torch")) [view_ applyLens];
         });
@@ -457,32 +612,27 @@ class CameraView final : public ControlView {
             const bool base64 = params.GetProperty("base64").Bool();
             const bool mirror = params.GetProperty("mirror").Bool();
             OnMain(^{
-                MediaReply finished = ^(NSDictionary* fields, NSString* code, NSString* message) {
-                    dispatch_async(dispatch_get_main_queue(), ^{
-                        using Value = lynx::pub::LynxValue;
-                        Value data(Value::kCreateAsMapTag);
-                        if (code) {
-                            Value error(Value::kCreateAsMapTag);
-                            error.SetProperty("code", Value(code.UTF8String));
-                            error.SetProperty("message", Value(message.UTF8String));
-                            data.SetProperty("error", std::move(error));
-                        } else {
-                            Value result(Value::kCreateAsMapTag);
-                            for (NSString* key in fields) {
-                                id value = fields[key];
-                                if ([value isKindOfClass:NSNumber.class]) {
-                                    result.SetProperty(key.UTF8String, Value([value doubleValue]));
-                                } else {
-                                    result.SetProperty(key.UTF8String, Value([value UTF8String]));
-                                }
-                            }
-                            data.SetProperty("value", std::move(result));
-                        }
-                        reply(kSuccess, std::move(data));
-                    });
-                };
+                MediaReply finished = AnswerMedia(reply);
                 if (view_) [view_ takePhotoWithQuality:quality base64:base64 mirror:mirror reply:finished];
                 else finished(nil, @"ERR_CAMERA_NOT_READY", @"The camera has been removed");
+            });
+            return;
+        }
+        if (name == "record") {
+            const double seconds = params.GetProperty("maxDuration").Number();
+            const double bytes = params.GetProperty("maxFileSize").Number();
+            OnMain(^{
+                MediaReply finished = AnswerMedia(reply);
+                if (view_) [view_ recordFor:seconds fileSize:bytes reply:finished];
+                else finished(nil, @"ERR_CAMERA_NOT_READY", @"The camera has been removed");
+            });
+            return;
+        }
+        if (name == "stopRecording") {
+            OnMain(^{
+                void (^stopped)(void) = ^{ reply(kSuccess, Value(Value::kCreateAsNullTag)); };
+                if (view_) [view_ stopRecording:stopped];
+                else stopped();
             });
             return;
         }

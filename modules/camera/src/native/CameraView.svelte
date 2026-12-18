@@ -33,14 +33,17 @@
 		if (!element) return Promise.reject(new Error('The view is not on the page yet'));
 		return camera.callAsync(method, elementId(element), ...args);
 	};
-	export const takePictureAsync = async (options = {}) => {
-		if (!device.hasDesktopElement('native-camera') || !element) return run('takePicture', options);
-		const result = await element.invoke('takePicture', options);
+	const runMedia = async (method, options = {}) => {
+		if (!device.hasDesktopElement('native-camera') || !element) return run(method, options);
+		const result = await element.invoke(method, options);
 		if (result.error) throw new NativeError(result.error.code, result.error.message);
 		return result.value;
 	};
-	export const recordAsync = (options = {}) => run('record', options);
-	export const stopRecording = () => run('stopRecording');
+	export const takePictureAsync = (options = {}) => runMedia('takePicture', options);
+	export const recordAsync = (options = {}) => runMedia('record', options);
+	export const stopRecording = () => device.hasDesktopElement('native-camera') && element
+		? element.invoke('stopRecording').then(() => {})
+		: run('stopRecording');
 	export const focusAsync = ({ x, y }) =>
 		device.hasDesktopElement('native-camera') && element
 			? element.invoke('focusCamera', { x, y })
