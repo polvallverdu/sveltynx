@@ -60,10 +60,12 @@ final class PurchasesModule: NativeModule {
 		function("setAllowSharingStoreAccount") { args in
 			try configured()
 			CommonFunctionality.setAllowSharingStoreAccount(try args.bool(0))
+			return nil
 		}
 		function("syncPurchases") { _ in
 			try configured()
 			CommonFunctionality.syncPurchases(completion: nil)
+			return nil
 		}
 		function("setAttributes") { args in
 			try configured()
@@ -71,18 +73,22 @@ final class PurchasesModule: NativeModule {
 			var values: [String: Any] = [:]
 			for key in attributes.keys { values[key] = try attributes.stringOrNil(key) ?? NSNull() }
 			CommonFunctionality.setAttributes(values)
+			return nil
 		}
 		function("setAttribute") { args in try attribute(try args.string(0), try args.stringOrNil(1)) }
 		function("setSimulatesAskToBuyInSandbox") { args in
-			CommonFunctionality.simulatesAskToBuyInSandbox = try args.bool(0)
+			Purchases.simulatesAskToBuyInSandbox = try args.bool(0)
+			return nil
 		}
 		function("enableAdServicesAttributionTokenCollection") { _ in
 			try configured()
 			if #available(iOS 14.3, *) { CommonFunctionality.enableAdServicesAttributionTokenCollection() }
+			return nil
 		}
 		function("presentCodeRedemptionSheet") { _ in
 			try configured()
 			if #available(iOS 14.0, *) { CommonFunctionality.presentCodeRedemptionSheet() }
+			return nil
 		}
 
 		asyncFunction("getOfferings") { _ in try await answer { CommonFunctionality.getOfferings(completion: $0) } }

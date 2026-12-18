@@ -10,6 +10,7 @@
 	} from '@sveltynx/purchases';
 	import RevenueCatUI from '@sveltynx/purchases-ui';
 	import { device } from 'sveltynx/device';
+	import { nativeModule } from 'sveltynx/module';
 	import Button from '#lib/components/ui/Button.svelte';
 	import Checks from '#lib/Checks.svelte';
 	import { equal, fails, waitFor } from '#lib/checks.ts';
@@ -22,9 +23,12 @@
 	let said = $state('');
 	let packages = $state<PurchasesPackage[]>([]);
 	let active = $state('');
+	const echo = nativeModule('Echo');
 	const note = (text: string) => {
 		said = text;
-		console.info(`CHECK NOTE purchases: ${text}`);
+		const message = `CHECK NOTE purchases: ${text}`;
+		console.info(message);
+		if (device.platform === 'ios') echo.call('logCheck', message);
 	};
 	const show = (info: CustomerInfo) => {
 		active = Object.keys(info.entitlements.active).join(', ') || 'nothing';
@@ -41,7 +45,7 @@
 		} catch (error) {
 			const purchasesError = error as PurchasesError;
 			equal(purchasesError.code, PURCHASES_ERROR_CODE.INVALID_CREDENTIALS_ERROR);
-			equal(purchasesError.readableErrorCode, 'InvalidCredentialsError');
+			equal(purchasesError.readableErrorCode, device.platform === 'ios' ? 'INVALID_CREDENTIALS' : 'InvalidCredentialsError');
 			equal(purchasesError.userCancelled, false);
 			equal(typeof purchasesError.userInfo, 'object');
 			return;
