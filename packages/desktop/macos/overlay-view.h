@@ -8,6 +8,8 @@
 @interface SveltynxControlClipView : NSView
 @end
 
+#include <memory>
+
 namespace sveltynx::desktop {
 inline void OnMain(void (^work)(void)) {
     if ([NSThread isMainThread]) work();
@@ -36,7 +38,11 @@ class ControlView : public lynx::pub::LynxNativeView {
 
     void OnDestroy() override {
         OnDetach();
-        OnMain(^{ clip_view_ = nil; });
+        auto alive = alive_;
+        OnMain(^{
+            *alive = false;
+            clip_view_ = nil;
+        });
     }
 
     void OnMethodInvoked(const char* method, const lynx::pub::LynxValue& params,
@@ -68,7 +74,12 @@ class ControlView : public lynx::pub::LynxNativeView {
             const NSRect frame = has_frame ? NSMakeRect(measured.GetProperty("left").Number(),
                 measured.GetProperty("top").Number(), measured.GetProperty("width").Number(),
                 measured.GetProperty("height").Number()) : NSZeroRect;
-            OnMain(^{
+            // Not waited for: each scroll sends this to every control, and waiting on the main
+            // thread for each one holds Lynx's frames up. Blocks run in order and skip a control
+            // that has gone.
+            auto alive = alive_;
+            dispatch_async(dispatch_get_main_queue(), ^{
+                if (!*alive) return;
                 scroll_ = NSMakePoint(x, y);
                 has_geometry_ = true;
                 has_clip_ = clipped;
@@ -120,11 +131,18 @@ class ControlView : public lynx::pub::LynxNativeView {
         const NSRect viewport = NSMakeRect(0, 0, NSWidth(parent.bounds), NSHeight(parent.bounds));
         const NSRect clip = has_clip_ ? NSIntersectionRect(viewport, clip_) : viewport;
         visible_frame_ = NSIntersectionRect(clip, frame);
-        clip_view_.hidden = hidden_ || NSIsEmptyRect(visible_frame_);
-        const CGFloat y = parent.isFlipped ? NSMinY(clip) : NSHeight(viewport) - NSMaxY(clip);
-        clip_view_.frame = NSMakeRect(NSMinX(clip), y, NSWidth(clip), NSHeight(clip));
-        control.frame = NSOffsetRect(frame, -NSMinX(clip), -NSMinY(clip));
-        OnVisible(!clip_view_.isHidden);
+        const bool hidden = hidden_ || NSIsEmptyRect(visible_frame_);
+        if (clip_view_.hidden != hidden) clip_view_.hidden = hidden;
+        // Scrolling moves every control, so one out of sight is left where it is, and frames are
+        // only set when they change: moving a control that SwiftUI draws makes it work again.
+        if (!hidden) {
+            const CGFloat y = parent.isFlipped ? NSMinY(clip) : NSHeight(viewport) - NSMaxY(clip);
+            const NSRect clip_frame = NSMakeRect(NSMinX(clip), y, NSWidth(clip), NSHeight(clip));
+            const NSRect control_frame = NSOffsetRect(frame, -NSMinX(clip), -NSMinY(clip));
+            if (!NSEqualRects(clip_view_.frame, clip_frame)) clip_view_.frame = clip_frame;
+            if (!NSEqualRects(control.frame, control_frame)) control.frame = control_frame;
+        }
+        OnVisible(!hidden);
     }
 
     lynx_view_t* view_;
@@ -139,5 +157,6 @@ class ControlView : public lynx::pub::LynxNativeView {
     bool has_clip_ = false;
     bool has_measured_frame_ = false;
     bool hidden_ = false;
+    std::shared_ptr<bool> alive_ = std::make_shared<bool>(true);
 };
 }  // namespace sveltynx::desktop
