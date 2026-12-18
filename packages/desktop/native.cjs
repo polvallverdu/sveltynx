@@ -1,19 +1,42 @@
 const { createClipboard } = require("./clipboard.cjs");
 const { createDialogs } = require("./dialogs.cjs");
+const { createLocalization } = require("./localization.cjs");
+const { createNetwork } = require("./network.cjs");
 const { createHaptics, createKeepAwake } = require("./power.cjs");
 const { registerShell } = require("./shell.cjs");
+const { createBattery, createDevice } = require("./system.cjs");
 
 const channel = "sveltynx:module";
 
-function registerNativeModules(lynx, window, controls) {
-	const notify = (name, value) => {
-		window.sendGlobalEvent("sveltynx:module-event", { name, data: { value } });
+function registerNativeModules(lynx, window, controls, globalProps = {}) {
+	const notify = (name, value, snapshot) => {
+		window.sendGlobalEvent("sveltynx:module-event", {
+			name,
+			data: { value },
+			...(snapshot && { snapshot }),
+		});
 	};
 	const modules = new Map([["Dialogs", createDialogs(lynx, window)]]);
 	if (controls) {
 		modules.set("Clipboard", createClipboard(lynx, controls, notify));
 		modules.set("Haptics", createHaptics(controls));
 		modules.set("KeepAwake", createKeepAwake(controls));
+		globalProps.desktopConstants ??= {};
+		const constants = globalProps.desktopConstants;
+		const device = createDevice(controls);
+		constants.Device = device.constants;
+		modules.set("Device", device);
+		modules.set("Battery", createBattery(controls, notify));
+		modules.set("Network", createNetwork(controls, notify));
+		const localization = createLocalization(controls, (values) => {
+			constants.Localization = values;
+			globalProps.locale = values.locales[0].languageTag;
+			window.setGlobalProps(globalProps);
+			notify("Localization.change", null, { module: "Localization", values });
+		});
+		constants.Localization = localization.initial;
+		globalProps.locale = localization.initial.locales[0].languageTag;
+		modules.set("Localization", localization);
 	}
 
 	lynx.lynxBridge.handle(channel, async (_event, request) => {

@@ -23,7 +23,6 @@ app
 		const globalProps = {
 			platform: "desktop",
 			locale: Intl.DateTimeFormat().resolvedOptions().locale,
-			desktopModules: registerNativeModules(lynx, window, controls),
 			desktopElements: config.controls
 				? ["sveltynx-desktop-button", "sveltynx-desktop-text-field"]
 				: [],
@@ -40,6 +39,7 @@ app
 			...(config.server && { server: config.server }),
 			...(config.link && { link: config.link }),
 		};
+		globalProps.desktopModules = registerNativeModules(lynx, window, controls, globalProps);
 		registerShell(lynx, window, globalProps, {
 			stateFile: join(__dirname, "state.json"),
 			controls,

@@ -270,20 +270,28 @@ function notify(name: string, data: Answer): void {
 	}
 }
 
+const desktopSnapshots = new Map<string, Record<string, unknown>>();
+
 function connectDesktopEvents(): void {
 	waiting = true;
 	onDesktopModuleEvent((event) => {
-		const { name, data } = event as { name: string; data: Answer };
+		const { name, data, snapshot } = event as {
+			name: string;
+			data: Answer;
+			snapshot?: { module: string; values: Record<string, unknown> };
+		};
+		if (snapshot) desktopSnapshots.set(snapshot.module, snapshot.values);
 		notify(name, data);
 	});
 }
 
 export function nativeModule(name: string): NativeModule {
 	const { desktopModules, desktopConstants } = startProps();
-	const constants = Object.hasOwn(desktopConstants ?? {}, name)
+	const initial = Object.hasOwn(desktopConstants ?? {}, name)
 		? desktopConstants?.[name]
 		: undefined;
 	const call = (method: string, ...args: NativeValue[]) => {
+		const constants = desktopSnapshots.get(name) ?? initial;
 		if (!args.length && constants && Object.hasOwn(constants, method)) return constants[method];
 		if (desktopModules) {
 			throw new NativeError(
@@ -295,7 +303,7 @@ export function nativeModule(name: string): NativeModule {
 	};
 	return {
 		get isAvailable() {
-			if (desktopModules) return desktopModules.includes(name) || constants !== undefined;
+			if (desktopModules) return desktopModules.includes(name) || initial !== undefined;
 			return native()?.invoke("has", name) === true;
 		},
 		call: call as NativeModule["call"],

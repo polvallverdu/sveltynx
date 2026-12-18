@@ -5,6 +5,13 @@
 #include <lynx_native_view.h>
 #include <string>
 
+napi_value ReadLocalization(napi_env env, napi_callback_info info);
+napi_value ReadDevice(napi_env env, napi_callback_info info);
+napi_value ReadUptime(napi_env env, napi_callback_info info);
+napi_value ReadMemoryLimit(napi_env env, napi_callback_info info);
+napi_value ReadBattery(napi_env env, napi_callback_info info);
+napi_value ReadNetwork(napi_env env, napi_callback_info info);
+
 @interface SveltynxButtonTarget : NSObject
 @property(nonatomic, copy) void (^pressed)(void);
 - (void)press:(id)sender;
@@ -322,6 +329,12 @@ LYNX_REGISTER_ELEMENT("SveltynxDesktopTextField", "sveltynx-desktop-text-field",
 NAPI_MODULE_INIT() {
     const napi_property_descriptor methods[] = {
         {"readAppearance", nullptr, ReadAppearance, nullptr, nullptr, nullptr, napi_default, nullptr},
+        {"readLocalization", nullptr, ReadLocalization, nullptr, nullptr, nullptr, napi_default, nullptr},
+        {"readDevice", nullptr, ReadDevice, nullptr, nullptr, nullptr, napi_default, nullptr},
+        {"readUptime", nullptr, ReadUptime, nullptr, nullptr, nullptr, napi_default, nullptr},
+        {"readMemoryLimit", nullptr, ReadMemoryLimit, nullptr, nullptr, nullptr, napi_default, nullptr},
+        {"readBattery", nullptr, ReadBattery, nullptr, nullptr, nullptr, napi_default, nullptr},
+        {"readNetwork", nullptr, ReadNetwork, nullptr, nullptr, nullptr, napi_default, nullptr},
         {"clipboardChangeCount", nullptr, ClipboardChangeCount, nullptr, nullptr, nullptr, napi_default, nullptr},
         {"readClipboardURL", nullptr, ReadClipboardURL, nullptr, nullptr, nullptr, napi_default, nullptr},
         {"writeClipboardURL", nullptr, WriteClipboardURL, nullptr, nullptr, nullptr, napi_default, nullptr},
