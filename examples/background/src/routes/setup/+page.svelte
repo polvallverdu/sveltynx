@@ -6,6 +6,7 @@
 	import { page } from '$app/state';
 	import * as BackgroundTask from '@sveltynx/background-task';
 	import * as Location from '@sveltynx/location';
+	import * as Notifications from '@sveltynx/notifications';
 	import * as TaskManager from '@sveltynx/task-manager';
 	import { nativeModule } from 'sveltynx/module';
 
@@ -25,6 +26,7 @@
 				foregroundService: { notificationTitle: 'Following you', notificationBody: 'For the background checks', notificationColor: '#4630EB' }
 			}),
 		fences: () => Location.startGeofencingAsync('fences', [home]),
+		push: () => Notifications.registerTaskAsync('push'),
 		clear: async () => {
 			await TaskManager.unregisterAllTasksAsync();
 			probe.call('clear');

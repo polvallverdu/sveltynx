@@ -10,4 +10,6 @@ export default defineConfig({
 		isAndroidForegroundServiceEnabled: true,
 		isIosBackgroundLocationEnabled: true,
 	},
+	// A push with `content-available: 1` runs the task "push".
+	ios: { infoPlist: { UIBackgroundModes: ["remote-notification"] } },
 });
