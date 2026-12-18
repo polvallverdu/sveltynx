@@ -20,6 +20,15 @@
 	</SwiftToggle>
 {:else if device.platform === 'android' && !isGlass()}
 	<ComposeCheckbox checked={value} onCheckedChange={set} {label} enabled={!disabled} />
+{:else if device.hasDesktopElement('sveltynx-desktop-checkbox')}
+	<sveltynx-desktop-checkbox
+		{value}
+		{label}
+		{disabled}
+		class={className}
+		style="width: {Math.max(24, (label?.length ?? 0) * 9 + 28)}px; height: 28px"
+		onchange={(event) => set(event.detail.value)}
+	/>
 {:else}
 	<button
 		type="button"

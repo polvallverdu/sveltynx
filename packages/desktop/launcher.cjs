@@ -24,7 +24,12 @@ app
 			platform: "desktop",
 			locale: Intl.DateTimeFormat().resolvedOptions().locale,
 			desktopElements: config.controls
-				? ["sveltynx-desktop-button", "sveltynx-desktop-text-field"]
+				? [
+						"sveltynx-desktop-button",
+						"sveltynx-desktop-text-field",
+						"sveltynx-desktop-checkbox",
+						"sveltynx-desktop-switch",
+					]
 				: [],
 			desktopConstants: {
 				Application: {

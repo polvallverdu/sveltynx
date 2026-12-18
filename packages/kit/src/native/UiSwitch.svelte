@@ -19,6 +19,17 @@
 	<SwiftToggle {label} isOn={value} onIsOnChange={set} modifiers={[off(disabled), !label && labelsHidden(), modifiers]} />
 {:else if device.platform === 'android' && !isGlass()}
 	<ComposeSwitch checked={value} onCheckedChange={set} {label} enabled={!disabled} />
+{:else if device.hasDesktopElement('sveltynx-desktop-switch')}
+	<view class={className} style="display: flex; flex-direction: row; align-items: center; gap: 12px; min-height: 32px">
+		{#if label}<text style="flex: 1; font-size: 13px">{label}</text>{/if}
+		<sveltynx-desktop-switch
+			{value}
+			{label}
+			{disabled}
+			style="width: 38px; height: 28px"
+			onchange={(event) => set(event.detail.value)}
+		/>
+	</view>
 {:else}
 	<button
 		type="button"

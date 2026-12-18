@@ -259,8 +259,75 @@ class TextField final : public ControlView {
     SveltynxTextTarget* target_ = nil;
 };
 
+class Toggle final : public ControlView {
+ public:
+    Toggle(void* view, bool checkbox) : ControlView(view), checkbox_(checkbox) {}
+
+    bool OnCreate() override {
+        OnMain(^{
+            target_ = [SveltynxButtonTarget new];
+            target_.pressed = ^{
+                const NSControlStateValue state = checkbox_ ? [(NSButton*)control_ state]
+                    : [(NSSwitch*)control_ state];
+                lynx::pub::LynxValue detail(lynx::pub::LynxValue::kCreateAsMapTag);
+                detail.SetProperty("value", lynx::pub::LynxValue(state == NSControlStateValueOn));
+                TriggerEvent("change", std::move(detail));
+            };
+            if (checkbox_) {
+                control_ = [NSButton checkboxWithTitle:@"" target:target_ action:@selector(press:)];
+            } else {
+                control_ = [[NSSwitch alloc] initWithFrame:NSZeroRect];
+                control_.target = target_;
+                control_.action = @selector(press:);
+            }
+        });
+        return true;
+    }
+
+    void OnPropertiesChanged(const lynx::pub::LynxValue& attrs,
+                             const lynx::pub::LynxValue&) override {
+        const bool has_label = attrs.HasProperty("label");
+        const bool has_disabled = attrs.HasProperty("disabled");
+        const bool has_value = attrs.HasProperty("value");
+        const std::string label = has_label ? attrs.GetProperty("label").StdString() : "";
+        const bool disabled = has_disabled && attrs.GetProperty("disabled").Bool();
+        const NSControlStateValue state = has_value && attrs.GetProperty("value").Bool()
+            ? NSControlStateValueOn : NSControlStateValueOff;
+        OnMain(^{
+            if (has_disabled) control_.enabled = !disabled;
+            if (has_label) {
+                NSString* title = [NSString stringWithUTF8String:label.c_str()] ?: @"";
+                if (checkbox_) [(NSButton*)control_ setTitle:title];
+                else [control_ setAccessibilityLabel:title.length ? title : nil];
+            }
+            if (has_value) {
+                if (checkbox_) [(NSButton*)control_ setState:state];
+                else [(NSSwitch*)control_ setState:state];
+            }
+        });
+    }
+
+    void OnDestroy() override {
+        ControlView::OnDestroy();
+        OnMain(^{
+            target_.pressed = nil;
+            control_ = nil;
+            target_ = nil;
+        });
+    }
+
+ private:
+    NSControl* Control() const override { return control_; }
+
+    const bool checkbox_;
+    NSControl* control_ = nil;
+    SveltynxButtonTarget* target_ = nil;
+};
+
 lynx_native_view_t* CreateButton(void* view) { return (new Button(view))->native_view(); }
 lynx_native_view_t* CreateTextField(void* view) { return (new TextField(view))->native_view(); }
+lynx_native_view_t* CreateCheckbox(void* view) { return (new Toggle(view, true))->native_view(); }
+lynx_native_view_t* CreateSwitch(void* view) { return (new Toggle(view, false))->native_view(); }
 
 napi_value ReadAppearance(napi_env env, napi_callback_info info) {
     __block bool dark;
@@ -388,6 +455,10 @@ napi_value PerformHaptic(napi_env env, napi_callback_info info) {
 LYNX_REGISTER_ELEMENT("SveltynxDesktopButton", "sveltynx-desktop-button", CreateButton, false,
                       nullptr)
 LYNX_REGISTER_ELEMENT("SveltynxDesktopTextField", "sveltynx-desktop-text-field", CreateTextField,
+                      false, nullptr)
+LYNX_REGISTER_ELEMENT("SveltynxDesktopCheckbox", "sveltynx-desktop-checkbox", CreateCheckbox,
+                      false, nullptr)
+LYNX_REGISTER_ELEMENT("SveltynxDesktopSwitch", "sveltynx-desktop-switch", CreateSwitch,
                       false, nullptr)
 
 NAPI_MODULE_INIT() {
