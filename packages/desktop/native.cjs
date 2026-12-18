@@ -16,7 +16,7 @@ function registerNativeModules(lynx, window, controls, globalProps = {}) {
 			...(snapshot && { snapshot }),
 		});
 	};
-	const modules = new Map([["Dialogs", createDialogs(lynx, window)]]);
+	const modules = new Map([["Dialogs", createDialogs(lynx, window, controls)]]);
 	if (controls) {
 		modules.set("Clipboard", createClipboard(lynx, controls, notify));
 		modules.set("Haptics", createHaptics(controls));

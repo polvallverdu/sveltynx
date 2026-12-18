@@ -5,7 +5,7 @@ import { type Component, flushSync, mount, unmount } from "svelte";
 import { compile } from "svelte/compiler";
 import { type FakeElement, find, flushes, log, print, resetLog } from "./engine.js";
 
-const { default: renderer, setPage } = await import("../src/renderer.js");
+const { default: renderer, desktopElementFrame, setPage } = await import("../src/renderer.js");
 
 let page: FakeElement;
 let root: ReturnType<typeof setPage>;
@@ -151,6 +151,41 @@ test("desktop native controls follow nested scroll views and lose their listener
 		expect(inner.events["bindEvent:scroll"]).toBeDefined();
 	} finally {
 		Reflect.deleteProperty(host, "lynx");
+		Reflect.deleteProperty(host, "__InvokeUIMethod");
+	}
+});
+
+test("desktop popup anchors use the visible part of a scrolled element", async () => {
+	await render(
+		'<scroll-view id="scroller"><button id="anchor"><text>Menu</text></button></scroll-view>',
+	);
+	const anchor = find(page, "anchor");
+	let buttonTop = 15;
+	const host = Object.assign(globalThis, {
+		__InvokeUIMethod(
+			node: FakeElement,
+			method: string,
+			_params: unknown,
+			reply: (result: { code: number; data: unknown }) => void,
+		) {
+			const data =
+				node === anchor
+					? { left: 20, top: buttonTop, width: 90, height: 30 }
+					: { left: 10, top: 20, width: 120, height: 100 };
+			expect(method).toBe("boundingClientRect");
+			reply({ code: 0, data });
+		},
+	});
+	try {
+		expect(await desktopElementFrame(anchor.id)).toEqual({
+			left: 20,
+			top: 20,
+			width: 90,
+			height: 25,
+		});
+		buttonTop = -20;
+		expect(await desktopElementFrame(anchor.id)).toBeNull();
+	} finally {
 		Reflect.deleteProperty(host, "__InvokeUIMethod");
 	}
 });

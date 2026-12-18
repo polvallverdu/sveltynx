@@ -1,4 +1,4 @@
-function createDialogs({ dialog, Menu }, window) {
+function createDialogs({ dialog, Menu }, window, controls) {
 	let active;
 
 	function dismiss() {
@@ -28,7 +28,8 @@ function createDialogs({ dialog, Menu }, window) {
 		}
 	}
 
-	function menu(_element, items) {
+	function menu(anchor, items) {
+		if (!items.length) return null;
 		dismiss();
 		return new Promise((resolve) => {
 			let selected = null;
@@ -46,6 +47,12 @@ function createDialogs({ dialog, Menu }, window) {
 			active = current;
 			popup.popup({
 				window,
+				...(Number.isFinite(anchor?.left) &&
+					Number.isFinite(anchor?.top) &&
+					Number.isFinite(anchor?.height) && {
+						x: Math.max(0, Math.round(anchor.left)),
+						y: Math.max(0, Math.round(anchor.top + anchor.height)),
+					}),
 				callback() {
 					if (active === current) active = undefined;
 					resolve(selected);
@@ -54,18 +61,36 @@ function createDialogs({ dialog, Menu }, window) {
 		});
 	}
 
+	function pick(options) {
+		dismiss();
+		return new Promise((resolve, reject) => {
+			const id = controls.presentDatePicker(
+				window.getNativeWindowHandle(),
+				JSON.stringify(options),
+				(error, value) => {
+					if (active === current) active = undefined;
+					if (error) reject(new Error(error));
+					else resolve(value);
+				},
+			);
+			const current = { close: () => controls.dismissDatePicker(id) };
+			active = current;
+		});
+	}
+
+	const methods = new Map([
+		["alert", show],
+		[
+			"actionSheet",
+			(buttons, { title, message } = {}) => (buttons.length ? show(title, message, buttons) : null),
+		],
+		["menu", menu],
+		["dismiss", dismiss],
+	]);
+	if (controls?.presentDatePicker) methods.set("pick", pick);
 	return {
 		close: dismiss,
-		methods: new Map([
-			["alert", show],
-			[
-				"actionSheet",
-				(buttons, { title, message } = {}) =>
-					buttons.length ? show(title, message, buttons) : null,
-			],
-			["menu", menu],
-			["dismiss", dismiss],
-		]),
+		methods,
 	};
 }
 

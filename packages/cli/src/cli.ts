@@ -168,6 +168,7 @@ async function main(): Promise<void> {
 							path.join(host, "macos", "controls.mm"),
 							path.join(host, "macos", "localization.mm"),
 							path.join(host, "macos", "system.mm"),
+							path.join(host, "macos", "picker.mm"),
 							"-o",
 							controls,
 						],

@@ -1,6 +1,6 @@
 import type { LynxNode } from "./node.js";
 
-type Rect = { left: number; top: number; width: number; height: number };
+export type Rect = { left: number; top: number; width: number; height: number };
 
 type Viewport = {
 	list: boolean;
@@ -12,7 +12,7 @@ type Viewport = {
 
 type Control = { viewports: Viewport[]; hidden: boolean; frame?: Rect };
 
-function intersect(a: Rect, b: Rect): Rect {
+export function intersect(a: Rect, b: Rect): Rect {
 	const left = Math.max(a.left, b.left);
 	const top = Math.max(a.top, b.top);
 	return {

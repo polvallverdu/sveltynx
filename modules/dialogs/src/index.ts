@@ -1,5 +1,6 @@
 import { device } from "sveltynx/device";
-import { elementId, nativeModule } from "sveltynx/module";
+import { elementId, NativeError, nativeModule } from "sveltynx/module";
+import { desktopElementFrame } from "sveltynx/renderer";
 import { answer, type Mode, question } from "./time.js";
 import type {
 	ActionSheetOptions,
@@ -80,7 +81,14 @@ export async function showMenu(
 		disabled,
 		style,
 	}));
-	return dialogs.callAsync("menu", elementId(at), list);
+	const id = elementId(at);
+	if (device.platform === "desktop" && list.length) {
+		const frame = await desktopElementFrame(id);
+		if (!frame)
+			throw new NativeError("ERR_ELEMENT_GONE", "The menu's element is no longer visible");
+		return dialogs.callAsync("menu", frame, list);
+	}
+	return dialogs.callAsync("menu", id, list);
 }
 
 /** As in `Icon`: a line that starts with `m` starts from the corner, not where the last one ended. */

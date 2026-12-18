@@ -11,6 +11,8 @@ napi_value ReadUptime(napi_env env, napi_callback_info info);
 napi_value ReadMemoryLimit(napi_env env, napi_callback_info info);
 napi_value ReadBattery(napi_env env, napi_callback_info info);
 napi_value ReadNetwork(napi_env env, napi_callback_info info);
+napi_value PresentDatePicker(napi_env env, napi_callback_info info);
+napi_value DismissDatePicker(napi_env env, napi_callback_info info);
 
 @interface SveltynxButtonTarget : NSObject
 @property(nonatomic, copy) void (^pressed)(void);
@@ -86,6 +88,19 @@ class ControlView : public lynx::pub::LynxNativeView {
     void OnMethodInvoked(const char* method, const lynx::pub::LynxValue& params,
                          std::function<void(int, lynx::pub::LynxValue&&)> reply) override {
         const std::string name = method ? method : "";
+        if (name == "getRenderedFrame") {
+            __block NSRect frame = NSZeroRect;
+            OnMain(^{
+                if (clip_view_.window && !clip_view_.isHidden) frame = visible_frame_;
+            });
+            lynx::pub::LynxValue result(lynx::pub::LynxValue::kCreateAsMapTag);
+            result.SetProperty("left", lynx::pub::LynxValue(NSMinX(frame)));
+            result.SetProperty("top", lynx::pub::LynxValue(NSMinY(frame)));
+            result.SetProperty("width", lynx::pub::LynxValue(NSWidth(frame)));
+            result.SetProperty("height", lynx::pub::LynxValue(NSHeight(frame)));
+            reply(kSuccess, std::move(result));
+            return;
+        }
         if (name == "setScrollGeometry") {
             const double x = params.GetProperty("x").Number();
             const double y = params.GetProperty("y").Number();
@@ -145,7 +160,8 @@ class ControlView : public lynx::pub::LynxNativeView {
                                          -scroll_.x, -scroll_.y);
         const NSRect viewport = NSMakeRect(0, 0, NSWidth(parent.bounds), NSHeight(parent.bounds));
         const NSRect clip = has_clip_ ? NSIntersectionRect(viewport, clip_) : viewport;
-        clip_view_.hidden = hidden_ || NSIsEmptyRect(NSIntersectionRect(clip, frame));
+        visible_frame_ = NSIntersectionRect(clip, frame);
+        clip_view_.hidden = hidden_ || NSIsEmptyRect(visible_frame_);
         const CGFloat y = parent.isFlipped ? NSMinY(clip) : NSHeight(viewport) - NSMaxY(clip);
         clip_view_.frame = NSMakeRect(NSMinX(clip), y, NSWidth(clip), NSHeight(clip));
         control.frame = NSOffsetRect(frame, -NSMinX(clip), -NSMinY(clip));
@@ -156,6 +172,7 @@ class ControlView : public lynx::pub::LynxNativeView {
     NSRect layout_ = NSZeroRect;
     NSRect clip_ = NSZeroRect;
     NSRect measured_frame_ = NSZeroRect;
+    NSRect visible_frame_ = NSZeroRect;
     NSPoint scroll_ = NSZeroPoint;
     bool has_layout_ = false;
     bool has_geometry_ = false;
@@ -483,6 +500,8 @@ NAPI_MODULE_INIT() {
         {"readMemoryLimit", nullptr, ReadMemoryLimit, nullptr, nullptr, nullptr, napi_default, nullptr},
         {"readBattery", nullptr, ReadBattery, nullptr, nullptr, nullptr, napi_default, nullptr},
         {"readNetwork", nullptr, ReadNetwork, nullptr, nullptr, nullptr, napi_default, nullptr},
+        {"presentDatePicker", nullptr, PresentDatePicker, nullptr, nullptr, nullptr, napi_default, nullptr},
+        {"dismissDatePicker", nullptr, DismissDatePicker, nullptr, nullptr, nullptr, napi_default, nullptr},
         {"clipboardChangeCount", nullptr, ClipboardChangeCount, nullptr, nullptr, nullptr, napi_default, nullptr},
         {"readClipboardURL", nullptr, ReadClipboardURL, nullptr, nullptr, nullptr, napi_default, nullptr},
         {"writeClipboardURL", nullptr, WriteClipboardURL, nullptr, nullptr, nullptr, napi_default, nullptr},

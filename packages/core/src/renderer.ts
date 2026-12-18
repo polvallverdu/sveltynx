@@ -1,6 +1,6 @@
 import { createRenderer } from "svelte/renderer";
 import { hasDefault, isDisabled, runDefault } from "./defaults.js";
-import { DesktopOverlays } from "./desktop-overlays.js";
+import { DesktopOverlays, intersect, type Rect } from "./desktop-overlays.js";
 import { parseEvent } from "./events.js";
 import { type LynxEventObject, LynxNode } from "./node.js";
 import type { NativeElement } from "./papi.js";
@@ -25,6 +25,43 @@ export function setPage(page: NativeElement): LynxNode {
 		? new DesktopOverlays(new Set(controls), root, trackDesktopViewport)
 		: undefined;
 	return root;
+}
+
+/** The visible bounds of a desktop element in the window's content coordinates. */
+export async function desktopElementFrame(id: number): Promise<Rect | null> {
+	if (!root) return null;
+	function find(node: LynxNode): LynxNode | undefined {
+		if (node.native && __GetElementUniqueID(node.native) === id) return node;
+		for (let child = node.first; child; child = child.next) {
+			const found = find(child);
+			if (found) return found;
+		}
+		return undefined;
+	}
+	const node = find(root);
+	if (!node) return null;
+	try {
+		if (startProps().desktopElements?.includes(node.data)) {
+			// The scroll handler queues an overlay update before dispatching the app's event.
+			await Promise.resolve();
+			const frame = (await node.invoke("getRenderedFrame")) as Rect | null;
+			return frame && frame.width > 0 && frame.height > 0 ? frame : null;
+		}
+		const viewports = [];
+		for (let parent = node.parent; parent; parent = parent.parent) {
+			if (parent.data === "list" || parent.data === "scroll-view")
+				viewports.push(parent.invoke("boundingClientRect") as Promise<Rect>);
+		}
+		const [frame, ...clips] = await Promise.all([
+			node.invoke("boundingClientRect") as Promise<Rect>,
+			...viewports,
+		]);
+		if (!frame || !node.parent) return null;
+		const visible = clips.reduce((bounds, clip) => intersect(bounds, clip), frame);
+		return visible.width > 0 && visible.height > 0 ? visible : null;
+	} catch {
+		return null;
+	}
 }
 
 let flushQueued = false;
