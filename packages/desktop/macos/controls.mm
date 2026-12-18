@@ -2,7 +2,7 @@
 #import <IOKit/pwr_mgt/IOPMLib.h>
 
 #include <lynx/registration.h>
-#include <lynx_native_view.h>
+#include "overlay-view.h"
 #include <string>
 
 napi_value ReadLocalization(napi_env env, napi_callback_info info);
@@ -56,9 +56,6 @@ napi_value CloseBrowserWindow(napi_env env, napi_callback_info info);
 }
 @end
 
-@interface SveltynxControlClipView : NSView
-@end
-
 @implementation SveltynxControlClipView
 - (BOOL)isFlipped { return YES; }
 - (NSView*)hitTest:(NSPoint)point {
@@ -68,130 +65,8 @@ napi_value CloseBrowserWindow(napi_env env, napi_callback_info info);
 @end
 
 namespace {
-void OnMain(void (^work)(void)) {
-    if ([NSThread isMainThread]) work();
-    else dispatch_sync(dispatch_get_main_queue(), work);
-}
-
-class ControlView : public lynx::pub::LynxNativeView {
- public:
-    explicit ControlView(void* view) : view_(static_cast<lynx_view_t*>(view)) {}
-
-    void OnLayoutChanged(float left, float top, float width, float height, float) override {
-        OnMain(^{
-            layout_ = NSMakeRect(left, top, width, height);
-            has_layout_ = true;
-            UpdateFrame();
-        });
-    }
-
-    void OnDetach() override {
-        OnMain(^{
-            has_layout_ = false;
-            [clip_view_ removeFromSuperview];
-        });
-    }
-
-    void OnDestroy() override {
-        OnDetach();
-        OnMain(^{ clip_view_ = nil; });
-    }
-
-    void OnMethodInvoked(const char* method, const lynx::pub::LynxValue& params,
-                         std::function<void(int, lynx::pub::LynxValue&&)> reply) override {
-        const std::string name = method ? method : "";
-        if (name == "getRenderedFrame") {
-            __block NSRect frame = NSZeroRect;
-            OnMain(^{
-                if (clip_view_.window && !clip_view_.isHidden) frame = visible_frame_;
-            });
-            lynx::pub::LynxValue result(lynx::pub::LynxValue::kCreateAsMapTag);
-            result.SetProperty("left", lynx::pub::LynxValue(NSMinX(frame)));
-            result.SetProperty("top", lynx::pub::LynxValue(NSMinY(frame)));
-            result.SetProperty("width", lynx::pub::LynxValue(NSWidth(frame)));
-            result.SetProperty("height", lynx::pub::LynxValue(NSHeight(frame)));
-            reply(kSuccess, std::move(result));
-            return;
-        }
-        if (name == "setScrollGeometry") {
-            const double x = params.GetProperty("x").Number();
-            const double y = params.GetProperty("y").Number();
-            const bool clipped = params.HasProperty("left");
-            const NSRect clip = clipped ? NSMakeRect(params.GetProperty("left").Number(),
-                params.GetProperty("top").Number(), params.GetProperty("width").Number(),
-                params.GetProperty("height").Number()) : NSZeroRect;
-            const bool hidden = params.GetProperty("hidden").Bool();
-            const bool has_frame = params.HasProperty("frame");
-            const auto measured = params.GetProperty("frame");
-            const NSRect frame = has_frame ? NSMakeRect(measured.GetProperty("left").Number(),
-                measured.GetProperty("top").Number(), measured.GetProperty("width").Number(),
-                measured.GetProperty("height").Number()) : NSZeroRect;
-            OnMain(^{
-                scroll_ = NSMakePoint(x, y);
-                has_geometry_ = true;
-                has_clip_ = clipped;
-                clip_ = clip;
-                has_measured_frame_ = has_frame;
-                measured_frame_ = frame;
-                hidden_ = hidden;
-                UpdateFrame();
-            });
-            reply(kSuccess, lynx::pub::LynxValue(lynx::pub::LynxValue::kCreateAsNullTag));
-            return;
-        }
-        if (name != "focus") {
-            LynxNativeView::OnMethodInvoked(method, params, reply);
-            return;
-        }
-        __block bool focused;
-        OnMain(^{
-            NSControl* control = Control();
-            focused = !clip_view_.isHidden && [control.window makeFirstResponder:control];
-        });
-        reply(focused ? kSuccess : kInvalidStateError,
-              lynx::pub::LynxValue(lynx::pub::LynxValue::kCreateAsNullTag));
-    }
-
- protected:
-    virtual NSControl* Control() const = 0;
-
- private:
-    void UpdateFrame() {
-        if (!has_layout_ || !has_geometry_) return;
-        NSView* parent = (__bridge NSView*)lynx_view_get_native_window(view_);
-        NSControl* control = Control();
-        if (!parent || !control) return;
-        if (!clip_view_) {
-            clip_view_ = [SveltynxControlClipView new];
-            clip_view_.clipsToBounds = YES;
-            [clip_view_ addSubview:control];
-        }
-        if (clip_view_.superview != parent) [parent addSubview:clip_view_];
-
-        const NSRect frame = NSOffsetRect(has_measured_frame_ ? measured_frame_ : layout_,
-                                         -scroll_.x, -scroll_.y);
-        const NSRect viewport = NSMakeRect(0, 0, NSWidth(parent.bounds), NSHeight(parent.bounds));
-        const NSRect clip = has_clip_ ? NSIntersectionRect(viewport, clip_) : viewport;
-        visible_frame_ = NSIntersectionRect(clip, frame);
-        clip_view_.hidden = hidden_ || NSIsEmptyRect(visible_frame_);
-        const CGFloat y = parent.isFlipped ? NSMinY(clip) : NSHeight(viewport) - NSMaxY(clip);
-        clip_view_.frame = NSMakeRect(NSMinX(clip), y, NSWidth(clip), NSHeight(clip));
-        control.frame = NSOffsetRect(frame, -NSMinX(clip), -NSMinY(clip));
-    }
-
-    lynx_view_t* view_;
-    SveltynxControlClipView* clip_view_ = nil;
-    NSRect layout_ = NSZeroRect;
-    NSRect clip_ = NSZeroRect;
-    NSRect measured_frame_ = NSZeroRect;
-    NSRect visible_frame_ = NSZeroRect;
-    NSPoint scroll_ = NSZeroPoint;
-    bool has_layout_ = false;
-    bool has_geometry_ = false;
-    bool has_clip_ = false;
-    bool has_measured_frame_ = false;
-    bool hidden_ = false;
-};
+using sveltynx::desktop::ControlView;
+using sveltynx::desktop::OnMain;
 
 class Button final : public ControlView {
  public:
@@ -238,7 +113,7 @@ class Button final : public ControlView {
     }
 
  private:
-    NSControl* Control() const override { return control_; }
+    NSView* Control() const override { return control_; }
 
     NSButton* control_ = nil;
     SveltynxButtonTarget* target_ = nil;
@@ -295,7 +170,7 @@ class TextField final : public ControlView {
     }
 
  private:
-    NSControl* Control() const override { return control_; }
+    NSView* Control() const override { return control_; }
 
     NSTextField* control_ = nil;
     SveltynxTextTarget* target_ = nil;
@@ -359,7 +234,7 @@ class Toggle final : public ControlView {
     }
 
  private:
-    NSControl* Control() const override { return control_; }
+    NSView* Control() const override { return control_; }
 
     const bool checkbox_;
     NSControl* control_ = nil;

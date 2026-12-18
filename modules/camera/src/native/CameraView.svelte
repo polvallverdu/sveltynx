@@ -1,4 +1,5 @@
 <script>
+	import { device } from 'sveltynx/device';
 	import { elementId, nativeModule } from 'sveltynx/module';
 	import { BARCODE_TYPES } from '../types.js';
 
@@ -35,7 +36,10 @@
 	export const takePictureAsync = (options = {}) => run('takePicture', options);
 	export const recordAsync = (options = {}) => run('record', options);
 	export const stopRecording = () => run('stopRecording');
-	export const focusAsync = ({ x, y }) => run('focus', x, y);
+	export const focusAsync = ({ x, y }) =>
+		device.hasDesktopElement('native-camera') && element
+			? element.invoke('focusCamera', { x, y })
+			: run('focus', x, y);
 </script>
 
 <native-camera

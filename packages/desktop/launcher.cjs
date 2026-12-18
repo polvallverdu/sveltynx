@@ -29,6 +29,7 @@ app
 						"sveltynx-desktop-text-field",
 						"sveltynx-desktop-checkbox",
 						"sveltynx-desktop-switch",
+						"native-camera",
 					]
 				: [],
 			desktopConstants: {
