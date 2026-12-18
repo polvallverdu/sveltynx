@@ -22,6 +22,15 @@ final class AlternateAppIconsModule: NativeModule {
 		guard UIApplication.shared.supportsAlternateIcons else {
 			throw ModuleError("ERR_UNAVAILABLE", "This device cannot change the app's icon")
 		}
+		if let name {
+			let icons = Bundle.main.object(forInfoDictionaryKey: "CFBundleIcons") as? [String: Any]
+			let alternates = icons?["CFBundleAlternateIcons"] as? [String: Any]
+			// An invalid name can consume the system's icon alert token.
+			guard alternates?[name] != nil else {
+				throw ModuleError("ERR_SET_ICON", "The icon could not be changed: no icon named \(name)")
+			}
+		}
+		if UIApplication.shared.alternateIconName == name { return }
 		do {
 			try await UIApplication.shared.setAlternateIconName(name)
 		} catch {
