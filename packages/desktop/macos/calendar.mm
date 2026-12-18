@@ -1,6 +1,7 @@
 #import <EventKit/EventKit.h>
 
 #include "calendar-model.h"
+#include "calendar-sheet.h"
 #include "window-request.h"
 
 #include <cmath>
@@ -15,6 +16,9 @@ using sveltynx::desktop::calendar::Number;
 using sveltynx::desktop::calendar::Object;
 using sveltynx::desktop::calendar::ParseDate;
 using sveltynx::desktop::calendar::Participant;
+using sveltynx::desktop::calendar::Presentation;
+using sveltynx::desktop::calendar::RemoveSheetEvent;
+using sveltynx::desktop::calendar::ShowEventSheet;
 using sveltynx::desktop::calendar::Reminder;
 
 EKEventStore* EventStore() {
@@ -392,21 +396,27 @@ void GetEvents(NSArray* args, napi_threadsafe_function callback) {
     Reply(callback, results);
 }
 
-void SaveEvent(NSDictionary* details, EKSpan span, napi_threadsafe_function callback) {
+EKEvent* PrepareEvent(NSDictionary* details, bool presentingNew, napi_threadsafe_function callback) {
     EKEvent* event;
-    if (id identifier = details[@"id"]) {
+    if (id identifier = presentingNew ? nil : details[@"id"]) {
         event = FindEvent(identifier, details[@"instanceStartDate"], callback);
-        if (!event) return;
+        if (!event) return nil;
     } else {
         event = [EKEvent eventWithEventStore:EventStore()];
         event.calendar = EventStore().defaultCalendarForNewEvents;
     }
-    if (!ApplyItem(event, details, EKEntityMaskEvent, callback)) return;
-    NSDate* start = details[@"startDate"] ? ParseDate(details[@"startDate"]) : event.startDate;
-    NSDate* end = details[@"endDate"] ? ParseDate(details[@"endDate"]) : event.endDate;
+    if (!ApplyItem(event, details, EKEntityMaskEvent, callback)) return nil;
+    id suppliedStart = details[@"startDate"];
+    id suppliedEnd = details[@"endDate"];
+    NSDate* start = suppliedStart ? ParseDate(suppliedStart) : event.startDate;
+    NSDate* end = suppliedEnd ? ParseDate(suppliedEnd) : event.endDate;
+    if (presentingNew) {
+        if (!start && !suppliedStart) start = end ? [end dateByAddingTimeInterval:-3600] : NSDate.date;
+        if (!end && !suppliedEnd) end = [start dateByAddingTimeInterval:3600];
+    }
     if (!start || !end || [start compare:end] == NSOrderedDescending) {
         Fail(callback, @"ERR_INVALID_ARGUMENT", @"An event needs a valid startDate and endDate");
-        return;
+        return nil;
     }
     event.startDate = start;
     event.endDate = end;
@@ -416,6 +426,12 @@ void SaveEvent(NSDictionary* details, EKSpan span, napi_threadsafe_function call
                                 @"tentative": @(EKEventAvailabilityTentative), @"unavailable": @(EKEventAvailabilityUnavailable)};
         event.availability = (EKEventAvailability)[modes[availability] ?: @(EKEventAvailabilityNotSupported) integerValue];
     }
+    return event;
+}
+
+void SaveEvent(NSDictionary* details, EKSpan span, napi_threadsafe_function callback) {
+    EKEvent* event = PrepareEvent(details, false, callback);
+    if (!event) return;
     NSError* error = nil;
     if ([EventStore() saveEvent:event span:span commit:YES error:&error]) Reply(callback, event.calendarItemIdentifier);
     else Fail(callback, @"ERR_EVENT_SAVE", error.localizedDescription ?: @"Could not save the event");
@@ -490,6 +506,79 @@ void DeleteReminder(EKReminder* reminder, napi_threadsafe_function callback) {
     else Fail(callback, @"ERR_REMINDER_DELETE", error.localizedDescription ?: @"Could not delete the reminder");
 }
 
+bool HandleEventSheet(NSWindow* window, NSString* method, NSDictionary* details,
+                      napi_threadsafe_function callback) {
+    Presentation presentation;
+    if ([method isEqualToString:@"createEventInCalendarAsync"]) presentation = Presentation::Create;
+    else if ([method isEqualToString:@"openEventInCalendarAsync"]) presentation = Presentation::View;
+    else if ([method isEqualToString:@"editEventInCalendarAsync"]) presentation = Presentation::Edit;
+    else return false;
+
+    if (!RequireAccess(EKEntityTypeEvent, callback)) return true;
+    if (!window || window.attachedSheet) {
+        Fail(callback, @"ERR_CALENDAR_DIALOG", @"The window cannot present a calendar sheet right now");
+        return true;
+    }
+    if (!details) {
+        Fail(callback, @"ERR_INVALID_ARGUMENT", @"Expected calendar event details");
+        return true;
+    }
+
+    EKEvent* event = presentation == Presentation::Create
+        ? PrepareEvent(details, true, callback)
+        : FindEvent(details[@"id"], details[@"instanceStartDate"], callback);
+    if (!event) return true;
+    bool writable = event.calendar.allowsContentModifications;
+    bool editable = presentation == Presentation::Create ||
+        (writable && (presentation == Presentation::Edit || Number(details[@"allowsEditing"]).boolValue));
+    NSMutableArray<EKCalendar*>* calendars = [NSMutableArray array];
+    if (editable) {
+        for (EKCalendar* calendar in [EventStore() calendarsForEntityType:EKEntityTypeEvent]) {
+            if (calendar.allowsContentModifications) [calendars addObject:calendar];
+        }
+    }
+    if (presentation != Presentation::View && (!editable || !calendars.count)) {
+        Fail(callback, @"ERR_CALENDAR_DIALOG", @"A writable event calendar is required");
+        return true;
+    }
+
+    NSString* originalId = event.calendarItemIdentifier;
+    RemoveSheetEvent remove = nil;
+    if (presentation != Presentation::Create && editable) {
+        remove = ^NSString*(EKSpan span) {
+            NSError* error = nil;
+            if ([EventStore() removeEvent:event span:span commit:YES error:&error]) return nil;
+            return error.localizedDescription ?: @"Could not delete the event";
+        };
+    }
+    ShowEventSheet(window, event, calendars, presentation, editable && calendars.count,
+        Number(details[@"allowsCalendarPreview"]).boolValue,
+        ^NSString*(EKCalendar* calendar, NSString* title, NSString* location, NSString* notes,
+                   NSDate* start, NSDate* end, BOOL allDay, EKSpan span) {
+            event.calendar = calendar;
+            event.title = title;
+            event.location = location.length ? location : nil;
+            event.notes = notes.length ? notes : nil;
+            event.startDate = start;
+            event.endDate = end;
+            event.allDay = allDay;
+            NSError* error = nil;
+            if ([EventStore() saveEvent:event span:span commit:YES error:&error]) return nil;
+            return error.localizedDescription ?: @"Could not save the event";
+        }, remove,
+        ^(NSString* action) {
+            if (presentation == Presentation::View) {
+                Reply(callback, @{@"action": action});
+            } else {
+                NSString* identifier = nil;
+                if ([action isEqualToString:@"saved"]) identifier = event.calendarItemIdentifier;
+                if ([action isEqualToString:@"deleted"]) identifier = originalId;
+                Reply(callback, @{@"action": action, @"id": identifier ?: (id)NSNull.null});
+            }
+        });
+    return true;
+}
+
 bool HandleEvent(NSString* method, NSArray* args, napi_threadsafe_function callback) {
     static NSSet* methods = [NSSet setWithArray:@[@"getEventsAsync", @"getEventByIdAsync", @"saveEventAsync",
                                            @"deleteEventAsync", @"getAttendeesForEventAsync"]];
@@ -538,15 +627,10 @@ bool HandleReminder(NSString* method, NSArray* args, napi_threadsafe_function ca
 
 napi_value CalendarRequest(napi_env env, napi_callback_info info) {
     using namespace sveltynx::desktop;
-    size_t count = 2;
-    napi_value args[2];
-    if (napi_get_cb_info(env, info, &count, args, nullptr, nullptr) != napi_ok || count != 2) {
-        napi_throw_type_error(env, nullptr, "Expected calendar options and a callback");
-        return nullptr;
-    }
-    NSDictionary* options = ReadOptions(env, args[0]);
+    NSView* view;
+    NSDictionary* options;
     napi_threadsafe_function callback;
-    if (!options || !ReadReply(env, args[1], "Sveltynx calendar", callback)) return nullptr;
+    if (!ReadWindowRequest(env, info, "Sveltynx Calendar", view, options, callback)) return nullptr;
     dispatch_async(dispatch_get_main_queue(), ^{
         NSString* method = StringOption(options, @"method");
         NSArray* values = [options[@"args"] isKindOfClass:NSArray.class] ? options[@"args"] : @[];
@@ -570,7 +654,8 @@ napi_value CalendarRequest(napi_env env, napi_callback_info info) {
             EKCalendar* calendar = EventStore().defaultCalendarForNewEvents;
             if (calendar) Reply(callback, Calendar(calendar));
             else Fail(callback, @"ERR_CALENDAR_NOT_FOUND", @"No default event calendar exists");
-        } else if (!HandleEvent(method, values, callback) && !HandleReminder(method, values, callback)) {
+        } else if (!HandleEventSheet(view.window, method, Object(values.firstObject), callback) &&
+                   !HandleEvent(method, values, callback) && !HandleReminder(method, values, callback)) {
             Fail(callback, @"ERR_METHOD_MISSING", @"Unknown macOS calendar method");
         }
     });

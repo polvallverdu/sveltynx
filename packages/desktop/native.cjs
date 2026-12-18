@@ -79,7 +79,7 @@ function registerNativeModules(lynx, window, controls, globalProps = {}, config 
 	}
 	if (controls) {
 		if (controls.calendarRequest) {
-			const calendar = createCalendar(controls);
+			const calendar = createCalendar(window, controls);
 			constants.Calendar = calendar.constants;
 			modules.set("Calendar", calendar);
 		}
