@@ -127,6 +127,75 @@ const inside = (folder: string) =>
 	fs.existsSync(folder) ? fs.readdirSync(folder).map((name) => path.join(folder, name)) : [];
 const frameworksOf = (app: string) =>
 	inside(path.join(app, "Frameworks")).filter((file) => file.endsWith(".framework"));
+/** The app's extensions, such as those of `@sveltynx/sharing` and `@sveltynx/widgets`. */
+const extensionsOf = (app: string) =>
+	inside(path.join(app, "PlugIns")).filter((file) => file.endsWith(".appex"));
+
+interface Extension {
+	name: string;
+	info: Record<string, unknown>;
+	/** How many frameworks it has inside, which the App Store refuses. */
+	frameworks: number;
+}
+
+/** What Apple refuses in an app's extensions. */
+export function extensionProblems(app: Record<string, unknown>, extensions: Extension[]): string[] {
+	const found: string[] = [];
+	for (const { name, info, frameworks } of extensions) {
+		const id = String(info.CFBundleIdentifier ?? "");
+		if (!id.startsWith(`${app.CFBundleIdentifier}.`))
+			found.push(
+				`The extension ${name} has the id ${id}, which has to start with ${app.CFBundleIdentifier}.`,
+			);
+		for (const key of ["CFBundleShortVersionString", "CFBundleVersion"]) {
+			if (info[key] !== app[key])
+				found.push(
+					`The extension ${name} has ${key} ${info[key]}, and the app ${app[key]}. They have to be the same`,
+				);
+		}
+		if (frameworks)
+			found.push(`The extension ${name} has frameworks of its own inside. Only the app may`);
+	}
+	return found;
+}
+
+/**
+ * The entitlements file of each target of the Xcode project, by the id it builds, as the project's
+ * settings say. Extensions that the app added in Xcode are found the same way as ours.
+ */
+function entitlementsOfTargets(project: string): Map<string, string> {
+	const { stdout, status } = spawnSync(
+		"xcodebuild",
+		[
+			"-showBuildSettings",
+			"-json",
+			"-project",
+			project,
+			"-alltargets",
+			"-configuration",
+			"Release",
+		],
+		{ encoding: "utf8", maxBuffer: 1 << 28 },
+	);
+	if (status !== 0) throw new Error("xcodebuild could not read the settings of ios/App.xcodeproj");
+	return entitlementsByTarget(JSON.parse(stdout));
+}
+
+/** The same, from what `xcodebuild -showBuildSettings -json` gives. */
+export function entitlementsByTarget(
+	targets: { buildSettings: Record<string, string | undefined> }[],
+): Map<string, string> {
+	const found = new Map<string, string>();
+	for (const { buildSettings: settings } of targets) {
+		const {
+			PRODUCT_BUNDLE_IDENTIFIER: id,
+			CODE_SIGN_ENTITLEMENTS: file,
+			SRCROOT: root = "",
+		} = settings;
+		if (id && file) found.set(id, path.resolve(root, file));
+	}
+	return found;
+}
 
 /**
  * What Lynx's libraries lack for the App Store. They are part of the app's own program, and Xcode
@@ -237,7 +306,7 @@ function appProblems(app: string, symbols: string, config: ResolvedConfig, root:
 	const bytes = fs.readFileSync(program);
 	const has = (name: string) => bytes.includes(`\0${name}\0`);
 
-	for (const bundle of [app, ...frameworksOf(app)]) {
+	for (const bundle of [app, ...frameworksOf(app), ...extensionsOf(app)]) {
 		const about = bundle === app ? info : readPlist(path.join(bundle, "Info.plist"));
 		const file = path.join(bundle, about.CFBundleExecutable);
 		const name = path.basename(bundle);
@@ -253,9 +322,16 @@ function appProblems(app: string, symbols: string, config: ResolvedConfig, root:
 			found.push(`${name} says it works from iOS ${about.MinimumOSVersion}, but needs ${least}`);
 		if (tool("otool", ["-l", file]).includes("__LLVM")) found.push(`${name} has bitcode in it`);
 	}
-	// They would lose what they are allowed to do, as that is only known for the app.
-	if (inside(path.join(app, "PlugIns")).length)
-		found.push("Apps with extensions cannot be built here yet. Use Product > Archive in Xcode");
+	found.push(
+		...extensionProblems(
+			info,
+			extensionsOf(app).map((bundle) => ({
+				name: path.basename(bundle),
+				info: readPlist(path.join(bundle, "Info.plist")),
+				frameworks: frameworksOf(bundle).length,
+			})),
+		),
+	);
 
 	// Apple raises it every year, in April.
 	if (Number.parseInt(info.DTPlatformVersion, 10) < 26)
@@ -310,6 +386,7 @@ function signatureProblems(
 	folder: string,
 	{ team }: AppleKey,
 	wanted: Record<string, unknown>,
+	extensions: Map<string, Record<string, unknown>> = new Map(),
 ): string[] {
 	fs.rmSync(folder, { recursive: true, force: true });
 	tool("ditto", ["-x", "-k", ipa, folder]);
@@ -323,14 +400,22 @@ function signatureProblems(
 		found.push("It is not signed for the App Store");
 	if (!stderr.includes(`TeamIdentifier=${team}\n`)) found.push("It is signed by another team");
 	const file = path.join(folder, "entitlements.plist");
-	fs.writeFileSync(file, tool("codesign", ["-d", "--entitlements", "-", "--xml", app]));
-	const given = readPlist(file);
-	for (const name of Object.keys(wanted)) {
-		if (!(name in given))
-			found.push(`It lost ${name}. Turn that on for the app's id at developer.apple.com`);
+	const check = (bundle: string, want: Record<string, unknown>, what: string) => {
+		fs.writeFileSync(file, tool("codesign", ["-d", "--entitlements", "-", "--xml", bundle]));
+		const given = readPlist(file);
+		for (const name of Object.keys(want)) {
+			if (!(name in given))
+				found.push(`${what} lost ${name}. Turn that on for its id at developer.apple.com`);
+		}
+		if ("aps-environment" in want && given["aps-environment"] !== "production")
+			found.push(`${what}'s notifications would come from Apple's service for development`);
+	};
+	check(app, wanted, "It");
+	for (const [name, want] of extensions) {
+		const bundle = path.join(app, "PlugIns", name);
+		if (!fs.existsSync(bundle)) found.push(`The extension ${name} is missing`);
+		else check(bundle, want, `The extension ${name}`);
 	}
-	if ("aps-environment" in wanted && given["aps-environment"] !== "production")
-		found.push("Its notifications would come from Apple's service for development");
 	fs.rmSync(folder, { recursive: true, force: true });
 	return found;
 }
@@ -377,15 +462,38 @@ export function buildForAppStore(
 	fs.writeFileSync(rights, plistFile(entitlements));
 	for (const library of inside(path.join(app, "Frameworks")))
 		tool("codesign", ["--force", "--sign", "-", library]);
+	// Each extension with what it is allowed to do, such as its App Group, before the app around it.
+	const extensions = extensionsOf(app);
+	const files = extensions.length ? entitlementsOfTargets(project) : new Map<string, string>();
+	const wanted = new Map<string, Record<string, unknown>>();
+	for (const extension of extensions) {
+		const own = String(readPlist(path.join(extension, "Info.plist")).CFBundleIdentifier);
+		const file = files.get(own);
+		const given = storeEntitlements(
+			file && fs.existsSync(file) ? readPlist(file) : {},
+			own,
+			key?.team,
+		);
+		wanted.set(path.basename(extension), given);
+		const extensionRights = path.join(
+			folder,
+			`${path.basename(extension, ".appex")}.store.entitlements`,
+		);
+		fs.writeFileSync(extensionRights, plistFile(given));
+		tool("codesign", ["--force", "--sign", "-", "--entitlements", extensionRights, extension]);
+	}
 	tool("codesign", ["--force", "--sign", "-", "--entitlements", rights, app]);
 
 	const size = (file: string) =>
 		(Number(tool("du", ["-sk", file]).split("\t")[0]) / 1000).toFixed(1);
 	if (!key) {
+		const plugins = extensions
+			.map((one) => `\n  ${path.relative(root, one)}  ${size(one)} MB`)
+			.join("");
 		console.log(`
 Built for real iPhones and checked, but not signed, so no phone and no store takes it:
 
-  ${path.relative(root, app)}  ${size(app)} MB
+  ${path.relative(root, app)}  ${size(app)} MB${plugins}
 `);
 		return;
 	}
@@ -418,7 +526,7 @@ Built for real iPhones and checked, but not signed, so no phone and no store tak
 	);
 	const from = inside(exported).find((file) => file.endsWith(".ipa"));
 	if (!from) throw new Error(`Xcode left no .ipa in ${exported}`);
-	const wrong = signatureProblems(from, path.join(folder, "signed"), key, entitlements);
+	const wrong = signatureProblems(from, path.join(folder, "signed"), key, entitlements, wanted);
 	if (wrong.length)
 		throw new Error(`${from} is not right:\n${wrong.map((one) => `  ${one}`).join("\n")}`);
 

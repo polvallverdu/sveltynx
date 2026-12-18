@@ -11,26 +11,6 @@
         "typescript": "catalog:",
       },
     },
-    "examples/_media": {
-      "name": "@sveltynx-internal/example-media-scratch",
-      "devDependencies": {
-        "@lynx-js/tailwind-preset": "^0.6.0",
-        "@sveltejs/adapter-node": "^6.0.7",
-        "@sveltejs/kit": "catalog:",
-        "@sveltejs/vite-plugin-svelte": "catalog:",
-        "@sveltynx/audio": "workspace:^",
-        "@sveltynx/audio-api": "workspace:^",
-        "@sveltynx/cli": "workspace:^",
-        "@sveltynx/kit": "workspace:^",
-        "postcss": "^8.5.0",
-        "svelte": "catalog:",
-        "svelte-check": "^4.8.1",
-        "sveltynx": "workspace:^",
-        "tailwindcss": "^3.4.19",
-        "typescript": "catalog:",
-        "vite": "catalog:",
-      },
-    },
     "examples/hello": {
       "name": "@sveltynx-internal/example-hello",
       "devDependencies": {
@@ -88,6 +68,7 @@
         "@sveltynx/updates": "workspace:^",
         "@sveltynx/video": "workspace:^",
         "@sveltynx/web-browser": "workspace:^",
+        "@sveltynx/widgets": "workspace:^",
         "jose": "^6.3.1",
         "postcss": "^8.5.0",
         "svelte": "catalog:",
@@ -592,6 +573,19 @@
         "typescript": "catalog:",
       },
       "peerDependencies": {
+        "sveltynx": "workspace:^",
+      },
+    },
+    "modules/widgets": {
+      "name": "@sveltynx/widgets",
+      "version": "0.0.0",
+      "devDependencies": {
+        "svelte": "catalog:",
+        "sveltynx": "workspace:^",
+        "typescript": "catalog:",
+      },
+      "peerDependencies": {
+        "svelte": "~5.61.1",
         "sveltynx": "workspace:^",
       },
     },
@@ -1184,8 +1178,6 @@
 
     "@sveltynx-internal/example-hello": ["@sveltynx-internal/example-hello@workspace:examples/hello"],
 
-    "@sveltynx-internal/example-media-scratch": ["@sveltynx-internal/example-media-scratch@workspace:examples/_media"],
-
     "@sveltynx-internal/example-native": ["@sveltynx-internal/example-native@workspace:examples/native"],
 
     "@sveltynx-internal/example-notes": ["@sveltynx-internal/example-notes@workspace:examples/notes"],
@@ -1281,6 +1273,8 @@
     "@sveltynx/video": ["@sveltynx/video@workspace:modules/video"],
 
     "@sveltynx/web-browser": ["@sveltynx/web-browser@workspace:modules/web-browser"],
+
+    "@sveltynx/widgets": ["@sveltynx/widgets@workspace:modules/widgets"],
 
     "@svta/cml-error-codes": ["@svta/cml-error-codes@0.1.2", "", { "peerDependencies": { "@svta/cml-utils": "^1.6.2" } }, "sha512-q1xL8W9JR0Yj7h2kAyRWqb7iT7UlOb/rXMDSVpY5EcXUR5w0zHfl22YG4+dYVqtV9XpoIxhp+nXSqZkTo3TSTg=="],
 

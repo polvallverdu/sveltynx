@@ -30,6 +30,41 @@ export interface IosSharingConfig {
 	extensionBundleIdentifier?: string;
 }
 
+/** Expo's names for the sizes of a widget. The `accessory` ones are on the iOS lock screen. */
+export const WIDGET_FAMILIES = [
+	"systemSmall",
+	"systemMedium",
+	"systemLarge",
+	"accessoryCircular",
+	"accessoryRectangular",
+	"accessoryInline",
+] as const;
+export type WidgetFamily = (typeof WIDGET_FAMILIES)[number];
+
+/** A widget of `@sveltynx/widgets`. `createWidget` takes the same name. */
+export interface WidgetConfig {
+	name: string;
+	/** What the widget gallery calls it. The name without it. */
+	displayName?: string;
+	description?: string;
+	/** The default is `["systemSmall", "systemMedium", "systemLarge"]`. */
+	supportedFamilies?: WidgetFamily[];
+	/** iOS: no margins around the layout, which then needs its own padding. */
+	contentMarginsDisabled?: boolean;
+	/** What Android's launcher gets, in dp and cells. `false`: the widget is only on iOS. */
+	android?:
+		| false
+		| {
+				minWidth?: number;
+				minHeight?: number;
+				minResizeWidth?: number;
+				minResizeHeight?: number;
+				targetCellWidth?: number;
+				targetCellHeight?: number;
+				resizeMode?: "none" | "horizontal" | "vertical" | "horizontal|vertical";
+		  };
+}
+
 /** What `sveltynx.config.js` exports. */
 export interface Config {
 	/** The name under the icon. */
@@ -106,6 +141,18 @@ export interface Config {
 			multipleShareMimeTypes?: string[];
 		};
 	};
+	/** Home screen widgets and Live Activities, for apps that use `@sveltynx/widgets`. */
+	widgets?: {
+		/** The App Group the app shares with its widgets on iOS. The default is `group.<id>`. */
+		groupIdentifier?: string;
+		/** The iOS widget extension's id. The default is `<id>.widgets`. */
+		bundleIdentifier?: string;
+		/** Lets a server start and update Live Activities. It adds `aps-environment` on iOS. */
+		enablePushNotifications?: boolean;
+		/** iOS: Live Activities that are updated more often than every few minutes. */
+		frequentUpdates?: boolean;
+		widgets?: WidgetConfig[];
+	};
 	android?: {
 		/** The `google-services.json` of the app's Firebase project, for notifications from a server. */
 		googleServicesFile?: string;
@@ -127,7 +174,15 @@ export interface ResolvedConfig
 	extends Required<
 		Omit<
 			Config,
-			"icon" | "splash" | "updates" | "media" | "sensors" | "sharing" | "android" | "ios"
+			| "icon"
+			| "splash"
+			| "updates"
+			| "media"
+			| "sensors"
+			| "sharing"
+			| "android"
+			| "ios"
+			| "widgets"
 		>
 	> {
 	sensors: { pedometerPlayServicesEnabled: boolean };
@@ -137,6 +192,15 @@ export interface ResolvedConfig
 		android: { singleShareMimeTypes: string[]; multipleShareMimeTypes: string[] };
 	};
 	updates: { runtimeVersion?: string } | undefined;
+	widgets: {
+		groupIdentifier: string;
+		bundleIdentifier: string;
+		enablePushNotifications: boolean;
+		frequentUpdates: boolean;
+		widgets: (Required<Omit<WidgetConfig, "android">> & {
+			android: Exclude<WidgetConfig["android"], undefined>;
+		})[];
+	};
 	media: {
 		scanner: { android: AndroidScanner | false; ios: "apple" | false };
 		backgroundPlayback: boolean;
@@ -230,6 +294,7 @@ export async function readConfig(root: string): Promise<ResolvedConfig> {
 			throw new Error(`sharing.ios.extensionBundleIdentifier in ${file} must start with ${iosId}.`);
 		}
 	}
+	const widgets = resolveWidgets(config, iosId, file);
 	const colors = {
 		iconBackground: config.iconBackground ?? "#ffffff",
 		background: config.splash?.background ?? "#ffffff",
@@ -250,6 +315,7 @@ export async function readConfig(root: string): Promise<ResolvedConfig> {
 		iconBackground: colors.iconBackground,
 		splash: { background: colors.background, darkBackground: colors.darkBackground },
 		updates,
+		widgets,
 		media: {
 			scanner,
 			backgroundPlayback: config.media?.backgroundPlayback ?? false,
@@ -284,4 +350,59 @@ export async function readConfig(root: string): Promise<ResolvedConfig> {
 function recordingReason(recording: boolean | string | undefined): string | false {
 	if (typeof recording === "string") return recording;
 	return recording ? "$(PRODUCT_NAME) records sound with the microphone." : false;
+}
+
+function resolveWidgets(config: Config, iosId: string, file: string): ResolvedConfig["widgets"] {
+	const options = config.widgets ?? {};
+	const groupIdentifier = options.groupIdentifier ?? `group.${iosId}`;
+	if (!/^group\.[a-z0-9.-]+$/i.test(groupIdentifier)) {
+		throw new Error(
+			`widgets.groupIdentifier in ${file} must be an app group identifier, such as group.${iosId}`,
+		);
+	}
+	const bundleIdentifier = options.bundleIdentifier ?? `${iosId}.widgets`;
+	if (
+		!bundleIdentifier.startsWith(`${iosId}.`) ||
+		!/^[a-z0-9-]+(?:\.[a-z0-9-]+)+$/i.test(bundleIdentifier)
+	) {
+		throw new Error(`widgets.bundleIdentifier in ${file} must start with ${iosId}.`);
+	}
+	const seen = new Set<string>();
+	const widgets = (options.widgets ?? []).map((widget) => {
+		if (!/^[A-Za-z]\w*$/.test(widget.name ?? "")) {
+			throw new Error(
+				`"${widget.name}" in widgets.widgets in ${file} is not a widget name. Use letters, digits and _`,
+			);
+		}
+		if (seen.has(widget.name)) throw new Error(`${file} has two widgets named "${widget.name}"`);
+		seen.add(widget.name);
+		const families = widget.supportedFamilies ?? ["systemSmall", "systemMedium", "systemLarge"];
+		for (const family of families) {
+			if (!(WIDGET_FAMILIES as readonly string[]).includes(family)) {
+				throw new Error(
+					`"${family}" of the widget ${widget.name} in ${file} is not one of ${WIDGET_FAMILIES.join(", ")}`,
+				);
+			}
+		}
+		if (!families.length)
+			throw new Error(`The widget ${widget.name} in ${file} has no supportedFamilies`);
+		return {
+			name: widget.name,
+			displayName: widget.displayName ?? widget.name,
+			description: widget.description ?? "",
+			supportedFamilies: [...families],
+			contentMarginsDisabled: widget.contentMarginsDisabled ?? false,
+			// Android has only the home screen's sizes.
+			android: families.some((family) => family.startsWith("system"))
+				? (widget.android ?? {})
+				: false,
+		};
+	});
+	return {
+		groupIdentifier,
+		bundleIdentifier,
+		enablePushNotifications: options.enablePushNotifications ?? false,
+		frequentUpdates: options.frequentUpdates ?? false,
+		widgets,
+	};
 }

@@ -138,7 +138,7 @@ working. Native code walks the template, puts in the values and formats numbers.
 ```json
 { "t": "column", "padding": 14, "c": [
 	{ "t": "text", "v": "Now: status", "color": "secondary" },
-	{ "t": "when", "if": { "$": "done" }, "then": { "t": "text", "v": "Delivered ✓" }, "else": { "t": "progress", "v": { "$": "progress" } } }
+	{ "t": "when", "if": { "$": "done" }, "yes": { "t": "text", "v": "Delivered ✓" }, "no": { "t": "progress", "v": { "$": "progress" } } }
 ] }
 ```
 

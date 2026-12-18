@@ -7,6 +7,8 @@ import type { ResolvedConfig } from "../src/config.js";
 import {
 	appleProblems,
 	checkAppStore,
+	entitlementsByTarget,
+	extensionProblems,
 	findAppleKey,
 	missingFor,
 	storeEntitlements,
@@ -116,4 +118,49 @@ test("only --store takes --unsigned and --upload", () => {
 		encoding: "utf8",
 	});
 	expect(stderr).toContain("go with --store");
+});
+
+test("finds what Apple refuses in an app's extensions", () => {
+	const app = {
+		CFBundleIdentifier: "dev.cafe.app",
+		CFBundleShortVersionString: "1.2.0",
+		CFBundleVersion: "3",
+	};
+	const good = { ...app, CFBundleIdentifier: "dev.cafe.app.widgets" };
+	expect(extensionProblems(app, [{ name: "W.appex", info: good, frameworks: 0 }])).toEqual([]);
+	const found = extensionProblems(app, [
+		{
+			name: "W.appex",
+			info: { ...good, CFBundleIdentifier: "dev.other.widgets", CFBundleVersion: "2" },
+			frameworks: 1,
+		},
+	]);
+	expect(found).toHaveLength(3);
+	expect(found[0]).toContain("has to start with dev.cafe.app.");
+	expect(found[1]).toContain("CFBundleVersion 2, and the app 3");
+	expect(found[2]).toContain("frameworks");
+});
+
+test("knows the entitlements of each target by the id it builds", () => {
+	const found = entitlementsByTarget([
+		{
+			buildSettings: {
+				PRODUCT_BUNDLE_IDENTIFIER: "dev.cafe.app",
+				CODE_SIGN_ENTITLEMENTS: "../.sveltynx/ios/App.entitlements",
+				SRCROOT: "/a/ios",
+			},
+		},
+		{
+			buildSettings: {
+				PRODUCT_BUNDLE_IDENTIFIER: "dev.cafe.app.widgets",
+				CODE_SIGN_ENTITLEMENTS: "../.sveltynx/ios/widgets/Widgets.entitlements",
+				SRCROOT: "/a/ios",
+			},
+		},
+		{ buildSettings: { PRODUCT_BUNDLE_IDENTIFIER: "dev.cafe.app.plain" } },
+	]);
+	expect([...found]).toEqual([
+		["dev.cafe.app", "/a/.sveltynx/ios/App.entitlements"],
+		["dev.cafe.app.widgets", "/a/.sveltynx/ios/widgets/Widgets.entitlements"],
+	]);
 });
