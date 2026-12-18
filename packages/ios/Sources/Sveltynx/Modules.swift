@@ -18,13 +18,19 @@ final class ModuleHost {
 	private let classLock = NSLock()
 
 	/// The modules behind the globals of `packages/core`, which every app has.
-	private static let builtIn: [String: NativeModule.Type] = [
-		"Updates": UpdatesModule.self,
-		"Intl": IntlModule.self,
-		"TaskManager": TaskManagerModule.self,
-		"WebCrypto": WebCryptoModule.self,
-		"WebSocket": WebSocketModule.self,
-	]
+	private static let builtIn: [String: NativeModule.Type] = {
+		var modules: [String: NativeModule.Type] = [
+			"Updates": UpdatesModule.self,
+			"Intl": IntlModule.self,
+			"TaskManager": TaskManagerModule.self,
+			"WebCrypto": WebCryptoModule.self,
+			"WebSocket": WebSocketModule.self,
+		]
+		#if DEBUG
+		modules["DevMenu"] = DevMenuModule.self
+		#endif
+		return modules
+	}()
 
 	/// The class of each module, which `sveltynx ios` wrote from the packages' manifests.
 	private static let classes =

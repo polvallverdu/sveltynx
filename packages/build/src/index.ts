@@ -36,6 +36,8 @@ export interface Options {
 	 * default `src/tasks.ts` or `src/tasks.js`, if there is one.
 	 */
 	tasks?: string;
+	/** What the development server answers at `/__sveltynx/manifest`: the project's name, ports and native packages. */
+	devManifest?: () => unknown;
 }
 
 /** SvelteKit's modules, and the files that stand in for them on the phone. */
@@ -59,7 +61,7 @@ export function findTasks(root: string, file: string | undefined): string | unde
 	return undefined;
 }
 
-export function sveltynx({ routes, tasks }: Options = {}): RsbuildPlugin {
+export function sveltynx({ routes, tasks, devManifest }: Options = {}): RsbuildPlugin {
 	return {
 		name: "sveltynx",
 		async setup(api) {
@@ -90,10 +92,14 @@ export function sveltynx({ routes, tasks }: Options = {}): RsbuildPlugin {
 				fs.writeFileSync(publicEnv, await writePublicEnv(source));
 			}
 
-			const devServer = new DevServer(root, (file) => {
-				const asset = compilation?.getAsset(file);
-				return asset && String(asset.source.source());
-			});
+			const devServer = new DevServer(
+				root,
+				(file) => {
+					const asset = compilation?.getAsset(file);
+					return asset && String(asset.source.source());
+				},
+				devManifest,
+			);
 			let compilation: Rspack.Compilation | undefined;
 			api.onBeforeStartDevServer(({ server }) => {
 				server.middlewares.use(devServer.middleware);

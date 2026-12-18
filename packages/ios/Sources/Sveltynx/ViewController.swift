@@ -18,7 +18,9 @@ open class SveltynxViewController: UIViewController {
 	private let cover = SplashCover()
 	private var lifecycle: Lifecycle?
 	private var modules: ModuleHost?
-	private var devServer: DevServer?
+	#if DEBUG
+	private(set) var devClient: DevClient?
+	#endif
 	private var keyboardHeight: CGFloat = 0
 	private var laidOut = CGSize.zero
 	private var ready = false
@@ -60,17 +62,25 @@ open class SveltynxViewController: UIViewController {
 			registerForTraitChanges([UITraitUserInterfaceStyle.self]) { (self: Self, _) in self.updateProps() }
 		}
 
-		if Settings.isDebug {
-			devServer = DevServer(controller: self) { [weak self] server in self?.load(server: server) }
-			devServer?.start()
-		} else {
-			load(server: nil)
+		#if DEBUG
+		let client = DevClient(controller: self)
+		devClient = client
+		let launchLink = link
+		if launchLink.flatMap({ URLComponents(string: $0)?.scheme?.lowercased() }) == "sveltynx-dev" {
+			link = nil
 		}
+		client.start(link: launchLink)
+		#else
+		load(server: nil)
+		#endif
 	}
 
 	open override func viewDidAppear(_ animated: Bool) {
 		super.viewDidAppear(animated)
 		updateProps()
+		#if DEBUG
+		becomeFirstResponder()
+		#endif
 	}
 
 	// MARK: Loading
@@ -81,14 +91,34 @@ open class SveltynxViewController: UIViewController {
 		DispatchQueue.main.async { self.load(server: self.server) }
 	}
 
-	/// Shows the app from the start, from the development server's address or from the app itself.
-	func load(server: String?) {
-		self.server = server
+	func unload() {
 		if let old = lynxView {
 			old.removeFromSuperview()
 			old.clearForDestroy()
 		}
 		modules?.destroy()
+		lynxView = nil
+		modules = nil
+		lifecycle = nil
+	}
+
+	#if DEBUG
+	open override var canBecomeFirstResponder: Bool { true }
+
+	open override func motionEnded(_ motion: UIEvent.EventSubtype, with event: UIEvent?) {
+		super.motionEnded(motion, with: event)
+		if motion == .motionShake { devClient?.showMenu() }
+	}
+	#endif
+
+	/// Shows the app from the start, from the development server's address or from the app itself.
+	func load(server: String?) {
+		self.server = server
+		#if DEBUG
+		devClient?.willLoad()
+		Assets.setDevAddress(server)
+		#endif
+		unload()
 		let freshModules = ModuleHost(controller: self)
 		modules = freshModules
 		updates?.launch()
@@ -118,18 +148,29 @@ open class SveltynxViewController: UIViewController {
 		lynxView = fresh
 		var props = shellProps()
 		props["storage"] = Storage.all
-		props["server"] = devServer != nil ? Settings.devServer : Settings.server
+		#if DEBUG
+		props["server"] = devClient?.website ?? Settings.server
+		#else
+		props["server"] = Settings.server
+		#endif
 		props["history"] = history as Any? ?? NSNull()
 		props["link"] = link as Any? ?? NSNull()
 		link = nil
 		fresh.updateGlobalProps(with: props)
-		view.insertSubview(fresh, belowSubview: cover)
+		if cover.superview === view {
+			view.insertSubview(fresh, belowSubview: cover)
+		} else {
+			view.insertSubview(fresh, at: 0)
+		}
 		layoutLynx(force: true)
 		fresh.loadTemplate(fromURL: bundleName, initData: nil)
 	}
 
 	/// Tells the page about a link that was opened while the app was running.
 	func open(link: String) {
+		#if DEBUG
+		if devClient?.open(link: link) == true { return }
+		#endif
 		guard let lynxView else {
 			self.link = link
 			return
@@ -241,7 +282,9 @@ open class SveltynxViewController: UIViewController {
 	}
 
 	deinit {
-		devServer?.stop()
+		#if DEBUG
+		devClient?.stop()
+		#endif
 		modules?.destroy()
 		NotificationCenter.default.removeObserver(self)
 	}
@@ -280,6 +323,9 @@ open class SveltynxViewController: UIViewController {
 
 		func lynxViewDidFirstScreen(_ view: LynxView!) {
 			report(view) { controller in
+				#if DEBUG
+				if !self.isShown { controller.devClient?.firstScreen() }
+				#endif
 				self.isShown = true
 				// The page threw before it drew anything. Lynx calls this then too.
 				if controller.lynxView?.subviews.isEmpty != false, controller.goBack(self.error, link: self.link) { return }
@@ -295,7 +341,9 @@ open class SveltynxViewController: UIViewController {
 			report(view) { controller in
 				if controller.goBack(message, link: self.link) { return }
 				controller.hideSplash()
-				controller.devServer?.showOverlay(title: "The app did not load", message: message)
+				#if DEBUG
+				controller.devClient?.showOverlay(title: "The app did not load", message: message)
+				#endif
 			}
 		}
 
@@ -313,7 +361,9 @@ open class SveltynxViewController: UIViewController {
 					}
 				}
 				self.error = message
-				controller.devServer?.show(error: lynxError)
+				#if DEBUG
+				controller.devClient?.show(error: lynxError)
+				#endif
 			}
 		}
 

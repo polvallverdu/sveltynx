@@ -5,6 +5,7 @@ import os from "node:os";
 import path from "node:path";
 import { readColors } from "./colors.js";
 import type { ResolvedConfig } from "./config.js";
+import { nativePackages, packageList } from "./dev-app.js";
 import {
 	alternateIconName,
 	androidIcons,
@@ -48,6 +49,8 @@ export function syncAndroid(root: string, config: ResolvedConfig): void {
 		devServer: `http://localhost:${PHONE_PORTS.web}`,
 		library: path.dirname(library),
 		firebase: Boolean(config.android.googleServicesFile),
+		// Lynx DevTool in the debug build.
+		inspector: config.android.inspector,
 		// What `@sveltynx/camera` reads codes with.
 		scanner: config.media.scanner.android || "none",
 		backgroundPlayback: config.media.backgroundPlayback,
@@ -121,6 +124,11 @@ export function syncAndroid(root: string, config: ResolvedConfig): void {
 	write(
 		"res/values/sveltynx_store.xml",
 		`<resources>\n\t<string name="sveltynx_play_store_url" translatable="false">${escapeXml(config.android.playStoreUrl ?? "")}</string>\n</resources>\n`,
+	);
+	// What the development app compares with the project's packages. A release build drops it.
+	write(
+		"res/values/sveltynx_dev.xml",
+		`<resources>\n\t<string name="sveltynx_native_packages" translatable="false">${escapeXml(packageList(nativePackages(root).android))}</string>\n</resources>\n`,
 	);
 	// The module finds it by its name, which the shrinking of a release build does not see.
 	write(
@@ -361,13 +369,11 @@ export function connectPhones(ports: Ports): void {
 	const only = env.ANDROID_SERIAL;
 	for (const serial of devices(env).filter((serial) => !only || serial === only)) {
 		for (const name of ["web", "native"] as const) {
-			spawnSync(adbOf(env), [
-				"-s",
-				serial,
-				"reverse",
-				`tcp:${PHONE_PORTS[name]}`,
-				`tcp:${ports[name]}`,
-			]);
+			const reverse = (phone: number) =>
+				spawnSync(adbOf(env), ["-s", serial, "reverse", `tcp:${phone}`, `tcp:${ports[name]}`]);
+			reverse(PHONE_PORTS[name]);
+			// The development app's manifest names the real ports.
+			if (ports[name] !== PHONE_PORTS[name]) reverse(ports[name]);
 		}
 	}
 }

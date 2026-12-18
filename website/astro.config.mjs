@@ -97,7 +97,7 @@ export default defineConfig({
 				},
 				{
 					label: "Ship",
-					items: ["guides/release", "guides/updates"],
+					items: ["guides/development-app", "guides/release", "guides/updates"],
 				},
 				{
 					label: "Components",

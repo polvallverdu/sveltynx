@@ -179,6 +179,11 @@ export interface Config {
 		googleServicesFile?: string;
 		/** The app's page in the Play Store. `@sveltynx/store-review` opens it. */
 		playStoreUrl?: string;
+		/**
+		 * Lynx DevTool in the debug build, for its desktop app over USB. It makes the debug build about
+		 * 110 MB bigger. A release build never has it.
+		 */
+		inspector?: boolean;
 		/** The parts of the icon, in place of `icon` and `iconBackground`. */
 		adaptiveIcon?: AdaptiveIcon;
 	};
@@ -235,6 +240,7 @@ export interface ResolvedConfig
 	android: {
 		googleServicesFile: string | undefined;
 		playStoreUrl: string | undefined;
+		inspector: boolean;
 		adaptiveIcon: AdaptiveIcon | undefined;
 	};
 	ios: Required<Omit<NonNullable<Config["ios"]>, "appStoreUrl" | "icon">> & {
@@ -459,6 +465,7 @@ export async function readConfig(root: string): Promise<ResolvedConfig> {
 		android: {
 			googleServicesFile,
 			playStoreUrl: config.android?.playStoreUrl,
+			inspector: config.android?.inspector === true,
 			adaptiveIcon: adaptive("android.adaptiveIcon", config.android?.adaptiveIcon),
 		},
 		ios: {
