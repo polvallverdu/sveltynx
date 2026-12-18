@@ -1,3 +1,5 @@
+/// <reference lib="dom" />
+
 import { device } from "sveltynx/device";
 import {
 	nativeModule,
@@ -56,6 +58,13 @@ const readResponse = (response: NotificationResponse): NotificationResponse => (
 	notification: read(response.notification),
 });
 
+let lastDesktopResponse: NotificationResponse | null = null;
+if (device.platform === "desktop" && native.isAvailable) {
+	native.on<{ response: NotificationResponse | null }>("responseSnapshot", ({ response }) => {
+		lastDesktopResponse = response && readResponse(response);
+	});
+}
+
 // Permissions
 
 export const getPermissionsAsync = (): Promise<NotificationPermissionsStatus> =>
@@ -67,7 +76,9 @@ export const requestPermissionsAsync = (
 		ios: { allowAlert: true, allowBadge: true, allowSound: true },
 	},
 ): Promise<NotificationPermissionsStatus> =>
-	native.callAsync("requestPermissions", { ...permissions.ios });
+	native.callAsync("requestPermissions", {
+		...(device.platform === "desktop" ? (permissions.macos ?? permissions.ios) : permissions.ios),
+	});
 
 const ALWAYS: PermissionResponse = {
 	status: "granted",
@@ -152,20 +163,37 @@ export const addNotificationResponseReceivedListener = (
 
 /** The last tap, until it is cleared. It is also here after the page loads again. */
 export function getLastNotificationResponse(): NotificationResponse | null {
+	if (device.platform === "desktop") return lastDesktopResponse;
 	const response = native.call<NotificationResponse | null>("lastResponse");
 	return response && readResponse(response);
 }
-export const getLastNotificationResponseAsync = async (): Promise<NotificationResponse | null> =>
-	getLastNotificationResponse();
+export async function getLastNotificationResponseAsync(): Promise<NotificationResponse | null> {
+	if (device.platform !== "desktop") return getLastNotificationResponse();
+	const response = await native.callAsync<NotificationResponse | null>("lastResponse");
+	return response && readResponse(response);
+}
 
 const cleared = new Set<() => void>();
 
-export function clearLastNotificationResponse(): void {
-	native.call("clearResponse");
+function notifyResponseCleared(): void {
+	lastDesktopResponse = null;
 	for (const listener of [...cleared]) listener();
 }
-export const clearLastNotificationResponseAsync = async (): Promise<void> =>
-	clearLastNotificationResponse();
+
+export function clearLastNotificationResponse(): void {
+	if (device.platform === "desktop") {
+		void clearLastNotificationResponseAsync().catch((error) => console.error(error));
+		return;
+	}
+	native.call("clearResponse");
+	notifyResponseCleared();
+}
+
+export async function clearLastNotificationResponseAsync(): Promise<void> {
+	if (device.platform !== "desktop") return clearLastNotificationResponse();
+	notifyResponseCleared();
+	await native.callAsync("clearResponse");
+}
 
 export function addNotificationResponseClearedListener(listener: () => void): Subscription {
 	const own = () => listener();

@@ -301,6 +301,8 @@ async function main(): Promise<void> {
 							"ContactsUI",
 							"-framework",
 							"CoreLocation",
+							"-framework",
+							"UserNotifications",
 							"-I",
 							headers,
 							path.join(host, "macos", "controls.mm"),
@@ -314,6 +316,7 @@ async function main(): Promise<void> {
 							path.join(host, "macos", "calendar-sheet.mm"),
 							path.join(host, "macos", "localization.mm"),
 							path.join(host, "macos", "location.mm"),
+							path.join(host, "macos", "notifications.mm"),
 							path.join(host, "macos", "system.mm"),
 							path.join(host, "macos", "picker.mm"),
 							path.join(host, "macos", "browser.mm"),
@@ -361,6 +364,7 @@ async function main(): Promise<void> {
 			frameProcessors,
 			backgroundPlayback: config.media.backgroundPlayback,
 			recording: Boolean(config.media.recording),
+			notifications: macModules?.some((module) => module.name === "@sveltynx/notifications"),
 			link: values.link,
 		};
 		if (values.package && macModules) {

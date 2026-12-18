@@ -303,6 +303,18 @@ export enum IosAuthorizationStatus {
 }
 export interface NotificationPermissionsStatus extends PermissionResponse {
 	android?: { importance: number; interruptionFilter?: number };
+	macos?: {
+		status: Exclude<IosAuthorizationStatus, IosAuthorizationStatus.EPHEMERAL>;
+		allowsDisplayInNotificationCenter: boolean | null;
+		allowsDisplayOnLockScreen: boolean | null;
+		allowsAlert: boolean | null;
+		allowsBadge: boolean | null;
+		allowsSound: boolean | null;
+		allowsCriticalAlerts: boolean | null;
+		alertStyle: IosAlertStyle;
+		allowsPreviews: IosAllowsPreviews;
+		providesAppNotificationSettings: boolean;
+	};
 	ios?: {
 		status: IosAuthorizationStatus;
 		allowsDisplayInNotificationCenter: boolean | null;
@@ -331,6 +343,7 @@ export interface IosNotificationPermissionsRequest {
 }
 export interface NotificationPermissionsRequest {
 	ios?: IosNotificationPermissionsRequest;
+	macos?: Omit<IosNotificationPermissionsRequest, "allowDisplayInCarPlay">;
 	android?: object;
 }
 

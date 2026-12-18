@@ -21,6 +21,7 @@ export interface DesktopFiles {
 	frameProcessors?: { library: string; processors: Record<string, string> }[];
 	backgroundPlayback: boolean;
 	recording: boolean;
+	notifications?: boolean;
 	link?: string;
 }
 

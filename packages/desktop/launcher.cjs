@@ -6,6 +6,12 @@ const { app, devtool, LynxWindow, Menu } = lynx;
 const appFile = (file) => (file ? resolve(__dirname, file) : undefined);
 const { registerNativeModules, registerShell } = require(appFile(config.nativeModules));
 
+let controls;
+if (config.notifications && config.controls) {
+	controls = require(appFile(config.controls));
+	controls.initializeNotifications?.();
+}
+
 let window;
 let globalProps;
 let link = config.link;
@@ -37,7 +43,7 @@ app.on("window-all-closed", () => app.quit());
 app
 	.whenReady()
 	.then(() => {
-		const controls = config.controls ? require(appFile(config.controls)) : undefined;
+		if (!controls && config.controls) controls = require(appFile(config.controls));
 		if (process.env.SVELTYNX_DESKTOP_DEVTOOL === "1") devtool.setDevToolEnabled(true);
 		window = new LynxWindow({
 			title: config.name,

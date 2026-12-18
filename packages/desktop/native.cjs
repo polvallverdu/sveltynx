@@ -11,6 +11,7 @@ const { createImagePicker } = require("./image-picker.cjs");
 const { createLocalAuthentication } = require("./local-authentication.cjs");
 const { createLocalization } = require("./localization.cjs");
 const { createLocation } = require("./location.cjs");
+const { createNotifications } = require("./notifications.cjs");
 const { createNetwork } = require("./network.cjs");
 const { createHaptics, createKeepAwake } = require("./power.cjs");
 const { createSecureStore } = require("./secure-store.cjs");
@@ -63,6 +64,9 @@ function registerNativeModules(lynx, window, controls, globalProps = {}, config 
 		}
 		constants.FileSystem = fileSystem.constants;
 		modules.set("FileSystem", fileSystem);
+		if (config.notifications && controls?.notificationRequest) {
+			modules.set("Notifications", createNotifications(window, controls, fileSystem, notify));
+		}
 		if (controls?.scanBarcodes && controls.imagePicker) {
 			modules.set("Camera", createCamera(controls, fileSystem, config));
 		}
