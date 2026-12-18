@@ -1,6 +1,6 @@
 import { device } from "sveltynx/device";
 import { nativeModule, type PermissionResponse } from "sveltynx/module";
-import { desktopActivePlayer, desktopPlayer } from "./desktop.js";
+import { desktopActivePlayer, desktopPlayer, desktopRecorder } from "./desktop.js";
 import { type Backend, type NativeStatus, owned, Player, Playlist, sourcesOf } from "./player.js";
 import { Recorder, type RecorderBackend } from "./recorder.js";
 import { optionsFor } from "./recording.js";
@@ -148,8 +148,9 @@ export function createAudioRecorder(
 	options: Partial<RecordingOptions> = {},
 	statusListener?: (status: RecordingStatus) => void,
 ): AudioRecorder {
-	const id = audio.call<string>("recorderCreate", optionsFor(options, platform()));
-	const recorder = new Recorder(id, recorderBackend(id));
+	const desktop = device.platform === "desktop" ? desktopRecorder(options) : undefined;
+	const id = desktop?.id ?? audio.call<string>("recorderCreate", optionsFor(options, platform()));
+	const recorder = new Recorder(id, desktop?.backend ?? recorderBackend(id));
 	if (statusListener) recorder.addListener("recordingStatusUpdate", statusListener);
 	return recorder;
 }

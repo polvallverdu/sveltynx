@@ -13,6 +13,8 @@ function number(value, label) {
 function createAudio(controls, files, config, notify) {
 	const service = randomUUID();
 	const players = new Map();
+	const recorders = new Map();
+	let recorderDue = 0;
 	let pending = Promise.resolve();
 	let pulsing = false;
 	let closed = false;
@@ -20,7 +22,10 @@ function createAudio(controls, files, config, notify) {
 
 	function invoke(method, id, ...args) {
 		return new Promise((resolve, reject) => {
-			controls.audioRequest(JSON.stringify({ service, method, id, args }), (error, result) => {
+			const request = method.startsWith("recorder")
+				? controls.audioRecorderRequest
+				: controls.audioRequest;
+			request(JSON.stringify({ service, method, id, args }), (error, result) => {
 				try {
 					if (error) throw new Error(error);
 					const reply = JSON.parse(result);
@@ -75,6 +80,18 @@ function createAudio(controls, files, config, notify) {
 		}
 	}
 
+	function publishRecorders(states) {
+		for (const { id, status, finished } of states) {
+			if (!recorders.has(id)) continue;
+			const last = recorders.get(id);
+			if (!last || Object.keys(status).some((key) => last[key] !== status[key])) {
+				recorders.set(id, status);
+				notify(`Audio.recorder:${id}`, status);
+			}
+			if (finished) notify(`Audio.recording:${id}`, finished);
+		}
+	}
+
 	async function pulse() {
 		if (pulsing || closed) return;
 		const now = Date.now();
@@ -84,10 +101,16 @@ function createAudio(controls, files, config, notify) {
 			state.due = now + state.interval;
 			due.push(id);
 		}
-		if (!due.length) return;
+		const recorderIds = now >= recorderDue ? [...recorders.keys()] : [];
+		if (!due.length && !recorderIds.length) return;
+		if (recorderIds.length) recorderDue = now + 100;
 		pulsing = true;
 		try {
-			await sequence(async () => publish(await invoke("poll", null, ...due)))();
+			await sequence(async () => {
+				if (due.length) publish(await invoke("poll", null, ...due));
+				if (recorderIds.length)
+					publishRecorders(await invoke("recorderPoll", null, ...recorderIds));
+			})();
 		} catch (error) {
 			if (!closed) console.error(error);
 		} finally {
@@ -96,7 +119,7 @@ function createAudio(controls, files, config, notify) {
 	}
 
 	function clock() {
-		if (players.size) {
+		if (players.size || recorders.size) {
 			timer ??= setInterval(() => void pulse(), 50);
 			timer.unref();
 		} else {
@@ -225,13 +248,88 @@ function createAudio(controls, files, config, notify) {
 			publish(await invoke("poll", null, ...players.keys()));
 		}),
 	);
+	function needRecording() {
+		if (!config.recording) {
+			throw failure("ERR_RECORDING_DISABLED", "Enable media.recording to use the microphone");
+		}
+	}
+
+	if (controls.audioRecorderRequest) {
+		methods.set("getRecordingPermissions", () => {
+			needRecording();
+			return invoke("recorderPermission", null, false);
+		});
+		methods.set("requestRecordingPermissions", () => {
+			needRecording();
+			return invoke("recorderPermission", null, true);
+		});
+		methods.set(
+			"recorderCreate",
+			sequence(async (id, options) => {
+				needRecording();
+				if (
+					typeof id !== "string" ||
+					!id ||
+					recorders.has(id) ||
+					!options ||
+					typeof options !== "object" ||
+					Array.isArray(options)
+				) {
+					throw failure("ERR_INVALID_ARGUMENT", "Expected a new recorder ID and options");
+				}
+				const state = await invoke("recorderCreate", id, files.constants.folders.cache, options);
+				recorders.set(id, null);
+				clock();
+				publishRecorders([state]);
+			}),
+		);
+		const operations = [
+			["recorderPrepare", (id, options) => invoke("recorderPrepare", id, options ?? null)],
+			[
+				"recorderRecord",
+				(id, seconds) =>
+					invoke(
+						"recorderRecord",
+						id,
+						seconds == null ? null : Math.max(0, number(seconds, "recording duration")),
+					),
+			],
+			["recorderPause", (id) => invoke("recorderPause", id)],
+			["recorderStop", (id) => invoke("recorderStop", id)],
+		];
+		for (const [method, run] of operations) {
+			methods.set(
+				method,
+				sequence(async (...args) => {
+					const state = await run(...args);
+					publishRecorders([state]);
+					return state.status;
+				}),
+			);
+		}
+		methods.set(
+			"recorderRelease",
+			sequence(async (id) => {
+				if (!recorders.delete(id)) return;
+				clock();
+				await invoke("recorderRelease", id);
+			}),
+		);
+	}
+
 	return {
 		methods,
 		close() {
 			closed = true;
 			players.clear();
+			recorders.clear();
 			clock();
-			void pending.then(() => invoke("close", null)).catch(console.error);
+			void pending
+				.then(async () => {
+					await invoke("close", null);
+					if (controls.audioRecorderRequest) await invoke("recorderClose", null);
+				})
+				.catch(console.error);
 		},
 	};
 }

@@ -307,6 +307,7 @@ async function main(): Promise<void> {
 							path.join(host, "macos", "image-cropper.mm"),
 							path.join(host, "macos", "movie-trim.mm"),
 							path.join(host, "macos", "audio.mm"),
+							path.join(host, "macos", "audio-recorder.mm"),
 							path.join(host, "macos", "camera-sheet.mm"),
 							path.join(host, "macos", "camera-view.mm"),
 							path.join(host, "macos", "frame-processor.mm"),
@@ -347,6 +348,7 @@ async function main(): Promise<void> {
 				scanner: config.media.scanner.macos,
 				frameProcessors,
 				backgroundPlayback: config.media.backgroundPlayback,
+				recording: Boolean(config.media.recording),
 				link: values.link,
 			}),
 		);

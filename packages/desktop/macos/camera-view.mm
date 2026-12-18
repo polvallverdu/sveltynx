@@ -8,6 +8,7 @@
 #include <lynx/registration.h>
 
 #include "barcode-names.h"
+#include "cache-file.h"
 #include "frame-processor.h"
 #include "overlay-view.h"
 #include "window-request.h"
@@ -70,19 +71,6 @@ MediaReply AnswerMedia(ViewReply reply) {
             reply(ControlView::kSuccess, std::move(data));
         });
     };
-}
-
-NSURL* CameraFile(NSURL* cache, NSString* extension) {
-    if (!cache) return nil;
-    if ([NSFileManager.defaultManager destinationOfSymbolicLinkAtPath:cache.path error:nullptr]) return nil;
-    NSURL* folder = [cache URLByAppendingPathComponent:@"Camera" isDirectory:YES];
-    if (![NSFileManager.defaultManager createDirectoryAtURL:folder
-        withIntermediateDirectories:YES attributes:nil error:nullptr]) return nil;
-    NSArray* keys = @[NSURLIsDirectoryKey, NSURLIsSymbolicLinkKey];
-    NSDictionary* info = [folder resourceValuesForKeys:keys error:nullptr];
-    if (![info[NSURLIsDirectoryKey] boolValue] || [info[NSURLIsSymbolicLinkKey] boolValue]) return nil;
-    return [folder URLByAppendingPathComponent:
-        [NSUUID.UUID.UUIDString stringByAppendingPathExtension:extension]];
 }
 
 NSDictionary* SavePhoto(NSData* raw, NSURL* file, double quality, bool base64,
@@ -614,7 +602,7 @@ NSString* Text(const lynx::pub::LynxValue& attrs, const char* name) {
             reply(nil, @"ERR_CAMERA_NOT_READY", @"Photo capture requires an active camera in picture mode");
             return;
         }
-        NSURL* file = CameraFile(cache, @"jpg");
+        NSURL* file = sveltynx::desktop::NewCacheFile(cache, @"Camera", @"jpg");
         if (!file) {
             reply(nil, @"ERR_PICTURE", @"Could not create the camera cache folder");
             return;
@@ -680,7 +668,7 @@ NSString* Text(const lynx::pub::LynxValue& attrs, const char* name) {
             reply(nil, @"ERR_INVALID_ARGUMENT", @"The record duration is outside the supported range");
             return;
         }
-        NSURL* file = CameraFile(cache, @"mov");
+        NSURL* file = sveltynx::desktop::NewCacheFile(cache, @"Camera", @"mov");
         if (!file) {
             reply(nil, @"ERR_RECORDING", @"Could not create the camera cache folder");
             return;

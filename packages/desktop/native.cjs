@@ -42,7 +42,10 @@ function registerNativeModules(lynx, window, controls, globalProps = {}, config 
 			JSON.stringify({ libraries: config.frameProcessors ?? [] }),
 		);
 		if (controls?.audioRequest) {
-			constants.Audio = { backgroundPlayback: config.backgroundPlayback === true };
+			constants.Audio = {
+				backgroundPlayback: config.backgroundPlayback === true,
+				recording: config.recording === true && Boolean(controls.audioRecorderRequest),
+			};
 			modules.set("Audio", createAudio(controls, fileSystem, config, notify));
 		}
 		constants.FileSystem = fileSystem.constants;

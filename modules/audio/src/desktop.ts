@@ -1,7 +1,14 @@
 import { reportError } from "sveltynx/internal/shell";
 import { NativeError, type NativeValue, nativeModule } from "sveltynx/module";
 import type { Backend, NativeStatus, Source } from "./player.js";
-import type { AudioPlaylistOptions } from "./types.js";
+import type { RecorderBackend } from "./recorder.js";
+import { optionsFor } from "./recording.js";
+import type {
+	AudioPlaylistOptions,
+	RecorderState,
+	RecordingOptions,
+	RecordingStatus,
+} from "./types.js";
 
 const audio = nativeModule("Audio");
 let lastId = 0;
@@ -107,6 +114,83 @@ export function desktopPlayer(sources: Source[], options: AudioPlaylistOptions) 
 			void ready
 				.then(
 					() => audio.callAsync("remove", id),
+					() => undefined,
+				)
+				.catch(reportError);
+		},
+	};
+	return { id, backend };
+}
+
+export function desktopRecorder(options: Partial<RecordingOptions>) {
+	if (!audio.call<boolean>("recording")) {
+		throw new NativeError("ERR_RECORDING_DISABLED", "Enable media.recording to use the microphone");
+	}
+	const id = `r${++lastId}`;
+	let state: RecorderState = {
+		canRecord: false,
+		isRecording: false,
+		durationMillis: 0,
+		url: null,
+		...(options.isMeteringEnabled && { metering: -160 }),
+	};
+	const watchers = new Set<(state: RecorderState) => void>();
+	const listeners = new Set<(result: RecordingStatus) => void>();
+	let released = false;
+	function keep(snapshot: RecorderState) {
+		state = snapshot;
+		for (const watch of watchers) watch(snapshot);
+	}
+	function result(completion: RecordingStatus) {
+		for (const listen of listeners) listen(completion);
+	}
+	const states = audio.on<RecorderState>(`recorder:${id}`, keep);
+	const completions = audio.on<RecordingStatus>(`recording:${id}`, result);
+	const ready = audio.callAsync("recorderCreate", id, optionsFor(options, "ios"));
+	void ready.catch(reportError);
+	const call = (method: string, ...args: NativeValue[]) =>
+		ready.then(() => audio.callAsync<RecorderState>(method, id, ...args));
+	function send(method: string, ...args: NativeValue[]) {
+		void call(method, ...args).catch((error) => {
+			if (released) return;
+			result({
+				id,
+				isFinished: true,
+				hasError: true,
+				error: error instanceof Error ? error.message : String(error),
+				url: null,
+			});
+		});
+	}
+	const backend: RecorderBackend = {
+		status: () => state,
+		watch(changed) {
+			watchers.add(changed);
+			return () => watchers.delete(changed);
+		},
+		onRecording(listener) {
+			listeners.add(listener);
+			return () => listeners.delete(listener);
+		},
+		async prepare(next) {
+			keep(await call("recorderPrepare", next ? optionsFor(next, "ios") : null));
+		},
+		record: (seconds) => send("recorderRecord", seconds ?? null),
+		pause: () => send("recorderPause"),
+		async stop() {
+			const stopped = await call("recorderStop");
+			keep(stopped);
+			return stopped;
+		},
+		release() {
+			released = true;
+			states.remove();
+			completions.remove();
+			listeners.clear();
+			watchers.clear();
+			void ready
+				.then(
+					() => audio.callAsync("recorderRelease", id),
 					() => undefined,
 				)
 				.catch(reportError);
