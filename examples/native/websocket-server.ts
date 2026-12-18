@@ -1,6 +1,6 @@
 /**
- * What the pages /fetch, /websocket and /reload talk to: `bun websocket-server.ts`. An Android emulator
- * reaches this computer as 10.0.2.2, and the iOS simulator as localhost.
+ * What the pages /fetch, /websocket and /reload talk to: `bun websocket-server.ts`. They call it
+ * localhost, which an Android phone or emulator only reaches after `adb reverse tcp:8787 tcp:8787`.
  */
 interface Data {
 	path: string;

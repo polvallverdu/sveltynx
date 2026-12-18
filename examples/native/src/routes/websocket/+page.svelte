@@ -1,10 +1,9 @@
-<!-- Needs `bun websocket-server.ts` on the computer. -->
+<!-- Needs `bun websocket-server.ts` on the computer, and on Android `adb reverse tcp:8787 tcp:8787`. -->
 <script lang="ts">
-	import { device } from 'sveltynx/device';
 	import Checks from '#lib/Checks.svelte';
 	import { equal, fails } from '#lib/checks.ts';
 
-	const host = `${device.platform === 'android' ? '10.0.2.2' : 'localhost'}:8787`;
+	const host = 'localhost:8787';
 
 	/** The next event of a kind. An error comes before the close that goes with it. */
 	const next = <Type extends keyof WebSocketEventMap>(socket: WebSocket, type: Type) =>

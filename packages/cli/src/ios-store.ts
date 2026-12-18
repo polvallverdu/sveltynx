@@ -141,25 +141,6 @@ function repair(app: string): void {
 		if (numbers && numbers !== version)
 			tool("plutil", ["-replace", "CFBundleShortVersionString", "-string", numbers, file]);
 	}
-	// Apple wants a manifest from this one by name. Newer ones bring it, with the same reason: it
-	// looks at how old the pictures are that it keeps.
-	const pictures = path.join(app, "Frameworks/SDWebImage.framework");
-	const manifest = path.join(pictures, "PrivacyInfo.xcprivacy");
-	if (!fs.existsSync(pictures) || fs.existsSync(manifest)) return;
-	fs.writeFileSync(
-		manifest,
-		plistFile({
-			NSPrivacyTracking: false,
-			NSPrivacyTrackingDomains: [],
-			NSPrivacyCollectedDataTypes: [],
-			NSPrivacyAccessedAPITypes: [
-				{
-					NSPrivacyAccessedAPIType: "NSPrivacyAccessedAPICategoryFileTimestamp",
-					NSPrivacyAccessedAPITypeReasons: ["C617.1"],
-				},
-			],
-		}),
-	);
 }
 
 /** What the app is allowed to do, as it is in a store: notifications come from Apple's real service. */
