@@ -12,10 +12,10 @@ interface Context {
 }
 // The engine passes these in. They are not properties of the global object.
 declare const lynx: { getCoreContext(): Context; fetch: typeof fetch };
-declare const NativeModules: Record<
-	string,
-	Record<string, (...args: unknown[]) => void> | undefined
->;
+declare const NativeModules: {
+	Sveltynx?: Record<string, (...args: unknown[]) => void>;
+	nodejs?: { exposed?: { sveltynxFetch?: (request: FetchRequest) => Promise<FetchResponse> } };
+};
 declare function fetch(
 	url: string,
 	init: object,
@@ -48,7 +48,13 @@ const calls: {
 		...args: Parameters<Calls[Name]>
 	) => ReturnType<Calls[Name]> | Promise<ReturnType<Calls[Name]>>;
 } = {
-	async fetch({ url, method, headers, body }: FetchRequest): Promise<FetchResponse> {
+	async fetch(request: FetchRequest): Promise<FetchResponse> {
+		const hostFetch =
+			typeof NativeModules === "undefined"
+				? undefined
+				: NativeModules.nodejs?.exposed?.sveltynxFetch;
+		if (hostFetch) return hostFetch(request);
+		const { url, method, headers, body } = request;
 		const response = await lynx.fetch(url, {
 			method,
 			// Lynx looks for this name in this case only, and adds one for plain text if it finds none.

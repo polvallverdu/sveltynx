@@ -1,0 +1,57 @@
+# Sveltynx on Lynxtron
+
+Tested Lynxtron 0.0.34 on Apple Silicon macOS with Node 24 and Bun 1.4.2. The host loads the ordinary rspeedy bundles into a `LynxWindow`. Lynx's Clay engine draws the content. The macOS window and menu are native, while the controls, layout and interaction still feel like the phone app.
+
+## Run from the repository root
+
+```sh
+bun install --frozen-lockfile
+bun run build
+bun run --cwd examples/hello build
+npm --prefix experiments/desktop ci
+npm --prefix experiments/desktop start
+```
+
+For Notes, build the bundle and server. Keep the server running in a separate terminal.
+
+```sh
+bun run --cwd examples/notes build
+(cd examples/notes && HOST=127.0.0.1 PORT=4173 ORIGIN=http://127.0.0.1:4173 node build)
+```
+
+```sh
+npm --prefix experiments/desktop start -- --notes
+```
+
+In Notes, use **Sveltynx → Toggle light/dark** or **Open Components**. Append `--check-menu` or `--check-menu=components` to invoke the corresponding registered menu callback after three seconds. Append `--components` to open the gallery via the initial deep link. Set `SVELTYNX_DESKTOP_DEVTOOL=1` on the start command to inspect or capture the page using `npx agent-lynx`. Quit the app and stop the server when finished.
+
+## Observed
+
+| Area | Result |
+| --- | --- |
+| Main-thread Svelte | Hello rendered, and taps changed the counter, derived value, conditional content and keyed item order. DevTool confirmed `renderPage` in the main-thread VM. |
+| Input and lists | Sample text appeared in Notes’ name field. A temporary Hello fixture with 30 rows using the kit’s native `List` rendered rows 16–21 after `scrollToPosition`. |
+| Scrolling | The gallery's Lynx `scrollTo` moved the viewport 500 px. The gallery displayed no desktop scrollbar, and desktop wheel and trackpad input were not verified. |
+| Routes and HTTP | SvelteKit loaded the Notes sign-in page via the root server redirect. The native menu opened the gallery from that running page using the router's deep-link global props. Guest server loads worked through the preload. Authenticated API requests and form submissions were not tested. |
+| Pictures and Tailwind | The bundled Notes PNG and Tailwind layout, sizing and dark colors rendered. Remote pictures were not tested. |
+| Menu | The registered native menu callback called `setGlobalProps`. The main-thread Svelte page switched from light to dark through Sveltynx’s existing shell listener. |
+| Phone APIs | Defaulting to Android caused the gallery to fail on a missing `SveltynxModules` lookup. Sending `platform: "desktop"` selected the portable UI. The spike supplies no AppKit controls or desktop implementations of the phone modules. |
+
+A direct background-thread `lynx.fetch` call stayed pending against the same listening Notes server. The phone hosts install their own HTTP services. The desktop preload uses Node fetch for loopback Notes only and returns a plain response through the existing background-to-main bridge. It has no cookie jar or mobile upload, caching or redirect parity.
+
+### Startup samples
+
+| Bundle | Launcher entry to window shown | Lynxtron process RSS at show |
+| --- | ---: | ---: |
+| Hello | 117 ms | 150 MiB |
+| Notes sign-in | 150 ms | 131 MiB |
+
+Single samples with DevTool enabled. The clock starts in the launcher and ends at `show()` from `ready-to-show`, before Notes necessarily finishes fetching its first route. RSS includes the whole Lynxtron process. In a separate Notes run with the gallery open, settled process RSS was 232 MiB.
+
+Screenshots: [Hello](screenshots/hello.jpeg), [Notes light](screenshots/notes.jpeg), [Notes dark with input](screenshots/notes-dark.jpeg), [gallery](screenshots/components.jpeg), [scrolled gallery](screenshots/components-scrolled.jpeg), [temporary List fixture](screenshots/native-list.jpeg). DevTool captures the Lynx viewport without the menu bar.
+
+## What a `sveltynx desktop` target would need
+
+Generate and package the desktop host and bundle, define the desktop shell contract for links, persistence and window state, and supply an HTTP transport with cookie, redirect, upload and cache behavior. Test desktop wheel, trackpad, keyboard and accessibility. Desktop layouts and menus would live in the app or kit. AppKit-backed controls and native modules would need desktop implementations registered through Lynxtron’s native extension APIs. Validate packaging and runtime support per OS.
+
+[Lynxtron Quick Start](https://lynxjs.org/next/lynxtron/introduction) · [Node–Lynx communication](https://lynxjs.org/next/lynxtron/learn/Communication-Between-Node-And-Lynx) · [Lynx native libraries](https://lynxjs.org/next/lynxtron/Native-Libraries/Lynx-Native-Libraries) · [Node native modules](https://lynxjs.org/next/lynxtron/Native-Libraries/NodeJS-Native-Modules)

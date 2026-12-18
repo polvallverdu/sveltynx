@@ -20,8 +20,8 @@ onShellProps((fresh) => {
 });
 
 export const device = {
-	/** `android`, `ios` or `web`. */
-	platform: (startProps().platform ?? "android") as "android" | "ios" | "web",
+	/** Platform reported by the host. */
+	platform: (startProps().platform ?? "android") as "android" | "ios" | "web" | "desktop",
 	/** How far the status bar, the notch and the home line reach into the page, in pixels. */
 	get safeArea() {
 		subscribe();

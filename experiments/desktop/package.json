@@ -1,0 +1,11 @@
+{
+  "name": "sveltynx-desktop-experiment",
+  "private": true,
+  "main": "main.cjs",
+  "scripts": {
+    "start": "lynxtron ."
+  },
+  "devDependencies": {
+    "@lynx-js/lynxtron": "0.0.34"
+  }
+}
