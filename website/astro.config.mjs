@@ -91,6 +91,7 @@ export default defineConfig({
 						"guides/web-audio",
 						"guides/notifications",
 						"guides/sqlite",
+						"guides/purchases",
 					],
 				},
 				{
