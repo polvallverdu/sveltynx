@@ -1,3 +1,4 @@
+const { createAudio } = require("./audio.cjs");
 const { createBrowser } = require("./browser.cjs");
 const { createCamera } = require("./camera.cjs");
 const { createClipboard } = require("./clipboard.cjs");
@@ -40,6 +41,8 @@ function registerNativeModules(lynx, window, controls, globalProps = {}, config 
 			config.scanner !== false,
 			JSON.stringify({ libraries: config.frameProcessors ?? [] }),
 		);
+		if (controls?.audioRequest)
+			modules.set("Audio", createAudio(controls, fileSystem, config, notify));
 		constants.FileSystem = fileSystem.constants;
 		modules.set("FileSystem", fileSystem);
 		if (controls?.scanBarcodes && controls.imagePicker) {

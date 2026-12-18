@@ -304,6 +304,7 @@ async function main(): Promise<void> {
 							path.join(host, "macos", "image-picker.mm"),
 							path.join(host, "macos", "image-cropper.mm"),
 							path.join(host, "macos", "movie-trim.mm"),
+							path.join(host, "macos", "audio.mm"),
 							path.join(host, "macos", "camera-sheet.mm"),
 							path.join(host, "macos", "camera-view.mm"),
 							path.join(host, "macos", "frame-processor.mm"),

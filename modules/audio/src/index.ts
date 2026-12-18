@@ -1,5 +1,6 @@
 import { device } from "sveltynx/device";
 import { nativeModule, type PermissionResponse } from "sveltynx/module";
+import { desktopPlayer } from "./desktop.js";
 import { type Backend, type NativeStatus, owned, Player, Playlist, sourcesOf } from "./player.js";
 import { Recorder, type RecorderBackend } from "./recorder.js";
 import { optionsFor } from "./recording.js";
@@ -59,6 +60,10 @@ export function createAudioPlayer(
 	source: AudioSource = null,
 	options: AudioPlayerOptions = {},
 ): AudioPlayer {
+	if (device.platform === "desktop") {
+		const { id, backend } = desktopPlayer(sourcesOf([source]), options);
+		return new Player(id, backend);
+	}
 	const id = create([source], options);
 	return new Player(id, nativeBackend(id));
 }
@@ -73,6 +78,10 @@ export function useAudioPlayer(
 
 /** Sounds one after another. It lives until `destroy()`, or until the page is gone. */
 export function createAudioPlaylist(options: AudioPlaylistOptions = {}): AudioPlaylist {
+	if (device.platform === "desktop") {
+		const { id, backend } = desktopPlayer(sourcesOf(options.sources ?? []), options);
+		return new Playlist(id, backend);
+	}
 	const id = create(options.sources ?? [], options);
 	return new Playlist(id, nativeBackend(id));
 }
@@ -87,6 +96,7 @@ export function useAudioPlaylist(options: AudioPlaylistOptions = {}): AudioPlayl
  * page takes it back with this, to show its controls. Expo has no such function.
  */
 export function getActivePlayer(): AudioPlayer | null {
+	if (device.platform === "desktop") return null;
 	const id = audio.call<string | null>("active");
 	return id ? new Player(id, nativeBackend(id)) : null;
 }
