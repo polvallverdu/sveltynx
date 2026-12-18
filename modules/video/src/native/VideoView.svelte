@@ -26,10 +26,8 @@
 	const run = async (method) => {
 		if (!element) throw new Error('The view is not on the page yet');
 		if (device.hasDesktopElement('native-video')) {
-			if (method.endsWith('PictureInPicture')) {
-				throw new NativeError('ERR_PIP_UNSUPPORTED', 'Use the macOS video controls to start or stop picture in picture');
-			}
-			await element.invoke(method);
+			const result = await element.invoke(method);
+			if (result?.code) throw new NativeError(result.code, result.message);
 		} else await video.callAsync(method, elementId(element));
 	};
 	export const enterFullscreen = () => run('enterFullscreen');

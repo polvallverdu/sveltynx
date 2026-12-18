@@ -3,6 +3,7 @@
 #include <lynx/registration.h>
 
 #include "overlay-view.h"
+#include "video-picture-in-picture.h"
 #include "video-player.h"
 
 @interface SveltynxVideoView : AVPlayerView <AVPlayerViewDelegate, AVPlayerViewPictureInPictureDelegate>
@@ -11,6 +12,7 @@
 @property(nonatomic) BOOL visibleInLynx;
 @property(nonatomic) BOOL handlesInput;
 - (BOOL)setFullscreen:(BOOL)enabled;
+- (void)setPictureInPicture:(BOOL)enabled reply:(SveltynxPictureInPictureReply)reply;
 - (void)dispose;
 @end
 
@@ -19,6 +21,8 @@
     __weak AVPlayerItem* _firstFrame;
     BOOL _disposed;
     BOOL _nativeFullscreen;
+    BOOL _nativePictureInPicture;
+    SveltynxPictureInPicture* _picture;
     NSTextField* _caption;
     NSLayoutConstraint* _captionBottom;
     NSArray* _menuTracks;
@@ -57,6 +61,8 @@
     AVPlayer* player = self.playerKey ? sveltynx::desktop::VideoPlayerForKey(self.playerKey) : nil;
     if (self.player != player) {
         _firstFrame = nil;
+        [_picture dispose];
+        _picture = nil;
         self.player = player;
     }
     [self updateSubtitles];
@@ -188,10 +194,38 @@
     _nativeFullscreen = NO;
     if (self.event) self.event("fullscreenexit");
 }
+- (void)setPictureInPicture:(BOOL)enabled reply:(SveltynxPictureInPictureReply)reply {
+    if (enabled && !self.allowsPictureInPicturePlayback) {
+        reply(@"ERR_PIP_UNSUPPORTED", @"Picture in picture is disabled for this video view");
+        return;
+    }
+    if (_nativePictureInPicture) {
+        if (enabled) reply(nil, nil);
+        else reply(@"ERR_PIP_NOT_READY", @"Use the picture-in-picture window to close native playback");
+        return;
+    }
+    if (!_picture) {
+        if (!enabled) { reply(nil, nil); return; }
+        _picture = [SveltynxPictureInPicture new];
+        __weak SveltynxVideoView* watching = self;
+        _picture.didChange = ^(BOOL active) {
+            SveltynxVideoView* view = watching;
+            if (view.event) view.event(active ? "pictureinpicturestart" : "pictureinpicturestop");
+        };
+    }
+    if (enabled) {
+        NSView* overlay = self.contentOverlayView;
+        NSView* source = overlay.window && !NSIsEmptyRect(overlay.bounds) ? overlay : self;
+        [_picture start:self.player from:source gravity:self.videoGravity reply:reply];
+    } else [_picture stop:reply];
+}
+
 - (void)playerViewDidStartPictureInPicture:(AVPlayerView*)playerView {
+    _nativePictureInPicture = YES;
     if (self.event) self.event("pictureinpicturestart");
 }
 - (void)playerViewDidStopPictureInPicture:(AVPlayerView*)playerView {
+    _nativePictureInPicture = NO;
     if (self.event) self.event("pictureinpicturestop");
 }
 
@@ -203,6 +237,8 @@
     [NSNotificationCenter.defaultCenter removeObserver:_registry];
     _registry = nil;
     [self setFullscreen:NO];
+    [_picture dispose];
+    _picture = nil;
     self.player = nil;
     [_caption removeFromSuperview];
     self.actionPopUpButtonMenu = nil;
@@ -222,7 +258,10 @@ class VideoView final : public ControlView {
 
     bool OnCreate() override {
         OnMain(^{
+            container_ = [SveltynxControlClipView new];
             view_ = [SveltynxVideoView new];
+            view_.autoresizingMask = NSViewWidthSizable | NSViewHeightSizable;
+            [container_ addSubview:view_];
             view_.event = ^(const char* name) {
                 TriggerEvent(name, Value(Value::kCreateAsMapTag));
             };
@@ -259,6 +298,19 @@ class VideoView final : public ControlView {
             __block BOOL complete = NO;
             OnMain(^{ complete = [view_ setFullscreen:name == "enterFullscreen"]; });
             reply(complete ? kSuccess : kInvalidStateError, Value(Value::kCreateAsNullTag));
+        } else if (name == "startPictureInPicture" || name == "stopPictureInPicture") {
+            OnMain(^{
+                SveltynxPictureInPictureReply answer = ^(NSString* code, NSString* message) {
+                    Value result(Value::kCreateAsMapTag);
+                    if (code) {
+                        result.SetProperty("code", Value(code.UTF8String));
+                        result.SetProperty("message", Value(message.UTF8String ?: ""));
+                    }
+                    reply(kSuccess, std::move(result));
+                };
+                if (view_) [view_ setPictureInPicture:name == "startPictureInPicture" reply:answer];
+                else answer(@"ERR_PIP_NOT_READY", @"The video view was removed");
+            });
         } else {
             ControlView::OnMethodInvoked(method, params, std::move(reply));
         }
@@ -267,13 +319,17 @@ class VideoView final : public ControlView {
     void OnDestroy() override {
         OnMain(^{ [view_ dispose]; });
         ControlView::OnDestroy();
-        OnMain(^{ view_ = nil; });
+        OnMain(^{
+            view_ = nil;
+            container_ = nil;
+        });
     }
 
  private:
-    NSView* Control() const override { return view_; }
+    NSView* Control() const override { return container_; }
     void OnVisible(bool visible) override { view_.visibleInLynx = visible; }
     SveltynxVideoView* view_ = nil;
+    SveltynxControlClipView* container_ = nil;
 };
 
 lynx_native_view_t* CreateVideo(void* view) { return (new VideoView(view))->native_view(); }
