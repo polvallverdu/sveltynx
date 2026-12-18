@@ -93,6 +93,7 @@ export default defineConfig({
 						"guides/background-tasks",
 						"guides/sqlite",
 						"guides/purchases",
+						"guides/widgets",
 					],
 				},
 				{

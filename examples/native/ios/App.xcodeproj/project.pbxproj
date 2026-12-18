@@ -93,6 +93,7 @@
 		BFD26D71E95312C2846B89BCDD2B1E4C /* Products */ = {
 			isa = PBXGroup;
 			children = (
+				5E17A9E30000000000000002, /* Sveltynx widget extension */
 				5E17A9E20000000000000002, /* Sveltynx share extension */
 				2C678B7F761D2E4A4DA9AAD043EB37E3 /* App.app */,
 			);
@@ -106,6 +107,7 @@
 			isa = PBXNativeTarget;
 			buildConfigurationList = 5D1AEFD439713DAF4E0CC7564E6D5334 /* Build configuration list for PBXNativeTarget "App" */;
 			buildPhases = (
+				5E17A9E30000000000000006, /* Sveltynx widget extension */
 				5E17A9E20000000000000006, /* Sveltynx share extension */
 				4FF453508E30BD9B45591169625C5B44 /* Sources */,
 				AC871AFD15D1638DBFC3F09A05F7AD6F /* Frameworks */,
@@ -114,6 +116,7 @@
 			buildRules = (
 			);
 			dependencies = (
+				5E17A9E30000000000000008, /* Sveltynx widget extension */
 				5E17A9E20000000000000008, /* Sveltynx share extension */
 			);
 			name = App;
@@ -153,6 +156,7 @@
 			projectDirPath = "";
 			projectRoot = "";
 			targets = (
+				5E17A9E30000000000000001, /* Sveltynx widget extension */
 				5E17A9E20000000000000001, /* Sveltynx share extension */
 				84BAF3C16B46040D045A2CDDEE9190C1 /* App */,
 			);
@@ -486,6 +490,48 @@
 		}; name = Release; };
 		5E17A9E20000000000000009 = {isa = XCConfigurationList; buildConfigurations = (5E17A9E2000000000000000A, 5E17A9E2000000000000000B, ); defaultConfigurationIsVisible = 0; defaultConfigurationName = Release; };
 /* End Sveltynx generated share extension */
+/* Begin Sveltynx generated widget extension */
+		5E17A9E30000000000000002 = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; path = SveltynxWidgets.appex; sourceTree = BUILT_PRODUCTS_DIR; };
+		5E17A9E30000000000000003 = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "../.sveltynx/ios/widgets/Widgets.swift"; sourceTree = SOURCE_ROOT; };
+		5E17A9E30000000000000004 = {isa = PBXBuildFile; fileRef = 5E17A9E30000000000000003; };
+		5E17A9E30000000000000007 = {isa = PBXBuildFile; fileRef = 5E17A9E30000000000000002; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
+		5E17A9E30000000000000005 = {isa = PBXSourcesBuildPhase; buildActionMask = 2147483647; files = (5E17A9E30000000000000004, ); runOnlyForDeploymentPostprocessing = 0; };
+		5E17A9E30000000000000006 = {isa = PBXCopyFilesBuildPhase; buildActionMask = 2147483647; dstPath = ""; dstSubfolderSpec = 13; files = (5E17A9E30000000000000007, ); name = "Embed Widget Extension"; runOnlyForDeploymentPostprocessing = 0; };
+		5E17A9E3000000000000000C = {isa = PBXContainerItemProxy; containerPortal = 0CA3007D900A678C2B4D53418799EE3D; proxyType = 1; remoteGlobalIDString = 5E17A9E30000000000000001; remoteInfo = SveltynxWidgets; };
+		5E17A9E30000000000000008 = {isa = PBXTargetDependency; target = 5E17A9E30000000000000001; targetProxy = 5E17A9E3000000000000000C; };
+		5E17A9E30000000000000001 = {isa = PBXNativeTarget; buildConfigurationList = 5E17A9E30000000000000009; buildPhases = (5E17A9E30000000000000005, ); buildRules = (); dependencies = (); name = SveltynxWidgets; productName = SveltynxWidgets; productReference = 5E17A9E30000000000000002; productType = "com.apple.product-type.app-extension"; };
+		5E17A9E3000000000000000A = {isa = XCBuildConfiguration; buildSettings = {
+			CODE_SIGN_ENTITLEMENTS = "../.sveltynx/ios/widgets/Widgets.entitlements";
+			CODE_SIGN_STYLE = Automatic;
+			GENERATE_INFOPLIST_FILE = NO;
+			INFOPLIST_FILE = "../.sveltynx/ios/widgets/Info.plist";
+			IPHONEOS_DEPLOYMENT_TARGET = 16.1;
+			LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/Frameworks @executable_path/../../Frameworks";
+			PRODUCT_BUNDLE_IDENTIFIER = "dev.sveltynx.modules.widgets";
+			PRODUCT_NAME = SveltynxWidgets;
+			SDKROOT = iphoneos;
+			SKIP_INSTALL = YES;
+			SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+			SWIFT_VERSION = 5.0;
+			TARGETED_DEVICE_FAMILY = "1,2";
+		}; name = Debug; };
+		5E17A9E3000000000000000B = {isa = XCBuildConfiguration; buildSettings = {
+			CODE_SIGN_ENTITLEMENTS = "../.sveltynx/ios/widgets/Widgets.entitlements";
+			CODE_SIGN_STYLE = Automatic;
+			GENERATE_INFOPLIST_FILE = NO;
+			INFOPLIST_FILE = "../.sveltynx/ios/widgets/Info.plist";
+			IPHONEOS_DEPLOYMENT_TARGET = 16.1;
+			LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/Frameworks @executable_path/../../Frameworks";
+			PRODUCT_BUNDLE_IDENTIFIER = "dev.sveltynx.modules.widgets";
+			PRODUCT_NAME = SveltynxWidgets;
+			SDKROOT = iphoneos;
+			SKIP_INSTALL = YES;
+			SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+			SWIFT_VERSION = 5.0;
+			TARGETED_DEVICE_FAMILY = "1,2";
+		}; name = Release; };
+		5E17A9E30000000000000009 = {isa = XCConfigurationList; buildConfigurations = (5E17A9E3000000000000000A, 5E17A9E3000000000000000B, ); defaultConfigurationIsVisible = 0; defaultConfigurationName = Release; };
+/* End Sveltynx generated widget extension */
 	};
 	rootObject = 0CA3007D900A678C2B4D53418799EE3D /* Project object */;
 }

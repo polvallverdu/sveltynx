@@ -4,6 +4,7 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { withoutIosShareExtension } from "../../cli/src/ios-sharing.js";
+import { withoutIosWidgetExtension } from "../../cli/src/ios-widgets.js";
 
 const root = fs.mkdtempSync(path.join(os.tmpdir(), "create-sveltynx-"));
 afterAll(() => fs.rmSync(root, { recursive: true }));
@@ -47,7 +48,8 @@ test.each([
 		const actual = fs.readFileSync(path.join(example, copy));
 		const expected = fs.readFileSync(path.join(template, file));
 		if (name === "native" && folder === "ios" && file.endsWith("/project.pbxproj")) {
-			expect(withoutIosShareExtension(actual.toString())).toBe(expected.toString());
+			const generated = withoutIosWidgetExtension(withoutIosShareExtension(actual.toString()));
+			expect(generated).toBe(expected.toString());
 		} else {
 			expect(actual.equals(expected)).toBe(true);
 		}

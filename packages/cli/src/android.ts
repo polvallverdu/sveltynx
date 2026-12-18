@@ -65,6 +65,12 @@ export function syncAndroid(root: string, config: ResolvedConfig): void {
 		// What `@sveltynx/sharing` lets other apps share with this one.
 		shareSingle: config.sharing.android.singleShareMimeTypes.join(","),
 		shareMultiple: config.sharing.android.multipleShareMimeTypes.join(","),
+		// What `@sveltynx/widgets` writes a receiver for, each.
+		widgets: JSON.stringify(
+			config.widgets.widgets.flatMap(({ android, ...widget }) =>
+				android ? [{ ...widget, android }] : [],
+			),
+		),
 		// Packages with native code, as `name=folder`. `settings.gradle.kts` adds them to the app.
 		modules: modules
 			.filter(({ manifest }) => manifest.android)

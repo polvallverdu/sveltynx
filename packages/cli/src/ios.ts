@@ -8,6 +8,7 @@ import type { ResolvedConfig } from "./config.js";
 import { nativePackages, packageList } from "./dev-app.js";
 import { iconKey, iosAlternateIconName, iosIcons, writeIcons } from "./icons.js";
 import { syncIosSharing } from "./ios-sharing.js";
+import { syncIosWidgets } from "./ios-widgets.js";
 import { findModules, swiftPackage } from "./modules.js";
 import type { Ports } from "./ports.js";
 
@@ -297,6 +298,16 @@ ${alternateIcons(config)}`,
 		info.SveltynxShareAppScheme = config.scheme;
 	}
 	syncIosSharing(root, config, w, plistFile);
+	// `@sveltynx/widgets`: an extension with the widgets and Live Activities, and an App Group.
+	const widgets = syncIosWidgets(root, config, modules, w, plistFile) && config.widgets;
+	if (widgets) {
+		merge(info, {
+			SveltynxWidgetsAppGroup: widgets.groupIdentifier,
+			SveltynxWidgetsPush: widgets.enablePushNotifications,
+			NSSupportsLiveActivities: true,
+			...(widgets.frequentUpdates && { NSSupportsLiveActivitiesFrequentUpdates: true }),
+		});
+	}
 	for (const [key, value] of Object.entries(info)) {
 		if (typeof value === "string") info[key] = value.replaceAll("$(PRODUCT_NAME)", config.name);
 	}
@@ -321,6 +332,12 @@ ${alternateIcons(config)}`,
 	merge(entitlements, config.ios.entitlements);
 	if (sharing)
 		merge(entitlements, { "com.apple.security.application-groups": [sharing.appGroupId] });
+	if (widgets) {
+		merge(entitlements, { "com.apple.security.application-groups": [widgets.groupIdentifier] });
+		// "sveltynx ios --store" makes it "production".
+		if (widgets.enablePushNotifications && !("aps-environment" in entitlements))
+			merge(entitlements, { "aps-environment": "development" });
+	}
 	w("App.entitlements", plistFile(entitlements));
 	w(
 		"PrivacyInfo.xcprivacy",

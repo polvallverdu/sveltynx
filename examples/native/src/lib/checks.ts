@@ -1,5 +1,13 @@
+import { device } from "sveltynx/device";
+import { nativeModule } from "sveltynx/module";
+
 /** What a native module has to do. A check throws if the module does not do it. */
 export type Checks = Record<string, () => unknown>;
+
+export function reportCheck(message: string): void {
+	console.info(message);
+	if (device.platform === "ios") nativeModule("Echo").call("logCheck", message);
+}
 
 export function equal(found: unknown, wanted: unknown): void {
 	const [a, b] = [show(found), show(wanted)];
