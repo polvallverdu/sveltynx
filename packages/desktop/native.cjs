@@ -1,4 +1,5 @@
 const { createAudio } = require("./audio.cjs");
+const { createBrightness } = require("./brightness.cjs");
 const { createBrowser } = require("./browser.cjs");
 const { createCalendar } = require("./calendar.cjs");
 const { createCamera } = require("./camera.cjs");
@@ -104,6 +105,8 @@ function registerNativeModules(lynx, window, controls, globalProps = {}, config 
 		modules.set("SQLite", sqlite);
 	}
 	if (controls) {
+		if (controls.windowBrightness)
+			modules.set("Brightness", createBrightness(window, controls, notify));
 		if (controls.storeReviewUrl) {
 			constants.StoreReview = { storeUrl: controls.storeReviewUrl() };
 			modules.set("StoreReview", {

@@ -1,10 +1,12 @@
 #import <AppKit/AppKit.h>
+#import <objc/runtime.h>
 #import <IOKit/pwr_mgt/IOPMLib.h>
 #import <StoreKit/StoreKit.h>
 
 #include <lynx/registration.h>
 #include "overlay-view.h"
 #include "window-request.h"
+#include <cmath>
 #include <string>
 
 napi_value InitializeNotifications(napi_env env, napi_callback_info info);
@@ -91,6 +93,14 @@ int effectiveAppearanceContext;
     napi_release_threadsafe_function(callback_, napi_tsfn_abort);
     callback_ = nullptr;
 }
+@end
+
+@interface SveltynxDimmingView : NSView
+@property(nonatomic) double brightness;
+@end
+
+@implementation SveltynxDimmingView
+- (NSView*)hitTest:(NSPoint)point { return nil; }
 @end
 
 @interface SveltynxButtonTarget : NSObject
@@ -398,6 +408,56 @@ napi_value SetWindowAppearance(napi_env env, napi_callback_info info) {
     return nullptr;
 }
 
+char windowBrightnessKey;
+
+napi_value WindowBrightness(napi_env env, napi_callback_info info) {
+    using namespace sveltynx::desktop;
+    NSView* view;
+    NSDictionary* options;
+    napi_threadsafe_function callback;
+    if (!ReadWindowRequest(env, info, "Sveltynx window brightness", view, options, callback)) return nullptr;
+    dispatch_async(dispatch_get_main_queue(), ^{
+        NSWindow* window = view.window;
+        if (!window.contentView) {
+            FinishJSON(callback, @{@"error": @{@"code": @"ERR_UNAVAILABLE", @"message": @"The AppKit window is closed"}});
+            return;
+        }
+        SveltynxDimmingView* dimmer = objc_getAssociatedObject(window, &windowBrightnessKey);
+        double previous = dimmer ? dimmer.brightness : 1;
+        id brightness = options[@"brightness"];
+        if (!brightness) {
+            FinishJSON(callback, @{@"value": @(previous)});
+            return;
+        }
+        double next = [brightness isKindOfClass:NSNumber.class] && CFGetTypeID((__bridge CFTypeRef)brightness) != CFBooleanGetTypeID()
+            ? [brightness doubleValue] : -1;
+        if (!std::isfinite(next) || next < 0 || next > 1) {
+            FinishJSON(callback, @{@"error": @{@"code": @"ERR_INVALID_ARGUMENT", @"message": @"Expected brightness between 0 and 1"}});
+            return;
+        }
+        if (next == 1) {
+            [dimmer removeFromSuperview];
+            objc_setAssociatedObject(window, &windowBrightnessKey, nil, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+        } else {
+            if (!dimmer) {
+                NSView* content = window.contentView;
+                dimmer = [[SveltynxDimmingView alloc] initWithFrame:content.bounds];
+                dimmer.autoresizingMask = NSViewWidthSizable | NSViewHeightSizable;
+                dimmer.wantsLayer = YES;
+                dimmer.layer.backgroundColor = NSColor.blackColor.CGColor;
+                dimmer.layer.zPosition = 1024;
+                [dimmer setAccessibilityElement:NO];
+                [content addSubview:dimmer positioned:NSWindowAbove relativeTo:nil];
+                objc_setAssociatedObject(window, &windowBrightnessKey, dimmer, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+            }
+            dimmer.brightness = next;
+            dimmer.alphaValue = 1 - next;
+        }
+        FinishJSON(callback, @{@"value": @{@"changed": @(previous != next), @"brightness": @(next)}});
+    });
+    return nullptr;
+}
+
 bool HasAppStoreReceipt() {
 #pragma clang diagnostic push
 #pragma clang diagnostic ignored "-Wdeprecated-declarations"
@@ -562,6 +622,7 @@ NAPI_MODULE_INIT() {
         {"readAppearance", nullptr, ReadAppearance, nullptr, nullptr, nullptr, napi_default, nullptr},
         {"observeAppearance", nullptr, ObserveAppearance, nullptr, nullptr, nullptr, napi_default, nullptr},
         {"setWindowAppearance", nullptr, SetWindowAppearance, nullptr, nullptr, nullptr, napi_default, nullptr},
+        {"windowBrightness", nullptr, WindowBrightness, nullptr, nullptr, nullptr, napi_default, nullptr},
         {"storeReviewUrl", nullptr, StoreReviewUrl, nullptr, nullptr, nullptr, napi_default, nullptr},
         {"canRequestStoreReview", nullptr, CanRequestStoreReview, nullptr, nullptr, nullptr, napi_default, nullptr},
         {"requestStoreReview", nullptr, RequestStoreReview, nullptr, nullptr, nullptr, napi_default, nullptr},
