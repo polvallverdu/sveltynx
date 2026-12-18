@@ -196,6 +196,22 @@ function privacyInfo(parts: (Record<string, unknown> | undefined)[]): Record<str
 	return info;
 }
 
+/** Updates the generated plist setting in projects created before the Debug plist existed. */
+function syncDebugInfoPlist(root: string): void {
+	const file = path.join(root, "ios", "App.xcodeproj", "project.pbxproj");
+	if (!fs.existsSync(file)) return;
+	const project = fs.readFileSync(file, "utf8");
+	const updated = project.replace(
+		/\t\t[A-F\d]+ \/\* Debug \*\/ = \{\n\t\t\tisa = XCBuildConfiguration;[\s\S]*?\n\t\t\};/g,
+		(configuration) =>
+			configuration.replace(
+				/(\bINFOPLIST_FILE = "?\.\.\/\.sveltynx\/ios\/)Info\.plist("?;)/,
+				"$1Info.Debug.plist$2",
+			),
+	);
+	if (updated !== project) write(file, updated);
+}
+
 /**
  * Writes what the Xcode project in `ios/` takes from `sveltynx.config.js`, next to the project
  * instead of in it, so that the project stays the app's own to change.
@@ -294,6 +310,7 @@ ${alternateIcons(config)}`,
 		{ CFBundleURLName: "sveltynx-dev", CFBundleURLSchemes: ["sveltynx-dev"] },
 	];
 	w("Info.Debug.plist", plistFile(debugInfo));
+	syncDebugInfoPlist(root);
 	if (server?.protocol === "https:") {
 		merge(entitlements, {
 			"com.apple.developer.associated-domains": [`applinks:${server.hostname}`],
