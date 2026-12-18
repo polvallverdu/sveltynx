@@ -8,6 +8,7 @@ const { createLocalization } = require("./localization.cjs");
 const { createNetwork } = require("./network.cjs");
 const { createHaptics, createKeepAwake } = require("./power.cjs");
 const { createSecureStore } = require("./secure-store.cjs");
+const { createSharing } = require("./sharing.cjs");
 const { registerShell } = require("./shell.cjs");
 const { createSQLite } = require("./sqlite.cjs");
 const { createBattery, createDevice } = require("./system.cjs");
@@ -33,6 +34,11 @@ function registerNativeModules(lynx, window, controls, globalProps = {}, config 
 		const fileSystem = createFileSystem(window, controls, config);
 		constants.FileSystem = fileSystem.constants;
 		modules.set("FileSystem", fileSystem);
+		if (controls?.showSharing) {
+			const sharing = createSharing(window, controls, fileSystem);
+			constants.Sharing = sharing.constants;
+			modules.set("Sharing", sharing);
+		}
 	}
 	if (config.sqlite) {
 		const sqlite = createSQLite(config, notify);

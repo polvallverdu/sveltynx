@@ -334,7 +334,16 @@ function createFileSystem(window, controls, { bundle }) {
 		],
 	]);
 	if (controls?.pickFiles) methods.set("pick", pick);
-	return { constants: { folders }, methods, close() {} };
+	return {
+		constants: { folders },
+		methods,
+		async readableFile(uri) {
+			const file = await address(uri);
+			await needFile(file);
+			return file;
+		},
+		close() {},
+	};
 }
 
 module.exports = { createFileSystem };

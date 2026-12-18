@@ -232,6 +232,7 @@ async function main(): Promise<void> {
 							path.join(host, "macos", "file-picker.mm"),
 							path.join(host, "macos", "local-authentication.mm"),
 							path.join(host, "macos", "secure-store.mm"),
+							path.join(host, "macos", "sharing.mm"),
 							"-o",
 							controls,
 						],
