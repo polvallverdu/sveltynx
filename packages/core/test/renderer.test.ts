@@ -151,9 +151,11 @@ test("tells the phone what things are, for its screen reader", async () => {
 	expect(of("line")).toMatchObject({ "accessibility-element": false });
 });
 
-test("keeps to itself that a hidden field is off", async () => {
+test("keeps a hidden field out of the accessibility tree", async () => {
 	await render(`<script>let on = $state(false)</script>
 		<view id="add" ontap={() => (on = !on)} /><input id="field" type="hidden" disabled={!on} />`);
 	tap("add");
-	expect(find(page, "field").attributes).not.toHaveProperty("disabled");
+	const { attributes } = find(page, "field");
+	expect(attributes["accessibility-elements-hidden"]).toBe(true);
+	expect(attributes).not.toHaveProperty("disabled");
 });
