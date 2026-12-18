@@ -263,6 +263,7 @@ h1#_top {
 	max-width: 36rem;
 }
 .hero img {
+	width: min(17rem, 40vw);
 	filter: drop-shadow(0 20px 40px var(--sx-glow));
 }
 

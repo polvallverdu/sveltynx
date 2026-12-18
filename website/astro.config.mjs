@@ -76,23 +76,31 @@ export default defineConfig({
 						"guides/data-and-your-server",
 						"guides/pictures-and-icons",
 						"guides/screen-readers",
+						"guides/languages",
+					],
+				},
+				{
+					label: "Native modules",
+					items: [
 						"guides/native-modules",
 						"guides/sign-in",
 						"guides/camera",
-						"guides/notifications",
-						"guides/sqlite",
-						"guides/languages",
+						"guides/video",
 						"guides/sound",
 						"guides/web-audio",
-						"guides/video",
-						"guides/release",
-						"guides/updates",
+						"guides/notifications",
+						"guides/sqlite",
 					],
+				},
+				{
+					label: "Ship",
+					items: ["guides/release", "guides/updates"],
 				},
 				{
 					label: "Components",
 					items: [
 						"components/sveltynx-add",
+						{ label: "Theme editor", link: "/theme/" },
 						{
 							label: "Copied into your app",
 							items: [

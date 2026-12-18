@@ -17,7 +17,7 @@ interface Props {
 }
 
 const { name, title = "src/routes/+page.svelte", screen = false } = Astro.props;
-const height = Astro.props.height ?? (screen ? 560 : 120);
+const height = Astro.props.height ?? (screen ? 560 : 64);
 const src = `/demos/${name}/${screen ? "?fit=screen" : ""}`;
 const files = import.meta.glob<string>("../../../examples/docs/src/demos/*.svelte", {
 	query: "?raw",
