@@ -44,7 +44,7 @@ app
 			...(config.server && { server: config.server }),
 			...(config.link && { link: config.link }),
 		};
-		globalProps.desktopModules = registerNativeModules(lynx, window, controls, globalProps);
+		globalProps.desktopModules = registerNativeModules(lynx, window, controls, globalProps, config);
 		registerShell(lynx, window, globalProps, {
 			stateFile: join(__dirname, "state.json"),
 			controls,

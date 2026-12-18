@@ -1,3 +1,4 @@
+const { createBrowser } = require("./browser.cjs");
 const { createClipboard } = require("./clipboard.cjs");
 const { createDialogs } = require("./dialogs.cjs");
 const { createLocalization } = require("./localization.cjs");
@@ -8,7 +9,7 @@ const { createBattery, createDevice } = require("./system.cjs");
 
 const channel = "sveltynx:module";
 
-function registerNativeModules(lynx, window, controls, globalProps = {}) {
+function registerNativeModules(lynx, window, controls, globalProps = {}, config = {}) {
 	const notify = (name, value, snapshot) => {
 		window.sendGlobalEvent("sveltynx:module-event", {
 			name,
@@ -23,6 +24,11 @@ function registerNativeModules(lynx, window, controls, globalProps = {}) {
 		modules.set("KeepAwake", createKeepAwake(controls));
 		globalProps.desktopConstants ??= {};
 		const constants = globalProps.desktopConstants;
+		if (controls.openBrowserWindow) {
+			const scheme = config.scheme ?? config.id ?? "sveltynx";
+			constants.WebBrowser = { scheme };
+			modules.set("WebBrowser", createBrowser(window, controls, scheme));
+		}
 		const device = createDevice(controls);
 		constants.Device = device.constants;
 		modules.set("Device", device);
