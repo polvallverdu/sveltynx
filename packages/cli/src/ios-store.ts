@@ -210,25 +210,6 @@ function repair(app: string): void {
 		if (numbers && numbers !== version)
 			tool("plutil", ["-replace", "CFBundleShortVersionString", "-string", numbers, file]);
 	}
-	// Apple wants a manifest from this one by name. Newer ones bring it, with the same reason: it
-	// looks at how old the pictures are that it keeps.
-	const pictures = path.join(app, "Frameworks/SDWebImage.framework");
-	const manifest = path.join(pictures, "PrivacyInfo.xcprivacy");
-	if (!fs.existsSync(pictures) || fs.existsSync(manifest)) return;
-	fs.writeFileSync(
-		manifest,
-		plistFile({
-			NSPrivacyTracking: false,
-			NSPrivacyTrackingDomains: [],
-			NSPrivacyCollectedDataTypes: [],
-			NSPrivacyAccessedAPITypes: [
-				{
-					NSPrivacyAccessedAPIType: "NSPrivacyAccessedAPICategoryFileTimestamp",
-					NSPrivacyAccessedAPITypeReasons: ["C617.1"],
-				},
-			],
-		}),
-	);
 }
 
 /** What the app is allowed to do, as it is in a store: notifications come from Apple's real service. */
@@ -340,10 +321,13 @@ function appProblems(app: string, symbols: string, config: ResolvedConfig, root:
 		AssetType?: string;
 		PixelWidth?: number;
 		Opaque?: boolean;
+		Appearance?: string;
 	}[];
 	const icon = icons.filter((one) => one.AssetType === "Icon Image" && one.PixelWidth === 1024);
 	if (!icon.length) found.push("The app has no icon of 1024 by 1024 pixels");
-	if (icon.some((one) => !one.Opaque)) found.push("The icon has transparency");
+	// The dark and tinted looks of iOS 18 may be clear.
+	const light = icon.filter((one) => !one.Appearance || one.Appearance === "UIAppearanceAny");
+	if (light.some((one) => !one.Opaque)) found.push("The icon has transparency");
 	if (!info.UILaunchScreen && !info.UILaunchStoryboardName)
 		found.push("The app has no launch screen");
 	const turns =

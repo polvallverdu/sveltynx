@@ -48,6 +48,8 @@ android {
 		assets.directories.add("../../.sveltynx/bundle")
 		res.directories.add("../../.sveltynx/android/res")
 	}
+	// The launcher's shortcuts and the icons that the user can choose, over the manifest's own.
+	for (type in listOf("debug", "release")) sourceSets[type].manifest.srcFile("../../.sveltynx/android/AndroidManifest.xml")
 	androidResources.ignoreAssetsPattern = ".rspeedy"
 }
 

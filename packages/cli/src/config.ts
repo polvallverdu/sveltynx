@@ -24,6 +24,47 @@ export type ShareActivationRule =
 			supportsAttachmentsWithMaxCount?: number;
 	  };
 
+/** A picture of Android's adaptive icon, as `android.adaptiveIcon` of Expo has it. */
+export interface AdaptiveIcon {
+	/** A square PNG of at least 432 pixels. Android cuts off its outer third. */
+	foregroundImage?: string;
+	/** A color, such as `#ffffff`, behind the foreground. */
+	backgroundColor?: string;
+	/** A square PNG behind the foreground, in place of the color. */
+	backgroundImage?: string;
+	/**
+	 * The shape that Android 13 and newer tint in the user's colors, as a PNG whose alpha is the
+	 * shape. Without one, the foreground's shape is used. `false` leaves the icon out of the themes.
+	 */
+	monochromeImage?: string | false;
+}
+
+/** The icon on iOS 18 and newer, which the user can make dark or tinted. */
+export type IosIcon = string | { light?: string; dark?: string; tinted?: string };
+
+/** One action in the menu of the app's icon, as in `expo-quick-actions`. */
+export interface QuickAction {
+	id: string;
+	title: string;
+	/** Only iOS shows it. */
+	subtitle?: string | null;
+	/**
+	 * The name of a picture of `quickActions.icons`, one of iOS's own (`"search"`, `"compose"`), or an
+	 * SF Symbol on iOS, as `"symbol:magnifyingglass"`.
+	 */
+	icon?: string | null;
+	/** What the app gets with the action. `href` is a page of the app. */
+	params?: Record<string, number | string | boolean | null | undefined> | null;
+}
+
+/** A second icon that the user can choose in the app, as in `expo-alternate-app-icons`. */
+export interface AlternateAppIcon {
+	/** As `setAlternateAppIcon` takes it: letters and digits, starting with a capital. */
+	name: string;
+	ios?: IosIcon;
+	android?: AdaptiveIcon;
+}
+
 export interface IosSharingConfig {
 	activationRule?: ShareActivationRule;
 	appGroupId?: string;
@@ -88,6 +129,21 @@ export interface Config {
 	icon?: string;
 	/** The color behind the icon. */
 	iconBackground?: string;
+	/**
+	 * The menu of the app's icon: these actions are there from the install, until the app sets its own
+	 * with `@sveltynx/quick-actions`. The website's manifest lists those with a `params.href`.
+	 */
+	quickActions?: {
+		actions?: QuickAction[];
+		/**
+		 * Pictures for the actions, by the name that `icon` gives. Names are small letters, digits and
+		 * `_`. A file is a shape on a clear background; Android puts it on white, and on iOS it takes
+		 * the color of the text. Android takes an adaptive icon too.
+		 */
+		icons?: Record<string, string | { foregroundImage: string; backgroundColor?: string }>;
+	};
+	/** Icons that the user can choose in the app, with `@sveltynx/alternate-app-icons`. */
+	alternateAppIcons?: AlternateAppIcon[];
 	/** The screen while the app starts. It shows the icon on these colors. */
 	splash?: { background?: string; darkBackground?: string };
 	/**
@@ -158,6 +214,8 @@ export interface Config {
 		googleServicesFile?: string;
 		/** The app's page in the Play Store. `@sveltynx/store-review` opens it. */
 		playStoreUrl?: string;
+		/** The parts of the icon, in place of `icon` and `iconBackground`. */
+		adaptiveIcon?: AdaptiveIcon;
 	};
 	ios?: {
 		/** Goes into Info.plist, over what the modules put there, such as `NSCameraUsageDescription`. */
@@ -167,6 +225,12 @@ export interface Config {
 		privacyInfo?: Record<string, unknown>;
 		/** The app's page in the App Store. `@sveltynx/store-review` opens it. */
 		appStoreUrl?: string;
+		/**
+		 * The icon, in place of `icon` on `iconBackground`: one PNG of 1024 pixels without
+		 * transparency, or one for each look. Without them, an `icon` with transparency gives the dark
+		 * look on a clear background and the tinted one in gray.
+		 */
+		icon?: IosIcon;
 	};
 }
 
@@ -183,6 +247,8 @@ export interface ResolvedConfig
 			| "android"
 			| "ios"
 			| "widgets"
+			| "quickActions"
+			| "alternateAppIcons"
 		>
 	> {
 	sensors: { pedometerPlayServicesEnabled: boolean };
@@ -206,10 +272,24 @@ export interface ResolvedConfig
 		backgroundPlayback: boolean;
 		recording: string | false;
 	};
-	android: { googleServicesFile: string | undefined; playStoreUrl: string | undefined };
-	ios: Required<Omit<NonNullable<Config["ios"]>, "appStoreUrl">> & {
-		appStoreUrl: string | undefined;
+	android: {
+		googleServicesFile: string | undefined;
+		playStoreUrl: string | undefined;
+		adaptiveIcon: AdaptiveIcon | undefined;
 	};
+	ios: Required<Omit<NonNullable<Config["ios"]>, "appStoreUrl" | "icon">> & {
+		appStoreUrl: string | undefined;
+		icon: { light?: string; dark?: string; tinted?: string } | undefined;
+	};
+	quickActions: {
+		actions: QuickAction[];
+		icons: Record<string, { foregroundImage: string; backgroundColor?: string; glyph: boolean }>;
+	};
+	alternateAppIcons: {
+		name: string;
+		ios: { light?: string; dark?: string; tinted?: string } | undefined;
+		android: AdaptiveIcon | undefined;
+	}[];
 	icon: string | undefined;
 	splash: { background: string; darkBackground: string };
 }
@@ -227,9 +307,6 @@ export async function readConfig(root: string): Promise<ResolvedConfig> {
 	if (!/^[a-z]\w*(\.[a-z]\w*)+$/i.test(config.id)) {
 		throw new Error(`"${config.id}" in ${file} is not an app id. Use one like com.example.app`);
 	}
-	const icon = config.icon && path.resolve(root, config.icon);
-	if (icon && !fs.existsSync(icon))
-		throw new Error(`${file} names the icon ${icon}, which is not there`);
 	const google = config.android?.googleServicesFile;
 	const googleServicesFile = google && path.resolve(root, google);
 	if (googleServicesFile && !fs.existsSync(googleServicesFile))
@@ -295,6 +372,86 @@ export async function readConfig(root: string): Promise<ResolvedConfig> {
 		}
 	}
 	const widgets = resolveWidgets(config, iosId, file);
+	const picture = (what: string, name: string | undefined) => {
+		if (name === undefined) return undefined;
+		const full = path.resolve(root, name);
+		if (!full.endsWith(".png") && !full.endsWith(".PNG"))
+			throw new Error(`${what} in ${file} has to be a PNG`);
+		if (!fs.existsSync(full))
+			throw new Error(`${file} names ${full} for ${what}, which is not there`);
+		return full;
+	};
+	const hex = (what: string, color: string | undefined) => {
+		if (color !== undefined && !/^#[\da-f]{6}$/i.test(color))
+			throw new Error(`${what} in ${file} must look like #ff3e00`);
+		return color;
+	};
+	const adaptive = (what: string, icon: AdaptiveIcon | undefined): AdaptiveIcon | undefined =>
+		icon && {
+			foregroundImage: picture(`${what}.foregroundImage`, icon.foregroundImage),
+			backgroundColor: hex(`${what}.backgroundColor`, icon.backgroundColor),
+			backgroundImage: picture(`${what}.backgroundImage`, icon.backgroundImage),
+			monochromeImage:
+				icon.monochromeImage === false
+					? false
+					: picture(`${what}.monochromeImage`, icon.monochromeImage),
+		};
+	const iosIcon = (what: string, icon: IosIcon | undefined) => {
+		if (icon === undefined) return undefined;
+		const looks = typeof icon === "string" ? { light: icon } : icon;
+		return {
+			light: picture(`${what}.light`, looks.light),
+			dark: picture(`${what}.dark`, looks.dark),
+			tinted: picture(`${what}.tinted`, looks.tinted),
+		};
+	};
+	const icon = picture("icon", config.icon);
+	const quickIcons: ResolvedConfig["quickActions"]["icons"] = {};
+	for (const [name, icon] of Object.entries(config.quickActions?.icons ?? {})) {
+		// Android's resources and iOS's assets both take the name.
+		if (!/^[a-z][a-z0-9_]*$/.test(name) || RESERVED_ICONS.includes(name)) {
+			throw new Error(
+				`"${name}" in quickActions.icons in ${file} cannot be a name: use small letters, digits and _`,
+			);
+		}
+		const what = `quickActions.icons.${name}`;
+		quickIcons[name] =
+			typeof icon === "string"
+				? { foregroundImage: picture(what, icon) as string, glyph: true }
+				: {
+						foregroundImage: picture(`${what}.foregroundImage`, icon.foregroundImage) as string,
+						backgroundColor: hex(`${what}.backgroundColor`, icon.backgroundColor),
+						glyph: false,
+					};
+	}
+	const actions = config.quickActions?.actions ?? [];
+	const ids = new Set<string>();
+	for (const action of actions) {
+		if (!action.id || !action.title)
+			throw new Error(`Each of quickActions.actions in ${file} needs an id and a title`);
+		if (ids.has(action.id))
+			throw new Error(`quickActions.actions in ${file} has the id "${action.id}" twice`);
+		ids.add(action.id);
+	}
+	const names = new Set<string>();
+	const alternateAppIcons = (config.alternateAppIcons ?? []).map((icon, i) => {
+		const what = `alternateAppIcons[${i}]`;
+		if (!/^[A-Z][A-Za-z0-9]*$/.test(icon.name ?? "") || icon.name === "Default") {
+			throw new Error(
+				`${what}.name in ${file} has to be letters and digits that start with a capital, such as "Dark", and not "Default"`,
+			);
+		}
+		if (names.has(icon.name))
+			throw new Error(`${file} has the alternate icon "${icon.name}" twice`);
+		names.add(icon.name);
+		if (!icon.ios && !icon.android)
+			throw new Error(`${what} in ${file} needs a picture for ios or android`);
+		return {
+			name: icon.name,
+			ios: iosIcon(`${what}.ios`, icon.ios),
+			android: adaptive(`${what}.android`, icon.android),
+		};
+	});
 	const colors = {
 		iconBackground: config.iconBackground ?? "#ffffff",
 		background: config.splash?.background ?? "#ffffff",
@@ -335,16 +492,26 @@ export async function readConfig(root: string): Promise<ResolvedConfig> {
 				multipleShareMimeTypes: shares.multipleShareMimeTypes ?? [],
 			},
 		},
-		android: { googleServicesFile, playStoreUrl: config.android?.playStoreUrl },
+		android: {
+			googleServicesFile,
+			playStoreUrl: config.android?.playStoreUrl,
+			adaptiveIcon: adaptive("android.adaptiveIcon", config.android?.adaptiveIcon),
+		},
 		ios: {
 			infoPlist: {},
 			entitlements: {},
 			privacyInfo: {},
 			appStoreUrl: undefined,
 			...config.ios,
+			icon: iosIcon("ios.icon", config.ios?.icon),
 		},
+		quickActions: { actions, icons: quickIcons },
+		alternateAppIcons,
 	};
 }
+
+/** Names that the app's own pictures have already. */
+const RESERVED_ICONS = ["ic_launcher", "ic_launcher_round", "sveltynx_icon"];
 
 /** What iOS shows when the app asks for the microphone, or false when it does not record. */
 function recordingReason(recording: boolean | string | undefined): string | false {
