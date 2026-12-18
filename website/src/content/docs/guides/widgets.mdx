@@ -1,0 +1,180 @@
+---
+title: Widgets and Live Activities
+description: Home screen widgets on Android and iOS, and Live Activities, from one layout.
+---
+
+import { Aside } from '@astrojs/starlight/components';
+
+`@sveltynx/widgets` has the functions of [expo-widgets](https://docs.expo.dev/versions/latest/sdk/widgets/). It works on Android and iOS.
+
+```sh
+bun add @sveltynx/widgets
+```
+
+A widget is not a page. The phone draws it without the app and without Lynx. So a widget is made of a few elements of its own. You write them in TypeScript, once for both phones. iOS draws them with SwiftUI, Android with Jetpack Glance.
+
+## Name the widget
+
+```js title="sveltynx.config.js"
+export default defineConfig({
+	widgets: {
+		widgets: [
+			{
+				name: 'Orders',
+				displayName: 'Your order',
+				description: 'Where your order is',
+				supportedFamilies: ['systemSmall', 'systemMedium'],
+			},
+		],
+	},
+});
+```
+
+`bun run ios` then adds a widget extension and an App Group to the Xcode project. `bun run android` adds a receiver for each widget. An app without the package gets none of this.
+
+| Option | Default | What it does |
+| --- | --- | --- |
+| `groupIdentifier` | `group.<id>` | The App Group that the app shares with its widgets, on iOS |
+| `bundleIdentifier` | `<id>.widgets` | The id of the iOS extension |
+| `enablePushNotifications` | `false` | Lets a server start and update Live Activities |
+| `frequentUpdates` | `false` | iOS: Live Activities that change every few seconds |
+| `widgets` | `[]` | The widgets. Each has `name`, `displayName`, `description`, `supportedFamilies`, `contentMarginsDisabled` and `android` |
+
+`android` takes the launcher's sizes: `minWidth`, `minHeight`, `targetCellWidth`, `targetCellHeight` and `resizeMode`. `android: false` leaves the widget out on Android.
+
+## Draw it
+
+```ts title="src/lib/widgets.ts"
+import { column, createWidget, progress, spacer, text, when } from '@sveltynx/widgets';
+
+export const orders = createWidget<{ title: string; status: string; progress: number; done: boolean }>(
+	'Orders',
+	(props, { family }) =>
+		column({ padding: 14, spacing: 6, link: 'myapp://orders' }, [
+			text(props.title, { size: 16, weight: 'semibold', lines: 1 }),
+			text(props.status, { color: 'secondary' }),
+			spacer(),
+			when(props.done, text('Delivered', { color: 'green' }), progress(props.progress)),
+			family === 'systemMedium' && text('Tap to open', { size: 12 }),
+		]),
+);
+```
+
+Then give it data, from any page:
+
+```ts
+import { orders } from '#lib/widgets';
+
+await orders.updateSnapshot({ title: 'Pizza', status: 'Baking', progress: 0.4, done: false });
+```
+
+<Aside type="caution" title="Props are placeholders">
+The layout runs in the app before there is any data. It gets placeholders, which the phone fills in each time it draws the widget. Text and template literals work: `` text(`${props.count} left`) ``. A condition does not: `props.done ? a : b` always chooses `a`. Use `when(props.done, a, b)`, and `each(props.items, (item) => …)` for lists. Or send ready-made text, such as `status: '3 left'`.
+
+`family` is a real value. The layout runs once for each family.
+</Aside>
+
+### The elements
+
+| Element | What it is |
+| --- | --- |
+| `column(style, children)` | One above the other |
+| `row(style, children)` | Side by side |
+| `stack(style, children)` | On top of each other |
+| `text(content, style)` | Text |
+| `image(src, style)` | A picture from a file in `sharedDirectory` |
+| `spacer(size?)` | Empty space, as much as there is or `size` points |
+| `progress(value, style)` | A bar from 0 to 1 |
+| `timer(date, style)` | A time that counts by itself, down to a date or up from it |
+| `when(condition, then, else?)` | One element or the other, by a prop |
+| `each(list, item => element)` | An element for each item of a list prop |
+
+Each element takes `padding`, `background`, `radius`, `width` and `height` (a number or `'fill'`), `grow` and `link`. Rows and columns take `spacing` and `align`. Text takes `size`, `weight`, `color`, `align`, `lines` and `design`.
+
+Colors are `#rrggbb`, `{ light, dark }`, or one of `primary`, `secondary`, `accent`, `background`, `red`, `green`, `blue`, `orange` and the like. Named colors and pairs follow dark mode.
+
+### A tap
+
+`link` opens a link of the app, such as `myapp://orders/12`. The page of that route opens, as for any [link from outside](/guides/screens-and-navigation/). On iOS, the small size opens only the link of the whole widget.
+
+### Pictures
+
+A widget cannot download anything. Save the picture into `sharedDirectory` first, with `@sveltynx/file-system`, and give its `file://` address to `image`.
+
+## Keep it up to date
+
+| Function | What it does |
+| --- | --- |
+| `updateSnapshot(props)` | Shows these props now |
+| `updateTimeline([{ date, props }])` | Shows each entry from its date on, without the app |
+| `getTimeline()` | The entries that the widget has |
+| `reload()` | Draws it again |
+| `getInstancesAsync()` | The copies on the home and lock screens, with their family |
+| `requestPinAsync()` | Android: asks to put it on the home screen. iOS cannot |
+| `reloadAllWidgets()` | Draws every widget of the app again |
+
+Neither phone starts the app to fill a widget. The widget keeps the last data it got.
+
+- **iOS** allows a widget about 40 to 70 reloads a day. A reload while the app is open does not count. A timeline uses none, so plan ahead with one.
+- **Android** draws a widget as soon as the app asks. It has no timelines, so the next entry comes with an inexact alarm, which can be some minutes late.
+- A `timer` counts without any update on both phones.
+
+The sizes: `systemSmall` is 2 × 2 cells on Android, `systemMedium` 4 × 2 and `systemLarge` 4 × 4. The `accessory` families are on the iOS lock screen only.
+
+## Live Activities
+
+A Live Activity is a card on the iOS lock screen and in the Dynamic Island, such as a delivery or a timer. It needs iOS 16.2. On Android the same functions show an ongoing notification with a progress bar. Android 16 promotes it to a Live Update, with a chip in the status bar.
+
+```ts title="src/lib/widgets.ts"
+import { column, createLiveActivity, progress, text, timer } from '@sveltynx/widgets';
+
+export const delivery = createLiveActivity<{ status: string; progress: number; eta: number }>(
+	'Delivery',
+	(props) => ({
+		banner: column({ padding: 16, spacing: 8 }, [text(props.status), progress(props.progress)]),
+		compactLeading: text('🍕'),
+		compactTrailing: timer(props.eta),
+		minimal: text('🍕'),
+		expandedCenter: text(props.status),
+		expandedBottom: progress(props.progress),
+		android: { title: props.status, progress: props.progress, shortText: 'Pizza', timer: props.eta },
+	}),
+);
+```
+
+```ts
+const activity = await delivery.start({ status: 'Baking', progress: 0.2, eta: Date.now() + 9e5 }, 'myapp://orders/12');
+await activity.update({ status: 'On the way', progress: 0.6, eta: Date.now() + 4e5 });
+await activity.end('default');
+```
+
+The parts are those of iOS: `banner` is the lock screen, and the others are the Dynamic Island. `android` names the parts of the notification instead, as Android promotes only its own styles: `title`, `text`, `progress`, `shortText`, `timer`, `icon` and `color`.
+
+Live Activities need no entry in `widgets.widgets`. On Android, `start` asks for the permission to show notifications.
+
+### From a server
+
+Turn on `enablePushNotifications`. It needs a paid Apple developer account.
+
+**iOS.** `activity.getPushToken()` and `addPushTokenListener` give the activity's token. Send an ActivityKit push to it. The props are the `content-state`:
+
+```json
+{ "aps": { "timestamp": 1765000000, "event": "update", "content-state": { "status": "On the way", "progress": 0.6, "eta": 1765000400000 } } }
+```
+
+`addPushToStartTokenListener` gives the token that starts one (iOS 17.2). The push then has `"event": "start"`, `"attributes-type": "SveltynxActivityAttributes"` and `"attributes": { "name": "Delivery", "url": "myapp://orders/12" }`. The app must have run once, so that the layout is on the phone.
+
+**Android.** It goes through Firebase, so the app also needs [`@sveltynx/notifications`](/guides/notifications/#from-a-server-on-android) with its `google-services.json`. Send a data message to the device's token with the activity's `id`:
+
+```json
+{ "message": { "token": "…", "data": { "sveltynx.liveActivity": "{\"id\":\"…\",\"name\":\"Delivery\",\"event\":\"update\",\"props\":{\"status\":\"On the way\",\"progress\":0.6}}" } } }
+```
+
+`event` is `start`, `update` or `end`.
+
+## Not yet
+
+- Buttons that run code without opening the app.
+- Widgets that the user sets up, and lists that scroll.
+- Fonts of the app's own.
+- On iOS, widgets need iOS 16.1. The app itself still runs on iOS 15.
