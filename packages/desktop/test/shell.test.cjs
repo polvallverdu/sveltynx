@@ -45,3 +45,58 @@ test("desktop shell restores app state and opens only external URL protocols", a
 	assert.equal(restored.colorSchemeChoice, "dark");
 	window.emit("closed");
 });
+
+test("desktop shell follows appearance changes and keeps the explicit window theme", async (t) => {
+	const folder = mkdtempSync(join(tmpdir(), "sveltynx-appearance-"));
+	t.after(() => rmSync(folder, { recursive: true, force: true }));
+	const window = new EventEmitter();
+	const handle = {};
+	window.getNativeWindowHandle = () => handle;
+	const updates = [];
+	window.setGlobalProps = (props) => updates.push({ ...props });
+
+	let run;
+	const lynx = {
+		lynxBridge: {
+			handle: (_channel, callback) => {
+				run = callback;
+			},
+			removeHandler() {},
+		},
+	};
+	let listener;
+	const applied = [];
+	let appearance = { colorScheme: "light", scrollbarAutoHide: true };
+	const controls = {
+		readAppearance: () => appearance,
+		observeAppearance: (callback) => {
+			listener = callback;
+		},
+		setWindowAppearance: (windowHandle, choice) => {
+			assert.equal(windowHandle, handle);
+			applied.push(choice);
+		},
+	};
+
+	registerShell(lynx, window, {}, { stateFile: join(folder, "state.json"), controls });
+	assert.deepEqual(applied, ["system"]);
+	listener();
+	assert.equal(updates.length, 0);
+	appearance = { ...appearance, colorScheme: "dark" };
+	listener();
+	assert.equal(updates.at(-1).colorScheme, "dark");
+	await run(null, { method: "setColorScheme", args: ["light"] });
+	assert.equal(updates.at(-1).colorScheme, "light");
+	assert.deepEqual(applied, ["system", "light"]);
+
+	appearance = { ...appearance, scrollbarAutoHide: false };
+	listener();
+	assert.equal(updates.at(-1).colorScheme, "light");
+	assert.equal(updates.at(-1).scrollbarAutoHide, false);
+	const lateListener = listener;
+	window.emit("closed");
+	assert.equal(listener, null);
+	appearance = { ...appearance, scrollbarAutoHide: true };
+	lateListener();
+	assert.equal(updates.at(-1).scrollbarAutoHide, false);
+});

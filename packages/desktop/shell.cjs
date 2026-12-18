@@ -21,17 +21,29 @@ function readState(path) {
 function registerShell(lynx, window, globalProps, { stateFile, controls }) {
 	const channel = "sveltynx:host";
 	const state = readState(stateFile);
+	let closed = false;
 	const systemColors = () => controls?.readAppearance() ?? { colorScheme: "light" };
 
 	function applyTheme() {
 		const colors = systemColors();
-		Object.assign(globalProps, colors, {
-			colorSchemeChoice: state.colorSchemeChoice,
-			colorScheme:
-				state.colorSchemeChoice === "system" ? colors.colorScheme : state.colorSchemeChoice,
-		});
+		const { colorSchemeChoice } = state;
+		const colorScheme = colorSchemeChoice === "system" ? colors.colorScheme : colorSchemeChoice;
+		const changed =
+			globalProps.colorSchemeChoice !== colorSchemeChoice ||
+			globalProps.colorScheme !== colorScheme ||
+			globalProps.scrollbarAutoHide !== colors.scrollbarAutoHide;
+		Object.assign(globalProps, colors, { colorSchemeChoice, colorScheme });
+		return changed;
 	}
 
+	function applyWindowAppearance() {
+		controls?.setWindowAppearance?.(window.getNativeWindowHandle(), state.colorSchemeChoice);
+	}
+
+	applyWindowAppearance();
+	controls?.observeAppearance?.(() => {
+		if (!closed && applyTheme()) window.setGlobalProps(globalProps);
+	});
 	applyTheme();
 	Object.assign(globalProps, { storage: state.storage, history: state.history });
 
@@ -74,8 +86,8 @@ function registerShell(lynx, window, globalProps, { stateFile, controls }) {
 				if (!["light", "dark", "system"].includes(choice)) return;
 				state.colorSchemeChoice = choice;
 				save();
-				applyTheme();
-				window.setGlobalProps(globalProps);
+				applyWindowAppearance();
+				if (applyTheme()) window.setGlobalProps(globalProps);
 			},
 		],
 		[
@@ -98,7 +110,11 @@ function registerShell(lynx, window, globalProps, { stateFile, controls }) {
 			return request.method === "openUrl" ? false : null;
 		}
 	});
-	window.once("closed", () => lynx.lynxBridge.removeHandler(channel));
+	window.once("closed", () => {
+		closed = true;
+		controls?.observeAppearance?.(null);
+		lynx.lynxBridge.removeHandler(channel);
+	});
 }
 
 module.exports = { registerShell };

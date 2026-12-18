@@ -3,6 +3,7 @@
 
 #include <lynx/registration.h>
 #include "overlay-view.h"
+#include "window-request.h"
 #include <string>
 
 napi_value InitializeNotifications(napi_env env, napi_callback_info info);
@@ -43,6 +44,53 @@ napi_value ShowCamera(napi_env env, napi_callback_info info);
 napi_value ScanBarcodes(napi_env env, napi_callback_info info);
 napi_value ShowSharing(napi_env env, napi_callback_info info);
 napi_value CloseBrowserWindow(napi_env env, napi_callback_info info);
+
+namespace {
+int effectiveAppearanceContext;
+}
+
+@interface SveltynxAppearanceObserver : NSObject
+- (instancetype)initWithCallback:(napi_threadsafe_function)callback;
+- (void)stop;
+@end
+
+@implementation SveltynxAppearanceObserver {
+    napi_threadsafe_function callback_;
+}
+
+- (instancetype)initWithCallback:(napi_threadsafe_function)callback {
+    if (self = [super init]) {
+        callback_ = callback;
+        [NSApp addObserver:self forKeyPath:@"effectiveAppearance" options:0 context:&effectiveAppearanceContext];
+        [NSNotificationCenter.defaultCenter addObserver:self selector:@selector(scrollerStyleChanged:)
+            name:NSPreferredScrollerStyleDidChangeNotification object:nil];
+    }
+    return self;
+}
+
+- (void)changed {
+    __weak SveltynxAppearanceObserver* observer = self;
+    dispatch_async(dispatch_get_main_queue(), ^{
+        SveltynxAppearanceObserver* active = observer;
+        if (active && active->callback_) napi_call_threadsafe_function(active->callback_, nullptr, napi_tsfn_nonblocking);
+    });
+}
+
+- (void)scrollerStyleChanged:(NSNotification*)notification { [self changed]; }
+
+- (void)observeValueForKeyPath:(NSString*)keyPath ofObject:(id)object
+                       change:(NSDictionary*)change context:(void*)context {
+    if (context == &effectiveAppearanceContext) [self changed];
+    else [super observeValueForKeyPath:keyPath ofObject:object change:change context:context];
+}
+
+- (void)stop {
+    [NSApp removeObserver:self forKeyPath:@"effectiveAppearance" context:&effectiveAppearanceContext];
+    [NSNotificationCenter.defaultCenter removeObserver:self];
+    napi_release_threadsafe_function(callback_, napi_tsfn_abort);
+    callback_ = nullptr;
+}
+@end
 
 @interface SveltynxButtonTarget : NSObject
 @property(nonatomic, copy) void (^pressed)(void);
@@ -291,6 +339,64 @@ napi_value ReadAppearance(napi_env env, napi_callback_info info) {
     return settings;
 }
 
+SveltynxAppearanceObserver* appearanceObserver;
+
+void DeliverAppearanceChange(napi_env env, napi_value callback, void*, void*) {
+    if (!env || !callback) return;
+    napi_value receiver;
+    napi_get_undefined(env, &receiver);
+    napi_call_function(env, receiver, callback, 0, nullptr, nullptr);
+}
+
+napi_value ObserveAppearance(napi_env env, napi_callback_info info) {
+    size_t count = 1;
+    napi_value value;
+    napi_valuetype type;
+    if (napi_get_cb_info(env, info, &count, &value, nullptr, nullptr) != napi_ok || count != 1 ||
+        napi_typeof(env, value, &type) != napi_ok || (type != napi_null && type != napi_function)) {
+        napi_throw_type_error(env, nullptr, "Expected an appearance listener or null");
+        return nullptr;
+    }
+    napi_threadsafe_function callback = nullptr;
+    if (type == napi_function) {
+        napi_value name;
+        napi_create_string_utf8(env, "Sveltynx appearance", NAPI_AUTO_LENGTH, &name);
+        if (napi_create_threadsafe_function(env, value, nullptr, name, 1, 1, nullptr, nullptr,
+                                            nullptr, DeliverAppearanceChange, &callback) != napi_ok) {
+            napi_throw_error(env, nullptr, "Could not subscribe to changes in macOS appearance");
+            return nullptr;
+        }
+        napi_unref_threadsafe_function(env, callback);
+    }
+    OnMain(^{
+        [appearanceObserver stop];
+        appearanceObserver = callback ? [[SveltynxAppearanceObserver alloc] initWithCallback:callback] : nil;
+    });
+    return nullptr;
+}
+
+napi_value SetWindowAppearance(napi_env env, napi_callback_info info) {
+    size_t count = 2;
+    napi_value args[2];
+    if (napi_get_cb_info(env, info, &count, args, nullptr, nullptr) != napi_ok || count != 2) {
+        napi_throw_type_error(env, nullptr, "Expected a Lynxtron window handle and an appearance");
+        return nullptr;
+    }
+    NSView* view = sveltynx::desktop::ReadWindowHandle(env, args[0]);
+    NSString* choice = sveltynx::desktop::ReadText(env, args[1]);
+    if (!view || !choice) {
+        napi_throw_type_error(env, nullptr, "Expected a Lynxtron window handle and an appearance");
+        return nullptr;
+    }
+    OnMain(^{
+        NSAppearance* appearance = nil;
+        if ([choice isEqualToString:@"dark"]) appearance = [NSAppearance appearanceNamed:NSAppearanceNameDarkAqua];
+        else if ([choice isEqualToString:@"light"]) appearance = [NSAppearance appearanceNamed:NSAppearanceNameAqua];
+        view.window.appearance = appearance;
+    });
+    return nullptr;
+}
+
 napi_value ClipboardChangeCount(napi_env env, napi_callback_info info) {
     __block int64_t count;
     OnMain(^{ count = NSPasteboard.generalPasteboard.changeCount; });
@@ -418,6 +524,8 @@ NAPI_MODULE_INIT() {
         {"observeContacts", nullptr, ObserveContacts, nullptr, nullptr, nullptr, napi_default, nullptr},
         {"calendarRequest", nullptr, CalendarRequest, nullptr, nullptr, nullptr, napi_default, nullptr},
         {"readAppearance", nullptr, ReadAppearance, nullptr, nullptr, nullptr, napi_default, nullptr},
+        {"observeAppearance", nullptr, ObserveAppearance, nullptr, nullptr, nullptr, napi_default, nullptr},
+        {"setWindowAppearance", nullptr, SetWindowAppearance, nullptr, nullptr, nullptr, napi_default, nullptr},
         {"readLocalization", nullptr, ReadLocalization, nullptr, nullptr, nullptr, napi_default, nullptr},
         {"readDevice", nullptr, ReadDevice, nullptr, nullptr, nullptr, napi_default, nullptr},
         {"readUptime", nullptr, ReadUptime, nullptr, nullptr, nullptr, napi_default, nullptr},
