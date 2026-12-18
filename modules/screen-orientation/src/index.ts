@@ -95,7 +95,7 @@ export async function supportsOrientationLockAsync(
 	return screenOrientation.callAsync("supportsOrientationLock", orientationLock);
 }
 
-/** Calls the listener when the screen turns or changes its size. */
+/** Calls the listener when the screen turns or changes its size. Desktop reports transitions between portrait and landscape window sizes. */
 export function addOrientationChangeListener(listener: OrientationChangeListener): Subscription {
 	if (typeof listener !== "function") {
 		throw new TypeError(`addOrientationChangeListener cannot be called with ${listener}`);

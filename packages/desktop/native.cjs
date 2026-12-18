@@ -15,6 +15,7 @@ const { createNotifications } = require("./notifications.cjs");
 const { createMailComposer } = require("./mail-composer.cjs");
 const { createNetwork } = require("./network.cjs");
 const { createHaptics, createKeepAwake } = require("./power.cjs");
+const { createScreenOrientation } = require("./screen-orientation.cjs");
 const { createSecureStore } = require("./secure-store.cjs");
 const { createSharing } = require("./sharing.cjs");
 const { registerShell } = require("./shell.cjs");
@@ -38,6 +39,7 @@ function registerNativeModules(lynx, window, controls, globalProps = {}, config 
 		["Dialogs", createDialogs(lynx, window, controls)],
 		["WebCrypto", createWebCrypto()],
 		["Crypto", createCrypto(controls)],
+		["ScreenOrientation", createScreenOrientation(window, notify)],
 	]);
 	globalProps.desktopConstants ??= {};
 	const constants = globalProps.desktopConstants;
