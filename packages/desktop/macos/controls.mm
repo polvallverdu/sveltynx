@@ -22,6 +22,7 @@ napi_value KeychainRequest(napi_env env, napi_callback_info info);
 napi_value KeychainBiometrics(napi_env env, napi_callback_info info);
 napi_value ImagePickerRequest(napi_env env, napi_callback_info info);
 napi_value ConfigureCameraView(napi_env env, napi_callback_info info);
+napi_value EditMedia(napi_env env, napi_callback_info info);
 napi_value ShowCamera(napi_env env, napi_callback_info info);
 napi_value ScanBarcodes(napi_env env, napi_callback_info info);
 napi_value ShowSharing(napi_env env, napi_callback_info info);
@@ -393,6 +394,7 @@ NAPI_MODULE_INIT() {
         {"dismissDatePicker", nullptr, DismissDatePicker, nullptr, nullptr, nullptr, napi_default, nullptr},
         {"scanBarcodes", nullptr, ScanBarcodes, nullptr, nullptr, nullptr, napi_default, nullptr},
         {"configureCameraView", nullptr, ConfigureCameraView, nullptr, nullptr, nullptr, napi_default, nullptr},
+        {"editMedia", nullptr, EditMedia, nullptr, nullptr, nullptr, napi_default, nullptr},
         {"showCamera", nullptr, ShowCamera, nullptr, nullptr, nullptr, napi_default, nullptr},
         {"imagePicker", nullptr, ImagePickerRequest, nullptr, nullptr, nullptr, napi_default, nullptr},
         {"showSharing", nullptr, ShowSharing, nullptr, nullptr, nullptr, napi_default, nullptr},
