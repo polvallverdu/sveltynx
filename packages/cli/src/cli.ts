@@ -228,6 +228,8 @@ async function main(): Promise<void> {
 							"-framework",
 							"CoreMedia",
 							"-framework",
+							"CoreImage",
+							"-framework",
 							"ImageIO",
 							"-framework",
 							"Photos",

@@ -1,6 +1,6 @@
 <script>
 	import { device } from 'sveltynx/device';
-	import { elementId, nativeModule } from 'sveltynx/module';
+	import { elementId, nativeModule, NativeError } from 'sveltynx/module';
 	import { BARCODE_TYPES } from '../types.js';
 
 	let {
@@ -33,7 +33,12 @@
 		if (!element) return Promise.reject(new Error('The view is not on the page yet'));
 		return camera.callAsync(method, elementId(element), ...args);
 	};
-	export const takePictureAsync = (options = {}) => run('takePicture', options);
+	export const takePictureAsync = async (options = {}) => {
+		if (!device.hasDesktopElement('native-camera') || !element) return run('takePicture', options);
+		const result = await element.invoke('takePicture', options);
+		if (result.error) throw new NativeError(result.error.code, result.error.message);
+		return result.value;
+	};
 	export const recordAsync = (options = {}) => run('record', options);
 	export const stopRecording = () => run('stopRecording');
 	export const focusAsync = ({ x, y }) =>

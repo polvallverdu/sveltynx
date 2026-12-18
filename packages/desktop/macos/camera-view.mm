@@ -1,4 +1,6 @@
 #import <AVFoundation/AVFoundation.h>
+#import <CoreImage/CoreImage.h>
+#import <objc/runtime.h>
 
 #include <algorithm>
 #include <atomic>
@@ -6,10 +8,51 @@
 #include <lynx/registration.h>
 
 #include "overlay-view.h"
+#include "window-request.h"
 
 namespace {
 using sveltynx::desktop::ControlView;
 using sveltynx::desktop::OnMain;
+
+char cameraCache;
+using MediaReply = void (^)(NSDictionary*, NSString*, NSString*);
+
+NSURL* CameraFile(NSURL* cache, NSString* extension) {
+    if (!cache) return nil;
+    if ([NSFileManager.defaultManager destinationOfSymbolicLinkAtPath:cache.path error:nullptr]) return nil;
+    NSURL* folder = [cache URLByAppendingPathComponent:@"Camera" isDirectory:YES];
+    if (![NSFileManager.defaultManager createDirectoryAtURL:folder
+        withIntermediateDirectories:YES attributes:nil error:nullptr]) return nil;
+    NSArray* keys = @[NSURLIsDirectoryKey, NSURLIsSymbolicLinkKey];
+    NSDictionary* info = [folder resourceValuesForKeys:keys error:nullptr];
+    if (![info[NSURLIsDirectoryKey] boolValue] || [info[NSURLIsSymbolicLinkKey] boolValue]) return nil;
+    return [folder URLByAppendingPathComponent:
+        [NSUUID.UUID.UUIDString stringByAppendingPathExtension:extension]];
+}
+
+NSDictionary* SavePhoto(NSData* raw, NSURL* file, double quality, bool base64,
+                        bool mirror, double zoom) {
+    if (!raw.length || !file) return nil;
+    CIImage* image = [CIImage imageWithData:raw options:@{kCIImageApplyOrientationProperty: @YES}];
+    if (!image) return nil;
+    if (mirror) image = [image imageByApplyingOrientation:kCGImagePropertyOrientationUpMirrored];
+    const CGRect extent = image.extent;
+    const double margin = (1 - 1 / (1 + 3 * zoom)) / 2;
+    if (margin > 0) {
+        CGRect crop = CGRectIntegral(CGRectInset(extent, extent.size.width * margin, extent.size.height * margin));
+        image = [image imageByCroppingToRect:crop];
+    }
+    CGColorSpaceRef color = CGColorSpaceCreateWithName(kCGColorSpaceSRGB);
+    NSData* jpeg = [[CIContext contextWithOptions:nil] JPEGRepresentationOfImage:image
+        colorSpace:color options:@{(__bridge NSString*)kCGImageDestinationLossyCompressionQuality: @(quality)}];
+    CGColorSpaceRelease(color);
+    if (![jpeg writeToURL:file options:NSDataWritingAtomic error:nullptr]) return nil;
+    NSMutableDictionary* result = [@{@"uri": file.absoluteString, @"format": @"jpg",
+        @"width": @(CGRectGetWidth(image.extent)), @"height": @(CGRectGetHeight(image.extent))}
+        mutableCopy];
+    if (base64) result[@"base64"] = [jpeg base64EncodedStringWithOptions:0];
+    return result;
+}
 
 AVCaptureDevice* FindCamera(NSString* facing) {
     const AVCaptureDevicePosition position = [facing isEqualToString:@"front"]
@@ -34,12 +77,35 @@ NSString* Text(const lynx::pub::LynxValue& attrs, const char* name) {
 }
 }  // namespace
 
+@interface SveltynxPhotoCapture : NSObject <AVCapturePhotoCaptureDelegate>
+@property(nonatomic, copy) void (^finished)(NSData*, NSError*);
+@property(nonatomic, copy) MediaReply reply;
+@end
+
+@implementation SveltynxPhotoCapture {
+    NSData* _photo;
+    NSError* _failure;
+}
+
+- (void)captureOutput:(AVCapturePhotoOutput*)output didFinishProcessingPhoto:(AVCapturePhoto*)photo
+                error:(NSError*)error {
+    _failure = error;
+    _photo = error ? nil : photo.fileDataRepresentation;
+}
+
+- (void)captureOutput:(AVCapturePhotoOutput*)output
+    didFinishCaptureForResolvedSettings:(AVCaptureResolvedPhotoSettings*)settings error:(NSError*)error {
+    self.finished(_photo, error ?: _failure);
+}
+@end
+
 @interface SveltynxEmbeddedCamera : NSView
 @property(nonatomic, copy) void (^ready)(void);
 @property(nonatomic, copy) void (^failed)(NSString*);
 @property(nonatomic, copy) NSString* facing;
 @property(nonatomic, copy) NSString* mode;
 @property(nonatomic, copy) NSString* quality;
+@property(nonatomic, copy) NSString* flash;
 @property(nonatomic) BOOL wantsPreview;
 @property(nonatomic) BOOL visibleInLynx;
 @property(nonatomic) BOOL torch;
@@ -47,6 +113,8 @@ NSString* Text(const lynx::pub::LynxValue& attrs, const char* name) {
 - (void)refresh:(BOOL)reconfigure;
 - (void)applyLens;
 - (void)focusAt:(NSPoint)point complete:(void (^)(BOOL))complete;
+- (void)takePhotoWithQuality:(double)quality base64:(BOOL)base64 mirror:(BOOL)mirror
+                       reply:(MediaReply)reply;
 - (void)dispose;
 @end
 
@@ -54,6 +122,8 @@ NSString* Text(const lynx::pub::LynxValue& attrs, const char* name) {
     dispatch_queue_t _captureQueue;
     AVCaptureSession* _session;
     AVCaptureDevice* _device;
+    AVCapturePhotoOutput* _photoOutput;
+    NSMutableSet<SveltynxPhotoCapture*>* _photos;
     AVCaptureVideoPreviewLayer* _preview;
     NSArray* _windowObservers;
     id _runtimeError;
@@ -71,6 +141,7 @@ NSString* Text(const lynx::pub::LynxValue& attrs, const char* name) {
         self.layer.backgroundColor = NSColor.blackColor.CGColor;
         self.layer.masksToBounds = YES;
         self.wantsPreview = YES;
+        _photos = [NSMutableSet set];
         self.facing = @"back";
         self.mode = @"picture";
         [self setAccessibilityElement:YES];
@@ -134,6 +205,11 @@ NSString* Text(const lynx::pub::LynxValue& attrs, const char* name) {
         [_device unlockForConfiguration];
     }
     [_session stopRunning];
+    for (SveltynxPhotoCapture* capture in _photos) {
+        capture.reply(nil, @"ERR_CAMERA_NOT_READY", @"The camera stopped");
+    }
+    [_photos removeAllObjects];
+    _photoOutput = nil;
     _session = nil;
     _device = nil;
 }
@@ -173,6 +249,7 @@ NSString* Text(const lynx::pub::LynxValue& attrs, const char* name) {
     [self removePreview];
     NSString* facing = self.facing;
     AVCaptureSessionPreset preset = Preset(self.mode, self.quality);
+    const BOOL takePhotos = ![self.mode isEqualToString:@"video"];
     dispatch_async(_captureQueue, ^{
         [self stopSession];
         if (!visible || self->_generation.load() != generation) return;
@@ -198,7 +275,19 @@ NSString* Text(const lynx::pub::LynxValue& attrs, const char* name) {
         [session beginConfiguration];
         [session addInput:source];
         if ([session canSetSessionPreset:preset]) session.sessionPreset = preset;
+        if (takePhotos) {
+            AVCapturePhotoOutput* photo = [AVCapturePhotoOutput new];
+            if ([session canAddOutput:photo]) {
+                [session addOutput:photo];
+                self->_photoOutput = photo;
+            }
+        }
         [session commitConfiguration];
+        AVCaptureConnection* photoConnection = [self->_photoOutput connectionWithMediaType:AVMediaTypeVideo];
+        if (photoConnection.isVideoMirroringSupported) {
+            photoConnection.automaticallyAdjustsVideoMirroring = NO;
+            photoConnection.videoMirrored = NO;
+        }
         self->_session = session;
         self->_device = device;
         dispatch_async(dispatch_get_main_queue(), ^{
@@ -260,6 +349,54 @@ NSString* Text(const lynx::pub::LynxValue& attrs, const char* name) {
     });
 }
 
+- (void)takePhotoWithQuality:(double)quality base64:(BOOL)base64 mirror:(BOOL)mirror
+                       reply:(MediaReply)reply {
+    const unsigned generation = _generation.load();
+    NSWindow* window = self.window;
+    NSURL* cache = window ? objc_getAssociatedObject(window, &cameraCache) : nil;
+    NSString* flash = self.flash;
+    const double zoom = std::isfinite(self.zoom) ? std::clamp(self.zoom, 0.0, 1.0) : 0;
+    dispatch_async(_captureQueue, ^{
+        if (self->_generation.load() != generation || !self->_session.isRunning || !self->_photoOutput) {
+            reply(nil, @"ERR_CAMERA_NOT_READY", @"Photo capture requires an active camera in picture mode");
+            return;
+        }
+        NSURL* file = CameraFile(cache, @"jpg");
+        if (!file) {
+            reply(nil, @"ERR_PICTURE", @"Could not create the camera cache folder");
+            return;
+        }
+        AVCapturePhotoSettings* settings = [AVCapturePhotoSettings photoSettings];
+        if ([self->_photoOutput.availablePhotoCodecTypes containsObject:AVVideoCodecTypeJPEG]) {
+            settings = [AVCapturePhotoSettings photoSettingsWithFormat:@{AVVideoCodecKey: AVVideoCodecTypeJPEG}];
+        }
+        const AVCaptureFlashMode flashMode = [flash isEqualToString:@"on"] ? AVCaptureFlashModeOn
+            : [flash isEqualToString:@"auto"] ? AVCaptureFlashModeAuto : AVCaptureFlashModeOff;
+        if ([self->_photoOutput.supportedFlashModes containsObject:@(flashMode)]) settings.flashMode = flashMode;
+        const BOOL mirrored = mirror && self->_device.position == AVCaptureDevicePositionFront;
+
+        SveltynxPhotoCapture* capture = [SveltynxPhotoCapture new];
+        capture.reply = reply;
+        __weak SveltynxPhotoCapture* pending = capture;
+        capture.finished = ^(NSData* raw, NSError* error) {
+            SveltynxPhotoCapture* finished = pending;
+            dispatch_async(self->_captureQueue, ^{
+                if (!finished || ![self->_photos containsObject:finished]) return;
+                [self->_photos removeObject:finished];
+                if (self->_generation.load() != generation) {
+                    reply(nil, @"ERR_CAMERA_NOT_READY", @"The camera stopped");
+                    return;
+                }
+                NSDictionary* result = error ? nil : SavePhoto(raw, file, quality, base64, mirrored, zoom);
+                reply(result, result ? nil : @"ERR_PICTURE",
+                    result ? nil : error.localizedDescription ?: @"Could not save the photo");
+            });
+        };
+        [self->_photos addObject:capture];
+        [self->_photoOutput capturePhotoWithSettings:settings delegate:capture];
+    });
+}
+
 - (void)dispose {
     self.ready = nil;
     self.failed = nil;
@@ -305,6 +442,7 @@ class CameraView final : public ControlView {
             if (attrs.HasProperty("active")) view_.wantsPreview = attrs.GetProperty("active").Bool();
             if (attrs.HasProperty("zoom")) view_.zoom = attrs.GetProperty("zoom").Number();
             if (attrs.HasProperty("torch")) view_.torch = attrs.GetProperty("torch").Bool();
+            if (attrs.HasProperty("flash")) view_.flash = Text(attrs, "flash");
             [view_ refresh:reconfigure];
             if (attrs.HasProperty("zoom") || attrs.HasProperty("torch")) [view_ applyLens];
         });
@@ -312,7 +450,43 @@ class CameraView final : public ControlView {
 
     void OnMethodInvoked(const char* method, const lynx::pub::LynxValue& params,
                          std::function<void(int, lynx::pub::LynxValue&&)> reply) override {
-        if (method && std::string(method) == "focusCamera") {
+        const std::string name = method ? method : "";
+        if (name == "takePicture") {
+            const double number = params.HasProperty("quality") ? params.GetProperty("quality").Number() : 1;
+            const double quality = std::isfinite(number) ? std::clamp(number, 0.0, 1.0) : 1;
+            const bool base64 = params.GetProperty("base64").Bool();
+            const bool mirror = params.GetProperty("mirror").Bool();
+            OnMain(^{
+                MediaReply finished = ^(NSDictionary* fields, NSString* code, NSString* message) {
+                    dispatch_async(dispatch_get_main_queue(), ^{
+                        using Value = lynx::pub::LynxValue;
+                        Value data(Value::kCreateAsMapTag);
+                        if (code) {
+                            Value error(Value::kCreateAsMapTag);
+                            error.SetProperty("code", Value(code.UTF8String));
+                            error.SetProperty("message", Value(message.UTF8String));
+                            data.SetProperty("error", std::move(error));
+                        } else {
+                            Value result(Value::kCreateAsMapTag);
+                            for (NSString* key in fields) {
+                                id value = fields[key];
+                                if ([value isKindOfClass:NSNumber.class]) {
+                                    result.SetProperty(key.UTF8String, Value([value doubleValue]));
+                                } else {
+                                    result.SetProperty(key.UTF8String, Value([value UTF8String]));
+                                }
+                            }
+                            data.SetProperty("value", std::move(result));
+                        }
+                        reply(kSuccess, std::move(data));
+                    });
+                };
+                if (view_) [view_ takePhotoWithQuality:quality base64:base64 mirror:mirror reply:finished];
+                else finished(nil, @"ERR_CAMERA_NOT_READY", @"The camera has been removed");
+            });
+            return;
+        }
+        if (name == "focusCamera") {
             const NSPoint point = NSMakePoint(params.GetProperty("x").Number(), params.GetProperty("y").Number());
             OnMain(^{
                 if (!view_) {
@@ -351,3 +525,33 @@ lynx_native_view_t* CreateCamera(void* view) { return (new CameraView(view))->na
 }  // namespace
 
 LYNX_REGISTER_ELEMENT("SveltynxDesktopCamera", "native-camera", CreateCamera, false, nullptr)
+
+napi_value ConfigureCameraView(napi_env env, napi_callback_info info) {
+    size_t count = 2;
+    napi_value args[2];
+    if (napi_get_cb_info(env, info, &count, args, nullptr, nullptr) != napi_ok || count != 2) {
+        napi_throw_type_error(env, nullptr, "Expected a Lynxtron window and camera cache URL");
+        return nullptr;
+    }
+    NSView* view = sveltynx::desktop::ReadWindowHandle(env, args[0]);
+    NSString* address = sveltynx::desktop::ReadText(env, args[1]);
+    NSURL* cache = address ? [NSURL URLWithString:address] : nil;
+    if (!view || !cache.isFileURL) {
+        napi_throw_type_error(env, nullptr, "Expected a Lynxtron window and file URL");
+        return nullptr;
+    }
+    __block BOOL configured = NO;
+    OnMain(^{
+        NSWindow* window = view.window;
+        if (!window) return;
+        objc_setAssociatedObject(window, &cameraCache, cache, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+        configured = YES;
+    });
+    if (!configured) {
+        napi_throw_error(env, nullptr, "Could not find the AppKit camera window");
+        return nullptr;
+    }
+    napi_value result;
+    napi_get_undefined(env, &result);
+    return result;
+}

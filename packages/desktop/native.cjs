@@ -34,6 +34,10 @@ function registerNativeModules(lynx, window, controls, globalProps = {}, config 
 	const constants = globalProps.desktopConstants;
 	if (config.bundle) {
 		const fileSystem = createFileSystem(window, controls, config);
+		controls?.configureCameraView?.(
+			window.getNativeWindowHandle(),
+			fileSystem.constants.folders.cache,
+		);
 		constants.FileSystem = fileSystem.constants;
 		modules.set("FileSystem", fileSystem);
 		if (controls?.scanBarcodes && controls.imagePicker) {

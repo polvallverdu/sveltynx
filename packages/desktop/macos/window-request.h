@@ -78,23 +78,28 @@ inline bool ReadReply(napi_env env, napi_value value, const char* operation,
     return true;
 }
 
+inline NSView* ReadWindowHandle(napi_env env, napi_value value) {
+    void* data;
+    size_t length;
+    if (napi_get_buffer_info(env, value, &data, &length) != napi_ok || length != sizeof(void*)) {
+        return nil;
+    }
+    void* pointer;
+    std::memcpy(&pointer, data, sizeof(pointer));
+    return (__bridge NSView*)pointer;
+}
+
 inline bool ReadWindowRequest(napi_env env, napi_callback_info info, const char* operation,
                               NSView* __strong& view, NSDictionary* __strong& options, napi_threadsafe_function& callback) {
     size_t argc = 3;
     napi_value args[3];
-    void* data;
-    size_t length;
     if (napi_get_cb_info(env, info, &argc, args, nullptr, nullptr) != napi_ok || argc != 3 ||
-        napi_get_buffer_info(env, args[0], &data, &length) != napi_ok || length != sizeof(void*)) {
+        !(view = ReadWindowHandle(env, args[0]))) {
         napi_throw_type_error(env, nullptr, "Expected a Lynxtron window handle, options and callback");
         return false;
     }
     options = ReadOptions(env, args[1]);
     if (!options || !ReadReply(env, args[2], operation, callback)) return false;
-
-    void* pointer;
-    std::memcpy(&pointer, data, sizeof(pointer));
-    view = (__bridge NSView*)pointer;
     return true;
 }
 
