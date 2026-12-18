@@ -22,7 +22,9 @@ import { Aside } from '@astrojs/starlight/components';
 
 `mode` is one of `scaleToFill`, `aspectFit`, `aspectFill` and `center`. It says how the picture fits its box.
 
-GIF pictures do not show on Android. Moving WebP pictures have not been tried.
+On iOS, pictures use ImageIO. It reads PNG, JPEG, HEIC, WebP and GIF. GIF, APNG and animated WebP can play in `<image>`. Use `autoplay={false}` to show the first frame, or `loop-count` to set how many times it plays.
+
+GIF pictures do not show on Android. Moving WebP pictures have not been tried on Android.
 
 ## Icons
 
@@ -66,7 +68,7 @@ export default defineConfig({
 });
 ```
 
-- `icon` is a square PNG of at least 432 pixels. Android cuts off its outer third, so keep what matters in the middle.
+- `icon` is a square PNG of at least 432 pixels. Android cuts off its outer third, so keep what matters in the middle. Every size comes from it, also Android's themed icon, iOS's dark and tinted looks and the website's favicon. See [The home screen](/guides/home-screen/#the-apps-icon).
 - `iconBackground` is the color behind the icon.
 - `splash` is the screen while the app starts. It shows the icon on these colors, one for light and one for dark.
 - Colors look like `#ff3e00`.

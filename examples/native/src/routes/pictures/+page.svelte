@@ -1,10 +1,12 @@
 <script lang="ts">
+	import favicon from '../../../static/favicon.png';
+
 	// Release builds leave code out, and Android's picture library finds some of its own by name.
 	const photo = 'https://www.gstatic.com/webp/gallery/1.jpg';
 	const pictures: [string, Record<string, unknown>][] = [
 		['jpg', { src: photo }],
 		['blurred', { src: photo, 'blur-radius': '8px' }],
-		['tinted', { src: '/favicon.png', 'tint-color': '#ff0000' }],
+		['tinted', { src: favicon, 'tint-color': '#ff0000' }],
 		['webp', { src: 'https://www.gstatic.com/webp/gallery/1.webp' }],
 		['clear webp', { src: 'https://www.gstatic.com/webp/gallery3/1_webp_a.webp' }]
 	];
