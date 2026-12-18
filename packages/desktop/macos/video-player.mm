@@ -9,6 +9,8 @@
 namespace {
 using sveltynx::desktop::FinishJSON;
 
+void Notify(NSNumber* key);
+
 double Seconds(CMTime time) {
     double seconds = CMTimeGetSeconds(time);
     return std::isfinite(seconds) ? std::max(0.0, seconds) : 0;
@@ -41,6 +43,10 @@ CGFloat Dimension(NSDictionary* size, NSString* name) {
 - (void)play;
 - (void)select:(NSDictionary*)track characteristic:(AVMediaCharacteristic)kind;
 - (NSDictionary*)state;
+- (void)installSubtitles:(NSArray*)loaded;
+@property(nonatomic, readonly) NSArray<NSDictionary*>* externalSubtitles;
+@property(nonatomic, readonly) NSString* selectedExternalSubtitle;
+@property(nonatomic, readonly) NSString* caption;
 @end
 
 @implementation SveltynxVideoPlayer {
@@ -48,6 +54,10 @@ CGFloat Dimension(NSDictionary* size, NSString* name) {
     BOOL _atEnd;
     NSUInteger _endCount;
     double _playbackRate;
+    NSDictionary<NSString*, NSArray*>* _cues;
+    NSMutableArray<NSDictionary*>* _visibleCues;
+    NSUInteger _cueIndex;
+    double _cueTime;
 }
 
 - (instancetype)init {
@@ -56,6 +66,8 @@ CGFloat Dimension(NSDictionary* size, NSString* name) {
         _av = [AVPlayer new];
         _preservesPitch = YES;
         _playbackRate = 1;
+        _visibleCues = [NSMutableArray array];
+        _externalSubtitles = @[];
     }
     return self;
 }
@@ -67,6 +79,9 @@ CGFloat Dimension(NSDictionary* size, NSString* name) {
         _ended = nil;
     }
     _atEnd = NO;
+    _externalSubtitles = [source[@"subtitles"] copy] ?: @[];
+    _cues = nil;
+    [self setExternalTrack:nil];
     self.preferredVideoTrack = nil;
     if (!source) {
         [_av replaceCurrentItemWithPlayerItem:nil];
@@ -157,14 +172,70 @@ CGFloat Dimension(NSDictionary* size, NSString* name) {
 }
 #pragma clang diagnostic pop
 
+- (void)installSubtitles:(NSArray*)loaded {
+    NSMutableDictionary* cues = [NSMutableDictionary dictionary];
+    for (NSDictionary* track in loaded) cues[track[@"id"]] = track[@"cues"];
+    _cues = [cues copy];
+    [self resetCues];
+    [self updateCaption:Seconds(_av.currentTime)];
+}
+
+- (void)resetCues {
+    _cueIndex = 0;
+    _cueTime = -1;
+    [_visibleCues removeAllObjects];
+}
+
+- (void)setExternalTrack:(NSString*)track {
+    if (_selectedExternalSubtitle == track || [_selectedExternalSubtitle isEqualToString:track]) return;
+    _selectedExternalSubtitle = [track copy];
+    [self resetCues];
+    [self updateCaption:Seconds(_av.currentTime)];
+    Notify(self.key);
+}
+
+- (void)updateCaption:(double)time {
+    if (!_selectedExternalSubtitle && !_caption.length) return;
+    if (time < _cueTime) [self resetCues];
+    _cueTime = time;
+    NSArray* active = _selectedExternalSubtitle ? _cues[_selectedExternalSubtitle] : nil;
+    while (_cueIndex < active.count) {
+        NSDictionary* cue = active[_cueIndex];
+        if ([cue[@"start"] doubleValue] > time) break;
+        if ([cue[@"end"] doubleValue] > time) [_visibleCues addObject:cue];
+        _cueIndex++;
+    }
+    NSIndexSet* expired = [_visibleCues indexesOfObjectsPassingTest:
+        ^BOOL(NSDictionary* cue, NSUInteger, BOOL*) { return [cue[@"end"] doubleValue] <= time; }];
+    if (expired.count) [_visibleCues removeObjectsAtIndexes:expired];
+    NSString* current = [[_visibleCues valueForKey:@"text"] componentsJoinedByString:@"\n"];
+    if (![_caption isEqualToString:current]) {
+        _caption = [current copy];
+        Notify(self.key);
+    }
+}
+
 - (void)select:(NSDictionary*)track characteristic:(AVMediaCharacteristic)kind {
+    NSString* key = track[@"id"];
+    if ([kind isEqualToString:AVMediaCharacteristicLegible]) {
+        NSString* outside = nil;
+        for (NSDictionary* choice in _externalSubtitles) {
+            if ([choice[@"id"] isEqual:key]) { outside = key; break; }
+        }
+        if (outside) {
+            AVMediaSelectionGroup* native = [self group:kind];
+            if (native.allowsEmptySelection) [_av.currentItem selectMediaOption:nil inMediaSelectionGroup:native];
+            [self setExternalTrack:outside];
+            return;
+        }
+        [self setExternalTrack:nil];
+    }
     AVMediaSelectionGroup* group = [self group:kind];
     if (!group) return;
     if (!track) {
         if (group.allowsEmptySelection) [_av.currentItem selectMediaOption:nil inMediaSelectionGroup:group];
         return;
     }
-    NSString* key = track[@"id"];
     if (![key isKindOfClass:NSString.class]) return;
     NSInteger index = key.integerValue;
     if (index >= 0 && static_cast<NSUInteger>(index) < group.options.count) {
@@ -206,7 +277,16 @@ CGFloat Dimension(NSDictionary* size, NSString* name) {
     NSDate* date = live ? item.currentDate : nil;
     NSDictionary* subtitles = nil;
     NSDictionary* audio = nil;
-    NSArray* subtitleTracks = [self tracks:AVMediaCharacteristicLegible current:subtitles];
+    NSArray* subtitleTracks = [[self tracks:AVMediaCharacteristicLegible current:subtitles]
+        arrayByAddingObjectsFromArray:_externalSubtitles];
+    if (_selectedExternalSubtitle) {
+        AVMediaSelectionGroup* native = [self group:AVMediaCharacteristicLegible];
+        if (subtitles && native.allowsEmptySelection) [self setExternalTrack:nil];
+        else for (NSDictionary* choice in _externalSubtitles) {
+            if ([choice[@"id"] isEqual:_selectedExternalSubtitle]) { subtitles = choice; break; }
+        }
+    }
+    [self updateCaption:position];
     NSArray* audioTracks = [self tracks:AVMediaCharacteristicAudible current:audio];
     NSArray* videoTracks = @[];
     NSDictionary* video = nil;
@@ -241,6 +321,12 @@ NSMutableDictionary<NSNumber*, SveltynxVideoPlayer*>* videoPlayers;
 namespace sveltynx::desktop {
 NSNotificationName const VideoPlayerChanged = @"SveltynxDesktopVideoPlayerChanged";
 AVPlayer* VideoPlayerForKey(NSNumber* key) { return videoPlayers[key].av; }
+NSString* VideoCaptionForKey(NSNumber* key) { return videoPlayers[key].caption; }
+NSArray<NSDictionary*>* VideoExternalSubtitles(NSNumber* key) { return videoPlayers[key].externalSubtitles; }
+NSString* VideoSelectedExternalSubtitle(NSNumber* key) { return videoPlayers[key].selectedExternalSubtitle; }
+void VideoSelectExternalSubtitle(NSNumber* key, NSString* track) {
+    [videoPlayers[key] select:track ? @{@"id": track} : nil characteristic:AVMediaCharacteristicLegible];
+}
 }
 
 namespace {
@@ -302,6 +388,12 @@ void Execute(NSDictionary* request, napi_threadsafe_function callback) {
         id source = options[@"source"];
         player.revision = [options[@"revision"] unsignedIntegerValue];
         [player replace:source == NSNull.null ? nil : source];
+        Notify(key);
+    } else if ([method isEqualToString:@"subtitles"]) {
+        NSDictionary* options = value;
+        if (player.revision == [options[@"revision"] unsignedIntegerValue]) {
+            [player installSubtitles:options[@"tracks"]];
+        }
     } else if ([method isEqualToString:@"play"]) [player play];
     else if ([method isEqualToString:@"pause"]) [player.av pause];
     else if ([method isEqualToString:@"seekBy"]) [player seek:Seconds(player.av.currentTime) + [value doubleValue]];

@@ -83,7 +83,19 @@ export class DesktopVideoPlayer implements VideoPlayer {
 	};
 	#released = false;
 	#subscription = video.on<State>(`state:${this.#key}`, (state) => {
-		if (state.revision === this.#revision) this.#accept(state);
+		if (state.revision === this.#revision) {
+			this.#accept({
+				...state,
+				error: state.error ?? null,
+				currentLiveTimestamp: state.currentLiveTimestamp ?? null,
+				currentOffsetFromLive: state.currentOffsetFromLive ?? null,
+				maxResolution: state.maxResolution ?? null,
+				subtitleTrack: state.subtitleTrack ?? null,
+				audioTrack: state.audioTrack ?? null,
+				videoTrack: state.videoTrack ?? null,
+				preferredVideoTrack: state.preferredVideoTrack ?? null,
+			});
+		}
 	});
 	#created = video.callAsync("create", this.#key, null);
 	#pending = this.#created.catch(() => {});
@@ -209,7 +221,8 @@ export class DesktopVideoPlayer implements VideoPlayer {
 	#set<Key extends keyof State>(key: Key, value: State[Key]) {
 		if (this.#released) throw new Error("This video player was released");
 		this.#accept({ ...this.#state, [key]: value });
-		this.#send("set", { [key]: value } as NativeValue);
+		// Lynxtron may omit null object fields during bridge serialization.
+		this.#send("set", { [key]: value === null ? false : value } as NativeValue);
 	}
 
 	get playing() {

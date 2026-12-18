@@ -1,3 +1,5 @@
+const fs = require("node:fs/promises");
+const { parseSubtitles } = require("./subtitles.cjs");
 const { pathToFileURL } = require("node:url");
 
 function failure(code, message) {
@@ -6,6 +8,7 @@ function failure(code, message) {
 
 function createVideo(controls, files, config, notify) {
 	const players = new Map();
+	const subtitleLoads = new Map();
 	let closed = false;
 	let pending = Promise.resolve();
 	let reading = false;
@@ -72,23 +75,95 @@ function createVideo(controls, files, config, notify) {
 		}
 	}
 
+	async function resolveURL(address) {
+		if (typeof address !== "string")
+			throw failure("ERR_INVALID_ARGUMENT", "Expected a media source URL");
+		if (/^(file|asset):/.test(address)) return pathToFileURL(await files.readableFile(address));
+		const url = new URL(address, config.server);
+		if (!["http:", "https:"].includes(url.protocol))
+			throw failure("ERR_INVALID_ARGUMENT", "Expected an HTTP URL or app-local file");
+		return url;
+	}
+
 	async function resolveSource(source) {
 		if (!source) return null;
-		if (typeof source.uri !== "string")
-			throw failure("ERR_INVALID_ARGUMENT", "Expected a video source URL");
 		if (source.drm)
 			throw failure("ERR_DRM_UNSUPPORTED", "Protected video needs a desktop DRM provider");
 		if (["dash", "smoothStreaming"].includes(source.contentType))
 			throw failure("ERR_VIDEO_UNSUPPORTED", "AVFoundation expects a progressive file or HLS");
-		let url;
-		if (/^(file|asset):/.test(source.uri))
-			url = pathToFileURL(await files.readableFile(source.uri));
-		else {
-			url = new URL(source.uri, config.server);
-			if (!["http:", "https:"].includes(url.protocol))
-				throw failure("ERR_INVALID_ARGUMENT", "Expected an HTTP URL or app-local file");
+		const url = await resolveURL(source.uri);
+		const subtitles = (source.subtitles ?? []).map((track, index) => ({
+			id: `outside:${index}`,
+			language: typeof track.language === "string" ? track.language : null,
+			label: typeof track.label === "string" ? track.label : null,
+		}));
+		return { uri: url.href, headers: source.headers ?? undefined, subtitles };
+	}
+
+	async function subtitleText(address, origin, headers, signal) {
+		const url = await resolveURL(address);
+		const limit = 2_000_000;
+		if (url.protocol === "file:") {
+			const file = await fs.open(url, "r");
+			try {
+				if ((await file.stat()).size > limit) return "";
+				return await file.readFile({ encoding: "utf8", signal });
+			} finally {
+				await file.close();
+			}
 		}
-		return { uri: url.href, headers: source.headers ?? undefined };
+		const sendHeaders = url.origin === origin && headers ? headers : undefined;
+		const response = await fetch(url, {
+			headers: sendHeaders,
+			redirect: sendHeaders ? "error" : "follow",
+			signal,
+		});
+		if (!response.ok || !response.body) return "";
+		const reader = response.body.getReader();
+		const decoder = new TextDecoder();
+		let size = 0;
+		let text = "";
+		try {
+			for (;;) {
+				const { value, done } = await reader.read();
+				if (done) return text + decoder.decode();
+				size += value.byteLength;
+				if (size > limit) return "";
+				text += decoder.decode(value, { stream: true });
+			}
+		} finally {
+			await reader.cancel().catch(() => {});
+		}
+	}
+
+	function loadSubtitles(key, revision, source, resolved) {
+		subtitleLoads.get(key)?.abort();
+		subtitleLoads.delete(key);
+		if (closed || !source?.subtitles?.length) return;
+		const controller = new AbortController();
+		subtitleLoads.set(key, controller);
+		const signal = AbortSignal.any([controller.signal, AbortSignal.timeout(15_000)]);
+		const origin = new URL(resolved.uri).origin;
+		const install = sequence(async (tracks) => {
+			if (subtitleLoads.get(key) === controller && players.has(key)) {
+				await invoke("subtitles", key, { revision, tracks });
+				subtitleLoads.delete(key);
+			}
+		});
+		void Promise.all(
+			source.subtitles.map(async ({ uri }, index) => {
+				try {
+					return {
+						id: `outside:${index}`,
+						cues: parseSubtitles(await subtitleText(uri, origin, source.headers, signal)),
+					};
+				} catch {
+					return { id: `outside:${index}`, cues: [] };
+				}
+			}),
+		)
+			.then(install)
+			.catch(() => {});
 	}
 
 	const methods = new Map([
@@ -100,26 +175,29 @@ function createVideo(controls, files, config, notify) {
 			sequence(async (key, source) => {
 				if (!Number.isSafeInteger(key) || key <= 0 || players.has(key))
 					throw failure("ERR_INVALID_ARGUMENT", "Expected a new video player key");
-				const state = await invoke("create", key, {
-					source: await resolveSource(source),
-					revision: 0,
-				});
+				const resolved = await resolveSource(source);
+				const state = await invoke("create", key, { source: resolved, revision: 0 });
 				players.set(key, null);
 				clock();
 				publish(state);
+				loadSubtitles(key, 0, source, resolved);
 			}),
 		],
 		[
 			"replace",
 			sequence(async (key, source, revision) => {
 				if (!players.has(key)) throw failure("ERR_VIDEO_PLAYER", "The video player was released");
-				publish(await invoke("replace", key, { source: await resolveSource(source), revision }));
+				const resolved = await resolveSource(source);
+				publish(await invoke("replace", key, { source: resolved, revision }));
+				loadSubtitles(key, revision, source, resolved);
 			}),
 		],
 		[
 			"release",
 			sequence(async (key) => {
 				if (!players.delete(key)) return;
+				subtitleLoads.get(key)?.abort();
+				subtitleLoads.delete(key);
 				clock();
 				await invoke("release", key);
 			}),
@@ -151,7 +229,7 @@ function createVideo(controls, files, config, notify) {
 						"audioTrack",
 					]) {
 						if (Object.hasOwn(value, key)) {
-							const option = value[key];
+							const option = value[key] === false ? null : value[key];
 							if (option !== null && (typeof option !== "object" || Array.isArray(option)))
 								throw failure("ERR_INVALID_ARGUMENT", "Expected a video track or resolution");
 							checked[key] = option;
@@ -167,6 +245,8 @@ function createVideo(controls, files, config, notify) {
 		methods,
 		close() {
 			closed = true;
+			for (const controller of subtitleLoads.values()) controller.abort();
+			subtitleLoads.clear();
 			clock();
 			void pending
 				.then(() => {

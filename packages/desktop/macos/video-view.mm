@@ -19,6 +19,10 @@
     __weak AVPlayerItem* _firstFrame;
     BOOL _disposed;
     BOOL _nativeFullscreen;
+    NSTextField* _caption;
+    NSLayoutConstraint* _captionBottom;
+    NSArray* _menuTracks;
+    NSMenu* _subtitlesMenu;
 }
 
 - (instancetype)init {
@@ -55,6 +59,83 @@
         _firstFrame = nil;
         self.player = player;
     }
+    [self updateSubtitles];
+}
+
+- (void)setHandlesInput:(BOOL)enabled {
+    _handlesInput = enabled;
+    [self updateSubtitles];
+}
+
+- (void)selectSubtitle:(NSMenuItem*)item {
+    if (!self.playerKey) return;
+    sveltynx::desktop::VideoSelectExternalSubtitle(self.playerKey, item.representedObject);
+}
+
+- (void)updateMenu {
+    NSArray* tracks = self.playerKey && self.handlesInput
+        ? sveltynx::desktop::VideoExternalSubtitles(self.playerKey) : nil;
+    if (!tracks.count) {
+        self.actionPopUpButtonMenu = nil;
+        _menuTracks = nil;
+        _subtitlesMenu = nil;
+        return;
+    }
+    if (_menuTracks != tracks) {
+        _menuTracks = tracks;
+        _subtitlesMenu = [[NSMenu alloc] initWithTitle:@"External Subtitles"];
+        NSMenuItem* off = [_subtitlesMenu addItemWithTitle:@"Off" action:@selector(selectSubtitle:) keyEquivalent:@""];
+        off.target = self;
+        for (NSDictionary* track in tracks) {
+            NSString* title = [track[@"label"] isKindOfClass:NSString.class] ? track[@"label"] : track[@"language"];
+            if (![title isKindOfClass:NSString.class] || !title.length) title = @"Subtitles";
+            NSMenuItem* item = [_subtitlesMenu addItemWithTitle:title action:@selector(selectSubtitle:) keyEquivalent:@""];
+            item.target = self;
+            item.representedObject = track[@"id"];
+        }
+        NSMenu* actions = [NSMenu new];
+        NSMenuItem* section = [actions addItemWithTitle:@"External Subtitles" action:nil keyEquivalent:@""];
+        section.submenu = _subtitlesMenu;
+        self.actionPopUpButtonMenu = actions;
+    }
+    NSString* selected = sveltynx::desktop::VideoSelectedExternalSubtitle(self.playerKey);
+    for (NSMenuItem* item in _subtitlesMenu.itemArray) {
+        item.state = item.representedObject ? ([item.representedObject isEqual:selected] ? NSControlStateValueOn : NSControlStateValueOff)
+            : (selected ? NSControlStateValueOff : NSControlStateValueOn);
+    }
+}
+
+- (void)updateSubtitles {
+    if (_disposed) return;
+    [self updateMenu];
+    NSString* text = self.playerKey ? sveltynx::desktop::VideoCaptionForKey(self.playerKey) : nil;
+    if (!text.length) {
+        _caption.hidden = YES;
+        return;
+    }
+    NSView* overlay = self.contentOverlayView;
+    if (!overlay) return;
+    if (_caption.superview != overlay) {
+        [_caption removeFromSuperview];
+        _caption = [NSTextField wrappingLabelWithString:@""];
+        _caption.translatesAutoresizingMaskIntoConstraints = NO;
+        _caption.alignment = NSTextAlignmentCenter;
+        _caption.font = [NSFont systemFontOfSize:15 weight:NSFontWeightSemibold];
+        _caption.textColor = NSColor.whiteColor;
+        _caption.backgroundColor = [NSColor.blackColor colorWithAlphaComponent:0.75];
+        _caption.drawsBackground = YES;
+        [_caption setAccessibilityLabel:@"Subtitles"];
+        [overlay addSubview:_caption];
+        _captionBottom = [_caption.bottomAnchor constraintEqualToAnchor:overlay.bottomAnchor constant:-12];
+        [NSLayoutConstraint activateConstraints:@[
+            [_caption.centerXAnchor constraintEqualToAnchor:overlay.centerXAnchor],
+            [_caption.widthAnchor constraintLessThanOrEqualToAnchor:overlay.widthAnchor multiplier:0.86],
+            _captionBottom,
+        ]];
+    }
+    _captionBottom.constant = self.handlesInput ? -45 : -12;
+    if (![_caption.stringValue isEqualToString:text]) _caption.stringValue = text;
+    _caption.hidden = NO;
 }
 
 - (void)setVisibleInLynx:(BOOL)visible {
@@ -74,6 +155,7 @@
 - (void)checkDisplay {
     AVPlayerItem* item = self.player.currentItem;
     if (!_disposed && self.visibleInLynx && self.readyForDisplay && item && _firstFrame != item) {
+        [self updateSubtitles];
         _firstFrame = item;
         if (self.event) self.event("firstframerender");
     }
@@ -122,6 +204,8 @@
     _registry = nil;
     [self setFullscreen:NO];
     self.player = nil;
+    [_caption removeFromSuperview];
+    self.actionPopUpButtonMenu = nil;
     self.pictureInPictureDelegate = nil;
     if (@available(macOS 12, *)) self.delegate = nil;
 }
