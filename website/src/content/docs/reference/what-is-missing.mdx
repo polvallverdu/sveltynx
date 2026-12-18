@@ -19,16 +19,11 @@ This page was checked against the code on `main` on 18 December 2026.
 - **Parts of the native modules.** On an iPhone, [background tasks](/guides/background-tasks/) that iOS schedules and those a silent push starts: the Simulator runs neither. Google's own sign-in window on iOS: there it is [Auth Session](/guides/sign-in/). Pinching to zoom the camera, and choosing a lens. Recording sound in the background and choosing the microphone. `@sveltynx/sqlite` has neither SQLCipher nor libSQL. In video, `startPictureInPicture` from code on iOS (the button works).
 - **Parts of the [development app](/guides/development-app/).** Scanning its QR code: the emulator's camera picture gave no code, and the Simulator has no camera. Opening it over Wi-Fi from a real phone. Shaking the phone to open the menu. The inspector on iOS, and connecting the desktop inspector on Android. A ready-made "Sveltynx Go" app from the stores: you build your own development app once.
 - **Parts of [widgets and Live Activities](/guides/widgets/).** Live Activities started or updated by a push, on iOS and Android. Android 16's Live Update chip, which the emulator does not show. Widget buttons that run code, settings the user picks, and scrolling lists.
+- **Parts of [maps](/guides/maps/) and the [web view](/guides/web-view/).** Google's map has never run: it needs a Google Cloud key. Google's map on iOS, Street View and Look Around, and dragging markers. With MapLibre: taps on the map's own places, traffic and map types. How much MapLibre adds to the app's size, and scrolling on a real phone.
 - **Parts of `Intl`.** `Segmenter` and `DurationFormat`, and a few options on Android. See [Languages and regions](/guides/languages/#what-does-not-work).
 - **`pushState`, remote functions and promises that a server `load` streams.**
 - **Keeping `$state` when a `.js` or `.ts` file changes.** A changed component goes into the running app, but a changed module loads the app again. See [Hot reload](/guides/hot-reload/).
 - **Moving an app's own heavy work to the background thread**, with a `background()`.
-
-## Being built
-
-These are being written on their own branches. Each gets its pages here when it is on `main`, and not before.
-
-- Maps, and a web view
 
 ## Known problems
 
