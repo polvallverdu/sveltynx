@@ -3,6 +3,7 @@ const { createClipboard } = require("./clipboard.cjs");
 const { createCrypto, createWebCrypto } = require("./crypto.cjs");
 const { createDialogs } = require("./dialogs.cjs");
 const { createFileSystem } = require("./file-system.cjs");
+const { createImagePicker } = require("./image-picker.cjs");
 const { createLocalAuthentication } = require("./local-authentication.cjs");
 const { createLocalization } = require("./localization.cjs");
 const { createNetwork } = require("./network.cjs");
@@ -34,6 +35,9 @@ function registerNativeModules(lynx, window, controls, globalProps = {}, config 
 		const fileSystem = createFileSystem(window, controls, config);
 		constants.FileSystem = fileSystem.constants;
 		modules.set("FileSystem", fileSystem);
+		if (controls?.pickFiles && controls.imagePicker) {
+			modules.set("ImagePicker", createImagePicker(controls, fileSystem));
+		}
 		if (controls?.showSharing) {
 			const sharing = createSharing(window, controls, fileSystem);
 			constants.Sharing = sharing.constants;

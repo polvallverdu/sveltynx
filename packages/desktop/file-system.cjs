@@ -269,7 +269,7 @@ function createFileSystem(window, controls, { bundle }) {
 	}
 
 	async function pick(options) {
-		if (picking) return [];
+		if (picking) return { files: [], dispose() {} };
 		picking = true;
 		try {
 			await prepare();
@@ -283,7 +283,7 @@ function createFileSystem(window, controls, { bundle }) {
 					},
 				);
 			});
-			if (!paths.length) return [];
+			if (!paths.length) return { files: [], dispose() {} };
 			const picked = pathToFileURL(path.join(locations.cache, `picked-${randomUUID()}`));
 			const folder = await address(picked.href, true);
 			await fs.mkdir(folder);
@@ -297,7 +297,7 @@ function createFileSystem(window, controls, { bundle }) {
 					await fs.copyFile(file, output);
 					copied.push(pathToFileURL(output).href);
 				}
-				return copied;
+				return { files: copied, dispose: () => fs.rm(folder, { recursive: true, force: true }) };
 			} catch (error) {
 				await fs.rm(folder, { recursive: true, force: true });
 				throw error;
@@ -333,10 +333,11 @@ function createFileSystem(window, controls, { bundle }) {
 			},
 		],
 	]);
-	if (controls?.pickFiles) methods.set("pick", pick);
+	if (controls?.pickFiles) methods.set("pick", async (options) => (await pick(options)).files);
 	return {
 		constants: { folders },
 		methods,
+		pick,
 		async readableFile(uri) {
 			const file = await address(uri);
 			await needFile(file);

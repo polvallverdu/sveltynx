@@ -18,6 +18,38 @@ UTType* ContentType(NSString* mime) {
 }
 }  // namespace
 
+@interface SveltynxOpenPanelSelection : NSObject <NSOpenSavePanelDelegate>
+@property(nonatomic) NSUInteger limit;
+@property(nonatomic) BOOL ordered;
+@property(nonatomic, strong) NSMutableOrderedSet<NSURL*>* selection;
+- (NSArray<NSURL*>*)selectedURLs:(NSOpenPanel*)panel;
+@end
+
+@implementation SveltynxOpenPanelSelection
+- (NSArray<NSURL*>*)selectedURLs:(NSOpenPanel*)panel {
+    if (!self.ordered) return panel.URLs;
+    [self panelSelectionDidChange:panel];
+    return self.selection.array;
+}
+
+- (void)panelSelectionDidChange:(NSOpenPanel*)panel {
+    if (!self.ordered) return;
+    if (!self.selection) self.selection = [NSMutableOrderedSet orderedSet];
+    [self.selection intersectSet:[NSSet setWithArray:panel.URLs]];
+    [self.selection addObjectsFromArray:panel.URLs];
+}
+
+- (BOOL)panel:(NSOpenPanel*)panel validateURL:(NSURL*)url error:(NSError**)error {
+    if (!self.limit || panel.URLs.count <= self.limit) return YES;
+    if (error) {
+        NSString* message = [NSString stringWithFormat:@"Choose up to %lu files.", self.limit];
+        *error = [NSError errorWithDomain:@"dev.sveltynx.file-picker" code:1
+                                  userInfo:@{NSLocalizedDescriptionKey: message}];
+    }
+    return NO;
+}
+@end
+
 napi_value PickFiles(napi_env env, napi_callback_info info) {
     NSView* view;
     NSDictionary* options;
@@ -52,13 +84,23 @@ napi_value PickFiles(napi_env env, napi_callback_info info) {
         NSURL* url = initial ? [NSURL URLWithString:initial] : nil;
         if (url.isFileURL) panel.directoryURL = url;
 
+        SveltynxOpenPanelSelection* selection = [[SveltynxOpenPanelSelection alloc] init];
+        id limit = options[@"selectionLimit"];
+        if ([limit isKindOfClass:NSNumber.class] && [limit doubleValue] >= 1) {
+            selection.limit = [limit unsignedIntegerValue];
+        }
+        id order = options[@"orderedSelection"];
+        selection.ordered = [order isKindOfClass:NSNumber.class] && [order boolValue];
+        panel.delegate = selection;
+
         [panel beginSheetModalForWindow:window completionHandler:^(NSModalResponse response) {
             NSMutableArray<NSString*>* paths = [NSMutableArray array];
             if (response == NSModalResponseOK) {
-                for (NSURL* selected in panel.URLs) {
+                for (NSURL* selected in [selection selectedURLs:panel]) {
                     if (selected.path) [paths addObject:selected.path];
                 }
             }
+            panel.delegate = nil;
             FinishJSON(callback, @{@"paths": paths});
         }];
     });
