@@ -403,7 +403,31 @@ false. A page can call them without asking where it runs.
 
 ## What building it changed
 
-To be filled in as it is built.
+Built on 18 December 2026. Android ran in a release build on a Pixel 8 emulator with Android 16.0
+(API 36). iOS: see the last item.
+
+- **No `placeholder` in the config.** Placeholder props are of no use without a template, and the
+  template only comes when the app runs. Until then a widget shows the app's name.
+- **`when` has `yes` and `no`, not `then` and `else`.** An object with a `then` key looks like a
+  promise to `await`.
+- **The props' type** maps interfaces too, not only `Record<string, unknown>`. The example's
+  `svelte-check` found this.
+- **Glance asks for WorkManager 2.7.1**, whose old Room looks for its database class by name. R8
+  removed it, and the release app crashed at its start. The package now asks for WorkManager 2.12.0.
+- **A running Glance session does not draw again for `update()` alone.** The module now changes a
+  value in Glance's own state of the widget first, and the widget reads it while it draws.
+- **`setRequestPromotedOngoing` and `setShortCriticalText` came with Android 16 QPR1 (36.1)**,
+  not with 16.0. The module sets the extras that they set, `android.requestPromotedOngoing` and
+  `android.shortCriticalText`. On the 16.0 emulator the notification shows with `ProgressStyle` and
+  its countdown, but Android does not promote it: `canPostPromotedNotifications()` is false there.
+  A phone with 36.1 has to show the chip.
+- **Size.** The release APK of `examples/native` is 886 kB bigger with the package (65.26 against
+  64.37 MB), 647 kB of it in code: Glance, WorkManager and Room. An app without the package gets none
+  of it.
+- **Store builds with extensions.** `sveltynx ios --store` refused every app with an extension.
+  It now reads each target's entitlements file from the Xcode project, signs each extension with its
+  own, and runs the same checks on the extension's program. It also checks that the extension's id
+  starts with the app's, and that the versions are the same.
 
 ## Links
 
