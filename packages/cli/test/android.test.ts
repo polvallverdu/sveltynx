@@ -176,6 +176,28 @@ test("adds what Android takes only from the app's manifest, once", async () => {
 	expect(fs.readFileSync(file, "utf8")).toBe(now);
 });
 
+test("tells the location package whether to follow the place while the app is closed", async () => {
+	const flags = async (location: string) => {
+		const folder = configure(`{ name: "A", id: "a.b"${location} }`);
+		syncAndroid(folder, await readConfig(folder));
+		const properties = read(folder, "app.properties");
+		return [/^backgroundLocation=(.*)$/m, /^locationService=(.*)$/m].map(
+			(line) => properties.match(line)?.[1],
+		);
+	};
+	expect(await flags("")).toEqual(["false", "false"]);
+	// The foreground service comes with background location, as in Expo.
+	expect(await flags(`, location: { isAndroidBackgroundLocationEnabled: true }`)).toEqual([
+		"true",
+		"true",
+	]);
+	expect(
+		await flags(
+			`, location: { isAndroidBackgroundLocationEnabled: true, isAndroidForegroundServiceEnabled: false }`,
+		),
+	).toEqual(["true", "false"]);
+});
+
 test("makes the icon at each density, with a themed shape", async () => {
 	const folder = configure(`{ name: "A", id: "a.b", icon: "icon.png", iconBackground: "#123456" }`);
 	// A clear square with a white one in the middle.

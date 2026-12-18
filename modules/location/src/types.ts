@@ -157,3 +157,64 @@ export type MotionActivityOptions = {
 };
 
 export type MotionActivityCallback = (activity: MotionActivityObject) => unknown;
+
+/** What iOS uses to save power while it follows the phone. */
+export enum LocationActivityType {
+	Other = 1,
+	AutomotiveNavigation = 2,
+	Fitness = 3,
+	OtherNavigation = 4,
+	Airborne = 5,
+}
+
+export enum LocationGeofencingEventType {
+	Enter = 1,
+	Exit = 2,
+}
+
+export enum LocationGeofencingRegionState {
+	Unknown = 0,
+	Inside = 1,
+	Outside = 2,
+}
+
+/** Options of `startLocationUpdatesAsync`. Its task gets `{ locations: LocationObject[] }`. */
+export type LocationTaskOptions = LocationOptions & {
+	/** @platform ios */
+	showsBackgroundLocationIndicator?: boolean;
+	/** Meters before iOS sends the positions it kept. @platform ios */
+	deferredUpdatesDistance?: number;
+	deferredUpdatesTimeout?: number;
+	/** Milliseconds between deliveries of the positions kept meanwhile. */
+	deferredUpdatesInterval?: number;
+	/** @platform ios */
+	activityType?: LocationActivityType;
+	/** @platform ios */
+	pausesUpdatesAutomatically?: boolean;
+	/**
+	 * Android keeps the app running, with this notification, so positions come as often as asked.
+	 * Without it Android gives a few positions an hour in the background. @platform android
+	 */
+	foregroundService?: LocationTaskServiceOptions;
+};
+
+export type LocationTaskServiceOptions = {
+	notificationTitle: string;
+	notificationBody: string;
+	/** Such as `#4630EB`. */
+	notificationColor?: string;
+	/** Whether swiping the app away stops the service. */
+	killServiceOnDestroy?: boolean;
+};
+
+/** A circle that `startGeofencingAsync` watches. Its task gets `{ eventType, region }`. */
+export type LocationRegion = {
+	identifier?: string;
+	latitude: number;
+	longitude: number;
+	/** In meters. */
+	radius: number;
+	notifyOnEnter?: boolean;
+	notifyOnExit?: boolean;
+	state?: LocationGeofencingRegionState;
+};

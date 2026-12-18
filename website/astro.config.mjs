@@ -90,6 +90,7 @@ export default defineConfig({
 						"guides/sound",
 						"guides/web-audio",
 						"guides/notifications",
+						"guides/background-tasks",
 						"guides/sqlite",
 						"guides/purchases",
 					],

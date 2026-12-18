@@ -110,6 +110,15 @@ final class NotificationsModule: NativeModule {
 			}
 		}
 
+		asyncFunction("registerTask") { args in
+			Tasks.register(try args.string(0), type: "remote-notification", options: [:])
+			return nil
+		}
+		asyncFunction("unregisterTask") { args in
+			let name = try args.string(0)
+			await MainActor.run { Tasks.unregister(name) }
+			return nil
+		}
 		asyncFunction("pushToken") { _ in try await PushToken.shared.get() }
 		asyncFunction("unregister") { _ in
 			await MainActor.run { UIApplication.shared.unregisterForRemoteNotifications() }

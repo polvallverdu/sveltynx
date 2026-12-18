@@ -31,6 +31,11 @@ export interface Options {
 	 * `server` is the website's address, where the released app sends its requests.
 	 */
 	routes?: boolean | { source?: string; server?: string };
+	/**
+	 * The file that defines the app's background tasks, which the phone runs without a page. By
+	 * default `src/tasks.ts` or `src/tasks.js`, if there is one.
+	 */
+	tasks?: string;
 }
 
 /** SvelteKit's modules, and the files that stand in for them on the phone. */
@@ -40,7 +45,21 @@ const APP_MODULES = ["state", "navigation", "forms", "paths", "env"];
  * The Rspeedy plugin. The app and Svelte run on Lynx's main thread, so that half of the bundle
  * holds them, and the background half holds only Sveltynx's bridges.
  */
-export function sveltynx({ routes }: Options = {}): RsbuildPlugin {
+/** The background half's own entry, which loads the tasks in the engine that runs them. */
+export const tasksEntry = (file: string) => `import { runTasks } from "sveltynx/tasks";
+runTasks(() => import(/* webpackMode: "eager" */ ${JSON.stringify(file)}));
+`;
+
+export function findTasks(root: string, file: string | undefined): string | undefined {
+	if (file) return path.resolve(root, file);
+	for (const name of ["tasks.ts", "tasks.js"]) {
+		const found = path.join(root, "src", name);
+		if (fs.existsSync(found)) return found;
+	}
+	return undefined;
+}
+
+export function sveltynx({ routes, tasks }: Options = {}): RsbuildPlugin {
 	return {
 		name: "sveltynx",
 		async setup(api) {
@@ -51,6 +70,12 @@ export function sveltynx({ routes }: Options = {}): RsbuildPlugin {
 			const generated = path.join(root, ".sveltynx");
 			const entry = path.join(generated, "entry.js");
 			const publicEnv = path.join(generated, "env.js");
+			const tasksFile = findTasks(root, tasks);
+			const backgroundTasks = path.join(generated, "tasks.js");
+			if (tasksFile) {
+				fs.mkdirSync(generated, { recursive: true });
+				fs.writeFileSync(backgroundTasks, tasksEntry(tasksFile));
+			}
 			let folders: string[] = [];
 			const writeRoutes = () => {
 				const server = (typeof routes === "object" && routes.server) || "";
@@ -268,12 +293,13 @@ export function sveltynx({ routes }: Options = {}): RsbuildPlugin {
 					mainThreadFiles.push(mainThreadFile);
 					chain.entry(`${name}__main-thread`).add({
 						layer: MAIN_THREAD,
-						import: [resolve("sveltynx/prelude"), ...imports],
+						// The main thread learns the names of the tasks, for `registerTaskAsync`.
+						import: [resolve("sveltynx/prelude"), ...(tasksFile ? [tasksFile] : []), ...imports],
 						filename: mainThreadFile,
 					});
 					chain.entry(name).add({
 						layer: BACKGROUND,
-						import: [resolve("sveltynx/background")],
+						import: [resolve("sveltynx/background"), ...(tasksFile ? [backgroundTasks] : [])],
 						filename: path.posix.join(folder, name, "background.js"),
 					});
 					chain.plugin(`sveltynx:template-${name}`).use(LynxTemplatePlugin, [

@@ -1,9 +1,12 @@
 import Lynx
 import UIKit
 
-/// The modules of one page. Each is made when JavaScript first asks for it.
+/// The modules of one page, or of the engine that runs background tasks, which has no controller.
+/// Each is made when JavaScript first asks for it.
 final class ModuleHost {
 	weak var controller: SveltynxViewController?
+	/// The engine of background tasks, if these are its modules.
+	weak var tasks: TaskRuntime?
 	private var modules: [String: NativeModule] = [:]
 	private var observed: Set<String> = []
 	private var events: [[String: Any]] = []
@@ -18,6 +21,7 @@ final class ModuleHost {
 	private static let builtIn: [String: NativeModule.Type] = [
 		"Updates": UpdatesModule.self,
 		"Intl": IntlModule.self,
+		"TaskManager": TaskManagerModule.self,
 		"WebCrypto": WebCryptoModule.self,
 		"WebSocket": WebSocketModule.self,
 	]
@@ -30,7 +34,7 @@ final class ModuleHost {
 	static let hosts = NSMapTable<UIView, ModuleHost>.weakToWeakObjects()
 	private weak var page: LynxView?
 
-	init(controller: SveltynxViewController) { self.controller = controller }
+	init(controller: SveltynxViewController?) { self.controller = controller }
 
 	func attach(_ page: LynxView) {
 		self.page = page
@@ -194,35 +198,45 @@ final class LynxModules: NSObject, LynxModule {
 
 	@objc func has(_ module: String) -> NSNumber { NSNumber(value: host?.has(module) ?? false) }
 
+	/// Everything here runs on the main thread. Background tasks call from their engine's own thread,
+	/// so that waits for it. Nothing on the main thread waits for that engine.
+	private func onMain<Value>(_ body: () -> Value) -> Value {
+		Thread.isMainThread ? body() : DispatchQueue.main.sync(execute: body)
+	}
+
 	private var objects: SharedObjects? { host?.objects }
 
 	@objc func call(_ module: String, method: String, args: [Any]) -> [String: Any] {
-		answer(objects) {
-			guard let body = try host?.find(module).functions[method] else { throw noMethod(module, method) }
-			return try body(Args(args, objects))
+		onMain {
+			answer(objects) {
+				guard let body = try host?.find(module).functions[method] else { throw noMethod(module, method) }
+				return try body(Args(args, objects))
+			}
 		}
 	}
 
 	@objc func start(_ module: String, method: String, args: [Any], callback: @escaping LynxCallbackBlock) {
-		let body: (Args) async throws -> Any?
-		do {
-			let target = try host?.find(module)
-			if let queued = target?.queuedFunctions[method] {
-				let values = Args(args, objects)
-				let objects = objects
-				return try queued.on(values).async {
-					let result = answer(objects) { try queued.body(values) }
-					DispatchQueue.main.async { callback(result) }
+		onMain {
+			let body: (Args) async throws -> Any?
+			do {
+				let target = try host?.find(module)
+				if let queued = target?.queuedFunctions[method] {
+					let values = Args(args, objects)
+					let objects = objects
+					return try queued.on(values).async {
+						let result = answer(objects) { try queued.body(values) }
+						DispatchQueue.main.async { callback(result) }
+					}
 				}
+				guard let found = target?.asyncFunctions[method] else { throw noMethod(module, method) }
+				body = found
+			} catch {
+				// Not inside `start`: the engine would report it before JavaScript can catch it.
+				return DispatchQueue.main.async { callback(pack(error: error)) }
 			}
-			guard let found = target?.asyncFunctions[method] else { throw noMethod(module, method) }
-			body = found
-		} catch {
-			// Not inside `start`: the engine would report it before JavaScript can catch it.
-			return DispatchQueue.main.async { callback(pack(error: error)) }
+			let values = Args(args, objects)
+			run(callback, objects) { try await body(values) }
 		}
-		let values = Args(args, objects)
-		run(callback, objects) { try await body(values) }
 	}
 
 	/// Runs `body` away from the main thread, and calls back with its answer on it.
@@ -248,82 +262,98 @@ final class LynxModules: NSObject, LynxModule {
 	}
 
 	@objc func describe(_ module: String, name: String) -> [String: Any] {
-		answer { try host?.findClass(module, name).describe() }
+		onMain {
+			answer { try host?.findClass(module, name).describe() }
+		}
 	}
 
 	@objc func create(_ module: String, name: String, args: [Any]) -> [String: Any] {
-		answer(objects) {
-			guard let found = try host?.findClass(module, name) else { return nil }
-			guard let make = found.make else {
-				throw ModuleError("ERR_NO_CONSTRUCTOR", "The class \(name) of \(module) has no constructor")
+		onMain {
+			answer(objects) {
+				guard let found = try host?.findClass(module, name) else { return nil }
+				guard let make = found.make else {
+					throw ModuleError("ERR_NO_CONSTRUCTOR", "The class \(name) of \(module) has no constructor")
+				}
+				let made = try make(Args(args, objects))
+				made.definition = found
+				return made
 			}
-			let made = try make(Args(args, objects))
-			made.definition = found
-			return made
 		}
 	}
 
 	@objc func callObject(_ id: NSNumber, method: String, args: [Any]) -> [String: Any] {
-		answer(objects) {
-			let target = try object(id)
-			guard let body = target.definition?.functions[method] else { throw noMethod(target, method) }
-			return try body(target, Args(args, objects))
+		onMain {
+			answer(objects) {
+				let target = try object(id)
+				guard let body = target.definition?.functions[method] else { throw noMethod(target, method) }
+				return try body(target, Args(args, objects))
+			}
 		}
 	}
 
 	@objc func startObject(_ id: NSNumber, method: String, args: [Any], callback: @escaping LynxCallbackBlock) {
-		let target: SharedObject
-		let body: (SharedObject, Args) async throws -> Any?
-		do {
-			target = try object(id)
-			guard let found = target.definition?.asyncFunctions[method] else { throw noMethod(target, method) }
-			body = found
-		} catch {
-			return DispatchQueue.main.async { callback(pack(error: error)) }
+		onMain {
+			let target: SharedObject
+			let body: (SharedObject, Args) async throws -> Any?
+			do {
+				target = try object(id)
+				guard let found = target.definition?.asyncFunctions[method] else { throw noMethod(target, method) }
+				body = found
+			} catch {
+				return DispatchQueue.main.async { callback(pack(error: error)) }
+			}
+			let values = Args(args, objects)
+			run(callback, objects) { try await body(target, values) }
 		}
-		let values = Args(args, objects)
-		run(callback, objects) { try await body(target, values) }
 	}
 
 	@objc func get(_ id: NSNumber, name: String) -> [String: Any] {
-		answer(objects) {
-			let target = try object(id)
-			guard let getter = target.definition?.getters[name] else { throw noMethod(target, name) }
-			return try getter(target)
+		onMain {
+			answer(objects) {
+				let target = try object(id)
+				guard let getter = target.definition?.getters[name] else { throw noMethod(target, name) }
+				return try getter(target)
+			}
 		}
 	}
 
 	@objc func set(_ id: NSNumber, name: String, args: [Any]) -> [String: Any] {
-		answer(objects) {
-			let target = try object(id)
-			guard let setter = target.definition?.setters[name] else {
-				throw ModuleError("ERR_READ_ONLY", "\(name) of \(target.definition?.name ?? "") cannot be set")
+		onMain {
+			answer(objects) {
+				let target = try object(id)
+				guard let setter = target.definition?.setters[name] else {
+					throw ModuleError("ERR_READ_ONLY", "\(name) of \(target.definition?.name ?? "") cannot be set")
+				}
+				try setter(target, Args(args, objects))
+				return nil
 			}
-			try setter(target, Args(args, objects))
-			return nil
 		}
 	}
 
 	@objc func observeObject(_ id: NSNumber, event: String, on: Bool) -> [String: Any] {
-		answer {
-			try object(id).observe(event, on)
-			return nil
+		onMain {
+			answer {
+				try object(id).observe(event, on)
+				return nil
+			}
 		}
 	}
 
-	@objc func releaseObject(_ id: NSNumber) { objects?.release(id.intValue) }
+	@objc func releaseObject(_ id: NSNumber) { onMain { objects?.release(id.intValue) } }
 
 	/// How many objects JavaScript holds, in every page. For checks.
 	@objc func objectCount() -> NSNumber { NSNumber(value: SharedObjects.live) }
 
 	@objc func observe(_ module: String, event: String, on: Bool) -> [String: Any] {
-		answer {
-			try host?.observe(module, event, on)
-			return nil
+		onMain {
+			answer {
+				try host?.observe(module, event, on)
+				return nil
+			}
 		}
 	}
 
-	@objc func wait(_ callback: @escaping LynxCallbackBlock) { host?.wait(callback) }
+	@objc func wait(_ callback: @escaping LynxCallbackBlock) { onMain { host?.wait(callback) } }
 
 	private func noMethod(_ module: String, _ method: String) -> ModuleError {
 		ModuleError("ERR_METHOD_MISSING", "The native module \(module) has no \(method)")

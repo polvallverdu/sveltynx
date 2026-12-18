@@ -231,3 +231,13 @@ test("adds and removes a configured iOS Share Extension", async () => {
 	expect(read(folder, "App.entitlements")).not.toContain("application-groups");
 	expect(fs.existsSync(path.join(folder, ".sveltynx/ios/share"))).toBe(false);
 });
+
+test("background location adds its background mode", async () => {
+	const folder = configure(
+		`{ name: "A", id: "a.b", location: { isIosBackgroundLocationEnabled: true } }`,
+	);
+	syncIos(folder, await readConfig(folder));
+	expect(read(folder, "Info.plist")).toMatch(
+		/<key>UIBackgroundModes<\/key>\s*<array>\s*<string>location<\/string>/,
+	);
+});

@@ -272,6 +272,8 @@ ${alternateIcons(config)}`,
 	const shortcuts = shortcutItems(config);
 	if (shortcuts.length) merge(info, { UIApplicationShortcutItems: shortcuts });
 	if (config.media.backgroundPlayback) merge(info, { UIBackgroundModes: ["audio"] });
+	if (config.location.isIosBackgroundLocationEnabled)
+		merge(info, { UIBackgroundModes: ["location"] });
 	if (config.media.recording) merge(info, { NSMicrophoneUsageDescription: config.media.recording });
 	merge(info, config.ios.infoPlist);
 	const sharing = config.sharing.ios;

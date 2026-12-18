@@ -118,6 +118,17 @@ internal class Updates private constructor(
 
 	fun open(name: String): InputStream = file(name)?.inputStream() ?: context.assets.open(name)
 
+	/**
+	 * A file of the bundle that background tasks run: the one on the screen, else the last one that
+	 * got to a first screen. A task's launch is no try of an update.
+	 */
+	@Synchronized
+	fun openForTasks(name: String): InputStream {
+		val update = running ?: (if (state.tries == null) state.next else state.previous)?.let(::read)
+		val file = update?.takeIf { it.files[name] != null && !isEmbedded(it, name) }?.let { File(folder(it.id), name) }
+		return file?.inputStream() ?: context.assets.open(name)
+	}
+
 	/** What the website has for this app, or null if that is on the screen already. */
 	fun check(): Found? = look()?.takeIf { it.update?.id != running?.id }
 

@@ -1,0 +1,13 @@
+{
+  "name": "probe",
+  "private": true,
+  "sveltynx": {
+    "android": "android",
+    "ios": {
+      "path": "ios",
+      "modules": {
+        "Probe": "ProbeModule"
+      }
+    }
+  }
+}

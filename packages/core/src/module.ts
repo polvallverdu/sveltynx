@@ -142,9 +142,16 @@ interface Answer {
 	error?: { code: string; message: string };
 }
 interface Engine {
-	module?(name: string): { invoke(method: string, ...args: unknown[]): unknown } | undefined;
+	module?(name: string): Invoker | undefined;
+}
+interface Invoker {
+	invoke(method: string, ...args: unknown[]): unknown;
 }
 declare const lynx: Engine | undefined;
+/** The background thread's way to the same modules. Tasks run there. */
+declare const NativeModules:
+	| Record<string, Record<string, (...args: unknown[]) => unknown>>
+	| undefined;
 
 const BYTES = "$bytes";
 const OBJECT = "$object";
@@ -189,7 +196,16 @@ function decode(value: unknown): unknown {
 	return items;
 }
 
-const native = () => (typeof lynx === "undefined" ? undefined : lynx?.module?.("SveltynxModules"));
+let background: Invoker | undefined;
+function native(): Invoker | undefined {
+	const engine = typeof lynx === "undefined" ? undefined : lynx;
+	if (engine?.module) return engine.module("SveltynxModules");
+	if (background) return background;
+	const modules = typeof NativeModules === "undefined" ? undefined : NativeModules?.SveltynxModules;
+	if (!modules) return undefined;
+	background = { invoke: (method, ...args) => modules[method]?.(...args) };
+	return background;
+}
 
 function read(answer: unknown, module: string): unknown {
 	// The engine gives null when the app has no modules at all, as in Lynx Explorer.
