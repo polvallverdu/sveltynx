@@ -1,10 +1,9 @@
 import { afterAll, expect, test } from "bun:test";
-import { spawnSync } from "node:child_process";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import zlib from "node:zlib";
 import { readConfig } from "../src/config.js";
+import { blank, isOpaque, readPng, writePng } from "../src/image.js";
 import { bundleId, syncIos } from "../src/ios.js";
 
 const root = fs.mkdtempSync(path.join(os.tmpdir(), "sveltynx-cli-ios-"));
@@ -110,38 +109,67 @@ test("the privacy manifest joins the reasons of the library, the modules and the
 });
 
 test("puts an icon that can be seen through on its background", async () => {
-	// `sips` comes with macOS.
-	if (process.platform !== "darwin") return;
-	const chunk = (type: string, data: Buffer) => {
-		const body = Buffer.concat([Buffer.from(type), data]);
-		const [length, crc] = [Buffer.alloc(4), Buffer.alloc(4)];
-		length.writeUInt32BE(data.length);
-		crc.writeUInt32BE(zlib.crc32(body));
-		return Buffer.concat([length, body, crc]);
-	};
-	const header = Buffer.from([0, 0, 0, 8, 0, 0, 0, 8, 8, 6, 0, 0, 0]);
-	// Red, at half.
-	const row = Buffer.from([0, ...Array(8).fill([255, 0, 0, 128]).flat()]);
 	const folder = configure(`{ name: "A", id: "a.b", icon: "icon.png", iconBackground: "#0000ff" }`);
-	fs.writeFileSync(
-		path.join(folder, "icon.png"),
-		Buffer.concat([
-			Buffer.from("\x89PNG\r\n\x1a\n", "latin1"),
-			chunk("IHDR", header),
-			chunk("IDAT", zlib.deflateSync(Buffer.concat(Array(8).fill(row)))),
-			chunk("IEND", Buffer.alloc(0)),
-		]),
-	);
+	// Red, at half.
+	fs.writeFileSync(path.join(folder, "icon.png"), writePng(blank(8, 8, [255, 0, 0, 128])));
 	syncIos(folder, await readConfig(folder));
-	const icon = path.join(folder, ".sveltynx/ios/Assets.xcassets/AppIcon.appiconset/icon.png");
-	const bitmap = path.join(folder, "icon.bmp");
-	const { stdout } = spawnSync("sips", ["-g", "hasAlpha", icon], { encoding: "utf8" });
-	expect(stdout).toContain("hasAlpha: no");
-	spawnSync("sips", ["-s", "format", "bmp", icon, "--out", bitmap]);
-	const bytes = fs.readFileSync(bitmap);
-	const middle = bytes.readUInt32LE(10) + 512 * 1024 * (bytes.readUInt16LE(28) / 8);
-	const [blue = 0, green = 0, red = 0] = bytes.subarray(middle);
-	expect([red, green, blue].map((value) => Math.round(value / 10))).toEqual([13, 0, 13]);
+	const set = path.join(folder, ".sveltynx/ios/Assets.xcassets/AppIcon.appiconset");
+	const icon = readPng(path.join(set, "icon.png"));
+	expect(icon.width).toBe(1024);
+	expect(isOpaque(icon)).toBe(true);
+	const middle = (512 * 1024 + 512) * 4;
+	expect(
+		[...icon.data.subarray(middle, middle + 3)].map((value) => Math.round(value / 10)),
+	).toEqual([13, 0, 13]);
+	// The dark look keeps the transparency, and the tinted one is gray.
+	const dark = readPng(path.join(set, "icon-dark.png"));
+	expect([...dark.data.subarray(middle, middle + 4)]).toEqual([255, 0, 0, 128]);
+	const tinted = readPng(path.join(set, "icon-tinted.png"));
+	expect([...tinted.data.subarray(middle, middle + 4)]).toEqual([255, 255, 255, 128]);
+	const contents = JSON.parse(fs.readFileSync(path.join(set, "Contents.json"), "utf8"));
+	expect(
+		contents.images.map(
+			(image: { appearances?: { value: string }[] }) => image.appearances?.[0]?.value,
+		),
+	).toEqual([undefined, "dark", "tinted"]);
+});
+
+test("lists static quick actions and alternate icons", async () => {
+	const folder = configure(`{
+		name: "A",
+		id: "a.b",
+		quickActions: {
+			actions: [
+				{ id: "search", title: "Search", icon: "search", params: { href: "/search", weight: 1.5 } },
+				{ id: "new", title: "New", subtitle: "A note", icon: "symbol:square.and.pencil" },
+				{ id: "star", title: "Star", icon: "star", params: { gone: null } },
+			],
+			icons: { star: "star.png" },
+		},
+		alternateAppIcons: [{ name: "Night", ios: "night.png" }],
+	}`);
+	fs.writeFileSync(path.join(folder, "star.png"), writePng(blank(64, 64, [0, 0, 0, 255])));
+	fs.writeFileSync(path.join(folder, "night.png"), writePng(blank(64, 64, [0, 0, 64, 255])));
+	syncIos(folder, await readConfig(folder));
+	const info = read(folder, "Info.plist");
+	expect(info).toContain("<string>UIApplicationShortcutIconTypeSearch</string>");
+	expect(info).toContain(
+		"<key>UIApplicationShortcutItemIconSymbolName</key>\n\t\t\t<string>square.and.pencil</string>",
+	);
+	expect(info).toContain(
+		"<key>UIApplicationShortcutItemIconFile</key>\n\t\t\t<string>star</string>",
+	);
+	expect(info).toContain("<real>1.5</real>");
+	expect(info).not.toContain("gone");
+	expect(read(folder, "app.xcconfig")).toContain(
+		"ASSETCATALOG_COMPILER_ALTERNATE_APPICON_NAMES = AppIcon-Night\n",
+	);
+	const catalog = path.join(folder, ".sveltynx/ios/Assets.xcassets");
+	expect(readPng(path.join(catalog, "AppIcon-Night.appiconset/icon.png")).width).toBe(1024);
+	expect(readPng(path.join(catalog, "star.imageset/star@3x.png")).width).toBe(105);
+	expect(fs.readFileSync(path.join(catalog, "star.imageset/Contents.json"), "utf8")).toContain(
+		'"template"',
+	);
 });
 
 test("tells the app when it has no scanner", async () => {

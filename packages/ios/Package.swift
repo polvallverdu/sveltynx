@@ -16,9 +16,10 @@ let package = Package(
 			name: "Sveltynx",
 			dependencies: [
 				.product(name: "Lynx", package: "lynx-spm"),
-				.product(name: "LynxService", package: "lynx-spm"),
 				.product(name: "XElement", package: "lynx-spm"),
-			]
+			],
+			// AnimaX in XElement still links kUTTypePNG from MobileCoreServices.
+			linkerSettings: [.linkedFramework("MobileCoreServices")]
 		)
 	]
 )
