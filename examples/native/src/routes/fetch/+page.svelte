@@ -1,7 +1,6 @@
-<!-- Needs `bun websocket-server.ts` on the computer. -->
+<!-- Needs `bun websocket-server.ts` on the computer, and on Android `adb reverse tcp:8787 tcp:8787`. -->
 <script lang="ts">
 	import { page } from '$app/state';
-	import { device } from 'sveltynx/device';
 	import Checks from '#lib/Checks.svelte';
 	import { equal } from '#lib/checks.ts';
 
@@ -46,7 +45,7 @@
 		},
 		'keeps a token from another host': async () => {
 			const { origin } = new URL(page.url.href);
-			const other = `http://${device.platform === 'android' ? '10.0.2.2' : 'localhost'}:8787`;
+			const other = 'http://localhost:8787';
 			const get = async (to: string) => {
 				const url = `/api/redirect?to=${encodeURIComponent(to)}`;
 				const answer = await fetch(url, { headers: { authorization: 'Bearer secret', 'x-kept': 'yes' } });
