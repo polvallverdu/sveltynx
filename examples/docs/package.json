@@ -1,0 +1,32 @@
+{
+  "name": "@sveltynx-internal/example-docs",
+  "private": true,
+  "type": "module",
+  "imports": {
+    "#lib/*": "./src/lib/*"
+  },
+  "scripts": {
+    "dev": "bun run components && vite dev",
+    "components": "sveltynx add all --force > /dev/null",
+    "build": "bun run components && vite build",
+    "check": "bun run components && svelte-kit sync && svelte-check"
+  },
+  "devDependencies": {
+    "@lynx-js/tailwind-preset": "^0.6.0",
+    "@sveltejs/adapter-static": "^4.0.0",
+    "@sveltejs/kit": "catalog:",
+    "@sveltejs/vite-plugin-svelte": "catalog:",
+    "@sveltynx/cli": "workspace:^",
+    "@sveltynx/dialogs": "workspace:^",
+    "@sveltynx/haptics": "workspace:^",
+    "@sveltynx/kit": "workspace:^",
+    "magic-string": "catalog:",
+    "postcss": "^8.5.0",
+    "svelte": "catalog:",
+    "svelte-check": "^4.8.1",
+    "sveltynx": "workspace:^",
+    "tailwindcss": "^3.4.19",
+    "typescript": "catalog:",
+    "vite": "catalog:"
+  }
+}

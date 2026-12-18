@@ -40,6 +40,25 @@ export default defineConfig({
 			multipleShareMimeTypes: ["image/*"],
 		},
 	},
+	// Home screen widgets and Live Activities, which src/lib/widgets.ts draws.
+	widgets: {
+		enablePushNotifications: process.env.MODULES_PUSH === "true",
+		widgets: [
+			{
+				name: "Orders",
+				displayName: "Order",
+				description: "Where your order is",
+				supportedFamilies: [
+					"systemSmall",
+					"systemMedium",
+					"systemLarge",
+					"accessoryRectangular",
+					"accessoryInline",
+					"accessoryCircular",
+				],
+			},
+		],
+	},
 	// The google-services.json of your own Firebase project, to try notifications from a server.
 	android: {
 		googleServicesFile: process.env.MODULES_FIREBASE,

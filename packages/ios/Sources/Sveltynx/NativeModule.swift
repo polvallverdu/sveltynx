@@ -42,6 +42,9 @@ open class NativeModule: NSObject {
 
 	public var rootController: SveltynxViewController? { host?.controller }
 
+	/// Whether the module serves a background task, without a page. Then there is no controller.
+	public var isInBackgroundTask: Bool { host?.tasks != nil }
+
 	/// The app's view controller, or what it shows on top, such as a sheet. New screens open from it.
 	public var controller: UIViewController? {
 		var top: UIViewController? = host?.controller
@@ -227,6 +230,23 @@ public struct Options: Values {
 	}
 
 	public subscript(key: String) -> Any? { wrap(values[key], objects) }
+}
+
+extension Args {
+	/// The values as they came, to keep: without `Args` and `Options`.
+	public var plain: [Any] { (0..<count).map { Tasks.plain(self[$0]) ?? NSNull() } }
+}
+
+extension Options {
+	/// The values as they came, to keep: without `Args` and `Options`.
+	public var plain: [String: Any] {
+		var values: [String: Any] = [:]
+		for key in keys { values[key] = Tasks.plain(self[key]) ?? NSNull() }
+		return values
+	}
+
+	/// Options that were kept, such as those of a registered task.
+	public static func from(_ values: [String: Any]) -> Options { Options(values) }
 }
 
 /// Makes a value what Lynx can carry. `hasBytes` tells JavaScript whether to look for some, or for

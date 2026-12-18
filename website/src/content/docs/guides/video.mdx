@@ -4,6 +4,7 @@ description: Play films and streams in a page with the API of expo-video, on And
 ---
 
 import { Aside } from '@astrojs/starlight/components';
+import Recording from '../../../components/Recording.astro';
 
 `@sveltynx/video` has the players and the `<VideoView>` of [`expo-video`](https://docs.expo.dev/versions/latest/sdk/video/). The phone's own players do the work: Media3 on Android, AVFoundation on iOS, and [Video.js](https://videojs.org) on the website, with hls.js for HLS.
 
@@ -26,6 +27,8 @@ bun run android
 A player's values are reactive, so there is no `useEvent`: read `player.playing` or `player.status` where you need them. While somebody reads them, they come from the phone four times a second as it plays; when nobody reads, nothing comes. `addListener` has expo-video's events too, such as `playingChange`, `statusChange` and `playToEnd`.
 
 `useVideoPlayer` releases its player when the component is gone. `createVideoPlayer` makes one that lives until `release()`, or until the page is gone. A player is shown by one `<VideoView>` at a time: give it to another, and the picture moves there. When the app goes to the background the film pauses, unless `staysActiveInBackground` is set.
+
+<Recording name="video" platforms={["android", "ios"]} caption="Two players and one with controls, in the checks of examples/native" />
 
 ## What plays
 

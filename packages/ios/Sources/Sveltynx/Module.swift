@@ -15,6 +15,7 @@ final class SveltynxModule: NSObject, LynxModule {
 			"keepHistory": "keepHistory:",
 			"setColorScheme": "setColorScheme:",
 			"openUrl": "openUrl:callback:",
+			"hotUpdated": "hotUpdated:",
 		]
 	}
 
@@ -38,6 +39,13 @@ final class SveltynxModule: NSObject, LynxModule {
 	@objc func setColorScheme(_ scheme: String) {
 		Storage.colorScheme = scheme
 		DispatchQueue.main.async { [weak controller] in controller?.updateProps() }
+	}
+
+	/// Whether the page took the changes of `sveltynx dev`. The development app (`DevClient.swift`) asked it to.
+	@objc func hotUpdated(_ done: Bool) {
+		#if DEBUG
+		DispatchQueue.main.async { [weak controller] in controller?.devClient?.updated(done) }
+		#endif
 	}
 
 	@objc func openUrl(_ url: String, callback: @escaping LynxCallbackBlock) {

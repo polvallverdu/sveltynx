@@ -14,15 +14,23 @@ import type {
 	LocationOptions,
 	LocationPermissionResponse,
 	LocationProviderStatus,
+	LocationRegion,
 	LocationSubscription,
+	LocationTaskOptions,
 	MotionActivityCallback,
 	MotionActivityObject,
 	MotionActivityOptions,
 } from "./types.js";
+import { LocationAccuracy } from "./types.js";
 
 export { type PermissionResponse, PermissionStatus } from "sveltynx/module";
 export * from "./types.js";
-export { LocationAccuracy as Accuracy } from "./types.js";
+export {
+	LocationAccuracy as Accuracy,
+	LocationActivityType as ActivityType,
+	LocationGeofencingEventType as GeofencingEventType,
+	LocationGeofencingRegionState as GeofencingRegionState,
+} from "./types.js";
 
 const native = nativeModule("Location");
 
@@ -228,4 +236,69 @@ export class MotionActivityPermission extends Permission {
 			request: requestMotionActivityPermissionsAsync,
 		});
 	}
+}
+
+function validateTask(name: unknown): void {
+	if (!name || typeof name !== "string")
+		throw new TypeError("`taskName` must be a non-empty string.");
+}
+
+/** Whether the app can follow the phone in the background, which `sveltynx.config.js` turns on. */
+export const isBackgroundLocationAvailableAsync = async (): Promise<boolean> =>
+	(await getProviderStatusAsync()).backgroundModeEnabled;
+
+/**
+ * Sends positions to a task in `src/tasks.ts`, also while the app is closed. The task gets
+ * `{ locations }`. It needs the background permission.
+ */
+export async function startLocationUpdatesAsync(
+	taskName: string,
+	options: LocationTaskOptions = { accuracy: LocationAccuracy.Balanced },
+): Promise<void> {
+	validateTask(taskName);
+	await native.callAsync("startUpdates", taskName, options);
+}
+
+export async function stopLocationUpdatesAsync(taskName: string): Promise<void> {
+	validateTask(taskName);
+	await native.callAsync("stopUpdates", taskName);
+}
+
+export async function hasStartedLocationUpdatesAsync(taskName: string): Promise<boolean> {
+	validateTask(taskName);
+	return native.callAsync("hasStarted", taskName, "location");
+}
+
+/**
+ * Tells a task in `src/tasks.ts` when the phone enters or leaves one of the regions, also while the
+ * app is closed. The task gets `{ eventType, region }`. Calling it again replaces the regions.
+ */
+export async function startGeofencingAsync(
+	taskName: string,
+	regions: LocationRegion[] = [],
+): Promise<void> {
+	validateTask(taskName);
+	if (!regions || regions.length === 0) {
+		throw new Error(
+			"Regions array cannot be empty. Use `stopGeofencingAsync` if you want to stop geofencing all regions",
+		);
+	}
+	for (const region of regions) {
+		for (const key of ["latitude", "longitude", "radius"] as const) {
+			if (typeof region[key] !== "number") {
+				throw new TypeError(`Region's ${key} must be a number. Got '${region[key]}' instead.`);
+			}
+		}
+	}
+	await native.callAsync("startGeofencing", taskName, { regions });
+}
+
+export async function stopGeofencingAsync(taskName: string): Promise<void> {
+	validateTask(taskName);
+	await native.callAsync("stopGeofencing", taskName);
+}
+
+export async function hasStartedGeofencingAsync(taskName: string): Promise<boolean> {
+	validateTask(taskName);
+	return native.callAsync("hasStarted", taskName, "geofencing");
 }

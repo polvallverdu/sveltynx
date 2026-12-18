@@ -4,8 +4,7 @@ description: Titles that open to show more.
 ---
 
 import { Aside } from '@astrojs/starlight/components';
-import lightShot from '../../../assets/shots/accordion-light.png';
-import darkShot from '../../../assets/shots/accordion-dark.png';
+import Demo from '../../../components/Demo.astro';
 
 A list of titles. Tapping one opens what is under it. One can be open at a time, or several.
 
@@ -17,33 +16,7 @@ import Accordion from '#lib/components/ui/Accordion.svelte';
 
 ## Example
 
-```svelte title="src/routes/+page.svelte" check="shots/accordion"
-<script lang="ts">
-	import Accordion from '#lib/components/ui/Accordion.svelte';
-
-	const questions = [
-		{ value: 'cost', title: 'What does it cost?', answer: 'Nothing. It is a file in your app.' },
-		{ value: 'phone', title: 'Does it run on a phone?', answer: 'Yes, and on the website.' },
-		{ value: 'change', title: 'Can I change it?', answer: 'Yes. It is yours.' }
-	];
-
-	let open = $state(['cost']);
-</script>
-
-<view class="p-4">
-	<Accordion items={questions} bind:value={open}>
-		{#snippet content(item)}
-			<text class="text-base text-muted-foreground">{item.answer}</text>
-		{/snippet}
-	</Accordion>
-</view>
-```
-
-<figure>
-	<img class="only-light" src={lightShot.src} width={lightShot.width / 2} height={lightShot.height / 2} alt="Accordion in light colors" />
-	<img class="only-dark" src={darkShot.src} width={darkShot.width / 2} height={darkShot.height / 2} alt="Accordion in dark colors" />
-	<figcaption>The website version, in Chrome. Not a phone.</figcaption>
-</figure>
+<Demo name="accordion" />
 
 ## Props
 

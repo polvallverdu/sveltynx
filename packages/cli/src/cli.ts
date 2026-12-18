@@ -7,7 +7,8 @@ import { parseArgs } from "node:util";
 import { addComponents } from "./add.js";
 import { connectPhones, runAndroid, syncAndroid } from "./android.js";
 import { buildForStore, checkStore, createKey } from "./android-store.js";
-import { readConfig } from "./config.js";
+import { type ResolvedConfig, readConfig } from "./config.js";
+import { describeDev, lanAddress } from "./dev-app.js";
 import { runIos, syncIos } from "./ios.js";
 import { appleProblems, buildForAppStore, checkAppStore } from "./ios-store.js";
 import { type Ports, runningPorts, takePorts } from "./ports.js";
@@ -16,7 +17,10 @@ import { describeBundle, prepareUpdate } from "./updates.js";
 
 const HELP = `sveltynx <command>
 
-  dev                 Starts the website and the phone's bundle. Both reload on save
+  dev                 Starts the website and the phone's bundle. Both reload on save. Prints a QR
+                      code that opens the project in the app's debug build
+    --host <address>  The address phones on the Wi-Fi reach this computer at, if not the one found
+    --localhost       Only this computer, and phones on a cable, can reach the servers
   android             Builds the app, installs it on a phone or emulator, and starts dev
     --release         The app as users get it. It does not start dev
     --device <id>     Which one, if several are connected. "adb devices" lists them
@@ -70,12 +74,32 @@ const finish = (child: ChildProcess) =>
 	});
 
 const vite = (...args: string[]) => start(bin(fromApp, "vite"), args);
-const rspeedy = (command: string) =>
-	start(bin(createRequire(import.meta.url), "@lynx-js/rspeedy", "rspeedy"), [
-		command,
-		"--config",
-		fileURLToPath(new URL("./rspeedy.config.js", import.meta.url)),
-	]);
+const rspeedy = (command: string, env = {}) =>
+	start(
+		bin(createRequire(import.meta.url), "@lynx-js/rspeedy", "rspeedy"),
+		[command, "--config", fileURLToPath(new URL("./rspeedy.config.js", import.meta.url))],
+		env,
+	);
+
+/** Prints the QR code and the addresses once the phone's server answers, after the servers' own lines. */
+async function announce(
+	config: ResolvedConfig,
+	ports: Ports,
+	host: string | undefined,
+	signal: AbortSignal,
+) {
+	for (let tries = 0; tries < 600 && !signal.aborted; tries++) {
+		await new Promise((resolve) => setTimeout(resolve, 500));
+		const answer = await fetch(`http://localhost:${ports.native}/__sveltynx/manifest`).catch(
+			() => undefined,
+		);
+		if (signal.aborted) return false;
+		if (!answer?.ok) continue;
+		console.log(describeDev(config.id, ports, host));
+		return true;
+	}
+	return false;
+}
 
 /** SvelteKit writes the tsconfig that the app's own one extends. A fresh checkout has none yet. */
 async function sync(): Promise<void> {
@@ -83,23 +107,64 @@ async function sync(): Promise<void> {
 	await finish(start(bin(fromApp, "@sveltejs/kit", "svelte-kit"), ["sync"]));
 }
 
+interface DevOptions {
+	host?: string | undefined;
+	localhost: boolean;
+}
+
 /** Starts both servers. `then` runs once they have their ports. */
-async function dev(then?: (ports: Ports) => void): Promise<void> {
+async function dev(
+	config: ResolvedConfig,
+	{ host, localhost }: DevOptions,
+	launch?: { beforeServers?: (ports: Ports) => void; afterServers?: (ports: Ports) => void },
+): Promise<void> {
 	if (runningPorts(root)) throw new Error('"sveltynx dev" is running for this project already');
 	const ports = await takePorts(root);
-	then?.(ports);
-	const children = [vite("dev", "--port", String(ports.web), "--strictPort"), rspeedy("dev")];
+	launch?.beforeServers?.(ports);
+	// Phones on the Wi-Fi reach them too, as with Expo, unless --localhost.
+	const children = [
+		vite(
+			"dev",
+			"--port",
+			String(ports.web),
+			"--strictPort",
+			"--host",
+			localhost ? "localhost" : "0.0.0.0",
+		),
+		rspeedy("dev", localhost ? { SVELTYNX_DEV_LOCALHOST: "1" } : {}),
+	];
+	const startup = new AbortController();
+	const listening = announce(
+		config,
+		ports,
+		localhost ? undefined : (host ?? lanAddress()),
+		startup.signal,
+	);
 	// A phone may be connected later, or its cable pulled out.
 	const connect = () => connectPhones(ports);
 	connect();
 	const timer = setInterval(connect, 5000);
 	const stop = () => {
+		startup.abort();
 		clearInterval(timer);
 		for (const child of children) child.kill();
 	};
 	for (const signal of ["SIGINT", "SIGTERM"] as const) process.on(signal, stop);
 	for (const child of children) child.on("exit", stop);
-	await Promise.all(children.map((child) => new Promise((resolve) => child.on("exit", resolve))));
+	const finished = Promise.all(
+		children.map((child) => new Promise((resolve) => child.on("exit", resolve))),
+	);
+	if (launch?.afterServers) {
+		try {
+			if (await listening) launch.afterServers(ports);
+			else if (!startup.signal.aborted) throw new Error("The development server did not answer");
+		} catch (error) {
+			stop();
+			await finished;
+			throw error;
+		}
+	}
+	await finished;
 }
 
 async function main(): Promise<void> {
@@ -113,6 +178,8 @@ async function main(): Promise<void> {
 			device: { type: "string" },
 			force: { type: "boolean", default: false },
 			check: { type: "boolean", default: false },
+			host: { type: "string" },
+			localhost: { type: "boolean", default: false },
 			help: { type: "boolean", short: "h", default: false },
 		},
 	});
@@ -123,7 +190,8 @@ async function main(): Promise<void> {
 	const config = await readConfig(root);
 	if (command === "key") return createKey(root, config);
 	if (["dev", "build", "android", "ios"].includes(command)) await sync();
-	if (command === "dev") return dev();
+	const devOptions = { host: values.host, localhost: values.localhost };
+	if (command === "dev") return dev(config, devOptions);
 	if (command === "build") {
 		await finish(rspeedy("build"));
 		// The plugin in the website's vite.config.js takes it from there.
@@ -144,7 +212,9 @@ async function main(): Promise<void> {
 		const { release, device } = values;
 		const ports = runningPorts(root);
 		if (release || ports) return runAndroid(root, config, { release, device, ports });
-		return dev((ports) => runAndroid(root, config, { release, device, ports }));
+		return dev(config, devOptions, {
+			beforeServers: (ports) => runAndroid(root, config, { release, device, ports }),
+		});
 	}
 	if (command === "ios") {
 		if (process.platform !== "darwin") {
@@ -169,7 +239,9 @@ async function main(): Promise<void> {
 		const ports = runningPorts(root);
 		if (release || ports)
 			return runIos(root, config, { release, device, ports: release ? undefined : ports });
-		return dev((ports) => runIos(root, config, { release, device, ports }));
+		return dev(config, devOptions, {
+			afterServers: (ports) => runIos(root, config, { release, device, ports }),
+		});
 	}
 	throw new Error(`There is no command "${command}"\n\n${HELP}`);
 }

@@ -4,8 +4,7 @@ description: A box over the screen with a title, a description and buttons.
 ---
 
 import { Aside } from '@astrojs/starlight/components';
-import lightShot from '../../../assets/shots/dialog-light.png';
-import darkShot from '../../../assets/shots/dialog-dark.png';
+import Demo from '../../../components/Demo.astro';
 
 A box over the screen with a title, a description and buttons. The back button closes it.
 
@@ -17,31 +16,7 @@ import Dialog from '#lib/components/ui/Dialog.svelte';
 
 ## Example
 
-```svelte title="src/routes/+page.svelte" check="shots/dialog"
-<script lang="ts">
-	import Button from '#lib/components/ui/Button.svelte';
-	import Dialog from '#lib/components/ui/Dialog.svelte';
-
-	let asking = $state(false);
-</script>
-
-<view class="p-4">
-	<Button variant="destructive" ontap={() => (asking = true)}>Delete note</Button>
-</view>
-
-<Dialog bind:open={asking} title="Delete this note?" description="It cannot be brought back.">
-	{#snippet actions(close)}
-		<Button variant="ghost" ontap={close}>Keep it</Button>
-		<Button variant="destructive" ontap={close}>Delete</Button>
-	{/snippet}
-</Dialog>
-```
-
-<figure>
-	<img class="only-light" src={lightShot.src} width={lightShot.width / 2} height={lightShot.height / 2} alt="Dialog in light colors" />
-	<img class="only-dark" src={darkShot.src} width={darkShot.width / 2} height={darkShot.height / 2} alt="Dialog in dark colors" />
-	<figcaption>The website version, in Chrome. Not a phone.</figcaption>
-</figure>
+<Demo name="dialog" />
 
 ## Props
 

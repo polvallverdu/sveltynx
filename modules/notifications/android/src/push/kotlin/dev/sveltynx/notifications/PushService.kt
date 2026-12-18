@@ -3,9 +3,11 @@ package dev.sveltynx.notifications
 import android.annotation.SuppressLint
 import android.content.Intent
 import android.graphics.Color
+import android.util.Log
 import androidx.core.content.ContextCompat
 import com.google.firebase.messaging.FirebaseMessagingService
 import com.google.firebase.messaging.RemoteMessage
+import dev.sveltynx.Tasks
 import java.util.UUID
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.runBlocking
@@ -16,6 +18,7 @@ import org.json.JSONObject
 /** Firebase's marks of a message that has a notification, new and old, and where it is meanwhile. */
 private val MARKS = listOf("gcm.n.e", "gcm.notification.e")
 private const val HIDDEN_MARK = "gcm.sveltynx"
+private const val LIVE_ACTIVITY = "sveltynx.liveActivity"
 
 /** Takes what a server sent, and lets it go the way of the app's own notifications. */
 class PushService : FirebaseMessagingService() {
@@ -32,11 +35,34 @@ class PushService : FirebaseMessagingService() {
 	}
 
 	override fun onMessageReceived(message: RemoteMessage) {
+		// A Live Activity's start, update or end: `@sveltynx/widgets` shows it, if the app has it.
+		message.data[LIVE_ACTIVITY]?.let { payload ->
+			sendBroadcast(Intent("dev.sveltynx.widgets.PUSH").setPackage(packageName).putExtra("payload", payload))
+			return
+		}
 		val extras = message.toIntent().extras
 		if (extras?.getString(HIDDEN_MARK) == "1") extras.putString(MARKS[0], "1")
 		val request = request(if (extras == null) message else RemoteMessage(extras))
 		// Android can end the app as soon as this returns.
 		runBlocking { withContext(Dispatchers.Main) { Inbox.arrive(this@PushService, request) }?.join() }
+		runTasks(message)
+	}
+
+	/** The tasks of `registerTaskAsync`, without a page if the app has none. Firebase gives about 20 s. */
+	private fun runTasks(message: RemoteMessage) {
+		val tasks = Tasks.ofType(this, TASK)
+		if (tasks.isEmpty()) return
+		val shown = message.notification
+		val payload = mapOf(
+			"notification" to shown?.let { mapOf("title" to it.title, "body" to it.body) },
+			"data" to message.data + ("dataString" to JSONObject(message.data.toMap()).toString()),
+		)
+		runBlocking {
+			for (task in tasks) {
+				val result = Tasks.run(this@PushService, task.name, payload, timeoutMillis = 15_000)
+				if (result.error != null) Log.w("sveltynx", "The push task ${task.name} failed: ${result.error}")
+			}
+		}
 	}
 
 	override fun onNewToken(token: String) {

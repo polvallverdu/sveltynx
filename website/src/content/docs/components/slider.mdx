@@ -3,8 +3,8 @@ title: Slider
 description: A value between two others, chosen with a drag.
 ---
 
-import lightShot from '../../../assets/shots/slider-light.png';
-import darkShot from '../../../assets/shots/slider-dark.png';
+import Demo from '../../../components/Demo.astro';
+
 
 A value between two others, chosen with a drag. Android and iOS use native controls that a screen reader can adjust.
 
@@ -16,35 +16,7 @@ import { Slider } from '@sveltynx/kit/components';
 
 ## Example
 
-```svelte title="src/routes/+page.svelte" check="shots/slider"
-<script lang="ts">
-	import { Slider } from '@sveltynx/kit/components';
-
-	let volume = $state(30);
-	let degrees = $state(19.5);
-</script>
-
-<view class="flex flex-col gap-2 p-4">
-	<text class="text-base text-foreground">Volume {volume}</text>
-	<Slider bind:value={volume} aria-label="Volume" />
-	<text class="text-base text-foreground">{degrees} degrees</text>
-	<Slider
-		bind:value={degrees}
-		min={15}
-		max={25}
-		step={0.5}
-		aria-label="Heating"
-		aria-valuetext="{degrees} degrees"
-		style="--slider-color: #2563eb"
-	/>
-</view>
-```
-
-<figure>
-	<img class="only-light" src={lightShot.src} width={lightShot.width / 2} height={lightShot.height / 2} alt="Slider in light colors" />
-	<img class="only-dark" src={darkShot.src} width={darkShot.width / 2} height={darkShot.height / 2} alt="Slider in dark colors" />
-	<figcaption>The website version, in Chrome. Not a phone.</figcaption>
-</figure>
+<Demo name="slider" />
 
 ## Props
 

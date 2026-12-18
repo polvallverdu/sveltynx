@@ -4,23 +4,11 @@ description: Use a scroll-view for what may not fit, and List for long lists.
 ---
 
 import { Aside } from '@astrojs/starlight/components';
+import Demo from '../../../components/Demo.astro';
 
 On the phone a page does not scroll by itself. Put what may not fit in a `<scroll-view>`. Do this also when it fits on your own phone: other phones are smaller, or turned on their side.
 
-```svelte title="src/routes/settings/+page.svelte" check="scroll-basic"
-<script lang="ts">
-	import Header from '#lib/components/ui/Header.svelte';
-</script>
-
-<view class="flex h-full flex-col">
-	<Header title="Settings" />
-	<scroll-view scroll-orientation="vertical" class="flex-1">
-		<view class="flex flex-col gap-4 p-4">
-			<text class="text-foreground">Everything that may not fit goes in here.</text>
-		</view>
-	</scroll-view>
-</view>
-```
+<Demo name="scroll-basic" title="src/routes/settings/+page.svelte" />
 
 This is the shape of every screen in a new app: a column that fills the page, a fixed `Header`, and a `<scroll-view>` that takes the rest with `flex-1`.
 
@@ -42,61 +30,13 @@ A `<scroll-view>` needs a height and a `scroll-orientation`. In the column above
 
 The scroll events get `event.detail` with `scrollTop`, `scrollLeft`, `scrollHeight` and `scrollWidth`.
 
-```svelte title="src/routes/position/+page.svelte" check="scroll-events"
-<script lang="ts">
-	let top = $state(0);
-</script>
-
-<view class="flex h-full flex-col">
-	<text class="p-4 text-foreground">Scrolled {Math.round(top)}</text>
-	<scroll-view
-		scroll-orientation="vertical"
-		class="flex-1"
-		onscroll={(event) => (top = event.detail.scrollTop)}
-	>
-		{#each Array.from({ length: 40 }, (_, index) => index) as index (index)}
-			<text class="px-4 py-3 text-foreground">Row {index + 1}</text>
-		{/each}
-	</scroll-view>
-</view>
-```
+<Demo name="scroll-events" title="src/routes/position/+page.svelte" screen />
 
 ## Long lists
 
 A `<scroll-view>` makes an element for every row. For a long list use [`List`](/components/list/) from `@sveltynx/kit/components`. On the phone it only has elements for the rows in sight, and reuses them while the user scrolls. On the website it is a plain list whose rows the browser skips while they are out of sight.
 
-```svelte title="src/routes/long/+page.svelte" check="scroll-list"
-<script lang="ts">
-	import { List } from '@sveltynx/kit/components';
-	import Header from '#lib/components/ui/Header.svelte';
-
-	interface Item {
-		id: number;
-		title: string;
-	}
-
-	const make = (from: number): Item[] =>
-		Array.from({ length: 50 }, (_, index) => ({ id: from + index, title: `Item ${from + index}` }));
-
-	let items = $state<Item[]>(make(1));
-
-	// Called when the user is near the end.
-	function more() {
-		if (items.length < 1000) items = [...items, ...make(items.length + 1)];
-	}
-</script>
-
-<view class="flex h-full flex-col">
-	<Header title="Items" />
-	<List {items} class="flex-1" estimatedHeight={56} onend={more}>
-		{#snippet row(item)}
-			<view class="flex h-14 items-center border-b border-border px-4">
-				<text class="text-base text-foreground">{item.title}</text>
-			</view>
-		{/snippet}
-	</List>
-</view>
-```
+<Demo name="scroll-list" title="src/routes/long/+page.svelte" screen />
 
 - `List` needs a height. `class="flex-1"` in a column gives it one.
 - `row` draws one item. Its elements show other items while the user scrolls.

@@ -11,6 +11,46 @@
         "typescript": "catalog:",
       },
     },
+    "examples/background": {
+      "name": "@sveltynx-internal/example-background",
+      "devDependencies": {
+        "@sveltejs/adapter-node": "^6.0.7",
+        "@sveltejs/kit": "catalog:",
+        "@sveltejs/vite-plugin-svelte": "catalog:",
+        "@sveltynx/background-task": "workspace:^",
+        "@sveltynx/cli": "workspace:^",
+        "@sveltynx/kit": "workspace:^",
+        "@sveltynx/location": "workspace:^",
+        "@sveltynx/notifications": "workspace:^",
+        "@sveltynx/task-manager": "workspace:^",
+        "svelte": "catalog:",
+        "svelte-check": "^4.8.1",
+        "sveltynx": "workspace:^",
+        "typescript": "catalog:",
+        "vite": "catalog:",
+      },
+    },
+    "examples/docs": {
+      "name": "@sveltynx-internal/example-docs",
+      "devDependencies": {
+        "@lynx-js/tailwind-preset": "^0.6.0",
+        "@sveltejs/adapter-static": "^4.0.0",
+        "@sveltejs/kit": "catalog:",
+        "@sveltejs/vite-plugin-svelte": "catalog:",
+        "@sveltynx/cli": "workspace:^",
+        "@sveltynx/dialogs": "workspace:^",
+        "@sveltynx/haptics": "workspace:^",
+        "@sveltynx/kit": "workspace:^",
+        "magic-string": "catalog:",
+        "postcss": "^8.5.0",
+        "svelte": "catalog:",
+        "svelte-check": "^4.8.1",
+        "sveltynx": "workspace:^",
+        "tailwindcss": "^3.4.19",
+        "typescript": "catalog:",
+        "vite": "catalog:",
+      },
+    },
     "examples/hello": {
       "name": "@sveltynx-internal/example-hello",
       "devDependencies": {
@@ -21,6 +61,26 @@
         "@sveltynx/kit": "workspace:^",
         "svelte": "catalog:",
         "sveltynx": "workspace:^",
+        "typescript": "catalog:",
+        "vite": "catalog:",
+      },
+    },
+    "examples/home-screen": {
+      "name": "@sveltynx-internal/example-home-screen",
+      "devDependencies": {
+        "@lynx-js/tailwind-preset": "^0.6.0",
+        "@sveltejs/adapter-node": "^6.0.7",
+        "@sveltejs/kit": "catalog:",
+        "@sveltejs/vite-plugin-svelte": "catalog:",
+        "@sveltynx/alternate-app-icons": "workspace:^",
+        "@sveltynx/cli": "workspace:^",
+        "@sveltynx/kit": "workspace:^",
+        "@sveltynx/quick-actions": "workspace:^",
+        "postcss": "^8.5.0",
+        "svelte": "catalog:",
+        "svelte-check": "^4.8.1",
+        "sveltynx": "workspace:^",
+        "tailwindcss": "^3.4.19",
         "typescript": "catalog:",
         "vite": "catalog:",
       },
@@ -44,6 +104,7 @@
         "@sveltynx/clipboard": "workspace:^",
         "@sveltynx/contacts": "workspace:^",
         "@sveltynx/crypto": "workspace:^",
+        "@sveltynx/dev-client": "workspace:^",
         "@sveltynx/device": "workspace:^",
         "@sveltynx/dialogs": "workspace:^",
         "@sveltynx/file-system": "workspace:^",
@@ -59,6 +120,8 @@
         "@sveltynx/maps": "workspace:^",
         "@sveltynx/network": "workspace:^",
         "@sveltynx/notifications": "workspace:^",
+        "@sveltynx/purchases": "workspace:^",
+        "@sveltynx/purchases-ui": "workspace:^",
         "@sveltynx/screen-orientation": "workspace:^",
         "@sveltynx/secure-store": "workspace:^",
         "@sveltynx/sensors": "workspace:^",
@@ -70,6 +133,7 @@
         "@sveltynx/video": "workspace:^",
         "@sveltynx/web-browser": "workspace:^",
         "@sveltynx/web-view": "workspace:^",
+        "@sveltynx/widgets": "workspace:^",
         "jose": "^6.3.1",
         "postcss": "^8.5.0",
         "svelte": "catalog:",
@@ -152,6 +216,19 @@
         "vite": "catalog:",
       },
     },
+    "modules/alternate-app-icons": {
+      "name": "@sveltynx/alternate-app-icons",
+      "version": "0.0.0",
+      "devDependencies": {
+        "svelte": "catalog:",
+        "sveltynx": "workspace:^",
+        "typescript": "catalog:",
+      },
+      "peerDependencies": {
+        "svelte": "~5.61.1",
+        "sveltynx": "workspace:^",
+      },
+    },
     "modules/apple-authentication": {
       "name": "@sveltynx/apple-authentication",
       "version": "0.0.0",
@@ -203,6 +280,20 @@
       "version": "0.0.0",
       "dependencies": {
         "@sveltynx/web-browser": "workspace:^",
+      },
+      "devDependencies": {
+        "sveltynx": "workspace:^",
+        "typescript": "catalog:",
+      },
+      "peerDependencies": {
+        "sveltynx": "workspace:^",
+      },
+    },
+    "modules/background-task": {
+      "name": "@sveltynx/background-task",
+      "version": "0.0.0",
+      "dependencies": {
+        "@sveltynx/task-manager": "workspace:^",
       },
       "devDependencies": {
         "sveltynx": "workspace:^",
@@ -294,6 +385,19 @@
         "typescript": "catalog:",
       },
       "peerDependencies": {
+        "sveltynx": "workspace:^",
+      },
+    },
+    "modules/dev-client": {
+      "name": "@sveltynx/dev-client",
+      "version": "0.0.0",
+      "devDependencies": {
+        "svelte": "catalog:",
+        "sveltynx": "workspace:^",
+        "typescript": "catalog:",
+      },
+      "peerDependencies": {
+        "svelte": "~5.61.1",
         "sveltynx": "workspace:^",
       },
     },
@@ -471,6 +575,50 @@
         "sveltynx": "workspace:^",
       },
     },
+    "modules/purchases": {
+      "name": "@sveltynx/purchases",
+      "version": "0.0.0",
+      "dependencies": {
+        "@revenuecat/purchases-js-hybrid-mappings": "21.10.0",
+        "@revenuecat/purchases-typescript-internal": "21.10.0",
+      },
+      "devDependencies": {
+        "sveltynx": "workspace:^",
+        "typescript": "catalog:",
+      },
+      "peerDependencies": {
+        "sveltynx": "workspace:^",
+      },
+    },
+    "modules/purchases-ui": {
+      "name": "@sveltynx/purchases-ui",
+      "version": "0.0.0",
+      "dependencies": {
+        "@revenuecat/purchases-js-hybrid-mappings": "21.10.0",
+        "@revenuecat/purchases-typescript-internal": "21.10.0",
+        "@sveltynx/purchases": "workspace:^",
+      },
+      "devDependencies": {
+        "sveltynx": "workspace:^",
+        "typescript": "catalog:",
+      },
+      "peerDependencies": {
+        "sveltynx": "workspace:^",
+      },
+    },
+    "modules/quick-actions": {
+      "name": "@sveltynx/quick-actions",
+      "version": "0.0.0",
+      "devDependencies": {
+        "svelte": "catalog:",
+        "sveltynx": "workspace:^",
+        "typescript": "catalog:",
+      },
+      "peerDependencies": {
+        "svelte": "~5.61.1",
+        "sveltynx": "workspace:^",
+      },
+    },
     "modules/screen-orientation": {
       "name": "@sveltynx/screen-orientation",
       "version": "0.0.0",
@@ -553,6 +701,17 @@
         "sveltynx": "workspace:^",
       },
     },
+    "modules/task-manager": {
+      "name": "@sveltynx/task-manager",
+      "version": "0.0.0",
+      "devDependencies": {
+        "sveltynx": "workspace:^",
+        "typescript": "catalog:",
+      },
+      "peerDependencies": {
+        "sveltynx": "workspace:^",
+      },
+    },
     "modules/updates": {
       "name": "@sveltynx/updates",
       "version": "0.0.0",
@@ -607,6 +766,19 @@
         "sveltynx": "workspace:^",
       },
     },
+    "modules/widgets": {
+      "name": "@sveltynx/widgets",
+      "version": "0.0.0",
+      "devDependencies": {
+        "svelte": "catalog:",
+        "sveltynx": "workspace:^",
+        "typescript": "catalog:",
+      },
+      "peerDependencies": {
+        "svelte": "~5.61.1",
+        "sveltynx": "workspace:^",
+      },
+    },
     "packages/android": {
       "name": "@sveltynx/android",
       "version": "0.0.0",
@@ -652,6 +824,7 @@
         "@sveltynx/android": "workspace:^",
         "@sveltynx/build": "workspace:^",
         "@sveltynx/ios": "workspace:^",
+        "uqr": "^0.1.3",
       },
       "devDependencies": {
         "@types/node": "catalog:",
@@ -707,6 +880,7 @@
       "name": "@sveltynx-internal/tests",
       "devDependencies": {
         "@lynx-js/web-core": "catalog:",
+        "@sveltynx-internal/example-docs": "workspace:*",
         "@sveltynx-internal/example-hello": "workspace:*",
         "@sveltynx-internal/example-native": "workspace:*",
         "@sveltynx-internal/example-notes": "workspace:*",
@@ -1100,6 +1274,12 @@
 
     "@polka/url": ["@polka/url@1.0.0-next.29", "", {}, "sha512-wwQAWhWSuHaag8c4q/KN/vCoeOJYshAIvMQwD4GpSb3OiZklFfvAgmj0VCBBImRpuF/aFgIRzllXlVX93Jevww=="],
 
+    "@revenuecat/purchases-js": ["@revenuecat/purchases-js@1.83.0", "", {}, "sha512-s7qC/SNWLxY1lqcbNrBjbErspiD0p5F0wOaoPDAibzX5WtOumFpKfTgUYdoG4IWKz732uLn2ScQ9iy7QIHasiQ=="],
+
+    "@revenuecat/purchases-js-hybrid-mappings": ["@revenuecat/purchases-js-hybrid-mappings@21.10.0", "", { "dependencies": { "@revenuecat/purchases-js": "1.83.0" } }, "sha512-/RGI/Pno5sn4EraV0inDIpLgUpuwvCzo/9TTYZHTjQBssE2MgZzki/jcKin8SO1BVRE8aEjICw/nyfGldRlB/w=="],
+
+    "@revenuecat/purchases-typescript-internal": ["@revenuecat/purchases-typescript-internal@21.10.0", "", {}, "sha512-0dQlL9IbY7nOnlqXFfmhojsCyHMaoEAzetNQPKX67Rs2tNlmpXiNB92mQ77pBegtOCpLXxKR9V8Fd8sIKCmCRg=="],
+
     "@rolldown/binding-android-arm-eabi": ["@rolldown/binding-android-arm-eabi@1.5.1", "", { "os": "android", "cpu": "arm" }, "sha512-ZGJ1GJMeVhFHiNbnHbct7YzanG2lBXfP1hiKVck278QOe2jQhPttXQ+euA1UbwrR9QgL057bMzJZVICpFnbXAQ=="],
 
     "@rolldown/binding-android-arm64": ["@rolldown/binding-android-arm64@1.5.1", "", { "os": "android", "cpu": "arm64" }, "sha512-ZGDeOW5VTJjqNGBccaRLQ2xCU8FmeZ/7uKLGt8ud2CrhCtOf77ejZvVqifZPfKDtVd3DLC+zRYuRj3VDpFcGbw=="],
@@ -1206,13 +1386,21 @@
 
     "@sveltejs/adapter-server": ["@sveltejs/adapter-server@0.2.0", "", { "peerDependencies": { "vite": "^8.0.12" } }, "sha512-ybwc7XrrTL5adVYQPoK5y/xiR3MNeRq5koAWfW+yPyi5fPzCFJ/kNDWWgp6JBACB8MV2ET6DhB97q7MMlEL+2A=="],
 
+    "@sveltejs/adapter-static": ["@sveltejs/adapter-static@4.0.1", "", { "peerDependencies": { "@sveltejs/kit": "^3.0.0-next.0" } }, "sha512-svOU1OcBiJ9Kn1cdxHDmJIsBy1/iQe9STPvUFkO2/iinxPFS7r8fc9TiCaWWUgbrE+7ox6Bt4MURv3RPi7sunQ=="],
+
     "@sveltejs/kit": ["@sveltejs/kit@3.5.3", "", { "dependencies": { "@jridgewell/trace-mapping": "^0.3.31", "@rolldown/pluginutils": "^1.0.1", "@standard-schema/spec": "^1.1.0", "cookie": "^2.0.1", "devalue": "^6.0.4", "esm-env": "^1.2.2", "magic-string": "^1.2.3", "mrmime": "^2.0.1", "sirv": "^3.0.2" }, "peerDependencies": { "@opentelemetry/api": "^1.0.0", "@sveltejs/vite-plugin-svelte": "^7.0.0", "svelte": "^5.57.1", "typescript": "^6.0.0 || ^7.1.0", "vite": "^8.0.12" }, "optionalPeers": ["@opentelemetry/api", "typescript"], "bin": { "svelte-kit": "svelte-kit.js" } }, "sha512-87dwvu2YMLSnrlwycC0m1wvWYVzeToRJMQ0w7KUWslGYHIS7MD/B/hRirbh5W2BshyAwT0OO3ul3F9QgDQED3Q=="],
 
     "@sveltejs/load-config": ["@sveltejs/load-config@0.2.4", "", {}, "sha512-7DhNT+Yc8xTaWsMpTRokkpr1WBuI/LGK2EI+s5m2f/5YkfP2IhRP6e6fzf3Q5CeuwFmBD64rNWxPPVdtCpcybQ=="],
 
     "@sveltejs/vite-plugin-svelte": ["@sveltejs/vite-plugin-svelte@7.3.3", "", { "dependencies": { "obug": "^3.0.0", "vitefu": "^1.1.2" }, "peerDependencies": { "svelte": "^5.46.4", "vite": "^8.0.0-beta.7 || ^8.0.0" } }, "sha512-DRlbdAR4JPByiz+9MIUCS101Mx5xLHRAdj85qc0QJurwjsaS+0wt+pyDPqi7iN957mo+LqVqgKeN/F9iv7vqeQ=="],
 
+    "@sveltynx-internal/example-background": ["@sveltynx-internal/example-background@workspace:examples/background"],
+
+    "@sveltynx-internal/example-docs": ["@sveltynx-internal/example-docs@workspace:examples/docs"],
+
     "@sveltynx-internal/example-hello": ["@sveltynx-internal/example-hello@workspace:examples/hello"],
+
+    "@sveltynx-internal/example-home-screen": ["@sveltynx-internal/example-home-screen@workspace:examples/home-screen"],
 
     "@sveltynx-internal/example-native": ["@sveltynx-internal/example-native@workspace:examples/native"],
 
@@ -1230,6 +1418,8 @@
 
     "@sveltynx-internal/website": ["@sveltynx-internal/website@workspace:website"],
 
+    "@sveltynx/alternate-app-icons": ["@sveltynx/alternate-app-icons@workspace:modules/alternate-app-icons"],
+
     "@sveltynx/android": ["@sveltynx/android@workspace:packages/android"],
 
     "@sveltynx/apple-authentication": ["@sveltynx/apple-authentication@workspace:modules/apple-authentication"],
@@ -1241,6 +1431,8 @@
     "@sveltynx/audio-api": ["@sveltynx/audio-api@workspace:modules/audio-api"],
 
     "@sveltynx/auth-session": ["@sveltynx/auth-session@workspace:modules/auth-session"],
+
+    "@sveltynx/background-task": ["@sveltynx/background-task@workspace:modules/background-task"],
 
     "@sveltynx/battery": ["@sveltynx/battery@workspace:modules/battery"],
 
@@ -1259,6 +1451,8 @@
     "@sveltynx/contacts": ["@sveltynx/contacts@workspace:modules/contacts"],
 
     "@sveltynx/crypto": ["@sveltynx/crypto@workspace:modules/crypto"],
+
+    "@sveltynx/dev-client": ["@sveltynx/dev-client@workspace:modules/dev-client"],
 
     "@sveltynx/device": ["@sveltynx/device@workspace:modules/device"],
 
@@ -1292,6 +1486,12 @@
 
     "@sveltynx/notifications": ["@sveltynx/notifications@workspace:modules/notifications"],
 
+    "@sveltynx/purchases": ["@sveltynx/purchases@workspace:modules/purchases"],
+
+    "@sveltynx/purchases-ui": ["@sveltynx/purchases-ui@workspace:modules/purchases-ui"],
+
+    "@sveltynx/quick-actions": ["@sveltynx/quick-actions@workspace:modules/quick-actions"],
+
     "@sveltynx/screen-orientation": ["@sveltynx/screen-orientation@workspace:modules/screen-orientation"],
 
     "@sveltynx/secure-store": ["@sveltynx/secure-store@workspace:modules/secure-store"],
@@ -1306,6 +1506,8 @@
 
     "@sveltynx/store-review": ["@sveltynx/store-review@workspace:modules/store-review"],
 
+    "@sveltynx/task-manager": ["@sveltynx/task-manager@workspace:modules/task-manager"],
+
     "@sveltynx/updates": ["@sveltynx/updates@workspace:modules/updates"],
 
     "@sveltynx/video": ["@sveltynx/video@workspace:modules/video"],
@@ -1313,6 +1515,8 @@
     "@sveltynx/web-browser": ["@sveltynx/web-browser@workspace:modules/web-browser"],
 
     "@sveltynx/web-view": ["@sveltynx/web-view@workspace:modules/web-view"],
+
+    "@sveltynx/widgets": ["@sveltynx/widgets@workspace:modules/widgets"],
 
     "@svta/cml-error-codes": ["@svta/cml-error-codes@0.1.2", "", { "peerDependencies": { "@svta/cml-utils": "^1.6.2" } }, "sha512-q1xL8W9JR0Yj7h2kAyRWqb7iT7UlOb/rXMDSVpY5EcXUR5w0zHfl22YG4+dYVqtV9XpoIxhp+nXSqZkTo3TSTg=="],
 
@@ -2427,6 +2631,8 @@
     "unstorage": ["unstorage@1.17.6", "", { "dependencies": { "anymatch": "^3.1.3", "chokidar": "^5.0.0", "destr": "^2.0.5", "h3": "^1.15.11", "lru-cache": "^11.5.3", "node-fetch-native": "^1.6.7", "ofetch": "^1.5.1", "ufo": "^1.6.4" }, "peerDependencies": { "@azure/app-configuration": "^1.8.0", "@azure/cosmos": "^4.2.0", "@azure/data-tables": "^13.3.0", "@azure/identity": "^4.6.0", "@azure/keyvault-secrets": "^4.9.0", "@azure/storage-blob": "^12.26.0", "@capacitor/preferences": "^6 || ^7 || ^8", "@deno/kv": ">=0.9.0", "@netlify/blobs": "^6.5.0 || ^7.0.0 || ^8.1.0 || ^9.0.0 || ^10.0.0 || ^11.0.0", "@planetscale/database": "^1.19.0", "@upstash/redis": "^1.34.3", "@vercel/blob": ">=0.27.1", "@vercel/functions": "^2.2.12 || ^3.0.0", "@vercel/kv": "^1 || ^2 || ^3", "aws4fetch": "^1.0.20", "db0": ">=0.2.1", "idb-keyval": "^6.2.1", "ioredis": "^5.4.2", "uploadthing": "^7.4.4" }, "optionalPeers": ["@azure/app-configuration", "@azure/cosmos", "@azure/data-tables", "@azure/identity", "@azure/keyvault-secrets", "@azure/storage-blob", "@capacitor/preferences", "@deno/kv", "@netlify/blobs", "@planetscale/database", "@upstash/redis", "@vercel/blob", "@vercel/functions", "@vercel/kv", "aws4fetch", "db0", "idb-keyval", "ioredis", "uploadthing"] }, "sha512-gjKtcmn/KwZuJZO9o2sc0esAQnhmTw0LviDHwevTXbJMYs0dRTp8ZEEWXHU0vTpzbN3cA0yxlTeyXssMp3zDqw=="],
 
     "update-browserslist-db": ["update-browserslist-db@1.4.0", "", { "dependencies": { "escalade": "^3.2.0", "picocolors": "^1.1.1" }, "peerDependencies": { "browserslist": ">= 4.21.0" }, "bin": { "update-browserslist-db": "cli.js" } }, "sha512-WPJuOnjI9FWDct4fB+ej4Mz8opLaw5CDcZ2t44tFZ0vIQVYWzBhWR3mkixuUj/A7+vY4V9+ApOZ2YYLwdgq46w=="],
+
+    "uqr": ["uqr@0.1.3", "", {}, "sha512-0rjE8iEJe4YmT9TOhwsZtqCMRLc5DXZUI2UEYUUg63ikBkqqE5EYWaI0etFe/5KUcmcYwLih2RND1kq+hrUJXA=="],
 
     "url-extras": ["url-extras@0.1.0", "", {}, "sha512-8tzwTeXFPuX/5PHuCDQE5Dd9Ts4rwoq2t9aIT+HS4iAVpmj5l4Ao7Q+BuuFjvWRqrLswBhQDk8O96ZicgCqQqw=="],
 

@@ -4,8 +4,7 @@ description: A choice from a list.
 ---
 
 import { Aside } from '@astrojs/starlight/components';
-import lightShot from '../../../assets/shots/select-light.png';
-import darkShot from '../../../assets/shots/select-dark.png';
+import Demo from '../../../components/Demo.astro';
 
 A choice from a list. Tapping it opens a [`Sheet`](/components/sheet/) with the options. `sveltynx add Select` copies the `Sheet` too.
 
@@ -17,30 +16,7 @@ import Select from '#lib/components/ui/Select.svelte';
 
 ## Example
 
-```svelte title="src/routes/+page.svelte" check="shots/select"
-<script lang="ts">
-	import Select from '#lib/components/ui/Select.svelte';
-
-	const topics = [
-		{ value: 'bug', label: 'A bug' },
-		{ value: 'idea', label: 'An idea' },
-		{ value: 'other', label: 'Something else' }
-	] as const;
-
-	let topic = $state<'bug' | 'idea' | 'other'>('idea');
-</script>
-
-<view class="flex flex-col gap-4 p-4">
-	<Select name="topic" label="About" items={topics} bind:value={topic} />
-	<Select label="Pick one" placeholder="Choose a topic" items={topics} />
-</view>
-```
-
-<figure>
-	<img class="only-light" src={lightShot.src} width={lightShot.width / 2} height={lightShot.height / 2} alt="Select in light colors" />
-	<img class="only-dark" src={darkShot.src} width={darkShot.width / 2} height={darkShot.height / 2} alt="Select in dark colors" />
-	<figcaption>The website version, in Chrome. Not a phone.</figcaption>
-</figure>
+<Demo name="select" />
 
 ## Props
 

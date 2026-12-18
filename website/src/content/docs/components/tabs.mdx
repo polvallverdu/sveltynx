@@ -4,8 +4,7 @@ description: The tabs at the bottom of the app.
 ---
 
 import { Aside } from '@astrojs/starlight/components';
-import lightShot from '../../../assets/shots/tabs-light.png';
-import darkShot from '../../../assets/shots/tabs-dark.png';
+import Demo from '../../../components/Demo.astro';
 
 The tabs at the bottom of the app. On the phone each tab keeps its own screens. On the website the tabs are links.
 
@@ -17,39 +16,7 @@ import Tabs from '#lib/components/ui/Tabs.svelte';
 
 ## Example
 
-```svelte title="src/routes/+layout.svelte" check="shots/tabs"
-<script lang="ts">
-	import '../app.css';
-	import { Icon } from '@sveltynx/kit/components';
-	import Tabs from '#lib/components/ui/Tabs.svelte';
-	import type { LayoutProps } from './$types';
-
-	let { children }: LayoutProps = $props();
-
-	// Icons are lines on a 24 by 24 grid, such as the ones at lucide.dev.
-	const items = [
-		{ href: '/', label: 'Home', icon: ['M4 11l8-7 8 7', 'M6 10v10h12v-10'] },
-		{
-			href: '/settings',
-			label: 'Settings',
-			icon: ['M4 8h10', 'M18 8h2', 'M16 6v4', 'M4 16h2', 'M10 16h10', 'M8 14v4']
-		}
-	];
-</script>
-
-<Tabs {items}>
-	{#snippet icon(item, active)}
-		<Icon path={item.icon} class={active ? 'text-primary' : 'text-muted-foreground'} />
-	{/snippet}
-	{@render children()}
-</Tabs>
-```
-
-<figure>
-	<img class="only-light" src={lightShot.src} width={lightShot.width / 2} height={lightShot.height / 2} alt="Tabs in light colors" />
-	<img class="only-dark" src={darkShot.src} width={darkShot.width / 2} height={darkShot.height / 2} alt="Tabs in dark colors" />
-	<figcaption>The website version, in Chrome. Not a phone.</figcaption>
-</figure>
+<Demo name="tabs" title="src/routes/+layout.svelte" screen />
 
 ## Props
 

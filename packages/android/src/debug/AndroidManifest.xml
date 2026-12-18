@@ -1,0 +1,15 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+	<application>
+		<!-- What @sveltynx/dev-client calls. A release build has no such module. -->
+		<meta-data android:name="dev.sveltynx.module.DevMenu" android:value="dev.sveltynx.dev.DevMenuModule" />
+		<!-- Only a debug build: "sveltynx dev" prints a QR code with sveltynx-dev://<app id>/?url=… -->
+		<activity android:name="dev.sveltynx.SveltynxActivity" android:exported="true">
+			<intent-filter>
+				<action android:name="android.intent.action.VIEW" />
+				<category android:name="android.intent.category.DEFAULT" />
+				<category android:name="android.intent.category.BROWSABLE" />
+				<data android:scheme="sveltynx-dev" android:host="${applicationId}" />
+			</intent-filter>
+		</activity>
+	</application>
+</manifest>

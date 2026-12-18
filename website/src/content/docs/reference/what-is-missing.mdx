@@ -6,23 +6,29 @@ description: What does not work yet, what is open, what is planned, and what was
 import { Aside } from '@astrojs/starlight/components';
 
 <Aside type="caution" title="Where things stand">
-Nothing is published on npm. Android, iOS and the website work. All measurements and all phone testing are from an Android emulator and the iOS Simulator. No real phone has been tried.
+Nothing is published on npm yet. Android, iOS and the website work. All phone testing so far was on an Android emulator and the iOS Simulator. No real phone has been tried.
 </Aside>
+
+This page was checked against the code on `main` on 18 December 2026.
 
 ## Missing now
 
-- **iOS on a real iPhone.** `sveltynx ios` installs the app only in the simulator. It builds for real iPhones too, but nobody has run that build. Signing, installing on a device and universal links (links on your own domain that open the app) were not tried. The custom scheme link opens the app in the simulator. Rotation was checked by the layout the app reports, not by a screenshot.
-- **A real phone.** All measurements are from an emulator, which draws without a graphics card. Smoothness on a real phone is not known.
-- **Parts of the native modules.** The app cannot follow the location while it is closed. Push notifications work on Android, and were not tried on an iPhone. `@sveltynx/sqlite` has neither SQLCipher nor libSQL. `@sveltynx/camera` shows the camera in a page and reads codes, but takes no photos or videos yet: `@sveltynx/image-picker` opens the phone's own camera.
-- **Signing in on iOS.** [Signing in](/guides/sign-in/) with the browser or with Google works on Android and the website. The native parts for iOS are not written yet, and neither is the one for Sign in with Apple. Google's own window was not tried with a real Google project.
-- **Some of the modules on a real iPhone.** They pass their checks in the simulator, where a photo from the camera and secrets behind Face ID could not be tried.
-- **VoiceOver, heard.** Apps tell iOS what each thing is, which was checked in the simulator. Nobody has used one with VoiceOver on a phone yet.
+- **A real phone.** All measurements are from an emulator, which draws without a graphics card, so smoothness on a phone is not known. Apps build for real iPhones and pass Apple's checks, but signing, installing on an iPhone and universal links (links on your own domain that open the app) were not tried. The app's own scheme opens it in the simulator.
+- **What the emulator and the simulator cannot show.** The camera on iOS: photos, videos and frame processors are written, and the Simulator has no camera to try them. Secrets behind Face ID. Push notifications on an iPhone, which need a paid Apple account. VoiceOver heard on a phone: what each thing is was checked in the Simulator.
+- **Accounts nobody had.** Sign in with Apple is written, and needs a paid Apple account to try. Google's own window on Android was not tried with a real Google project. An upload to Google Play or the App Store: signed builds for Google Play work, and `sveltynx ios --store` builds and checks the app, but no app was uploaded. [Purchases](/guides/purchases/) reach RevenueCat and get its answer to an unknown key, but offerings and buying need a RevenueCat project and were not tried.
+- **Parts of the native modules.** On an iPhone, [background tasks](/guides/background-tasks/) that iOS schedules and those a silent push starts: the Simulator runs neither. Google's own sign-in window on iOS: there it is [Auth Session](/guides/sign-in/). Pinching to zoom the camera, and choosing a lens. Recording sound in the background and choosing the microphone. `@sveltynx/sqlite` has neither SQLCipher nor libSQL. In video, `startPictureInPicture` from code on iOS (the button works).
+- **Parts of the [development app](/guides/development-app/).** Scanning its QR code: the emulator's camera picture gave no code, and the Simulator has no camera. Opening it over Wi-Fi from a real phone. Shaking the phone to open the menu. The inspector on iOS, and connecting the desktop inspector on Android. A ready-made "Sveltynx Go" app from the stores: you build your own development app once.
+- **Parts of [widgets and Live Activities](/guides/widgets/).** Live Activities started or updated by a push, on iOS and Android. Android 16's Live Update chip, which the emulator does not show. Widget buttons that run code, settings the user picks, and scrolling lists.
 - **Parts of `Intl`.** `Segmenter` and `DurationFormat`, and a few options on Android. See [Languages and regions](/guides/languages/#what-does-not-work).
 - **`pushState`, remote functions and promises that a server `load` streams.**
-- **Keeping `$state` when you save.** The app loads again from the start. Svelte's hot reload expects a browser.
-- **Moving an app's heavy work to the background thread**, with a `background()`.
-- **An app in a store.** Signed builds for Google Play work, but none was uploaded yet. `sveltynx ios --store` builds and checks the app for the App Store, but its signature was never tried, as that needs a paid Apple account.
-- **A development app for phones,** to try your app without building it. It is part of the plan.
+- **Keeping `$state` when a `.js` or `.ts` file changes.** A changed component goes into the running app, but a changed module loads the app again. See [Hot reload](/guides/hot-reload/).
+- **Moving an app's own heavy work to the background thread**, with a `background()`.
+
+## Being built
+
+These are being written on their own branches. Each gets its pages here when it is on `main`, and not before.
+
+- Maps, and a web view
 
 ## Known problems
 

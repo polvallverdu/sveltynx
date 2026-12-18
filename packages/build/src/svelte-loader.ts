@@ -5,6 +5,8 @@ import { toNative } from "./to-native.js";
 /** The part of Rspack's loader context this loader uses. */
 interface LoaderContext {
 	readonly resourcePath: string;
+	/** Whether the build replaces modules while the app runs. */
+	readonly hot?: boolean;
 	readonly resourceQuery: string;
 	readonly context: string;
 	readonly mode: string;
@@ -24,6 +26,26 @@ const CSS_QUERY = "?sveltynx-css";
  */
 const unwrapWhere = (css: string) => css.replace(/:where\((\.svelte-[\w-]+)\)/g, "$1");
 
+/**
+ * Svelte writes its hot update for Vite, whose `accept` hands over the new module. Rspack's does
+ * not, so the old component is kept in `data` and the new one, once it runs, takes its place.
+ */
+export function forRspack(code: string): string {
+	return code.replace(
+		/^if \(import\.meta\.hot\) \{\n\t(\w+) = \$\.hmr\(\1\);\n[\s\S]*?\n\}$/m,
+		(_, name: string) =>
+			[
+				"if (import.meta.webpackHot) {",
+				`\t${name} = $.hmr(${name});`,
+				"\tvar $$hot = import.meta.webpackHot;",
+				`\tif ($$hot.data && $$hot.data.component) $$hot.data.component[$.HMR].update(${name});`,
+				`\t$$hot.dispose(function (data) { data.component = ${name}; });`,
+				"\t$$hot.accept();",
+				"}",
+			].join("\n"),
+	);
+}
+
 /** Compiles a component for Lynx. Its `<style>` comes back through this loader as a CSS module. */
 export default function svelteLoader(this: LoaderContext, source: string): void {
 	try {
@@ -35,14 +57,20 @@ export default function svelteLoader(this: LoaderContext, source: string): void 
 			css: "external",
 			dev: this.mode === "development",
 			experimental: { customRenderer: RENDERER },
+			...(this.hot && {
+				hmr: true,
+				// By file, so a change of style only changes the style, and no component is made again.
+				cssHash: ({ hash, filename }) => `svelte-${hash(filename)}`,
+			}),
 		});
 		if (this.resourceQuery === CSS_QUERY) {
 			this.callback(null, unwrapWhere(result.css?.code ?? ""), result.css?.map);
 			return;
 		}
 		for (const warning of result.warnings) this.emitWarning(new Error(warning.message));
+		const code = this.hot ? forRspack(result.js.code) : result.js.code;
 		if (!result.css?.code) {
-			this.callback(null, result.js.code, result.js.map);
+			this.callback(null, code, result.js.map);
 			return;
 		}
 		// `name.css!=!request` makes the request match the rules for `name.css`.
@@ -51,7 +79,7 @@ export default function svelteLoader(this: LoaderContext, source: string): void 
 			`${this.resourcePath}.css!=!${THIS_FILE}!${this.resourcePath}${CSS_QUERY}`,
 		);
 		// Imports are hoisted, so the end of the file keeps the source map's lines right.
-		this.callback(null, `${result.js.code}\nimport ${JSON.stringify(request)};\n`, result.js.map);
+		this.callback(null, `${code}\nimport ${JSON.stringify(request)};\n`, result.js.map);
 	} catch (error) {
 		this.callback(error as Error);
 	}

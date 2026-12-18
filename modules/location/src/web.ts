@@ -1,4 +1,9 @@
-import { Permission, type PermissionResponse, PermissionStatus } from "sveltynx/module";
+import {
+	NativeError,
+	Permission,
+	type PermissionResponse,
+	PermissionStatus,
+} from "sveltynx/module";
 import {
 	LocationAccuracy,
 	type LocationCallback,
@@ -20,7 +25,12 @@ import {
 
 export { type PermissionResponse, PermissionStatus } from "sveltynx/module";
 export * from "./types.js";
-export { LocationAccuracy as Accuracy } from "./types.js";
+export {
+	LocationAccuracy as Accuracy,
+	LocationActivityType as ActivityType,
+	LocationGeofencingEventType as GeofencingEventType,
+	LocationGeofencingRegionState as GeofencingRegionState,
+} from "./types.js";
 
 type Position = Pick<LocationObject, "coords" | "timestamp">;
 type PositionError = { code: number; message: string };
@@ -214,4 +224,40 @@ export class MotionActivityPermission extends Permission {
 			request: requestMotionActivityPermissionsAsync,
 		});
 	}
+}
+
+// A page gets positions only while it is open, so nothing follows the phone in the background.
+const noBackground = (name: string) =>
+	new NativeError(
+		"ERR_UNAVAILABLE",
+		`Location.${name} is not available on web: a closed page cannot run tasks.`,
+	);
+
+export const isBackgroundLocationAvailableAsync = async (): Promise<boolean> => false;
+
+export async function startLocationUpdatesAsync(
+	_taskName: string,
+	_options?: unknown,
+): Promise<void> {
+	throw noBackground("startLocationUpdatesAsync");
+}
+
+export async function stopLocationUpdatesAsync(_taskName: string): Promise<void> {
+	throw noBackground("stopLocationUpdatesAsync");
+}
+
+export async function hasStartedLocationUpdatesAsync(_taskName: string): Promise<boolean> {
+	throw noBackground("hasStartedLocationUpdatesAsync");
+}
+
+export async function startGeofencingAsync(_taskName: string, _regions?: unknown): Promise<void> {
+	throw noBackground("startGeofencingAsync");
+}
+
+export async function stopGeofencingAsync(_taskName: string): Promise<void> {
+	throw noBackground("stopGeofencingAsync");
+}
+
+export async function hasStartedGeofencingAsync(_taskName: string): Promise<boolean> {
+	throw noBackground("hasStartedGeofencingAsync");
 }

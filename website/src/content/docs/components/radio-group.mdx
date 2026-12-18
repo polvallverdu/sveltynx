@@ -4,8 +4,7 @@ description: A list of choices, of which one is chosen.
 ---
 
 import { Aside } from '@astrojs/starlight/components';
-import lightShot from '../../../assets/shots/radio-group-light.png';
-import darkShot from '../../../assets/shots/radio-group-dark.png';
+import Demo from '../../../components/Demo.astro';
 
 A list of choices, of which one is chosen. [`Select`](/components/select/) is for a longer list, and [`Segments`](/components/segments/) for two or three short choices.
 
@@ -17,29 +16,7 @@ import RadioGroup from '#lib/components/ui/RadioGroup.svelte';
 
 ## Example
 
-```svelte title="src/routes/+page.svelte" check="shots/radio-group"
-<script lang="ts">
-	import RadioGroup from '#lib/components/ui/RadioGroup.svelte';
-
-	const speeds = [
-		{ value: 'slow', label: 'Slow' },
-		{ value: 'normal', label: 'Normal' },
-		{ value: 'fast', label: 'Fast' }
-	] as const;
-
-	let speed = $state<'slow' | 'normal' | 'fast'>('normal');
-</script>
-
-<view class="p-4">
-	<RadioGroup label="Speed" name="speed" items={speeds} bind:value={speed} />
-</view>
-```
-
-<figure>
-	<img class="only-light" src={lightShot.src} width={lightShot.width / 2} height={lightShot.height / 2} alt="RadioGroup in light colors" />
-	<img class="only-dark" src={darkShot.src} width={darkShot.width / 2} height={darkShot.height / 2} alt="RadioGroup in dark colors" />
-	<figcaption>The website version, in Chrome. Not a phone.</figcaption>
-</figure>
+<Demo name="radio-group" />
 
 ## Props
 

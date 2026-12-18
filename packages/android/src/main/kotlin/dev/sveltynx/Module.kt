@@ -48,11 +48,17 @@ abstract class Module {
 	internal lateinit var name: String
 	private val observed = mutableSetOf<String>()
 
-	/** The app's activity. A module is made anew with each one, and each time the page reloads. */
+	/**
+	 * The app's activity. A module is made anew with each one, and each time the page reloads. A
+	 * background task has none: then it throws `ERR_NO_ACTIVITY`.
+	 */
 	val activity: FragmentActivity get() = host.activity
 
+	/** Whether the module serves a background task, without a page. */
+	val isInBackgroundTask: Boolean get() = host.owner == null
+
 	/** The app itself. It outlives the activity. */
-	val context: Context get() = host.activity.applicationContext
+	val context: Context get() = host.context
 
 	/** Whether the app is dark now. The user can choose that in the app, whatever the phone is. */
 	val isDark: Boolean get() = (activity as SveltynxActivity).isDark
@@ -151,8 +157,9 @@ abstract class Module {
 			ContextCompat.checkSelfPermission(context, it) == PackageManager.PERMISSION_GRANTED
 		}
 		val asked = names.any { context.askedPermissions().getBoolean(it, false) }
+		val owner = host.owner
 		val canAskAgain = granted || !asked ||
-			names.any { ActivityCompat.shouldShowRequestPermissionRationale(activity, it) }
+			owner != null && names.any { ActivityCompat.shouldShowRequestPermissionRationale(owner, it) }
 		return permissionResponse(
 			if (granted) "granted" else if (asked) "denied" else "undetermined",
 			canAskAgain,

@@ -1,0 +1,39 @@
+---
+title: Hot reload
+description: Change a component and see it on the phone, with the screen and what you typed still there.
+---
+
+While `sveltynx dev` runs, a component you save goes into the running app. Only that component is made again. The rest of the app stays as it was: the screens that are open, what you typed, scroll positions, and the `$state` of other components. It works as Svelte's hot reload does in a browser.
+
+```sh
+bun run dev        # or: bun run android, which starts it too
+```
+
+Type in a field, open a second screen, change a component and save. The change is on the phone in under a second, and the field and the screen are still there.
+
+## What goes in, and what loads again
+
+| You change | The app |
+| --- | --- |
+| A `.svelte` component | Makes that component again. Its own `$state` starts over |
+| Only the `<style>` of a component, or a CSS file | Takes the new styles. Nothing is made again |
+| A `+page.svelte` or `+layout.svelte` | Makes that page or layout again, and what is in it. The screens stay |
+| A `.js` or `.ts` file, also `.svelte.ts`, `+page.ts` and `+layout.server.ts` | Loads again |
+| A new route | Loads again |
+| Something with an error | Shows the error, and keeps the app as it was |
+
+A plain module may have done things when it ran: started a timer, filled a cache, listened to an event. Running it a second time would do them twice, so the app loads again instead. It loads with the screens that were open, but what you typed is gone.
+
+When a file does not build, the [development app](/guides/development-app/) shows the error on a red screen. Save the fix and the screen goes away. The change goes in as usual, with what you typed still there. There is no need to reload by hand. If the app itself threw an error, the next save loads it again, as the app may not be whole.
+
+**Reload** in the development app's menu still loads the app from the start.
+
+The website, with `vite dev`, has Svelte's own hot reload. Nothing changes there.
+
+## How it works
+
+The development app keeps a connection to `sveltynx dev`. After each build it asks the page to take the new code. The page runs on Lynx's main thread, where Svelte runs. It downloads what changed since the build it runs, and Rspack's hot update puts it in. Svelte made the component so that it can be replaced.
+
+If the page says it cannot, or does not answer within five seconds, the app loads the page again, as it did before there was hot reload. Its log says why, after `[sveltynx]`.
+
+Only apps in development do this. A release build has none of the code for it.

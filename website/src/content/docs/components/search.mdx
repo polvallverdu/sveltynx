@@ -4,8 +4,7 @@ description: A text field with a button that clears it.
 ---
 
 import { Aside } from '@astrojs/starlight/components';
-import lightShot from '../../../assets/shots/search-light.png';
-import darkShot from '../../../assets/shots/search-dark.png';
+import Demo from '../../../components/Demo.astro';
 
 A text field with a button that clears it. It is made from [`Input`](/components/input/), so `sveltynx add Search` copies that too.
 
@@ -17,24 +16,7 @@ import Search from '#lib/components/ui/Search.svelte';
 
 ## Example
 
-```svelte title="src/routes/+page.svelte" check="shots/search"
-<script lang="ts">
-	import Search from '#lib/components/ui/Search.svelte';
-
-	let query = $state('Milk');
-</script>
-
-<view class="flex flex-col gap-3 p-4">
-	<Search bind:value={query} placeholder="Find a note" />
-	<text class="text-muted-foreground">Looking for: {query}</text>
-</view>
-```
-
-<figure>
-	<img class="only-light" src={lightShot.src} width={lightShot.width / 2} height={lightShot.height / 2} alt="Search in light colors" />
-	<img class="only-dark" src={darkShot.src} width={darkShot.width / 2} height={darkShot.height / 2} alt="Search in dark colors" />
-	<figcaption>The website version, in Chrome. Not a phone.</figcaption>
-</figure>
+<Demo name="search" />
 
 ## Props
 

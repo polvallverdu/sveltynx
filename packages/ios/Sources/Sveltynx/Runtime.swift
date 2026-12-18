@@ -33,6 +33,30 @@ open class SveltynxAppDelegate: UIResponder, UIApplicationDelegate {
 		}
 	}
 
+	/// Each listener that hears it gets the push, and iOS gets the best of their results.
+	open func application(
+		_ application: UIApplication, didReceiveRemoteNotification userInfo: [AnyHashable: Any],
+		fetchCompletionHandler completionHandler: @escaping (UIBackgroundFetchResult) -> Void
+	) {
+		let selector = #selector(UIApplicationDelegate.application(_:didReceiveRemoteNotification:fetchCompletionHandler:))
+		let hearing = Self.listeners.filter { $0.responds(to: selector) }
+		guard !hearing.isEmpty else { return completionHandler(.noData) }
+		let group = DispatchGroup()
+		var results: [UIBackgroundFetchResult] = []
+		for listener in hearing {
+			group.enter()
+			listener.application?(application, didReceiveRemoteNotification: userInfo) { result in
+				DispatchQueue.main.async {
+					results.append(result)
+					group.leave()
+				}
+			}
+		}
+		group.notify(queue: .main) {
+			completionHandler(results.contains(.newData) ? .newData : results.contains(.failed) ? .failed : .noData)
+		}
+	}
+
 	open func application(
 		_ application: UIApplication,
 		configurationForConnecting session: UISceneSession,

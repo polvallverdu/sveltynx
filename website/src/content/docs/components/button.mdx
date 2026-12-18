@@ -4,8 +4,7 @@ description: A button, or a link when it has an href.
 ---
 
 import { Aside } from '@astrojs/starlight/components';
-import lightShot from '../../../assets/shots/button-light.png';
-import darkShot from '../../../assets/shots/button-dark.png';
+import Demo from '../../../components/Demo.astro';
 
 A button, or a link when it has an `href`. It has six looks and four sizes. It shrinks a little while a finger is on it.
 
@@ -17,35 +16,7 @@ import Button from '#lib/components/ui/Button.svelte';
 
 ## Example
 
-```svelte title="src/routes/+page.svelte" check="shots/button"
-<script lang="ts">
-	import { Icon } from '@sveltynx/kit/components';
-	import Button from '#lib/components/ui/Button.svelte';
-
-	const plus = ['M12 5v14', 'M5 12h14'];
-	let saved = $state(0);
-</script>
-
-<view class="flex flex-col gap-3 p-4">
-	<Button ontap={() => saved++}>Save ({saved})</Button>
-	<Button variant="secondary">Secondary</Button>
-	<Button variant="outline">Outline</Button>
-	<Button variant="ghost">Ghost</Button>
-	<Button variant="destructive">Delete</Button>
-	<Button size="lg">Large</Button>
-	<Button size="sm" disabled>Small and disabled</Button>
-	<Button href="/about">A link</Button>
-	<Button size="icon" aria-label="New">
-		{#snippet icon()}<Icon path={plus} class="text-primary-foreground" />{/snippet}
-	</Button>
-</view>
-```
-
-<figure>
-	<img class="only-light" src={lightShot.src} width={lightShot.width / 2} height={lightShot.height / 2} alt="Button in light colors" />
-	<img class="only-dark" src={darkShot.src} width={darkShot.width / 2} height={darkShot.height / 2} alt="Button in dark colors" />
-	<figcaption>The website version, in Chrome. Not a phone.</figcaption>
-</figure>
+<Demo name="button" />
 
 ## Props
 

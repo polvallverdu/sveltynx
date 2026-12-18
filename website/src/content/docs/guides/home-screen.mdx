@@ -1,0 +1,225 @@
+---
+title: The home screen
+description: The app's icon in every size and look, the menu of the icon, shortcuts pinned to the home screen, and icons that the user chooses.
+---
+
+import { Aside } from '@astrojs/starlight/components';
+
+What the app offers outside itself, on the phone's home screen and in the browser. Widgets are not here yet.
+
+## The app's icon
+
+One picture in [`sveltynx.config.js`](/reference/config/) makes every icon. The commands make the sizes themselves, on any computer.
+
+```js title="sveltynx.config.js"
+export default defineConfig({
+	name: "Notes",
+	id: "com.example.notes",
+	icon: "icon.png",
+	iconBackground: "#fff4ec",
+});
+```
+
+`icon` is a square PNG of at least 432 pixels, best with a clear background. Android cuts off its outer third, so keep what matters in the middle. From it come:
+
+| Where | What |
+| ----- | ---- |
+| Android 8 and newer | An adaptive icon: the picture over `iconBackground`, at five densities. Android chooses the shape |
+| Android 13 and newer | A themed icon, in the user's colors. Its shape is the picture's: what is not clear in it |
+| Android 7 | The whole icon as one picture |
+| Android 12 and newer | The splash screen's picture |
+| iOS | The icon of 1024 pixels, on `iconBackground`, without transparency |
+| iOS 18 and newer | The dark look, the picture on a clear background, and the tinted look, in grays |
+| The website | A favicon, an icon for the iPhone's home screen, and a manifest with icons of 192 and 512 pixels |
+
+An icon without a clear background is used as it is. Android then has no themed icon, and iOS has no dark or tinted look of its own.
+
+### Pictures for each phone
+
+Each part can have a picture of its own. The names are those of Expo's `app.json`.
+
+```js title="sveltynx.config.js"
+export default defineConfig({
+	// ...
+	android: {
+		adaptiveIcon: {
+			foregroundImage: "icon-foreground.png",
+			backgroundColor: "#fff4ec", // or backgroundImage: "icon-background.png"
+			monochromeImage: "icon-monochrome.png", // false: no themed icon
+		},
+	},
+	ios: {
+		icon: { light: "icon-ios.png", dark: "icon-ios-dark.png", tinted: "icon-ios-tinted.png" },
+	},
+});
+```
+
+- `foregroundImage` and `backgroundImage` are 108 by 108 dp: keep the middle 72.
+- Only the alpha of `monochromeImage` counts. Android paints it.
+- `ios.icon` can be one file. `light` has to be opaque; it is put on `iconBackground`. `dark` and `tinted` may be clear.
+
+iOS 26's icons of Icon Composer, with layers of glass, are not made. iOS 26 shows the icons above.
+
+### On the website
+
+The website's pages need these lines in `src/app.html`. New apps have them.
+
+```html title="src/app.html"
+<link rel="icon" href="%sveltekit.assets%/_sveltynx/favicon.png" />
+<link rel="apple-touch-icon" href="%sveltekit.assets%/_sveltynx/apple-touch-icon.png" />
+<link rel="manifest" href="%sveltekit.assets%/_sveltynx/manifest.webmanifest" />
+```
+
+The Vite plugin of `@sveltynx/kit` serves the files while you work, and puts them in the build. A browser can install the website as an app with that manifest.
+
+## Quick actions
+
+Quick actions are the menu of the app's icon: a long press on Android and iOS. `@sveltynx/quick-actions` has the functions of [`expo-quick-actions`](https://github.com/EvanBacon/expo-quick-actions).
+
+```sh
+bun add @sveltynx/quick-actions
+```
+
+### In the config
+
+These actions are there from the install, until the app sets its own:
+
+```js title="sveltynx.config.js"
+export default defineConfig({
+	// ...
+	quickActions: {
+		actions: [
+			{ id: "new", title: "New note", subtitle: "Start writing", icon: "add_note", params: { href: "/new" } },
+			{ id: "search", title: "Search", icon: "search", params: { href: "/search" } },
+		],
+		icons: {
+			add_note: "icons/add.png",
+			star: { foregroundImage: "icons/star.png", backgroundColor: "#ffd6c2" },
+		},
+	},
+});
+```
+
+- `id` and `title` are needed. Only iOS shows `subtitle`.
+- `params` is what the app gets with the action. Its values are texts, numbers and `true` or `false`.
+- `icons` are the actions' pictures, by name. Names are small letters, digits and `_`. A file is a dark shape on a clear background: Android puts it in a white circle, and iOS gives it the color of the text. An object is an adaptive icon, for Android.
+- `icon` names one of them. On iOS it can also be one of iOS's own pictures, such as `"search"`, `"compose"`, `"add"` or `"share"`, or an SF Symbol, such as `"symbol:magnifyingglass"`. Android then shows no picture.
+
+On the website, the manifest lists the actions whose `href` is a page, as its `shortcuts`. Chrome shows them in the menu of the installed app's icon.
+
+### In the app
+
+```svelte title="src/routes/+layout.svelte"
+<script lang="ts">
+	import { goto } from '$app/navigation';
+	import * as QuickActions from '@sveltynx/quick-actions';
+	import { onMount } from 'svelte';
+
+	let { children } = $props();
+
+	// An action with a page opens it, also when it started the app.
+	onMount(() => {
+		const open = (action: QuickActions.Action) => {
+			const href = action.params?.href;
+			if (typeof href === 'string') setTimeout(() => goto(href));
+		};
+		if (QuickActions.initial) open(QuickActions.initial);
+		const subscription = QuickActions.addListener(open);
+		return () => subscription.remove();
+	});
+
+	// The app's own, in place of those of the config.
+	QuickActions.setItems([
+		{ id: 'recent', title: 'Recent', icon: 'star', params: { href: '/notes/12' } },
+	]);
+</script>
+
+{@render children()}
+```
+
+| Name | What it does |
+| ---- | ------------ |
+| `initial` | The action that started the app, or `undefined` |
+| `maxCount` | How many actions fit: 4 on iOS, what the launcher says on Android. Both advise 4 |
+| `setItems(actions)` | Puts these actions in the menu, after those of the config, which stay. Nothing, or `[]`, takes the app's own away |
+| `isSupported()` | Whether the icon has a menu: Android 7.1 and newer, and iOS |
+| `addListener(listener)` | Tells of each action chosen while the app runs |
+| `new QuickAction()` | Expo's `useQuickAction`: `.current` is the last action, and a component that reads it is drawn again when it changes |
+
+Expo's `useQuickActionCallback` is `initial` and `addListener` together, as in the layout above. Its `useQuickActionRouting` is the same layout, with `goto`.
+
+<Aside>
+`initial` stays the same after the page reloads, in development. An action chosen while the app runs goes to `addListener` only, not to `initial`.
+</Aside>
+
+## Pinned shortcuts
+
+On Android 8 and newer the app can ask to put a shortcut on the home screen, to one place in the app. Android shows its own dialog, and the shortcut gives the app an action, as the menu does. This is not in `expo-quick-actions`.
+
+```ts
+import * as QuickActions from '@sveltynx/quick-actions';
+
+if (await QuickActions.isPinShortcutSupportedAsync()) {
+	await QuickActions.requestPinShortcutAsync({
+		id: 'note-12',
+		title: 'Shopping',
+		icon: 'star',
+		params: { href: '/notes/12' },
+	});
+}
+```
+
+`requestPinShortcutAsync` is `false` when the launcher cannot take shortcuts. The user can still say no in the dialog, which the app does not hear.
+
+iOS has nothing like it. `isPinShortcutSupportedAsync` is `false` there and `requestPinShortcutAsync` throws `ERR_UNAVAILABLE`. On iOS the user can make one in the Shortcuts app, with the action *Open URL* and a link of the app, such as `my-app://notes/12`, then *Add to Home Screen*. Siri and App Intents need Swift in the app, which Sveltynx does not write yet.
+
+## Icons that the user chooses
+
+`@sveltynx/alternate-app-icons` has the functions of [`expo-alternate-app-icons`](https://github.com/pchalupa/expo-alternate-app-icons). The icons are in the config, with the same fields as above:
+
+```js title="sveltynx.config.js"
+export default defineConfig({
+	// ...
+	alternateAppIcons: [
+		{ name: "Night", android: { foregroundImage: "icons/night.png", backgroundColor: "#1c1c3a" } },
+		{ name: "Mint", ios: "icons/mint-ios.png", android: { foregroundImage: "icons/mint.png", backgroundColor: "#26a67d" } },
+	],
+});
+```
+
+A name is letters and digits, and starts with a capital. Without `ios`, iOS makes the icon from `android`, as it does the main one. Without `android`, Android does not have that icon.
+
+```ts
+import { getAppIconName, setAlternateAppIcon, supportsAlternateIcons } from '@sveltynx/alternate-app-icons';
+
+if (supportsAlternateIcons) {
+	await setAlternateAppIcon('Night'); // 'Night'
+	getAppIconName(); // 'Night'
+	await setAlternateAppIcon(null); // the app's own again
+}
+```
+
+| Name | What it does |
+| ---- | ------------ |
+| `supportsAlternateIcons` | Whether the phone can change the icon |
+| `setAlternateAppIcon(name)` | Puts on that icon, or the app's own with `null`, and gives its name back. An unknown name throws |
+| `getAppIconName()` | The icon that is on, or `null` for the app's own |
+| `resetAppIcon()` | Puts the app's own back |
+
+- iOS tells the user in an alert that the icon changed.
+- On Android each icon is an alias of the app's activity in the launcher, and one of them is on. The launcher may take a few seconds to show the new one.
+- On Android the shortcuts that the app set stay in the menu of the new icon. A shortcut that the user pinned belongs to the icon that was on then, and Android removes it when the app changes its icon.
+- The website cannot change its icon: the functions throw there.
+
+## Apps made before
+
+Quick actions in the config and alternate icons on Android need a line in `android/app/build.gradle.kts`, in `android { }`. New apps have it, and `sveltynx android` says when it is missing:
+
+```kotlin title="android/app/build.gradle.kts"
+// The launcher's shortcuts and the icons that the user can choose, over the manifest's own.
+for (type in listOf("debug", "release")) sourceSets[type].manifest.srcFile("../../.sveltynx/android/AndroidManifest.xml")
+```
+
+## In the home-screen example
+
+`examples/home-screen` has all of the above, and a page that checks it. Its config has two actions, three pictures and two icons.

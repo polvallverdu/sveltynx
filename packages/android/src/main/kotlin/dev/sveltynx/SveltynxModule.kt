@@ -35,6 +35,12 @@ class SveltynxModule(context: Context) : LynxModule(context) {
 		activity?.run { runOnUiThread(::updateProps) }
 	}
 
+	/** Whether the page took the changes of `sveltynx dev`. The development app (`dev/Client.kt`) asked it to. */
+	@LynxMethod
+	fun hotUpdated(done: Boolean) {
+		activity?.dev?.updated(done)
+	}
+
 	@LynxMethod
 	fun openUrl(url: String, done: Callback) {
 		val opened = runCatching {

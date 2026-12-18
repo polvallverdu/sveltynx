@@ -11,6 +11,8 @@ import kotlinx.coroutines.suspendCancellableCoroutine
 internal object Push {
 	suspend fun token(): String = FirebaseMessaging.getInstance().token.result()
 
+	fun canRunTasks() {}
+
 	suspend fun unregister() {
 		FirebaseMessaging.getInstance().deleteToken().result()
 	}

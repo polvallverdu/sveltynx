@@ -94,6 +94,7 @@ target.build_configurations.each do |configuration|
   configuration.base_configuration_reference = settings_file
 end
 target.build_configurations.find { |c| c.name == "Debug" }.build_settings.merge!(
+  "INFOPLIST_FILE" => "#{generated}/Info.Debug.plist",
   "SWIFT_ACTIVE_COMPILATION_CONDITIONS" => "DEBUG",
   "SWIFT_OPTIMIZATION_LEVEL" => "-Onone",
   "ONLY_ACTIVE_ARCH" => "YES",

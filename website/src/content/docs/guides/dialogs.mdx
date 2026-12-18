@@ -3,6 +3,9 @@ title: Dialogs and pickers
 description: "The phone's own alerts, menus and pickers for a day or a time."
 ---
 
+import Demo from '../../../components/Demo.astro';
+import Recording from '../../../components/Recording.astro';
+
 `@sveltynx/dialogs` opens the phone's own dialogs. Each is a function that gives a promise, so you ask and then go on with the answer.
 
 ```sh
@@ -11,26 +14,7 @@ bun add @sveltynx/dialogs
 
 Rebuild the native app with `bun run ios` or `bun run android`.
 
-```svelte title="src/routes/+page.svelte" check="dialogs-confirm"
-<script lang="ts">
-	import { confirm } from '@sveltynx/dialogs';
-	import Button from '#lib/components/ui/Button.svelte';
-
-	let notes = $state(['Milk', 'Bread']);
-
-	async function clear() {
-		const sure = await confirm('Delete all notes?', 'They cannot be brought back.', {
-			ok: 'Delete',
-			destructive: true
-		});
-		if (sure) notes = [];
-	}
-</script>
-
-<view class="p-4">
-	<Button variant="destructive" ontap={clear}>Delete {notes.length} notes</Button>
-</view>
-```
+<Demo name="dialogs-confirm" />
 
 On Android they are Material 3 dialogs, and on iOS they use UIKit. On the website they are made for the keyboard and screen readers too.
 
@@ -57,6 +41,8 @@ A button without `text` is "OK" or "Cancel", on the phone in the user's language
 
 `confirm(title, message, { ok, cancel, destructive })` is the same with two buttons, and gives `true` or `false`.
 
+<Recording name="dialog" platforms={["android", "ios"]} caption="An alert with three buttons, from the notes example" />
+
 ## An action sheet
 
 A list of things to do, from the bottom of the screen. An iPad shows it next to the element you pass as `at`. It has as many choices as you want:
@@ -74,26 +60,7 @@ const choice = await showActionSheet(
 
 `showMenu` opens next to what was tapped. Give it the event of the tap, or an element from `bind:this`:
 
-```svelte title="src/routes/menu/+page.svelte" check="dialogs-menu"
-<script lang="ts">
-	import { showMenu } from '@sveltynx/dialogs';
-
-	let sorted = $state(false);
-
-	async function more(event: Event) {
-		const choice = await showMenu(event, [
-			{ text: 'Sort by name', checked: sorted },
-			{ text: 'Move', disabled: true },
-			{ text: 'Delete', style: 'destructive' }
-		]);
-		if (choice === 0) sorted = !sorted;
-	}
-</script>
-
-<button aria-label="More" class="p-4" ontap={more}>
-	<text class="text-base text-foreground">More</text>
-</button>
-```
+<Demo name="dialogs-menu" title="src/routes/menu/+page.svelte" />
 
 An item can also have an `icon`, the `path` that [`Icon`](/components/icon/) takes. [`Menu`](/components/menu/) is a button with such a menu.
 
@@ -136,6 +103,8 @@ fromLocalText('2026-12-24'); // the start of that day, here
 ```
 
 When the clocks go forward, an hour does not exist. Choose 02:30 on that night and you get 03:30. When they go back, an hour comes twice, and you get the first.
+
+<Recording name="dialogs" platforms={["android", "ios"]} caption="The checks of examples/native open each kind of dialog in turn" />
 
 ## Colors
 

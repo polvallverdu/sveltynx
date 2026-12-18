@@ -4,8 +4,7 @@ description: An on and off switch with a label.
 ---
 
 import { Aside } from '@astrojs/starlight/components';
-import lightShot from '../../../assets/shots/switch-light.png';
-import darkShot from '../../../assets/shots/switch-dark.png';
+import Demo from '../../../components/Demo.astro';
 
 An on and off switch with a label. On Android it is Material's own switch, in your colors. On iOS and on the website it is drawn here.
 
@@ -17,26 +16,7 @@ import Switch from '#lib/components/ui/Switch.svelte';
 
 ## Example
 
-```svelte title="src/routes/+page.svelte" check="shots/switch"
-<script lang="ts">
-	import Switch from '#lib/components/ui/Switch.svelte';
-
-	let pinned = $state(true);
-	let reply = $state(false);
-</script>
-
-<view class="flex flex-col gap-2 p-4">
-	<Switch label="Keep at the top" bind:checked={pinned} />
-	<Switch label="You may write back" bind:checked={reply} onchange={(checked) => console.log(checked)} />
-	<Switch label="Not available" disabled />
-</view>
-```
-
-<figure>
-	<img class="only-light" src={lightShot.src} width={lightShot.width / 2} height={lightShot.height / 2} alt="Switch in light colors" />
-	<img class="only-dark" src={darkShot.src} width={darkShot.width / 2} height={darkShot.height / 2} alt="Switch in dark colors" />
-	<figcaption>The website version, in Chrome. Not a phone.</figcaption>
-</figure>
+<Demo name="switch" />
 
 ## Props
 
