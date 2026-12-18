@@ -4,6 +4,7 @@ description: "The phone's own alerts, menus and pickers for a day or a time."
 ---
 
 import Demo from '../../../components/Demo.astro';
+import Recording from '../../../components/Recording.astro';
 
 `@sveltynx/dialogs` opens the phone's own dialogs. Each is a function that gives a promise, so you ask and then go on with the answer.
 
@@ -39,6 +40,8 @@ const choice = await alert('Save the changes?', 'You changed this note.', [
 A button without `text` is "OK" or "Cancel", on the phone in the user's language. A button with the style `cancel` gives `null`. An alert with several buttons and no `cancel` can only be closed with one of them.
 
 `confirm(title, message, { ok, cancel, destructive })` is the same with two buttons, and gives `true` or `false`.
+
+<Recording name="dialog" caption="An alert with three buttons, from the notes example" />
 
 ## An action sheet
 
@@ -100,6 +103,8 @@ fromLocalText('2026-12-24'); // the start of that day, here
 ```
 
 When the clocks go forward, an hour does not exist. Choose 02:30 on that night and you get 03:30. When they go back, an hour comes twice, and you get the first.
+
+<Recording name="dialogs" caption="The checks of examples/native open each kind of dialog in turn" />
 
 ## Colors
 

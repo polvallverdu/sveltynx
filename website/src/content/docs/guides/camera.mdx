@@ -4,6 +4,7 @@ description: Show the camera in a page and read QR codes and barcodes, on the ph
 ---
 
 import { Aside } from '@astrojs/starlight/components';
+import Recording from '../../../components/Recording.astro';
 
 `@sveltynx/camera` has the names of [`expo-camera`](https://docs.expo.dev/versions/latest/sdk/camera/). It shows the camera, reads codes, takes photos and records videos, and hands each picture to your own Kotlin or Swift if you want.
 
@@ -33,6 +34,8 @@ bun run android
 ```
 
 Give the view a size. It shows the middle of the picture, as large as it fits.
+
+<Recording name="camera" caption="The camera in a page, with the emulator's pretend scene, while the checks take a photo" />
 
 ## Props
 

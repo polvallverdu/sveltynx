@@ -19,6 +19,10 @@
 	--sl-color-accent-low: var(--sx-ember-950);
 	--sl-color-accent: var(--sx-ember-500);
 	--sl-color-accent-high: var(--sx-ember-300);
+	/* Asides of type caution. */
+	--sl-color-orange-low: #2a1306;
+	--sl-color-orange: var(--sx-ember-500);
+	--sl-color-orange-high: var(--sx-ember-300);
 
 	--sl-color-text: var(--sx-text);
 	--sl-color-text-accent: var(--sx-link);
@@ -54,6 +58,9 @@
 	--sl-color-accent-low: var(--sx-ember-100);
 	--sl-color-accent: var(--sx-ember-700);
 	--sl-color-accent-high: var(--sx-ember-800);
+	--sl-color-orange-low: var(--sx-ember-50);
+	--sl-color-orange: var(--sx-ember-600);
+	--sl-color-orange-high: var(--sx-ember-800);
 	--sl-color-text-accent: var(--sx-link);
 	--sl-color-backdrop-overlay: rgba(255, 255, 255, 0.6);
 }

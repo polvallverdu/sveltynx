@@ -48,6 +48,13 @@ open_link() {
 	"$adb" shell am start -W -a android.intent.action.VIEW -d "$1" >/dev/null
 }
 
+# Starts the app again on a screen, scrolled to its top, and waits for it to draw.
+fresh() {
+	"$adb" shell am force-stop "$1"
+	open_link "$2"
+	sleep 2.5
+}
+
 restart() {
 	"$adb" shell am force-stop "$1"
 	"$adb" shell monkey -p "$1" -c android.intent.category.LAUNCHER 1 >/dev/null 2>&1
@@ -107,15 +114,17 @@ record() {
 encode() {
 	ffmpeg -loglevel error -y -i "$1" -an -vf "fps=30,scale=360:-2:flags=lanczos" \
 		-c:v libx264 -preset slow -crf 30 -pix_fmt yuv420p -movflags +faststart "$2.mp4"
-	ffmpeg -loglevel error -y -ss 1.2 -i "$2.mp4" -frames:v 1 -q:v 6 "$2.jpg"
+	# The poster is a frame 60% of the way in, when the screen has drawn.
+	local length
+	length="$(ffprobe -v error -show_entries format=duration -of csv=p=0 "$2.mp4")"
+	ffmpeg -loglevel error -y -ss "$(python3 -c "print($length * 0.6)")" -i "$2.mp4" -frames:v 1 -q:v 6 "$2.jpg"
 	echo "  $(du -k "$2.mp4" | cut -f1) kB  $2.mp4"
 }
 
 # --- The clips. Each is short, and shows one thing. ---
 
 clip_components() {
-	open_link "sveltynx-notes://components"
-	wait_for 2.5
+	fresh "$notes_id" "sveltynx-notes://components"
 	scroll 1900 900 1400
 	wait_for 1
 	scroll 1900 700 1400
@@ -125,39 +134,35 @@ clip_components() {
 }
 
 clip_dialog() {
-	open_link "sveltynx-notes://components"
-	wait_for 2.5
-	tap_text "Show dialog"
-	wait_for 1.8
-	tap_text "Save"
-	wait_for 1.2
+	fresh "$notes_id" "sveltynx-notes://components"
+	tap 632 600 # Show dialog
+	wait_for 2.2
+	back
+	wait_for 1
 }
 
 clip_drawer() {
-	open_link "sveltynx-notes://components"
-	wait_for 2.5
-	tap_text "Open drawer"
+	fresh "$notes_id" "sveltynx-notes://components"
+	tap 237 600 # Open drawer
 	wait_for 1.8
 	back
 	wait_for 1.2
 }
 
 clip_dialogs() {
-	open_link "sveltynx-modules://dialogs"
-	wait_for 3
-	tap_text "Born"
+	fresh "$native_id" "sveltynx-modules://dialogs"
 	wait_for 2
-	back
-	wait_for 1
+	scroll 1800 1000 1200
+	wait_for 2
 }
 
 clip_camera() {
-	open_link "sveltynx-modules://camera-capture"
+	fresh "$native_id" "sveltynx-modules://camera-capture"
 	wait_for 5
 }
 
 clip_video() {
-	open_link "sveltynx-modules://video"
+	fresh "$native_id" "sveltynx-modules://video"
 	wait_for 7
 }
 

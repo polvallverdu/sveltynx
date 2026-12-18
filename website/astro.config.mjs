@@ -82,7 +82,7 @@ export default defineConfig({
 				{
 					label: "Native modules",
 					items: [
-						"guides/native-modules",
+						{ label: "All of them, and your own", slug: "guides/native-modules" },
 						"guides/sign-in",
 						"guides/camera",
 						"guides/video",
