@@ -93,11 +93,20 @@ class ControlView : public lynx::pub::LynxNativeView {
             const NSRect clip = clipped ? NSMakeRect(params.GetProperty("left").Number(),
                 params.GetProperty("top").Number(), params.GetProperty("width").Number(),
                 params.GetProperty("height").Number()) : NSZeroRect;
+            const bool hidden = params.GetProperty("hidden").Bool();
+            const bool has_frame = params.HasProperty("frame");
+            const auto measured = params.GetProperty("frame");
+            const NSRect frame = has_frame ? NSMakeRect(measured.GetProperty("left").Number(),
+                measured.GetProperty("top").Number(), measured.GetProperty("width").Number(),
+                measured.GetProperty("height").Number()) : NSZeroRect;
             OnMain(^{
                 scroll_ = NSMakePoint(x, y);
                 has_geometry_ = true;
                 has_clip_ = clipped;
                 clip_ = clip;
+                has_measured_frame_ = has_frame;
+                measured_frame_ = frame;
+                hidden_ = hidden;
                 UpdateFrame();
             });
             reply(kSuccess, lynx::pub::LynxValue(lynx::pub::LynxValue::kCreateAsNullTag));
@@ -132,10 +141,11 @@ class ControlView : public lynx::pub::LynxNativeView {
         }
         if (clip_view_.superview != parent) [parent addSubview:clip_view_];
 
-        const NSRect frame = NSOffsetRect(layout_, -scroll_.x, -scroll_.y);
+        const NSRect frame = NSOffsetRect(has_measured_frame_ ? measured_frame_ : layout_,
+                                         -scroll_.x, -scroll_.y);
         const NSRect viewport = NSMakeRect(0, 0, NSWidth(parent.bounds), NSHeight(parent.bounds));
         const NSRect clip = has_clip_ ? NSIntersectionRect(viewport, clip_) : viewport;
-        clip_view_.hidden = NSIsEmptyRect(NSIntersectionRect(clip, frame));
+        clip_view_.hidden = hidden_ || NSIsEmptyRect(NSIntersectionRect(clip, frame));
         const CGFloat y = parent.isFlipped ? NSMinY(clip) : NSHeight(viewport) - NSMaxY(clip);
         clip_view_.frame = NSMakeRect(NSMinX(clip), y, NSWidth(clip), NSHeight(clip));
         control.frame = NSOffsetRect(frame, -NSMinX(clip), -NSMinY(clip));
@@ -145,10 +155,13 @@ class ControlView : public lynx::pub::LynxNativeView {
     SveltynxControlClipView* clip_view_ = nil;
     NSRect layout_ = NSZeroRect;
     NSRect clip_ = NSZeroRect;
+    NSRect measured_frame_ = NSZeroRect;
     NSPoint scroll_ = NSZeroPoint;
     bool has_layout_ = false;
     bool has_geometry_ = false;
     bool has_clip_ = false;
+    bool has_measured_frame_ = false;
+    bool hidden_ = false;
 };
 
 class Button final : public ControlView {

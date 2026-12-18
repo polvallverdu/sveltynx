@@ -22,7 +22,7 @@ export function setPage(page: NativeElement): LynxNode {
 	root = new LynxNode("element", "page", page);
 	const controls = startProps().desktopElements;
 	desktopOverlays = controls?.length
-		? new DesktopOverlays(new Set(controls), root, (node) => updateListener(node, "scroll"))
+		? new DesktopOverlays(new Set(controls), root, trackDesktopViewport)
 		: undefined;
 	return root;
 }
@@ -98,6 +98,7 @@ function createList(): LynxNode {
 			const native = nativeOf(item);
 			const sign = __GetElementUniqueID(native);
 			items.set(sign, item);
+			desktopOverlays?.listRow(item, true);
 			const itemKey = item.attributes?.get("item-key");
 			__FlushElementTree(native, {
 				triggerLayout: true,
@@ -110,7 +111,13 @@ function createList(): LynxNode {
 		},
 		(_, __, sign) => {
 			const item = items.get(sign);
-			if (item) target.deref()?.rows?.release(item);
+			if (item) {
+				target.deref()?.rows?.release(item);
+				if (desktopOverlays) {
+					desktopOverlays.listRow(item, false);
+					scheduleFlush();
+				}
+			}
 		},
 	);
 	const node = new LynxNode("element", "list", native);
@@ -241,8 +248,9 @@ function updateListener(element: LynxNode, source: string): void {
 	// A form has no such event on the phone. `submit()` calls its handlers.
 	if (source === "submit") return;
 	const { type, name } = parseEvent(source);
-	const observeScroll =
-		type === "bindEvent" && name === "scroll" && desktopOverlays?.tracks(element);
+	const isTracked = type === "bindEvent" && desktopOverlays?.tracks(element);
+	const observeScroll = isTracked && name === "scroll";
+	const observeListIdle = isTracked && name === "scrollstatechange" && element.data === "list";
 	// The engine never frees an element whose listener leads back to it, and handlers usually do.
 	const target = new WeakRef(element);
 	// Lynx keeps one listener per event, where Svelte may add several (a spread and an attribute).
@@ -250,18 +258,40 @@ function updateListener(element: LynxNode, source: string): void {
 		nativeOf(element),
 		type,
 		name,
-		observeScroll || element.listeners?.get(source)?.size || hasDefault(element, source)
+		observeScroll ||
+			observeListIdle ||
+			element.listeners?.get(source)?.size ||
+			hasDefault(element, source)
 			? {
 					type: "worklet",
 					value: (event) => {
 						const node = target.deref();
 						if (!node) return;
 						if (observeScroll) desktopOverlays?.scroll(node, event.detail);
+						if (observeListIdle && event.detail?.state === 1) desktopOverlays?.listSettled(node);
 						dispatch(node, source, event);
 					},
 				}
 			: undefined,
 	);
+}
+
+function trackDesktopViewport(node: LynxNode): void {
+	const listen = (event: string) => {
+		const authored = node.listeners?.get(`bind${event}`)?.size;
+		updateListener(node, authored ? `bind${event}` : event);
+	};
+	listen("scroll");
+	if (node.data !== "list") return;
+	listen("scrollstatechange");
+	if (!node.attributes?.has("scroll-event-throttle")) {
+		__SetAttribute(
+			nativeOf(node),
+			"scroll-event-throttle",
+			desktopOverlays?.tracks(node) ? 16 : null,
+		);
+		scheduleFlush();
+	}
 }
 
 function dispatch(node: LynxNode, source: string, event: LynxEventObject): void {

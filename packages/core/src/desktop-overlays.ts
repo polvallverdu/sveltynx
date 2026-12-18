@@ -3,11 +3,14 @@ import type { LynxNode } from "./node.js";
 type Rect = { left: number; top: number; width: number; height: number };
 
 type Viewport = {
+	list: boolean;
 	x: number;
 	y: number;
 	bounds?: Rect;
 	listening: boolean;
 };
+
+type Control = { viewports: Viewport[]; hidden: boolean; frame?: Rect };
 
 function intersect(a: Rect, b: Rect): Rect {
 	const left = Math.max(a.left, b.left);
@@ -20,11 +23,12 @@ function intersect(a: Rect, b: Rect): Rect {
 	};
 }
 
-/** AppKit controls are siblings of the Clay surface in the window. Clay supplies their layout
- * frames in document coordinates and does not move them when a scroll view's content moves. */
+/** AppKit controls are siblings of the Clay surface in the window. Scroll views supply
+ * document coordinates. Virtual lists report current window coordinates for their rows. */
 export class DesktopOverlays {
 	private readonly viewports = new Map<LynxNode, Viewport>();
-	private readonly controls = new Map<LynxNode, Viewport[]>();
+	private controls = new Map<LynxNode, Control>();
+	private readonly activeRows = new WeakSet<LynxNode>();
 	private readonly previous = new WeakMap<LynxNode, string>();
 	private structureChanged = true;
 	private queued = false;
@@ -39,6 +43,12 @@ export class DesktopOverlays {
 		this.structureChanged = true;
 	}
 
+	listRow(node: LynxNode, active: boolean): void {
+		if (active) this.activeRows.add(node);
+		else this.activeRows.delete(node);
+		this.invalidateTree();
+	}
+
 	tracks(node: LynxNode): boolean {
 		return this.viewports.has(node);
 	}
@@ -47,11 +57,21 @@ export class DesktopOverlays {
 		const viewport = this.viewports.get(node);
 		const x = detail?.scrollLeft;
 		const y = detail?.scrollTop;
-		if (!viewport || typeof x !== "number" || typeof y !== "number") return;
+		if (!viewport) return;
+		if (viewport.list) {
+			this.measure(viewport);
+			return;
+		}
+		if (typeof x !== "number" || typeof y !== "number") return;
 		viewport.listening = true;
 		viewport.x = x;
 		viewport.y = y;
 		this.schedule();
+	}
+
+	listSettled(node: LynxNode): void {
+		const viewport = this.viewports.get(node);
+		if (viewport?.list) this.measure(viewport);
 	}
 
 	afterLayout(): void {
@@ -59,35 +79,68 @@ export class DesktopOverlays {
 			this.structureChanged = false;
 			this.scan();
 		}
-		for (const [node, viewport] of this.viewports) {
-			void node.invoke("boundingClientRect").then(
-				(value) => {
-					viewport.bounds = value as Rect;
-					this.schedule();
-				},
-				() => {},
-			);
-		}
+		this.measure();
 		this.schedule();
+	}
+
+	private measure(scrolledList?: Viewport): void {
+		let requested = false;
+		const read = (node: LynxNode, update: (bounds: Rect) => void) => {
+			if (!node.native) return;
+			__InvokeUIMethod(node.native, "boundingClientRect", {}, ({ code, data }) => {
+				if (code === 0 && data) {
+					update(data as Rect);
+					this.schedule();
+				}
+			});
+			requested = true;
+		};
+		const nested = new Set<Viewport>();
+		for (const [node, control] of this.controls) {
+			if (control.hidden) continue;
+			const index = scrolledList ? control.viewports.indexOf(scrolledList) : -1;
+			if (index !== -1) {
+				for (const viewport of control.viewports.slice(index + 1)) nested.add(viewport);
+			}
+			if (scrolledList ? index !== -1 : control.viewports.some(({ list }) => list))
+				read(node, (frame) => {
+					control.frame = frame;
+				});
+		}
+		for (const [node, viewport] of this.viewports) {
+			if (!scrolledList || nested.has(viewport))
+				read(node, (bounds) => {
+					viewport.bounds = bounds;
+				});
+		}
+		if (requested) __FlushElementTree();
 	}
 
 	private scan(): void {
 		const seen = new Set<LynxNode>();
-		this.controls.clear();
-		const visit = (node: LynxNode, parents: LynxNode[]) => {
+		const previous = this.controls;
+		this.controls = new Map();
+		const visit = (node: LynxNode, parents: LynxNode[], hidden: boolean) => {
+			const recycled =
+				hidden ||
+				(node.data === "list-item" &&
+					parents.some((parent) => parent.data === "list") &&
+					!this.activeRows.has(node));
 			if (this.tags.has(node.data)) {
-				this.controls.set(
-					node,
-					parents.map((parent) => {
+				this.controls.set(node, {
+					hidden: recycled,
+					frame: recycled ? undefined : previous.get(node)?.frame,
+					viewports: parents.map((parent) => {
 						seen.add(parent);
 						return this.viewport(parent);
 					}),
-				);
+				});
 			}
-			const next = node.data === "scroll-view" ? [...parents, node] : parents;
-			for (let child = node.first; child; child = child.next) visit(child, next);
+			const scrolls = node.data === "scroll-view" || node.data === "list";
+			const next = scrolls ? [...parents, node] : parents;
+			for (let child = node.first; child; child = child.next) visit(child, next, recycled);
 		};
-		visit(this.root, []);
+		visit(this.root, [], false);
 		for (const node of this.viewports.keys()) {
 			if (seen.has(node)) continue;
 			this.viewports.delete(node);
@@ -98,9 +151,10 @@ export class DesktopOverlays {
 	private viewport(node: LynxNode): Viewport {
 		const current = this.viewports.get(node);
 		if (current) return current;
-		const viewport: Viewport = { x: 0, y: 0, listening: false };
+		const viewport: Viewport = { list: node.data === "list", x: 0, y: 0, listening: false };
 		this.viewports.set(node, viewport);
 		this.listen(node);
+		if (viewport.list) return viewport;
 		void node.invoke("getScrollInfo").then(
 			(value) => {
 				if (viewport.listening) return;
@@ -126,8 +180,12 @@ export class DesktopOverlays {
 	private apply(): void {
 		// One traversal from the outside in makes the inner viewport move with its outer scroll view.
 		let sent = false;
-		for (const [node, viewports] of this.controls) {
-			if (viewports.some(({ bounds }) => !bounds)) continue;
+		for (const [node, { viewports, frame, hidden }] of this.controls) {
+			if (
+				!hidden &&
+				(viewports.some(({ bounds }) => !bounds) || (viewports.some(({ list }) => list) && !frame))
+			)
+				continue;
 			let x = 0;
 			let y = 0;
 			let clip: Rect | undefined;
@@ -142,7 +200,7 @@ export class DesktopOverlays {
 				x += viewport.x;
 				y += viewport.y;
 			}
-			const geometry = { x, y, ...clip };
+			const geometry = { x, y, ...clip, ...(frame && { frame }), ...(hidden && { hidden }) };
 			const key = JSON.stringify(geometry);
 			if (this.previous.get(node) === key || !node.native) continue;
 			this.previous.set(node, key);
