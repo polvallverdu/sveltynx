@@ -4,8 +4,7 @@ description: A picture of a person, with their initials behind it.
 ---
 
 import { Aside } from '@astrojs/starlight/components';
-import lightShot from '../../../assets/shots/avatar-light.png';
-import darkShot from '../../../assets/shots/avatar-dark.png';
+import Demo from '../../../components/Demo.astro';
 
 A round picture of a person. Their initials show while the picture loads, and stay if it does not load.
 
@@ -17,23 +16,7 @@ import Avatar from '#lib/components/ui/Avatar.svelte';
 
 ## Example
 
-```svelte title="src/routes/+page.svelte" check="shots/avatar"
-<script lang="ts">
-	import Avatar from '#lib/components/ui/Avatar.svelte';
-</script>
-
-<view class="flex flex-row items-center gap-3 p-4">
-	<Avatar name="Ada Lovelace" src="/favicon.png" size="lg" />
-	<Avatar name="Grace Hopper" />
-	<Avatar name="Alan Turing" size="sm" />
-</view>
-```
-
-<figure>
-	<img class="only-light" src={lightShot.src} width={lightShot.width / 2} height={lightShot.height / 2} alt="Avatar in light colors" />
-	<img class="only-dark" src={darkShot.src} width={darkShot.width / 2} height={darkShot.height / 2} alt="Avatar in dark colors" />
-	<figcaption>The website version, in Chrome. Not a phone.</figcaption>
-</figure>
+<Demo name="avatar" />
 
 ## Props
 

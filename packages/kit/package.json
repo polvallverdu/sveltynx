@@ -24,6 +24,10 @@
       "types": "./dist/index.d.ts",
       "default": "./dist/index.js"
     },
+    "./to-web": {
+      "types": "./dist/to-web.d.ts",
+      "default": "./dist/to-web.js"
+    },
     "./styles": "./dist/styles.js",
     "./web-props": {
       "types": "./dist/web-props.d.ts",

@@ -1,0 +1,521 @@
+---
+/**
+ * Change a theme's colors, radius and font, and see the components change. The presets and the CSS
+ * are the ones `sveltynx theme` has, from packages/cli.
+ */
+const files = import.meta.glob<{ default: Record<string, unknown> }>(
+	"../../../packages/cli/themes/*.json",
+	{ eager: true },
+);
+const presets = Object.fromEntries(
+	Object.entries(files).map(([file, json]) => [
+		file.split("/").pop()!.replace(".json", ""),
+		json.default,
+	]),
+);
+const order = ["zinc", "orange", "blue"].filter((name) => name in presets);
+
+const groups = [
+	{ title: "Page", names: ["background", "foreground", "card", "card-foreground"] },
+	{ title: "Main color", names: ["primary", "primary-foreground", "ring"] },
+	{
+		title: "Quiet",
+		names: [
+			"secondary",
+			"secondary-foreground",
+			"muted",
+			"muted-foreground",
+			"accent",
+			"accent-foreground",
+		],
+	},
+	{
+		title: "Danger",
+		names: ["destructive", "destructive-foreground", "destructive-subtle"],
+	},
+	{ title: "Lines and glass", names: ["border", "input", "glass"] },
+];
+const fonts = [
+	{ value: "system", label: "The system's", css: "" },
+	{
+		value: "rounded",
+		label: "Rounded",
+		css: 'ui-rounded, "SF Pro Rounded", system-ui, sans-serif',
+	},
+	{ value: "serif", label: "Serif", css: 'ui-serif, "New York", Georgia, serif' },
+	{ value: "mono", label: "Monospace", css: "ui-monospace, Menlo, Consolas, monospace" },
+];
+---
+
+<div class="sx-theme not-content" data-presets={JSON.stringify(presets)} data-fonts={JSON.stringify(fonts)}>
+	<div class="sx-theme__controls">
+		<fieldset class="sx-theme__group">
+			<legend>Start from</legend>
+			<div class="sx-theme__row">
+				{
+					order.map((name) => (
+						<button type="button" class="sx-theme__chip" data-preset={name} aria-pressed="false">
+							<span class="sx-theme__swatch" style={`background:${(presets[name] as any).light.primary}`} />
+							{name}
+						</button>
+					))
+				}
+			</div>
+		</fieldset>
+
+		<fieldset class="sx-theme__group">
+			<legend>Colors for</legend>
+			<div class="sx-theme__row" role="radiogroup" aria-label="Colors for">
+				<button type="button" class="sx-theme__chip" data-scheme="light" role="radio" aria-checked="true">Light</button>
+				<button type="button" class="sx-theme__chip" data-scheme="dark" role="radio" aria-checked="false">Dark</button>
+			</div>
+		</fieldset>
+
+		<div class="sx-theme__group sx-theme__two">
+			<label>
+				<span>Radius <output data-radius-out>12</output> px</span>
+				<input type="range" min="0" max="24" step="1" value="12" data-radius />
+			</label>
+			<label>
+				<span>Font</span>
+				<select data-font>
+					{fonts.map((font) => <option value={font.value}>{font.label}</option>)}
+				</select>
+			</label>
+		</div>
+
+		{
+			groups.map((group) => (
+				<fieldset class="sx-theme__group">
+					<legend>{group.title}</legend>
+					{group.names.map((name) => (
+						<div class="sx-theme__token" data-token={name}>
+							<input type="color" aria-label={`${name}, picked`} data-pick />
+							<label>
+								<span class="sx-theme__name">{name}</span>
+								<input type="text" spellcheck="false" autocomplete="off" data-value aria-label={name} />
+							</label>
+							<span class="sx-theme__contrast" data-contrast aria-live="polite" />
+						</div>
+					))}
+				</fieldset>
+			))
+		}
+	</div>
+
+	<div class="sx-theme__preview">
+		<div class="sx-theme__frame">
+			<iframe data-src="/demos/gallery/" title="The components, in this theme" style="height: 900px"></iframe>
+		</div>
+		<div class="sx-theme__out">
+			<div class="sx-theme__out-bar">
+				<span><code>src/theme.json</code></span>
+				<button type="button" class="sx-theme__chip" data-copy>Copy</button>
+			</div>
+			<pre tabindex="0"><code data-json></code></pre>
+			<p class="sx-theme__problems" data-problems role="status"></p>
+			<p class="sx-caption">
+				Put it in <code>src/theme.json</code> and run <code>bunx sveltynx theme</code>. It writes the colors into
+				<code>src/app.css</code>. See <a href="/guides/theming/">Theming</a>.
+			</p>
+			<p class="sx-caption" data-font-note hidden>
+				A font is not part of <code>theme.json</code>. In an app, add the font's file and name it in a style, as in
+				<a href="/guides/styling/#fonts">Styling</a>. The preview uses the computer's own:
+				<code data-font-css></code>
+			</p>
+		</div>
+	</div>
+</div>
+
+<script>
+	import { type Theme, themeCss, themeProblems } from "../../../packages/cli/src/theme-css.ts";
+
+	type Scheme = "light" | "dark";
+	const root = document.querySelector<HTMLElement>(".sx-theme")!;
+	const presets = JSON.parse(root.dataset.presets!) as Record<string, Theme>;
+	const fonts = JSON.parse(root.dataset.fonts!) as { value: string; css: string }[];
+	const frame = root.querySelector<HTMLIFrameElement>("iframe")!;
+	const KEY = "sveltynx:theme-editor";
+
+	const copy = (theme: Theme): Theme => JSON.parse(JSON.stringify(theme));
+	let theme: Theme = copy(presets.zinc ?? Object.values(presets)[0]!);
+	let scheme: Scheme = document.documentElement.dataset.theme === "light" ? "light" : "dark";
+	let font = "system";
+	try {
+		const saved = JSON.parse(localStorage.getItem(KEY) ?? "null");
+		if (saved?.theme && themeProblems(saved.theme).length === 0) theme = saved.theme;
+		if (saved?.font) font = saved.font;
+	} catch {
+		// A private window may not have storage. The editor starts from zinc.
+	}
+
+	// --- Colors: "#rrggbb" and "rgba(r, g, b, a)", as the components take them. ---
+	function parse(value: string): [number, number, number, number] | undefined {
+		const hex = value.trim().match(/^#([0-9a-f]{3,8})$/i)?.[1];
+		if (hex) {
+			const full = hex.length <= 4 ? [...hex].map((c) => c + c).join("") : hex;
+			const n = (i: number) => parseInt(full.slice(i, i + 2), 16);
+			return [n(0), n(2), n(4), full.length === 8 ? n(6) / 255 : 1];
+		}
+		const rgb = value.match(/^rgba?\(([\d\s.,]+)\)$/i)?.[1]?.split(",").map(Number);
+		if (rgb && rgb.length >= 3) return [rgb[0]!, rgb[1]!, rgb[2]!, rgb[3] ?? 1];
+		return undefined;
+	}
+	const toHex = ([r, g, b]: number[]) =>
+		`#${[r, g, b].map((c) => Math.round(c!).toString(16).padStart(2, "0")).join("")}`;
+	const luminance = ([r, g, b]: number[]) => {
+		const lin = (c: number) => {
+			const s = c / 255;
+			return s <= 0.03928 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4;
+		};
+		return 0.2126 * lin(r!) + 0.7152 * lin(g!) + 0.0722 * lin(b!);
+	};
+	/** A translucent color, laid on what is under it. */
+	const over = (top: number[], under: number[]) =>
+		[0, 1, 2].map((i) => top[i]! * top[3]! + under[i]! * (1 - top[3]!));
+	function contrast(text: string, back: string, page: string): number | undefined {
+		const [t, b, p] = [parse(text), parse(back), parse(page)];
+		if (!t || !b || !p) return undefined;
+		const behind = over(b, p);
+		const [l1, l2] = [luminance(over(t, behind)), luminance(behind)].sort((x, y) => y - x);
+		return (l1! + 0.05) / (l2! + 0.05);
+	}
+	/** Which background each text color is read on. */
+	const readOn: Record<string, string> = {
+		foreground: "background",
+		"card-foreground": "card",
+		"primary-foreground": "primary",
+		"secondary-foreground": "secondary",
+		"muted-foreground": "background",
+		"accent-foreground": "accent",
+		"destructive-foreground": "destructive",
+	};
+
+	// --- Drawing the controls from the theme. ---
+	const rows = [...root.querySelectorAll<HTMLElement>("[data-token]")];
+	function render() {
+		const values = theme[scheme];
+		for (const row of rows) {
+			const name = row.dataset.token!;
+			const value = values[name] ?? "";
+			const text = row.querySelector<HTMLInputElement>("[data-value]")!;
+			const pick = row.querySelector<HTMLInputElement>("[data-pick]")!;
+			if (document.activeElement !== text) text.value = value;
+			const parsed = parse(value);
+			text.setAttribute("aria-invalid", String(!parsed));
+			if (parsed) pick.value = toHex(parsed);
+			const out = row.querySelector<HTMLElement>("[data-contrast]")!;
+			const back = readOn[name];
+			const ratio = back ? contrast(value, values[back] ?? "", values.background ?? "") : undefined;
+			out.textContent = ratio ? `${ratio.toFixed(1)}:1` : "";
+			out.dataset.level = ratio ? (ratio >= 4.5 ? "good" : ratio >= 3 ? "large" : "poor") : "";
+			out.title = ratio
+				? `On ${back}: ${ratio >= 4.5 ? "fine for all text" : ratio >= 3 ? "only for large text" : "too faint to read"}`
+				: "";
+		}
+		for (const button of root.querySelectorAll<HTMLElement>("[data-scheme]")) {
+			button.setAttribute("aria-checked", String(button.dataset.scheme === scheme));
+		}
+		for (const button of root.querySelectorAll<HTMLElement>("[data-preset]")) {
+			const same = JSON.stringify(presets[button.dataset.preset!]) === JSON.stringify(theme);
+			button.setAttribute("aria-pressed", String(same));
+		}
+		root.querySelector<HTMLInputElement>("[data-radius]")!.value = String(theme.radius);
+		root.querySelector<HTMLOutputElement>("[data-radius-out]")!.value = String(theme.radius);
+		root.querySelector<HTMLSelectElement>("[data-font]")!.value = font;
+		const fontCss = fonts.find((one) => one.value === font)?.css ?? "";
+		root.querySelector<HTMLElement>("[data-font-note]")!.hidden = !fontCss;
+		root.querySelector<HTMLElement>("[data-font-css]")!.textContent = `font-family: ${fontCss};`;
+
+		const { name: _name, ...rest } = theme;
+		root.querySelector<HTMLElement>("[data-json]")!.textContent = JSON.stringify(
+			{ name: "custom", ...rest },
+			null,
+			2,
+		);
+		const problems = themeProblems(theme);
+		root.querySelector<HTMLElement>("[data-problems]")!.textContent = problems.length
+			? `To fix: ${problems.join("; ")}.`
+			: "";
+		send();
+		try {
+			localStorage.setItem(KEY, JSON.stringify({ theme, font }));
+		} catch {
+			// Nothing is remembered in a private window.
+		}
+	}
+
+	// --- The preview. ---
+	function send() {
+		const fontCss = fonts.find((one) => one.value === font)?.css;
+		const css = themeCss(theme) + (fontCss ? `\n:root, x-text, input, textarea { font-family: ${fontCss}; }` : "");
+		frame.contentWindow?.postMessage({ type: "sveltynx:theme", css }, location.origin);
+		frame.contentWindow?.postMessage({ type: "sveltynx:scheme", scheme }, location.origin);
+	}
+	addEventListener("message", (event) => {
+		if (event.origin !== location.origin || event.source !== frame.contentWindow) return;
+		if (event.data?.type === "sveltynx:ready") send();
+		if (event.data?.type === "sveltynx:height") frame.style.height = `${event.data.height}px`;
+	});
+	frame.src = `${frame.dataset.src}?scheme=${scheme}`;
+
+	// --- Changes. ---
+	for (const row of rows) {
+		const name = row.dataset.token!;
+		const text = row.querySelector<HTMLInputElement>("[data-value]")!;
+		const pick = row.querySelector<HTMLInputElement>("[data-pick]")!;
+		text.addEventListener("input", () => {
+			theme[scheme][name] = text.value.trim();
+			render();
+		});
+		pick.addEventListener("input", () => {
+			// A translucent color keeps its alpha.
+			const alpha = parse(theme[scheme][name] ?? "")?.[3] ?? 1;
+			const [r, g, b] = parse(pick.value)!;
+			theme[scheme][name] = alpha < 1 ? `rgba(${r}, ${g}, ${b}, ${alpha})` : pick.value;
+			render();
+		});
+	}
+	for (const button of root.querySelectorAll<HTMLElement>("[data-preset]")) {
+		button.addEventListener("click", () => {
+			theme = copy(presets[button.dataset.preset!]!);
+			render();
+		});
+	}
+	for (const button of root.querySelectorAll<HTMLElement>("[data-scheme]")) {
+		button.addEventListener("click", () => {
+			scheme = button.dataset.scheme as Scheme;
+			render();
+		});
+	}
+	root.querySelector<HTMLInputElement>("[data-radius]")!.addEventListener("input", (event) => {
+		theme.radius = Number((event.target as HTMLInputElement).value);
+		render();
+	});
+	root.querySelector<HTMLSelectElement>("[data-font]")!.addEventListener("change", (event) => {
+		font = (event.target as HTMLSelectElement).value;
+		render();
+	});
+	const copyButton = root.querySelector<HTMLButtonElement>("[data-copy]")!;
+	copyButton.addEventListener("click", async () => {
+		const text = root.querySelector<HTMLElement>("[data-json]")!.textContent ?? "";
+		try {
+			await navigator.clipboard.writeText(`${text}\n`);
+			copyButton.textContent = "Copied";
+		} catch {
+			copyButton.textContent = "Select and copy it";
+		}
+		setTimeout(() => (copyButton.textContent = "Copy"), 1600);
+	});
+
+	render();
+</script>
+
+<style is:global>
+	.sx-theme {
+		display: grid;
+		grid-template-columns: minmax(0, 1fr);
+		gap: var(--sx-space-6);
+		margin-top: var(--sx-space-6);
+	}
+	@media (min-width: 60rem) {
+		.sx-theme {
+			grid-template-columns: minmax(18rem, 22rem) minmax(0, 1fr);
+			align-items: start;
+		}
+		.sx-theme__preview {
+			position: sticky;
+			top: calc(var(--sl-nav-height) + var(--sx-space-4));
+			max-height: calc(100vh - var(--sl-nav-height) - var(--sx-space-8));
+			overflow: auto;
+		}
+	}
+	.sx-theme__controls {
+		display: flex;
+		flex-direction: column;
+		gap: var(--sx-space-4);
+	}
+	.sx-theme__group {
+		border: 1px solid var(--sx-border);
+		border-radius: var(--sx-radius-xl);
+		background: var(--sx-card);
+		padding: var(--sx-space-3) var(--sx-space-4) var(--sx-space-4);
+		margin: 0;
+		display: flex;
+		flex-direction: column;
+		gap: var(--sx-space-2);
+	}
+	.sx-theme__group legend {
+		padding-inline: var(--sx-space-1);
+		font-size: var(--sl-text-xs);
+		font-weight: 650;
+		color: var(--sx-fg);
+		text-transform: uppercase;
+		letter-spacing: 0.04em;
+	}
+	.sx-theme__row {
+		display: flex;
+		flex-wrap: wrap;
+		gap: var(--sx-space-2);
+	}
+	.sx-theme__two {
+		display: grid;
+		grid-template-columns: 1fr 1fr;
+		gap: var(--sx-space-4);
+	}
+	.sx-theme__two label {
+		display: flex;
+		flex-direction: column;
+		gap: var(--sx-space-2);
+		font-size: var(--sl-text-sm);
+		color: var(--sx-fg);
+	}
+	.sx-theme__two input[type="range"] {
+		accent-color: var(--sx-primary);
+	}
+	.sx-theme select,
+	.sx-theme input[type="text"] {
+		height: 2.25rem;
+		border: 1px solid var(--sx-border);
+		border-radius: var(--sx-radius-sm);
+		background: var(--sx-bg);
+		color: var(--sx-fg);
+		font: inherit;
+		font-size: var(--sl-text-sm);
+		padding-inline: var(--sx-space-2);
+	}
+	.sx-theme__chip {
+		display: inline-flex;
+		align-items: center;
+		gap: var(--sx-space-2);
+		height: 2rem;
+		padding-inline: var(--sx-space-3);
+		border: 1px solid var(--sx-border);
+		border-radius: var(--sx-radius-full);
+		background: var(--sx-bg);
+		color: var(--sx-fg);
+		font: inherit;
+		font-size: var(--sl-text-sm);
+		font-weight: 550;
+		text-transform: capitalize;
+		cursor: pointer;
+	}
+	.sx-theme__chip:hover {
+		border-color: var(--sx-border-strong);
+	}
+	.sx-theme__chip[aria-pressed="true"],
+	.sx-theme__chip[aria-checked="true"] {
+		border-color: var(--sx-primary);
+		background: var(--sx-primary-soft);
+		color: var(--sx-link);
+	}
+	.sx-theme__swatch {
+		width: 0.75rem;
+		height: 0.75rem;
+		border-radius: var(--sx-radius-full);
+		box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.15);
+	}
+	.sx-theme__token {
+		display: grid;
+		grid-template-columns: 2.25rem minmax(0, 1fr) 3.5rem;
+		align-items: end;
+		gap: var(--sx-space-2);
+	}
+	.sx-theme__token label {
+		display: flex;
+		flex-direction: column;
+		gap: 2px;
+		min-width: 0;
+	}
+	.sx-theme__token input[type="text"] {
+		width: 100%;
+		font-family: var(--sx-font-mono);
+		font-size: var(--sl-text-xs);
+	}
+	.sx-theme__token input[aria-invalid="true"] {
+		border-color: #dc2626;
+	}
+	.sx-theme__token input[type="color"] {
+		width: 2.25rem;
+		height: 2.25rem;
+		padding: 2px;
+		border: 1px solid var(--sx-border);
+		border-radius: var(--sx-radius-sm);
+		background: var(--sx-bg);
+		cursor: pointer;
+	}
+	.sx-theme__name {
+		font-size: var(--sl-text-xs);
+		color: var(--sx-muted-fg);
+	}
+	.sx-theme__contrast {
+		font-size: var(--sl-text-2xs);
+		font-variant-numeric: tabular-nums;
+		text-align: end;
+		padding-bottom: 0.6rem;
+	}
+	.sx-theme__contrast[data-level="good"] {
+		color: var(--sx-muted-fg);
+	}
+	.sx-theme__contrast[data-level="large"],
+	.sx-theme__contrast[data-level="poor"] {
+		color: var(--sx-link);
+		font-weight: 650;
+	}
+	.sx-theme__contrast[data-level="poor"]::before {
+		content: "⚠ ";
+	}
+	.sx-theme__frame {
+		border: 1px solid var(--sx-border);
+		border-radius: var(--sx-radius-xl);
+		background-color: var(--sx-stage);
+		background-image: radial-gradient(var(--sx-stage-dot) 1px, transparent 1px);
+		background-size: 16px 16px;
+		padding: var(--sx-space-4);
+	}
+	.sx-theme__frame iframe {
+		display: block;
+		width: 100%;
+		max-width: 26rem;
+		margin-inline: auto;
+		border: 1px solid var(--sx-border);
+		border-radius: var(--sx-radius-2xl);
+		box-shadow: var(--sx-shadow);
+		background: var(--sx-bg);
+	}
+	.sx-theme__out {
+		margin-top: var(--sx-space-4);
+	}
+	.sx-theme__out-bar {
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		padding: var(--sx-space-2) var(--sx-space-3);
+		border: 1px solid var(--sx-border);
+		border-bottom: 0;
+		border-radius: var(--sx-radius-lg) var(--sx-radius-lg) 0 0;
+		background: var(--sx-code-bar);
+		font-size: var(--sl-text-sm);
+	}
+	.sx-theme__out pre {
+		margin: 0;
+		max-height: 20rem;
+		overflow: auto;
+		padding: var(--sx-space-3) var(--sx-space-4);
+		border: 1px solid var(--sx-border);
+		border-radius: 0 0 var(--sx-radius-lg) var(--sx-radius-lg);
+		background: var(--sx-code-bg);
+		font-family: var(--sx-font-mono);
+		font-size: var(--sl-text-xs);
+		line-height: 1.6;
+		color: var(--sx-fg);
+	}
+	.sx-theme__problems:empty {
+		display: none;
+	}
+	.sx-theme__problems {
+		margin-top: var(--sx-space-2);
+		font-size: var(--sl-text-sm);
+		color: var(--sx-link);
+	}
+</style>

@@ -4,8 +4,7 @@ description: A number with a button to lower it and a button to raise it.
 ---
 
 import { Aside } from '@astrojs/starlight/components';
-import lightShot from '../../../assets/shots/stepper-light.png';
-import darkShot from '../../../assets/shots/stepper-dark.png';
+import Demo from '../../../components/Demo.astro';
 
 A number with a minus and a plus, for a small count such as a quantity.
 
@@ -17,25 +16,7 @@ import Stepper from '#lib/components/ui/Stepper.svelte';
 
 ## Example
 
-```svelte title="src/routes/+page.svelte" check="shots/stepper"
-<script lang="ts">
-	import Stepper from '#lib/components/ui/Stepper.svelte';
-
-	let quantity = $state(2);
-	let rating = $state(3.5);
-</script>
-
-<view class="flex flex-col gap-4 p-4">
-	<Stepper label="Quantity" name="quantity" min={0} max={10} bind:value={quantity} />
-	<Stepper label="Rating" min={0} max={5} step={0.5} bind:value={rating} />
-</view>
-```
-
-<figure>
-	<img class="only-light" src={lightShot.src} width={lightShot.width / 2} height={lightShot.height / 2} alt="Stepper in light colors" />
-	<img class="only-dark" src={darkShot.src} width={darkShot.width / 2} height={darkShot.height / 2} alt="Stepper in dark colors" />
-	<figcaption>The website version, in Chrome. Not a phone.</figcaption>
-</figure>
+<Demo name="stepper" />
 
 ## Props
 

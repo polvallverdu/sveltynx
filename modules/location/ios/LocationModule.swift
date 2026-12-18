@@ -18,8 +18,29 @@ final class LocationModule: NativeModule {
 		asyncFunction("requestMotionPermissions") { _ in await Self.requestMotionPermission() }
 		asyncFunction("status") { _ in
 			// On the main thread iOS complains that it can be slow.
-			["locationServicesEnabled": CLLocationManager.locationServicesEnabled(), "backgroundModeEnabled": false]
+			["locationServicesEnabled": CLLocationManager.locationServicesEnabled(), "backgroundModeEnabled": LocationTasks.hasBackgroundMode]
 		}
+		asyncFunction("startUpdates") { args in
+			try Self.needPosition()
+			let (name, options) = (try args.string(0), try args.options(1).plain)
+			await MainActor.run { LocationTasks.start(name, type: "location", options: options) }
+			return nil
+		}
+		asyncFunction("stopUpdates") { args in try await Self.stop(try args.string(0), "location") }
+		asyncFunction("hasStarted") { args in Tasks.find(try args.string(0))?.type == (try args.string(1)) }
+		asyncFunction("startGeofencing") { args in
+			try Self.needPosition()
+			let name = try args.string(0)
+			let regions = try args.options(1).list("regions").plain.map { region in
+				var values = region as? [String: Any] ?? [:]
+				// Each region keeps its name, so the task can tell them apart.
+				if values["identifier"] as? String == nil { values["identifier"] = UUID().uuidString }
+				return values
+			}
+			await MainActor.run { LocationTasks.start(name, type: "geofencing", options: ["regions": regions]) }
+			return nil
+		}
+		asyncFunction("stopGeofencing") { args in try await Self.stop(try args.string(0), "geofencing") }
 		asyncFunction("current") { args in
 			try Self.needPosition()
 			let accuracy = try args.options(0).intOrNil("accuracy")
@@ -171,6 +192,16 @@ final class LocationModule: NativeModule {
 		return motionPermission()
 	}
 
+	private static func stop(_ name: String, _ type: String) async throws -> Any? {
+		guard let task = Tasks.find(name) else { return nil }
+		guard task.type == type else { throw ModuleError("ERR_TASK_TYPE", "The task \(name) is not a \(type) task") }
+		await MainActor.run { Tasks.unregister(name) }
+		return nil
+	}
+
+	/// Starts the tasks that follow the phone, also when iOS launched the app for a place.
+	override class func onLaunch() { LocationTasks.launch() }
+
 	private static func needPermission() throws {
 		if permission(CLLocationManager())["granted"] as? Bool == true { return }
 		throw ModuleError("ERR_LOCATION_UNAUTHORIZED", "Not authorized to use location services")
@@ -186,7 +217,7 @@ final class LocationModule: NativeModule {
 	}
 
 	/// The numbers of `LocationAccuracy` in `types.ts`.
-	private static func accuracy(_ number: Int?) -> CLLocationAccuracy {
+	static func accuracy(_ number: Int?) -> CLLocationAccuracy {
 		switch number {
 		case 1: return kCLLocationAccuracyThreeKilometers
 		case 2: return kCLLocationAccuracyKilometer
@@ -197,7 +228,7 @@ final class LocationModule: NativeModule {
 		}
 	}
 
-	fileprivate static func export(_ location: CLLocation) -> [String: Any] {
+	static func export(_ location: CLLocation) -> [String: Any] {
 		// Below 0 is how iOS says that it does not know.
 		let known = { (value: Double, sign: Double) -> Double? in sign < 0 ? nil : value }
 		return [

@@ -11,16 +11,27 @@ enum Assets {
 	/// A file of the bundle on the screen.
 	static func file(_ name: String) -> URL { Updates.shared?.file(name) ?? folder.appendingPathComponent(name) }
 
+	#if DEBUG
+	private static let devLock = NSLock()
+	private static var devAddress: String?
+
+	static func setDevAddress(_ address: String?) {
+		devLock.locked { devAddress = address }
+	}
+	#endif
+
 	/// Where the file of an address is now. Other addresses stay as they are.
 	static func redirect(_ address: String) -> String {
 		if address.hasPrefix(prefix) {
 			let name = String(address.dropFirst(prefix.count))
 			return file(name.removingPercentEncoding ?? name).absoluteString
 		}
-		// The bundle has the usual port of `sveltynx dev`, which may run on another one.
-		if Settings.isDebug, address.hasPrefix(Settings.usualDevBundle + "/") {
-			return Settings.devBundle + address.dropFirst(Settings.usualDevBundle.count)
+		#if DEBUG
+		let usual = Settings.usualDevBundle
+		if !usual.isEmpty, address.hasPrefix(usual + "/"), let server = devLock.locked({ devAddress }) {
+			return server + address.dropFirst(usual.count)
 		}
+		#endif
 		return address
 	}
 }

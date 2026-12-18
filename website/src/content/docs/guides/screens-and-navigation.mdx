@@ -4,6 +4,7 @@ description: Routes as native screens, tabs, the back button, and links from out
 ---
 
 import { Aside, FileTree } from '@astrojs/starlight/components';
+import Demo from '../../../components/Demo.astro';
 
 `src/routes` is SvelteKit's, with its layouts, params, groups and `+error.svelte`. On the phone each page is a native screen on top of the one before it.
 
@@ -22,21 +23,7 @@ The screens below the top one stay alive. Going back keeps their scroll and thei
 
 `<a href>` and `goto()` open a screen. `history.back()` goes back.
 
-```svelte title="src/routes/menu/+page.svelte" check="nav-open"
-<script lang="ts">
-	import { goto } from '$app/navigation';
-	import Button from '#lib/components/ui/Button.svelte';
-</script>
-
-<view class="flex flex-col gap-3 p-4">
-	<a href="/about"><text class="text-primary">A link</text></a>
-	<Button ontap={() => goto('/settings')}>Open settings</Button>
-	<Button variant="outline" ontap={() => goto('/about', { replaceState: true })}>
-		Replace this screen
-	</Button>
-	<Button variant="ghost" ontap={() => history.back()}>Back</Button>
-</view>
-```
+<Demo name="nav-open" title="src/routes/menu/+page.svelte" />
 
 - `goto(url, { replaceState: true })` takes the place of the screen that is open.
 - A link to another site opens in the browser.
@@ -46,13 +33,7 @@ The screens below the top one stay alive. Going back keeps their scroll and thei
 
 `page` from `$app/state` is the screen a component is on. In a module or in the outermost layout it is the screen on top.
 
-```svelte title="src/routes/where/+page.svelte" check="nav-page"
-<script lang="ts">
-	import { page } from '$app/state';
-</script>
-
-<text class="p-4 text-foreground">{page.url.pathname}</text>
-```
+<Demo name="nav-page" title="src/routes/where/+page.svelte" />
 
 ## Tabs
 
@@ -77,20 +58,4 @@ Screens also come back after Android closed the app. On iOS they come back throu
 
 `+error.svelte` works as in SvelteKit. It is drawn inside the screen that failed, and the rest of the app stays. This is the one in a new app:
 
-```svelte title="src/routes/+error.svelte" check="nav-error"
-<script lang="ts">
-	import { page } from '$app/state';
-	import Button from '#lib/components/ui/Button.svelte';
-	import Header from '#lib/components/ui/Header.svelte';
-</script>
-
-<view class="flex h-full flex-col">
-	<Header title={page.status === 404 ? 'Not here' : 'It did not work'} back="/" />
-	<scroll-view scroll-orientation="vertical" class="flex-1">
-		<view class="flex flex-col gap-4 p-4">
-			<text class="text-base text-muted-foreground">{page.error?.message}</text>
-			<Button variant="outline" ontap={() => location.reload()}>Try again</Button>
-		</view>
-	</scroll-view>
-</view>
-```
+<Demo name="nav-error" title="src/routes/+error.svelte" />

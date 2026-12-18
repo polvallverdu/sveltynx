@@ -44,6 +44,23 @@ test("hands the config to the Xcode project", async () => {
 	expect(fs.existsSync(path.join(folder, ".sveltynx/ios/package/Package.swift"))).toBe(true);
 });
 
+test("uses a development plist only in Debug, including in existing projects", async () => {
+	const folder = configure(`{ name: "A", id: "a.b" }`);
+	const project = path.join(folder, "ios/App.xcodeproj/project.pbxproj");
+	fs.mkdirSync(path.dirname(project), { recursive: true });
+	const template = fs.readFileSync(
+		new URL("../../create/template/ios/App.xcodeproj/project.pbxproj", import.meta.url),
+		"utf8",
+	);
+	fs.writeFileSync(project, template.replaceAll("Info.Debug.plist", "Info.plist"));
+	syncIos(folder, await readConfig(folder));
+	expect(fs.readFileSync(project, "utf8")).toBe(template);
+	for (const key of ["sveltynx-dev", "NSLocalNetworkUsageDescription", "SveltynxNativePackages"]) {
+		expect(read(folder, "Info.Debug.plist")).toContain(key);
+		expect(read(folder, "Info.plist")).not.toContain(key);
+	}
+});
+
 test("an app with no server has no associated domains, and syncing twice changes nothing", async () => {
 	const folder = configure(`{ name: "A", id: "a.b" }`);
 	const config = await readConfig(folder);
@@ -230,4 +247,14 @@ test("adds and removes a configured iOS Share Extension", async () => {
 	expect(fs.readFileSync(project, "utf8")).toBe(template);
 	expect(read(folder, "App.entitlements")).not.toContain("application-groups");
 	expect(fs.existsSync(path.join(folder, ".sveltynx/ios/share"))).toBe(false);
+});
+
+test("background location adds its background mode", async () => {
+	const folder = configure(
+		`{ name: "A", id: "a.b", location: { isIosBackgroundLocationEnabled: true } }`,
+	);
+	syncIos(folder, await readConfig(folder));
+	expect(read(folder, "Info.plist")).toMatch(
+		/<key>UIBackgroundModes<\/key>\s*<array>\s*<string>location<\/string>/,
+	);
 });

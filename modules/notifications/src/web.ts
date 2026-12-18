@@ -305,3 +305,9 @@ export class LastNotificationResponse extends LastNotificationResponseBase {
 		});
 	}
 }
+
+/** A closed page runs nothing. A service worker could, and is not the app's code. */
+export const registerTaskAsync = async (_taskName: string): Promise<null> =>
+	refuse("registerTaskAsync", "A closed page runs no tasks");
+export const unregisterTaskAsync = async (_taskName: string): Promise<null> =>
+	refuse("unregisterTaskAsync", "A closed page runs no tasks");

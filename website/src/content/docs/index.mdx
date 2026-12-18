@@ -1,20 +1,28 @@
 ---
 title: Sveltynx
-description: Svelte on Lynx. One app that becomes native views on a phone and a server-rendered SvelteKit website.
+description: Svelte on Lynx. One Svelte app that is native on iOS and Android, and a SvelteKit website too.
 template: splash
 hero:
-  tagline: One Svelte app that becomes native views on a phone and a server-rendered SvelteKit website.
+  title: One Svelte app. Native on every phone.
+  tagline: Write <code>+page.svelte</code> once. On iOS and Android it draws the phone's own views, through Lynx. On the web the same file is a SvelteKit page, rendered on the server.
+  image:
+    file: ../../assets/brand/mark.svg
+    alt: ""
   actions:
     - text: Start
       link: /start/introduction/
       icon: right-arrow
-    - text: Create an app
-      link: /start/create-an-app/
+    - text: Components
+      link: /components/button/
+      variant: secondary
+    - text: Theme editor
+      link: /theme/
       variant: minimal
 ---
 
-import { Aside, Card, CardGrid, Tabs, TabItem } from '@astrojs/starlight/components';
+import { Aside, Card, CardGrid } from '@astrojs/starlight/components';
 import { Image } from 'astro:assets';
+import Demo from '../../components/Demo.astro';
 import notes from '../../assets/notes-android.png';
 
 <Aside type="caution" title="Early development">
@@ -23,17 +31,9 @@ Nothing is on npm yet. Android, iOS and the website work. All phone testing so f
 
 ## A screen
 
-You write `<view>` and `<text>`. On the phone they are native views. On the website the same file is a page that SvelteKit renders on the server.
+You write `<view>` and `<text>`. On the phone they are native views. On the website the same file is a page that SvelteKit renders on the server. This one runs here: tap it, or press **Edit** and change it.
 
-```svelte title="src/routes/+page.svelte" check="home"
-<script lang="ts">
-	let count = $state(0);
-</script>
-
-<view class="card" ontap={() => count++}>
-	<text>Tapped {count} times</text>
-</view>
-```
+<Demo name="home" />
 
 ## Start an app
 
@@ -45,22 +45,23 @@ cd my-app
 bun install
 bun run dev        # the website, and the phone's bundle. Both reload when you save
 bun run android    # builds the app, installs it and opens it
+bun run ios        # the same, in the iOS Simulator, on a Mac
 ```
 
 ## What you get
 
 <CardGrid>
-<Card title="Native views">
-Svelte's renderer calls Lynx's element functions on the main thread. There is no browser on the phone, and no `document`.
+<Card title="Native views" icon="mobile-android">
+Svelte's renderer calls Lynx's element functions on the main thread. There is no browser on the phone and no `document`, so a tap changes the screen at once.
 </Card>
-<Card title="Your SvelteKit app">
-`src/routes` become native screens. `load`, form actions and cookies talk to your own SvelteKit server.
+<Card title="Your SvelteKit app" icon="laptop">
+`src/routes` become native screens, with the system's own back gesture. `load`, form actions and cookies talk to your own SvelteKit server.
 </Card>
-<Card title="Components you own">
-`sveltynx add` copies thirty components into your app: buttons, fields, a dialog, a date picker, a menu, a sheet, a progress bar and more. They are yours to change.
+<Card title="Components you own" icon="puzzle">
+`sveltynx add` copies thirty components into your app: buttons, fields, dialogs, sheets, tabs, a drawer, a date picker. Where the phone has its own control, they use it.
 </Card>
-<Card title="Android and the web">
-The same app runs on Android and in the iOS Simulator. The measurements so far are from emulators and simulators.
+<Card title="Native modules" icon="rocket">
+Camera, video, sound, notifications, location, SQLite, sign-in and more, with Expo's names. An app gets only the ones it installs.
 </Card>
 </CardGrid>
 

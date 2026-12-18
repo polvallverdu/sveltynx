@@ -1,0 +1,115 @@
+---
+title: The development app
+description: Open your project on a phone by scanning a QR code, and see each save.
+---
+
+import { Aside } from '@astrojs/starlight/components';
+
+The debug build of your app is its development app, as with Expo's development builds. It has your modules, name, icon and permissions. It loads your pages from the computer, so you build it again only when its native code changes.
+
+```sh
+bun run android   # once, and after adding a package with native code
+bun run dev       # prints a QR code
+```
+
+`sveltynx dev` prints:
+
+```
+  Scan it with the phone's camera, or in the development app:
+
+  ██▀▀▀▀▀▀▀█▀█▀▀▀█▀▀▀▀▀▀▀██
+  …
+
+  Wi-Fi     http://192.168.1.20:8090
+  USB       http://localhost:8090, through adb reverse
+  Website   http://localhost:5173
+```
+
+Scan the code with the phone's camera app, or with the app's own scanner. The app opens your project and loads it again each time you save.
+
+A release build has none of this: no launcher, no menu, no error screen. Its code is not even in it.
+
+## Wi-Fi and USB
+
+**Wi-Fi.** The phone and the computer must be on the same network. The code holds the computer's address on it. If the computer has several networks and the address is the wrong one, give it with `sveltynx dev --host 192.168.1.20`. A firewall on the computer has to let in ports 8090 and 5173, or the ones printed.
+
+**USB.** With a cable and USB debugging on, `sveltynx dev` leads the phone's own ports to the computer's with `adb reverse`. Nothing to scan: the app finds it. The emulator works the same way.
+
+`sveltynx dev --localhost` keeps the servers off the network. Only USB and the emulator reach them then.
+
+## How the app starts
+
+The debug build tries, in this order:
+
+1. The project of the link or QR code that opened it.
+2. The last project it opened, if that answers within a second.
+3. The computer over USB.
+4. Otherwise it shows the launcher.
+
+## The launcher
+
+It lists the last five projects, scans a QR code, takes an address such as `192.168.1.20:8090`, and opens the bundle that the app was built with.
+
+The scanner is that of [`@sveltynx/camera`](/guides/camera/). In an app without that package, scan the code with the phone's camera app instead.
+
+## Links
+
+The QR code holds a link: `sveltynx-dev://<app id>/?url=<address>`. You can open one yourself:
+
+```sh
+adb shell am start -a android.intent.action.VIEW -d "sveltynx-dev://com.example.app/?url=http%3A%2F%2F192.168.1.20%3A8090"
+```
+
+Android gives it only to the app with that id. iOS has no such filter, so the app with that id must be the only one with the scheme, or iOS picks one.
+
+## The developer menu
+
+Open it by shaking the phone or with a long press of three fingers. On an emulator, press the menu key: `adb shell input keyevent 82`. In the iOS Simulator, Device ▸ Shake.
+
+- **Reload** loads your pages again from the start.
+- **Go home** shows the launcher.
+- **Show performance** shows a bar at the top: the frames drawn in the last second, the slowest one, memory, and how long the last load took. A screen that does not change draws no frames.
+- **Copy the address** of the project.
+
+Pages can add their own items with `@sveltynx/dev-client`, which has the functions of `expo-dev-client`:
+
+```svelte
+<script lang="ts">
+	import { isDevelopmentBuild, registerDevMenuItems } from '@sveltynx/dev-client';
+
+	if (isDevelopmentBuild()) {
+		registerDevMenuItems([{ name: 'Sign out', callback: signOut, shouldCollapse: true }]);
+	}
+</script>
+```
+
+`openMenu()` and `closeMenu()` open and close it. In a release build they do nothing, and `isDevelopmentBuild()` is `false`. On the website they throw, as in Expo.
+
+## Errors
+
+An error shows a red screen with the stack, where each line names your source file, and the lines around the first one in your code. **Reload**, **Dismiss** and **Copy** are below it. A file that does not build shows the build's error. Save a fix and it goes away.
+
+## Native code that does not match
+
+The app knows which packages with native code it was built with, and their versions. When it opens a project, it compares them with those the project has now. If the project has a package that the app lacks, it says which, and that `sveltynx android` builds it again. **Open anyway** opens it all the same: what calls that code then throws `ERR_MODULE_MISSING`. Other versions of a package only get a note at the bottom of the screen.
+
+## The inspector
+
+[Lynx DevTool](https://lynxjs.org/guide/start/integrate-lynx-devtool.html) shows the elements of a page and its console in a desktop app, with the phone on USB. It makes the debug build about 110 MB bigger, for four kinds of processor, so it is off until you ask for it:
+
+```js title="sveltynx.config.js"
+export default defineConfig({
+	// …
+	android: { inspector: true },
+});
+```
+
+Then turn it on in the menu. On iOS Lynx has its DevTool only through CocoaPods, and Sveltynx uses Swift Package Manager, so iOS has no inspector yet.
+
+## Sveltynx Go
+
+Expo Go is one app with all of Expo's modules, for trying things without building. Sveltynx has none for now: an app's modules take their config at build time, and an app in the stores needs review. The debug build of `examples/native` has every module, so on Android it can open other projects from its launcher.
+
+<Aside>
+The bundle that `sveltynx dev` serves is not minified and has source maps. Measure speed and size with `sveltynx android --release`.
+</Aside>

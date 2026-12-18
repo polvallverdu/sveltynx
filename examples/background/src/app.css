@@ -1,0 +1,26 @@
+.page {
+	background-color: #ffffff;
+	display: flex;
+	flex-direction: column;
+	gap: 12px;
+	padding: 16px;
+}
+.title {
+	font-size: 22px;
+	font-weight: 700;
+}
+.button {
+	padding: 12px;
+	border-radius: 10px;
+	background-color: #18181b;
+}
+.button text {
+	color: #fafafa;
+}
+.fail {
+	color: #dc2626;
+}
+.muted {
+	color: #71717a;
+	font-size: 14px;
+}

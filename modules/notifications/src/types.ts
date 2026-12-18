@@ -443,3 +443,20 @@ export type NotificationHandlingError = NotificationTimeoutError | Error;
 
 /** What `actionIdentifier` is if the user tapped the notification itself. */
 export const DEFAULT_ACTION_IDENTIFIER = "expo.modules.notifications.actions.DEFAULT";
+
+/** What a task of `registerTaskAsync` returns on iOS, which tells iOS whether it fetched anything. */
+export enum BackgroundNotificationTaskResult {
+	NewData = 0,
+	NoData = 1,
+	Failed = 2,
+}
+
+/** What a task of `registerTaskAsync` gets: the push as Firebase or Apple's service sent it. */
+export type NotificationTaskPayload = {
+	/** Its title and body, or `null` for a push with data only. */
+	notification: Record<string, unknown> | null;
+	/** The push's data. `dataString` has it as JSON. */
+	data: { dataString?: string; [key: string]: unknown };
+	/** What Apple sent, untouched. @platform ios */
+	aps?: Record<string, unknown>;
+};
