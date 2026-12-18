@@ -78,7 +78,11 @@ function registerNativeModules(lynx, window, controls, globalProps = {}, config 
 		modules.set("SQLite", sqlite);
 	}
 	if (controls) {
-		if (controls.calendarRequest) modules.set("Calendar", createCalendar(controls));
+		if (controls.calendarRequest) {
+			const calendar = createCalendar(controls);
+			constants.Calendar = calendar.constants;
+			modules.set("Calendar", calendar);
+		}
 		modules.set("Clipboard", createClipboard(lynx, controls, notify));
 		modules.set("Haptics", createHaptics(controls));
 		modules.set("KeepAwake", createKeepAwake(controls));

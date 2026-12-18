@@ -2,6 +2,8 @@
 
 Tested Lynxtron 0.0.34 on Apple Silicon macOS with Node 24 and Bun 1.4.2. The host loads the ordinary rspeedy bundles into a `LynxWindow`. Lynx's Clay engine draws the content. The macOS window and menu are native, while the controls, layout and interaction still feel like the phone app.
 
+This page records the original spike. See the [desktop host README](../../packages/desktop/README.md) for the current macOS port and `sveltynx desktop` instructions.
+
 ## Run from the repository root
 
 ```sh

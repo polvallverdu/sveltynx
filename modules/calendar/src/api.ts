@@ -190,7 +190,7 @@ export function createCalendarApi(native: Native) {
 		need("getEventByIdAsync", "getEventAsync");
 		if (!id)
 			throw new Error("getEventAsync must be called with an id (string) of the target event");
-		return native.platform === "ios"
+		return native.platform === "ios" || native.platform === "desktop"
 			? call("getEventByIdAsync", id, stringifyIfDate(recurringEventOptions.instanceStartDate))
 			: call("getEventByIdAsync", id);
 	}
@@ -269,10 +269,12 @@ export function createCalendarApi(native: Native) {
 			);
 		}
 		const { instanceStartDate } = recurringEventOptions;
-		// Android takes only the id, and iOS an object.
+		// EventKit takes an object with the ID and optional occurrence date.
 		return call(
 			"getAttendeesForEventAsync",
-			native.platform === "ios" ? stringifyDateValues({ id, instanceStartDate }) : id,
+			native.platform === "ios" || native.platform === "desktop"
+				? stringifyDateValues({ id, instanceStartDate })
+				: id,
 		);
 	}
 

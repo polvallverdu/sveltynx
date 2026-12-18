@@ -9,6 +9,15 @@ const calendarMethods = [
 	"deleteCalendarAsync",
 	"getSourcesAsync",
 	"getSourceByIdAsync",
+	"getEventsAsync",
+	"getEventByIdAsync",
+	"saveEventAsync",
+	"deleteEventAsync",
+	"getAttendeesForEventAsync",
+	"getRemindersAsync",
+	"getReminderByIdAsync",
+	"saveReminderAsync",
+	"deleteReminderAsync",
 ];
 
 function createCalendar(controls) {
@@ -30,6 +39,7 @@ function createCalendar(controls) {
 	}
 
 	return {
+		constants: { methods: calendarMethods },
 		methods: new Map(calendarMethods.map((method) => [method, (...args) => call(method, args)])),
 		close() {},
 	};
