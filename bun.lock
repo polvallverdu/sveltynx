@@ -58,6 +58,7 @@
         "@sveltejs/kit": "catalog:",
         "@sveltejs/vite-plugin-svelte": "catalog:",
         "@sveltynx/build": "workspace:^",
+        "@sveltynx/desktop": "workspace:^",
         "@sveltynx/kit": "workspace:^",
         "svelte": "catalog:",
         "sveltynx": "workspace:^",
@@ -152,6 +153,7 @@
         "@sveltejs/kit": "catalog:",
         "@sveltejs/vite-plugin-svelte": "catalog:",
         "@sveltynx/cli": "workspace:^",
+        "@sveltynx/desktop": "workspace:^",
         "@sveltynx/dialogs": "workspace:^",
         "@sveltynx/kit": "workspace:^",
         "postcss": "^8.5.0",
@@ -823,17 +825,21 @@
         "@lynx-js/rspeedy": "catalog:",
         "@sveltynx/android": "workspace:^",
         "@sveltynx/build": "workspace:^",
-        "@sveltynx/desktop": "workspace:^",
         "@sveltynx/ios": "workspace:^",
         "uqr": "^0.1.3",
       },
       "devDependencies": {
+        "@sveltynx/desktop": "workspace:^",
         "@types/node": "catalog:",
         "typescript": "catalog:",
       },
       "peerDependencies": {
+        "@sveltynx/desktop": "workspace:^",
         "vite": "catalog:",
       },
+      "optionalPeers": [
+        "@sveltynx/desktop",
+      ],
     },
     "packages/core": {
       "name": "sveltynx",

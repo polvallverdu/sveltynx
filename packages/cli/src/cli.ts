@@ -336,7 +336,14 @@ async function main(): Promise<void> {
 		if (values.package && process.platform !== "darwin") {
 			throw new Error("Standalone desktop packaging is currently available on macOS");
 		}
-		const nativeModules = createRequire(import.meta.url).resolve("@sveltynx/desktop");
+		let nativeModules: string;
+		try {
+			nativeModules = fromApp.resolve("@sveltynx/desktop");
+		} catch {
+			throw new Error(
+				"sveltynx desktop needs the desktop host. Add it with: bun add -d @sveltynx/desktop @lynx-js/lynxtron@0.0.34 @lynx-js/lynx-library-headers@0.0.34",
+			);
+		}
 		const host = path.dirname(nativeModules);
 		await finish(rspeedy("build"));
 		const desktop = path.join(root, ".sveltynx", "desktop");
