@@ -4,6 +4,12 @@ export interface ConfigureParams {
 	 * no secret, unlike the client secret next to it, which must not be in the app.
 	 */
 	webClientId: string;
+	/**
+	 * Only for the macOS app: the client ID of type "iOS" in the same Google project, which Google also
+	 * gives to Mac apps. The sign-in comes back to its reversed form,
+	 * `com.googleusercontent.apps.<id>:/oauth2redirect`, and the token is still for `webClientId`.
+	 */
+	desktopClientId?: string;
 	/** Shows only the accounts of one Google Workspace, such as `example.com`. Check `hd` on your server. */
 	hostedDomain?: string;
 }
@@ -69,7 +75,7 @@ export const isNoSavedCredentialFoundResponse = (
 ): response is NoSavedCredentialFound => response.type === "noSavedCredentialFound";
 
 export interface GoogleSigninModule {
-	/** Whether the app can use this. It cannot on a website or an iPhone. */
+	/** Whether the app can use this. It can on Android and macOS, not on a website or an iPhone. */
 	readonly isAvailable: boolean;
 	/** Call it once, before the others. */
 	configure(params: ConfigureParams): void;

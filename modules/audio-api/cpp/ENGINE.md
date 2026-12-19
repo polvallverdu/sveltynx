@@ -20,6 +20,8 @@
 - `sveltynx/nodes/`: what the engine lacks: `DynamicsCompressorNode`, and `ProcessorNode` for
   `AudioWorkletNode`.
 - `sveltynx/android/`, `sveltynx/ios/`: the JNI and the C API for Swift, and how each finds processors.
+- `sveltynx/macos/`: the C API for the macOS desktop host, and what plays there in place of iOS's
+  `IOSAudioPlayer`, which needs AVAudioSession. `scripts/build-macos.sh` builds it without CMake.
 - `sveltynx/shim/`: stand-ins for fbjni and React headers that upstream's files include.
 - `test/`: tests of the above, built with upstream's suite by `scripts/test-android.sh`.
 

@@ -1,3 +1,5 @@
+import { device } from "sveltynx/device";
+import { reportError } from "sveltynx/internal/shell";
 import { nativeModule } from "sveltynx/module";
 import type {
 	AuthSessionOpenOptions,
@@ -22,7 +24,8 @@ export const openBrowserAsync = (
 
 /** Closes the page of `openBrowserAsync`. */
 export async function dismissBrowser(): Promise<{ type: "dismiss" }> {
-	browser.call("dismissBrowser");
+	if (device.platform === "desktop") await browser.callAsync("dismissBrowser");
+	else browser.call("dismissBrowser");
 	return { type: "dismiss" };
 }
 
@@ -40,7 +43,9 @@ export async function openAuthSessionAsync(
 
 /** Closes the login. `openAuthSessionAsync` answers with `dismiss`. */
 export function dismissAuthSession(): void {
-	browser.call("dismissAuthSession");
+	if (device.platform === "desktop")
+		void browser.callAsync("dismissAuthSession").catch(reportError);
+	else browser.call("dismissAuthSession");
 }
 
 /**
@@ -76,4 +81,6 @@ export const mayInitWithUrlAsync = async (
 
 /** Lets go of the browser that `warmUpAsync` started. */
 export const coolDownAsync = async (browserPackage?: string): Promise<ServiceActionResult> =>
-	browser.call<ServiceActionResult | null>("coolDown", browserPackage) ?? {};
+	device.platform === "desktop"
+		? ((await browser.callAsync<ServiceActionResult | null>("coolDown", browserPackage)) ?? {})
+		: (browser.call<ServiceActionResult | null>("coolDown", browserPackage) ?? {});

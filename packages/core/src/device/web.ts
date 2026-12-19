@@ -46,6 +46,9 @@ const subscribe = createSubscriber((changed) => {
 
 export const device = {
 	platform: "web" as "android" | "ios" | "web",
+	hasDesktopElement: (_tag: string): boolean => false,
+	desktopOs: undefined as "macos" | "windows" | "linux" | undefined,
+	scrollbarAutoHide: undefined,
 	/** A browser keeps its page inside these, so CSS's `env()` is the one to use where it does not. */
 	get safeArea() {
 		return { top: 0, right: 0, bottom: 0, left: 0 };
@@ -54,6 +57,7 @@ export const device = {
 };
 
 export const theme = {
+	accentColor: undefined as string | undefined,
 	get current(): ColorScheme {
 		subscribe();
 		return current();

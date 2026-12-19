@@ -1,18 +1,23 @@
 <script lang="ts">
 	import { goto } from '$app/navigation';
 	import { page } from '$app/state';
+	import { device } from 'sveltynx/device';
 	import { getDrawer, Icon, ScrollView, View } from '@sveltynx/kit/components';
 	import * as compose from '@sveltynx/kit/jetpack-compose';
 	import {
 		background, fillMaxWidth, padding as composePadding, shapes, size, weight, width
 	} from '@sveltynx/kit/jetpack-compose/modifiers';
 	import * as swiftUI from '@sveltynx/kit/swift-ui';
+	import { hasAppKit } from '@sveltynx/kit/app-kit';
+	import { hasWinUI } from '@sveltynx/kit/win-ui';
 	import { accessibilityLabel, buttonBorderShape, buttonStyle, controlSize, frame } from '@sveltynx/kit/swift-ui/modifiers';
 	import { alert } from '@sveltynx/dialogs';
 	import * as ui from '@sveltynx/kit/ui';
 	import { Column, controls, Host, NavigationBar, Row, Spacer, TabBar, Text } from '@sveltynx/kit/ui';
 	import ComposeGallery from '#lib/components/ComposeGallery.svelte';
 	import UniversalGallery from '#lib/components/UniversalGallery.svelte';
+	import AppKitGallery from '#lib/components/AppKitGallery.svelte';
+	import WinUIGallery from '#lib/components/WinUIGallery.svelte';
 	import SwiftGallery from '#lib/components/SwiftGallery.svelte';
 	import PlatformSearch from '#lib/components/PlatformSearch.svelte';
 	import logo from '#lib/assets/logo.png';
@@ -52,7 +57,17 @@
 
 	const stripes = ['#ef4444', '#f59e0b', '#22c55e', '#3b82f6', '#a855f7', '#ec4899', '#14b8a6', '#eab308'];
 
-	const drawer = getDrawer();
+	const desktop = device.platform === 'desktop';
+	let uiSpeed = $state('normal');
+	let uiLevel = $state(0.4);
+	let uiName = $state('');
+	let uiMore = $state(false);
+	// The Mac shows the categories in the window's toolbar, through the universal TabBar.
+	const toolbarTabs = hasAppKit('ToolbarTabs');
+	const drawer = desktop ? undefined : getDrawer();
+	function openDrawer() {
+		if (drawer) drawer.open = true;
+	}
 	const moreIcon = 'M5 12h.01M12 12h.01M19 12h.01';
 	const tabs = [
 		{
@@ -101,18 +116,33 @@
 </script>
 
 <View class="relative flex h-full flex-col">
+	{#if desktop && !toolbarTabs}
+		<view class="flex h-11 shrink-0 flex-row items-center gap-1 border-b border-border px-4" role="tablist" aria-label="Component categories">
+			{#each tabs as tab (tab.href)}
+				<button
+					type="button"
+					role="tab"
+					aria-selected={active === tab.href}
+					class="flex h-7 flex-row items-center justify-center rounded-md px-3 {active === tab.href ? 'bg-muted' : ''}"
+					ontap={() => (active = tab.href)}
+				>
+					<text class="text-[13px] {active === tab.href ? 'font-medium text-foreground' : 'text-muted-foreground'}">{tab.label}</text>
+				</button>
+			{/each}
+		</view>
+	{/if}
 	<ScrollView orientation="vertical" class="flex-1">
 		<!-- The system's bar on iOS, which the page scrolls behind. Drawn here on Android and the website. -->
 		<NavigationBar
 			title="Components"
-			onBack={back}
+			onBack={desktop ? undefined : back}
 			items={[
 				{
 					label: 'More options',
 					systemImage: 'ellipsis',
 					icon: moreIcon,
 					menu: [
-						{ label: 'Open drawer', systemImage: 'line.3.horizontal', onPress: () => (drawer.open = true) },
+						...(!desktop ? [{ label: 'Open drawer', systemImage: 'line.3.horizontal', onPress: openDrawer }] : []),
 						{ label: 'Show dialog', systemImage: 'text.bubble', onPress: showDialog }
 					]
 				}
@@ -131,7 +161,7 @@
 								<swiftUI.HStack spacing={12}>
 									<swiftUI.Button
 										label="Open drawer"
-										onPress={() => (drawer.open = true)}
+										onPress={openDrawer}
 										modifiers={[buttonStyle('glass'), controlSize('large')]}
 									/>
 									<swiftUI.Button
@@ -144,7 +174,7 @@
 									<swiftUI.HStack spacing={4} modifiers={[buttonStyle('glass'), buttonBorderShape('circle'), controlSize('large')]}>
 										<swiftUI.Button
 											systemImage="line.3.horizontal"
-											onPress={() => (drawer.open = true)}
+											onPress={openDrawer}
 											modifiers={[accessibilityLabel('Open drawer')]}
 										/>
 										<swiftUI.Button systemImage="ellipsis" onPress={showDialog} modifiers={[accessibilityLabel('Show dialog')]} />
@@ -157,7 +187,7 @@
 						<compose.Host>
 							<compose.Column verticalArrangement={{ spacedBy: 16 }} modifiers={[fillMaxWidth()]}>
 								<compose.Row horizontalArrangement={{ spacedBy: 12 }} verticalAlignment="center">
-									<compose.FilledTonalButton onClick={() => (drawer.open = true)}>
+									<compose.FilledTonalButton onClick={openDrawer}>
 										<compose.Icon name="menu" size={18} />
 										<compose.Spacer modifiers={[width(8)]} />
 										<compose.Text>Open drawer</compose.Text>
@@ -184,7 +214,7 @@
 										</compose.Column>
 										<compose.DropdownMenu
 											items={[
-												{ label: 'Open drawer', name: 'menu', onClick: () => (drawer.open = true) },
+												{ label: 'Open drawer', name: 'menu', onClick: openDrawer },
 												{ label: 'Show dialog', name: 'info', onClick: showDialog }
 											]}
 										>
@@ -197,7 +227,7 @@
 						</compose.Host>
 					{:else}
 						<view class="flex flex-row gap-3">
-							<Button ontap={() => (drawer.open = true)}>Open drawer</Button>
+							{#if !desktop}<Button ontap={openDrawer}>Open drawer</Button>{/if}
 							<Button ontap={showDialog}>Show dialog</Button>
 						</view>
 					{/if}
@@ -216,6 +246,25 @@
 							</Row>
 							<ui.Switch label="Wi-Fi" bind:value={wifi} />
 							<ui.Checkbox label="Remember this network" bind:value={remember} />
+							{#if desktop}
+								<!-- Drawn by Lynx in the system's look, so they scroll with the page. -->
+								<ui.Picker options={speeds} bind:value={uiSpeed} label="Speed" />
+								<Row spacing={12} alignment="center">
+									<ui.Picker options={speeds} bind:value={uiSpeed} label="Speed" variant="menu" />
+									<ui.Menu
+										label="Actions"
+										items={[
+											{ label: 'Duplicate', onPress: () => (result = 'Duplicate') },
+											{ label: 'Archive', onPress: () => (result = 'Archive') }
+										]}
+									/>
+								</Row>
+								<ui.Slider bind:value={uiLevel} />
+								<ui.TextInput bind:value={uiName} placeholder="Network name" aria-label="Network name" />
+								<ui.Collapsible label="Advanced" bind:isExpanded={uiMore}>
+									<Text>Speed {uiSpeed}, level {Math.round(uiLevel * 100)}%, name {uiName || 'none'}</Text>
+								</ui.Collapsible>
+							{/if}
 							<Row spacing={8} alignment="center">
 								<Text>Network</Text>
 								<Spacer flexible />
@@ -240,6 +289,10 @@
 				<ComposeGallery />
 			{:else if active === 'more' && swiftUI.available}
 				<SwiftGallery />
+			{:else if active === 'more' && hasAppKit('Table')}
+				<AppKitGallery />
+			{:else if active === 'more' && hasWinUI('ListView')}
+				<WinUIGallery />
 			{/if}
 			{#if active === 'more'}
 				<UniversalGallery />
@@ -388,7 +441,7 @@
 			<view style="height: 78px; margin-bottom: var(--safe-bottom); flex-shrink: 0"></view>
 		{/if}
 	</ScrollView>
-	{#if !page.data.user && (!swiftUI.available || !drawer.open)}
+	{#if toolbarTabs || (!desktop && !page.data.user && (!swiftUI.available || !drawer?.open))}
 		<TabBar items={tabs} {active} floating={floatsTabs} onSelect={(href) => (active = href)} />
 	{/if}
 </View>

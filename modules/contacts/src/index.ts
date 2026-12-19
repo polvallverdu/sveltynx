@@ -6,6 +6,10 @@ export { type PermissionResponse, PermissionStatus } from "sveltynx/module";
 export * from "./types.js";
 
 const contacts = nativeModule("Contacts");
+const desktopMethods =
+	device.platform === "desktop"
+		? new Set(contacts.isAvailable ? contacts.call<string[]>("methods") : [])
+		: undefined;
 
 /** What Android has. Expo's Android has no groups and no containers. iOS is done by someone else. */
 const ANDROID = new Set([
@@ -51,7 +55,7 @@ export const {
 	addContactsChangeListener,
 } = createContactsApi({
 	platform: device.platform,
-	has: (name) => device.platform !== "android" || ANDROID.has(name),
+	has: (name) => desktopMethods?.has(name) ?? (device.platform !== "android" || ANDROID.has(name)),
 	call: (name, ...args) => contacts.callAsync(name, ...(args as NativeValue[])),
 	listen: (event, listener) => contacts.on(event, () => listener()),
 });

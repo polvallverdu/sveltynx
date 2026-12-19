@@ -67,7 +67,7 @@ export interface DirectoryInfo {
 export type FileDigestAlgorithm = "MD5" | "SHA-1" | "SHA-256" | "SHA-384" | "SHA-512";
 
 export interface PickFileOptions {
-	/** Android: where to start, as a `content://` address. */
+	/** Where the picker starts, as a `file://` directory on macOS or `content://` on Android. */
 	initialUri?: string;
 	/** Such as `application/pdf` or `image/*`. Everything without this. */
 	mimeTypes?: string | string[];

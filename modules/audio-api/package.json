@@ -19,8 +19,12 @@
     "!cpp/engine/test",
     "!cpp/test",
     "!cpp/build-release-*",
+    "!cpp/build-macos",
+    "!cpp/build-windows",
     "ios",
     "xcframework",
+    "macos",
+    "windows",
     "NOTICE"
   ],
   "sveltynx": {

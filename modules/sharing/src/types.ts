@@ -1,4 +1,4 @@
-/** Where the sheet points to on an iPad. Without it, it is in the middle. */
+/** Where the picker points to on iPad or macOS. It defaults to the center. */
 export interface Anchor {
 	x?: number;
 	y?: number;
@@ -9,11 +9,11 @@ export interface Anchor {
 export interface SharingOptions {
 	/** What the file is, such as `image/png`. Its name tells without this. */
 	mimeType?: string;
-	/** iOS: the same as a Uniform Type Identifier, such as `public.png`. It comes before `mimeType`. */
+	/** iOS and macOS: the Uniform Type Identifier, such as `public.png`. It comes before `mimeType`. */
 	UTI?: string;
 	/** Android and the web: the title. New versions of Android do not show it. */
 	dialogTitle?: string;
-	/** iPad only. */
+	/** iPad and macOS. */
 	anchor?: Anchor;
 }
 
@@ -31,13 +31,13 @@ export interface ShareOptions {
 	subject?: string;
 	/** iOS: what not to offer, such as `com.apple.UIKit.activity.Print`. */
 	excludedActivityTypes?: string[];
-	/** iPad only. */
+	/** iPad and macOS. */
 	anchor?: Anchor;
 }
 
 export interface ShareAction {
 	action: typeof sharedAction | typeof dismissedAction;
-	/** iOS: which app or action the user chose. */
+	/** The activity identifier on iOS or the service title on macOS. */
 	activityType?: string | null;
 }
 

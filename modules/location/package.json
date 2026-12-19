@@ -19,6 +19,12 @@
   ],
   "sveltynx": {
     "android": "android",
+    "macos": {
+      "infoPlist": {
+        "NSLocationUsageDescription": "$(PRODUCT_NAME) uses your location to show what is near you.",
+        "NSLocationWhenInUseUsageDescription": "$(PRODUCT_NAME) uses your location while you use the app."
+      }
+    },
     "ios": {
       "path": "ios",
       "modules": {

@@ -18,6 +18,11 @@
   ],
   "sveltynx": {
     "android": "android",
+    "macos": {
+      "infoPlist": {
+        "NSCameraUsageDescription": "$(PRODUCT_NAME) uses the camera for what you point it at."
+      }
+    },
     "ios": {
       "path": "ios",
       "modules": {

@@ -1,5 +1,7 @@
 <script>
 	import { device } from 'sveltynx/device';
+	import AppKitSheet from './AppKitSheet.svelte';
+	import { available as appKit } from './appkit-context.js';
 	import ComposeModalBottomSheet from './ComposeModalBottomSheet.svelte';
 	import SwiftBottomSheet from './SwiftBottomSheet.svelte';
 
@@ -19,4 +21,7 @@
 	>
 		{@render children?.()}
 	</ComposeModalBottomSheet>
+{:else if appKit}
+	<!-- On the Mac a sheet drops from the top of the window. -->
+	<AppKitSheet bind:presented={isPresented} {onDismiss}>{@render children?.()}</AppKitSheet>
 {/if}

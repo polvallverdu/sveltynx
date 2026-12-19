@@ -1,5 +1,6 @@
 <script>
-	import { elementId, nativeModule } from 'sveltynx/module';
+	import { device } from 'sveltynx/device';
+	import { elementId, NativeError, nativeModule } from 'sveltynx/module';
 	import { keyOf } from '../player.js';
 
 	let {
@@ -24,7 +25,10 @@
 	const video = nativeModule('Video');
 	const run = async (method) => {
 		if (!element) throw new Error('The view is not on the page yet');
-		await video.callAsync(method, elementId(element));
+		if (device.hasDesktopElement('native-video')) {
+			const result = await element.invoke(method);
+			if (result?.code) throw new NativeError(result.code, result.message);
+		} else await video.callAsync(method, elementId(element));
 	};
 	export const enterFullscreen = () => run('enterFullscreen');
 	export const exitFullscreen = () => run('exitFullscreen');

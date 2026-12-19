@@ -1,5 +1,9 @@
 <script>
 	import { device } from 'sveltynx/device';
+	import AppKitDatePicker from './AppKitDatePicker.svelte';
+	import { hasAppKit } from './appkit-context.js';
+	import WinUIDatePicker from './WinUIDatePicker.svelte';
+	import { hasWinUI } from './winui-context.js';
 	import ComposeBasicAlertDialog from './ComposeBasicAlertDialog.svelte';
 	import ComposeDatePickerDialog from './ComposeDatePickerDialog.svelte';
 	import ComposeFilledTonalButton from './ComposeFilledTonalButton.svelte';
@@ -69,4 +73,14 @@
 	{@render material()}
 {:else if device.platform === 'android'}
 	<ComposeHost>{@render material()}</ComposeHost>
+{:else if hasAppKit('DatePicker')}
+	<view style="display: flex; flex-direction: row; align-items: center; gap: 12px; min-height: 28px">
+		{#if label}<text style="flex: 1; font-size: 13px">{label}</text>{/if}
+		<AppKitDatePicker {value} {mode} {label} {disabled} onChange={set} />
+	</view>
+{:else if hasWinUI('DatePicker')}
+	<view style="display: flex; flex-direction: row; align-items: center; gap: 12px; min-height: 32px">
+		{#if label}<text style="flex: 1; font-size: 14px">{label}</text>{/if}
+		<WinUIDatePicker {value} {mode} {label} {disabled} onChange={set} />
+	</view>
 {/if}

@@ -36,7 +36,7 @@ export const nativeBuildVersion: string | null = info.nativeBuildVersion || null
 /** The name under the icon. */
 export const applicationName: string | null = info.applicationName || null;
 
-/** The package name on Android, and the bundle identifier on iOS. */
+/** The package name on Android, and the bundle identifier on iOS and macOS. */
 export const applicationId: string | null = info.applicationId || null;
 
 const unavailable = (name: string) =>
@@ -85,8 +85,10 @@ export async function getInstallationTimeAsync(): Promise<Date> {
 	return new Date(await application.callAsync<number>("installationTime"));
 }
 
-/** Only on Android, and on iOS since 14. */
+/** On Android, and on macOS, where it is when the app's bundle was put in place. */
 export async function getLastUpdateTimeAsync(): Promise<Date> {
-	if (device.platform !== "android") throw unavailable("getLastUpdateTimeAsync");
+	if (device.platform !== "android" && device.platform !== "desktop") {
+		throw unavailable("getLastUpdateTimeAsync");
+	}
 	return new Date(await application.callAsync<number>("lastUpdateTime"));
 }

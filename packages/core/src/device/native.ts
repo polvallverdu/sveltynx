@@ -20,8 +20,18 @@ onShellProps((fresh) => {
 });
 
 export const device = {
-	/** `android`, `ios` or `web`. */
-	platform: (startProps().platform ?? "android") as "android" | "ios" | "web",
+	/** Platform reported by the host. */
+	platform: (startProps().platform ?? "android") as "android" | "ios" | "web" | "desktop",
+	/** Whether the desktop host has registered this Lynx native element. */
+	hasDesktopElement(tag: string): boolean {
+		return props.desktopElements?.includes(tag) ?? false;
+	},
+	/** Which desktop system the app runs on, when it runs on one. */
+	desktopOs: startProps().desktopOs,
+	get scrollbarAutoHide(): boolean | undefined {
+		subscribe();
+		return props.scrollbarAutoHide;
+	},
 	/** How far the status bar, the notch and the home line reach into the page, in pixels. */
 	get safeArea() {
 		subscribe();
@@ -35,6 +45,11 @@ export const device = {
 };
 
 export const theme = {
+	/** The accent color the person chose for the system, as `#rrggbb`, where the host knows it. */
+	get accentColor(): string | undefined {
+		subscribe();
+		return props.accentColor;
+	},
 	/** The colors in use. */
 	get current(): ColorScheme {
 		subscribe();

@@ -1,0 +1,24 @@
+{
+  "name": "@sveltynx/desktop",
+  "version": "0.0.0",
+  "description": "Desktop host for Sveltynx apps",
+  "license": "MIT",
+  "type": "commonjs",
+  "main": "./native.cjs",
+  "files": [
+    "*.cjs",
+    "macos/*.mm",
+    "macos/*.h",
+    "windows/*.cc",
+    "windows/*.h",
+    "windows/*.cjs",
+    "sqlite/*.cc",
+    "sqlite/*.cjs"
+  ],
+  "scripts": {
+    "test": "node --test test/*.test.cjs"
+  },
+  "dependencies": {
+    "tough-cookie": "^6.0.0"
+  }
+}

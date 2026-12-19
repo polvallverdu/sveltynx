@@ -82,6 +82,8 @@ export interface ToggleProps extends View {
 export interface TextInputProps extends View {
 	value?: string;
 	placeholder?: string;
+	/** Accessible name for the macOS and web text fields. The placeholder remains visible. */
+	"aria-label"?: string;
 	onChangeText?: (text: string) => void;
 	onSubmitEditing?: (text: string) => void;
 	style?: string;

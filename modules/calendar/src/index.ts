@@ -9,6 +9,10 @@ export {
 export * from "./types.js";
 
 const calendar = nativeModule("Calendar");
+const desktopMethods =
+	device.platform === "desktop"
+		? new Set(calendar.isAvailable ? calendar.call<string[]>("methods") : [])
+		: undefined;
 
 /** What Android has. Expo's Android has no reminders, no sources and no default calendar. */
 const ANDROID = new Set([
@@ -64,7 +68,7 @@ export const {
 	requestRemindersPermissionsAsync,
 } = createCalendarApi({
 	platform: device.platform,
-	has: (name) => device.platform !== "android" || ANDROID.has(name),
+	has: (name) => desktopMethods?.has(name) ?? (device.platform !== "android" || ANDROID.has(name)),
 	call: (name, ...args) => calendar.callAsync(name, ...(args as NativeValue[])),
 	callSync: (name, ...args) => {
 		calendar.call(name, ...(args as NativeValue[]));

@@ -10,7 +10,7 @@ function available() {
 	if (google.isAvailable) return google;
 	throw new NativeError(
 		"ERR_UNAVAILABLE",
-		"Google's accounts are only there in an Android app. Use @sveltynx/auth-session, or the login of your server",
+		"Google's sign-in is only there in an Android or macOS app. Use @sveltynx/auth-session, or the login of your server",
 	);
 }
 

@@ -33,7 +33,8 @@ function native<Measurement>(
 		isAvailable: () => sensors.callAsync("isAvailable", name),
 		listen: (listener): Subscription => sensors.on(name, listener),
 		setUpdateInterval: (intervalMs) => {
-			sensors.call("setUpdateInterval", name, intervalMs);
+			// The desktop host has no synchronous calls, and no sensors whose interval could change.
+			if (device.platform !== "desktop") sensors.call("setUpdateInterval", name, intervalMs);
 		},
 		...extra,
 	};

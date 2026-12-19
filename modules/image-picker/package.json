@@ -18,6 +18,12 @@
   ],
   "sveltynx": {
     "android": "android",
+    "macos": {
+      "infoPlist": {
+        "NSCameraUsageDescription": "$(PRODUCT_NAME) uses the camera for the photos and videos you take in it.",
+        "NSMicrophoneUsageDescription": "$(PRODUCT_NAME) uses the microphone for the sound of the videos you take in it."
+      }
+    },
     "ios": {
       "path": "ios",
       "modules": {

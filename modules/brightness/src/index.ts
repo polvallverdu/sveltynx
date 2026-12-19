@@ -32,19 +32,20 @@ export async function setBrightnessAsync(brightnessValue: number): Promise<void>
 	await brightness.callAsync("setBrightness", clamp(brightnessValue, "setBrightnessAsync"));
 }
 
-/** The phone's brightness, from 0 to 1. On iOS it is the one of the app. */
+/** The display's brightness. macOS exposes window dimming through `getBrightnessAsync`. */
 export async function getSystemBrightnessAsync(): Promise<number> {
-	if (device.platform !== "android") return getBrightnessAsync();
+	if (device.platform !== "android" && device.platform !== "desktop") return getBrightnessAsync();
 	return brightness.callAsync("getSystemBrightness");
 }
 
 /**
  * Changes the brightness of the phone. It needs the permission to change the settings. On iOS it
- * is the brightness of the app.
+ * is the brightness of the app. On macOS, use `setBrightnessAsync` for window dimming.
  */
 export async function setSystemBrightnessAsync(brightnessValue: number): Promise<void> {
 	const value = clamp(brightnessValue, "setSystemBrightnessAsync");
-	if (device.platform !== "android") return setBrightnessAsync(value);
+	if (device.platform !== "android" && device.platform !== "desktop")
+		return setBrightnessAsync(value);
 	await brightness.callAsync("setSystemBrightness", value);
 }
 
@@ -82,7 +83,7 @@ export async function requestPermissionsAsync(): Promise<PermissionResponse> {
 	return brightness.callAsync("requestPermissions");
 }
 
-/** Only on iOS, where the user can change it. As in Expo, Android never calls it. */
+/** Reports brightness changes on iOS and window dimming changes on macOS. */
 export function addBrightnessListener(listener: (event: BrightnessEvent) => void): Subscription {
 	if (device.platform === "android") return { remove() {} };
 	return brightness.on("change", listener);

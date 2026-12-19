@@ -1,4 +1,6 @@
+import { device } from "sveltynx/device";
 import { nativeModule } from "sveltynx/module";
+import { DesktopVideoPlayer } from "./desktop.js";
 import View from "./native/VideoView.svelte";
 import { NativeVideoPlayer, owned } from "./player.js";
 import { makePool } from "./pool.js";
@@ -8,7 +10,9 @@ export type * from "./types.js";
 
 /** A player that lives until `release()`, or until the page is gone. */
 export function createVideoPlayer(source: VideoSource): VideoPlayer {
-	return new NativeVideoPlayer(source);
+	return device.platform === "desktop"
+		? new DesktopVideoPlayer(source)
+		: new NativeVideoPlayer(source);
 }
 
 /**
@@ -22,7 +26,7 @@ export function useVideoPlayer(
 	source: VideoSource,
 	setup?: (player: VideoPlayer) => void,
 ): VideoPlayer {
-	const player = owned(new NativeVideoPlayer(source));
+	const player = owned(createVideoPlayer(source));
 	setup?.(player);
 	return player;
 }
@@ -47,7 +51,7 @@ export function isPictureInPictureSupported(): boolean {
  * ```
  */
 export function createVideoPool(size = 3): VideoPool {
-	return makePool(size, (source) => new NativeVideoPlayer(source));
+	return makePool(size, createVideoPlayer);
 }
 
 const cache = nativeModule("Video");

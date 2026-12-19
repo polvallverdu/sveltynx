@@ -24,10 +24,16 @@ declare const lynx: {
 		addListener(name: string, listener: (...args: unknown[]) => void): void;
 	};
 };
-declare const NativeModules: Record<
-	string,
-	Record<string, (...args: unknown[]) => void> | undefined
->;
+declare const NativeModules: {
+	Sveltynx?: Record<string, (...args: unknown[]) => void>;
+	bridge?: { call(channel: string, data: unknown, reply: (answer: unknown) => void): void };
+	nodejs?: {
+		exposed?: {
+			sveltynxDesktopHost?: boolean;
+			sveltynxFetch?: (request: FetchRequest) => Promise<FetchResponse>;
+		};
+	};
+};
 declare function fetch(
 	url: string,
 	init: object,
@@ -60,7 +66,24 @@ const calls: {
 		...args: Parameters<Calls[Name]>
 	) => ReturnType<Calls[Name]> | Promise<ReturnType<Calls[Name]>>;
 } = {
-	async fetch({ url, method, headers, body }: FetchRequest): Promise<FetchResponse> {
+	desktopModule(request) {
+		const bridge = NativeModules.bridge;
+		if (!bridge) throw new Error("The desktop native module bridge is unavailable");
+		if (request.method === "$observe" && !listeningForDesktopEvents) {
+			lynx.getJSModule?.("GlobalEventEmitter").addListener("sveltynx:module-event", (data) => {
+				context?.dispatchEvent({ type: "sveltynx:module-event", data });
+			});
+			listeningForDesktopEvents = true;
+		}
+		return new Promise((resolve) => bridge.call("sveltynx:module", request, resolve));
+	},
+	async fetch(request: FetchRequest): Promise<FetchResponse> {
+		const hostFetch =
+			typeof NativeModules === "undefined"
+				? undefined
+				: NativeModules.nodejs?.exposed?.sveltynxFetch;
+		if (hostFetch) return hostFetch(request);
+		const { url, method, headers, body } = request;
 		const response = await lynx.fetch(url, {
 			method,
 			// Lynx looks for this name in this case only, and adds one for plain text if it finds none.
@@ -89,6 +112,11 @@ const calls: {
 		};
 	},
 	phone(method, ...args) {
+		if (NativeModules.nodejs?.exposed?.sveltynxDesktopHost) {
+			const bridge = NativeModules.bridge;
+			if (!bridge) throw new Error("The desktop shell bridge is unavailable");
+			return new Promise((resolve) => bridge.call("sveltynx:host", { method, args }, resolve));
+		}
 		const module = NativeModules.Sveltynx;
 		// Lynx Explorer and the web preview do not have it.
 		if (typeof module?.[method] !== "function") return undefined;
@@ -102,6 +130,7 @@ const calls: {
 
 // A runtime without a page has nobody on the main thread to answer.
 const context = lynx.getCoreContext?.();
+let listeningForDesktopEvents = false;
 context?.addEventListener("sveltynx:call", async ({ data }) => {
 	const { id, name, args } = data as { id: number; name: keyof Calls; args: never };
 	let answer: { result?: unknown } | { error: string };

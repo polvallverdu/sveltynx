@@ -1,3 +1,4 @@
+import { device } from "sveltynx/device";
 import { NativeError, nativeModule, type Subscription } from "sveltynx/module";
 import {
 	type AppleAuthenticationCredential,
@@ -58,7 +59,56 @@ export const getCredentialStateAsync = async (
 export const formatFullName = (
 	fullName: AppleAuthenticationFullName,
 	formatStyle: AppleAuthenticationFullNameFormatStyle = "default",
-): string => available().call("formatFullName", { ...fullName }, formatStyle);
+): string =>
+	device.platform === "desktop"
+		? formatNameLocally(fullName, formatStyle)
+		: available().call("formatFullName", { ...fullName }, formatStyle);
+
+/** Names written family name first, without spaces, as Apple's formatter does for them. */
+const EASTERN = /[\u3040-\u30ff\u3400-\u9fff\uac00-\ud7af]/;
+
+/**
+ * The desktop host has no synchronous native calls, so this follows Apple's
+ * `PersonNameComponentsFormatter` for the common cases.
+ */
+export function formatNameLocally(
+	fullName: AppleAuthenticationFullName,
+	formatStyle: AppleAuthenticationFullNameFormatStyle = "default",
+): string {
+	const part = (value: string | null | undefined) => value?.trim() || "";
+	const given = part(fullName.givenName);
+	const family = part(fullName.familyName);
+	const eastern = EASTERN.test(given + family);
+	const join = (...parts: string[]) => parts.filter(Boolean).join(eastern ? "" : " ");
+	const ordered = (first: string, last: string) =>
+		eastern ? join(last, first) : join(first, last);
+	switch (formatStyle) {
+		case "short":
+			return part(fullName.nickname) || given || family;
+		case "abbreviated": {
+			const initial = (name: string) => [...name][0]?.toLocaleUpperCase() ?? "";
+			return ordered(initial(given), initial(family)).replaceAll(" ", "");
+		}
+		case "long":
+			return eastern
+				? join(
+						part(fullName.namePrefix),
+						family,
+						part(fullName.middleName),
+						given,
+						part(fullName.nameSuffix),
+					)
+				: join(
+						part(fullName.namePrefix),
+						given,
+						part(fullName.middleName),
+						family,
+						part(fullName.nameSuffix),
+					);
+		default:
+			return ordered(given, family) || part(fullName.nickname);
+	}
+}
 
 /** Hears when the user takes it back, in the settings of the phone. */
 export const addRevokeListener = (listener: () => void): Subscription =>

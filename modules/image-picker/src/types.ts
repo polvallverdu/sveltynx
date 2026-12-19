@@ -64,7 +64,7 @@ export interface ImagePickerOptions {
 	selectionLimit?: number;
 	/** Numbers what the user chooses, and gives it in that order. */
 	orderedSelection?: boolean;
-	/** Lets the user crop. iOS only: Android has no screen for it, and this throws there. */
+	/** Lets the user crop photos or trim videos on iOS and macOS. Android throws. */
 	allowsEditing?: boolean;
 	cameraType?: CameraType;
 	/** The longest video that the camera takes, in seconds. */
@@ -73,7 +73,7 @@ export interface ImagePickerOptions {
 	defaultTab?: "photos" | "albums";
 	/** Android: the old picker, which shows other apps' folders too. */
 	legacy?: boolean;
-	/** iOS: how good a video of the camera is, or one that was cropped. */
+	/** iOS and macOS: the video quality for camera capture or trimming. */
 	videoQuality?: UIImagePickerControllerQualityType;
 	/** iOS: how the picker opens. */
 	presentationStyle?: UIImagePickerPresentationStyle;

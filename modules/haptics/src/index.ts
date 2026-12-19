@@ -6,23 +6,28 @@ export { AndroidHaptics, ImpactFeedbackStyle, NotificationFeedbackType } from ".
 
 const haptics = nativeModule("Haptics");
 
+async function vibrate(style: string): Promise<void> {
+	if (device.platform === "desktop") await haptics.callAsync("vibrate", style);
+	else haptics.call("vibrate", style);
+}
+
 /** For a button that was pressed, or something that snapped into its place. */
 export async function impactAsync(
 	style: ImpactFeedbackStyle = ImpactFeedbackStyle.Medium,
 ): Promise<void> {
-	haptics.call("vibrate", style);
+	await vibrate(style);
 }
 
 /** For something that worked, needs attention, or failed. */
 export async function notificationAsync(
 	type: NotificationFeedbackType = NotificationFeedbackType.Success,
 ): Promise<void> {
-	haptics.call("vibrate", type);
+	await vibrate(type);
 }
 
 /** For a choice that changed, such as each step of a picker. */
 export async function selectionAsync(): Promise<void> {
-	haptics.call("vibrate", "selection");
+	await vibrate("selection");
 }
 
 /** One of Android's own touches. It does nothing on iOS. */

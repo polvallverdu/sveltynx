@@ -3,7 +3,25 @@ import { expect, mock, test } from "bun:test";
 /** A stand-in for `DialogsModule`. */
 const calls: unknown[][] = [];
 let next: unknown = null;
+let platform = "ios";
+let frame: { left: number; top: number; width: number; height: number } | null = null;
+mock.module("sveltynx/device", () => ({
+	device: {
+		get platform() {
+			return platform;
+		},
+	},
+}));
+mock.module("sveltynx/renderer", () => ({ desktopElementFrame: async () => frame }));
 mock.module("sveltynx/module", () => ({
+	NativeError: class extends Error {
+		constructor(
+			readonly code: string,
+			message: string,
+		) {
+			super(message);
+		}
+	},
 	elementId: () => 7,
 	nativeModule: () => ({
 		callAsync: async (...call: unknown[]) => {
@@ -58,6 +76,24 @@ test("a menu sends the element, and icons as one path", async () => {
 			],
 		],
 	]);
+});
+
+test("a desktop menu sends a visible frame and rejects an absent anchor", async () => {
+	platform = "desktop";
+	frame = { left: 20, top: 10, width: 30, height: 12 };
+	const items = [{ text: "Open" }];
+	try {
+		expect(await ask(0, () => dialogs.showMenu({} as Event, items))).toEqual([
+			0,
+			["menu", frame, items],
+		]);
+		frame = null;
+		await expect(dialogs.showMenu({} as Event, items)).rejects.toMatchObject({
+			code: "ERR_ELEMENT_GONE",
+		});
+	} finally {
+		platform = "ios";
+	}
 });
 
 test("a picker sends and gets what a clock shows", async () => {

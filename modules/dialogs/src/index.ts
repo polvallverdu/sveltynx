@@ -1,4 +1,6 @@
-import { elementId, nativeModule } from "sveltynx/module";
+import { device } from "sveltynx/device";
+import { elementId, NativeError, nativeModule } from "sveltynx/module";
+import { desktopElementFrame } from "sveltynx/renderer";
 import { answer, type Mode, question } from "./time.js";
 import type {
 	ActionSheetOptions,
@@ -79,7 +81,14 @@ export async function showMenu(
 		disabled,
 		style,
 	}));
-	return dialogs.callAsync("menu", elementId(at), list);
+	const id = elementId(at);
+	if (device.platform === "desktop" && list.length) {
+		const frame = await desktopElementFrame(id);
+		if (!frame)
+			throw new NativeError("ERR_ELEMENT_GONE", "The menu's element is no longer visible");
+		return dialogs.callAsync("menu", frame, list);
+	}
+	return dialogs.callAsync("menu", id, list);
 }
 
 /** As in `Icon`: a line that starts with `m` starts from the corner, not where the last one ended. */
@@ -114,5 +123,9 @@ export const pickDateTime = (options: TimePickerOptions = {}) => pick("datetime"
 
 /** Closes what this package has open, as if the user canceled. A page can do it when it goes away. */
 export function dismiss(): void {
+	if (device.platform === "desktop") {
+		if (dialogs.isAvailable) void dialogs.callAsync("dismiss");
+		return;
+	}
 	dialogs.call("dismiss");
 }

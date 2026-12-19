@@ -5,14 +5,14 @@ export * from "./types.js";
 
 const mail = nativeModule("MailComposer");
 
-/** The apps that can write an email. Only on Android: iOS and the browser give an empty list. */
+/** The email apps available to the current device. The web gives an empty list. */
 export function getClients(): MailClient[] {
 	return mail.call("getClients");
 }
 
 /**
  * Opens the mail app with the email filled in. Android cannot tell whether it was sent, so the
- * answer is `sent` when the person comes back, as in Expo.
+ * answer is `sent` when the person comes back, as in Expo. macOS reports `undetermined` after handing the draft to the email app.
  */
 export async function composeAsync(options: MailComposerOptions): Promise<MailComposerResult> {
 	return mail.callAsync("composeAsync", options);

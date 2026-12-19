@@ -1,5 +1,11 @@
 <script>
 	import { device } from 'sveltynx/device';
+	import AppKitDisclosure from './AppKitDisclosure.svelte';
+	import { hasAppKit } from './appkit-context.js';
+	import WinUIExpander from './WinUIExpander.svelte';
+	import { hasWinUI } from './winui-context.js';
+	import DesktopDisclosure from './DesktopDisclosure.svelte';
+	import { isDesktop } from './desktop.js';
 	import ComposeColumn from './ComposeColumn.svelte';
 	import ComposeHost from './ComposeHost.svelte';
 	import ComposeIcon from './ComposeIcon.svelte';
@@ -34,4 +40,10 @@
 	{@render material()}
 {:else if device.platform === 'android'}
 	<ComposeHost>{@render material()}</ComposeHost>
+{:else if hasAppKit('Disclosure')}
+	<AppKitDisclosure {label} expanded={isExpanded} onChange={set}>{@render children?.()}</AppKitDisclosure>
+{:else if hasWinUI('Expander')}
+	<WinUIExpander {label} expanded={isExpanded} onChange={set}>{@render children?.()}</WinUIExpander>
+{:else if isDesktop()}
+	<DesktopDisclosure {label} expanded={isExpanded} onChange={set}>{@render children?.()}</DesktopDisclosure>
 {/if}

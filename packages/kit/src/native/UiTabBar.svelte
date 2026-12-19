@@ -3,6 +3,8 @@
 	import ComposeNavigationBar from './ComposeNavigationBar.svelte';
 	import GlassTabBar from './GlassTabBar.svelte';
 	import SwiftTabBar from './SwiftTabBar.svelte';
+	import AppKitToolbarTabs from './AppKitToolbarTabs.svelte';
+	import { hasAppKit } from './appkit-context.js';
 	import { useMaterialColors } from './compose-colors.svelte.js';
 	import { isGlass } from './controls.svelte.js';
 
@@ -11,7 +13,14 @@
 	const colors = device.platform === 'android' ? useMaterialColors() : undefined;
 </script>
 
-{#if !device.keyboard}
+{#if hasAppKit('ToolbarTabs')}
+	<!-- On the Mac, as SwiftUI's TabView: a segmented group in the middle of the window's toolbar. -->
+	<AppKitToolbarTabs
+		items={items.map((item) => ({ id: item.href, label: item.label, symbol: item.systemImage }))}
+		selected={active}
+		onSelect={(href) => onSelect?.(href)}
+	/>
+{:else if !device.keyboard}
 	{#if device.platform === 'ios'}
 		<SwiftTabBar
 			{items}

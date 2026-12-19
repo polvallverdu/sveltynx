@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { getDrawer, Icon, List } from '@sveltynx/kit/components';
+	import { device } from 'sveltynx/device';
 	import Button from '#lib/components/ui/Button.svelte';
 	import Header from '#lib/components/ui/Header.svelte';
 	import { readNotes } from '#lib/api.ts';
@@ -8,7 +9,7 @@
 	import type { PageProps } from './$types';
 
 	let { data }: PageProps = $props();
-	const drawer = getDrawer();
+	const drawer = device.platform === 'desktop' ? undefined : getDrawer();
 
 	// What was loaded while scrolling goes away when the server sends the first part again.
 	let notes = $derived(data.notes);
@@ -33,9 +34,11 @@
 <view class="flex h-full flex-col">
 	<Header title="Notes">
 		{#snippet start()}
-			<Button size="icon" variant="ghost" class="-ml-3" ontap={() => (drawer.open = true)} aria-label="Menu">
-				{#snippet icon()}<Icon path={menu} class="text-foreground" />{/snippet}
-			</Button>
+			{#if drawer}
+				<Button size="icon" variant="ghost" class="-ml-3" ontap={() => (drawer.open = true)} aria-label="Menu">
+					{#snippet icon()}<Icon path={menu} class="text-foreground" />{/snippet}
+				</Button>
+			{/if}
 		{/snippet}
 		{#snippet actions()}
 			<Button size="icon" variant="ghost" href="/notes/new" aria-label="New note">

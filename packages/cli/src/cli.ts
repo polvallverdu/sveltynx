@@ -8,9 +8,13 @@ import { addComponents } from "./add.js";
 import { connectPhones, runAndroid, syncAndroid } from "./android.js";
 import { buildForStore, checkStore, createKey } from "./android-store.js";
 import { type ResolvedConfig, readConfig } from "./config.js";
+import { prepareMacRuntime } from "./desktop-macos.js";
+import { type DesktopFiles, packageMacApp } from "./desktop-package.js";
+import { buildWindowsDesktop } from "./desktop-windows.js";
 import { describeDev, lanAddress } from "./dev-app.js";
 import { runIos, syncIos } from "./ios.js";
 import { appleProblems, buildForAppStore, checkAppStore } from "./ios-store.js";
+import { findModules, findPackageManifest, type NativePackage } from "./modules.js";
 import { type Ports, runningPorts, takePorts } from "./ports.js";
 import { runTheme } from "./theme-command.js";
 import { describeBundle, prepareUpdate } from "./updates.js";
@@ -33,6 +37,9 @@ const HELP = `sveltynx <command>
     --store --unsigned  All but the signature, to try it without an Apple account
   key                 Makes the key that android --store signs the app with. Once for each app
   build               Builds the website and the phone's bundle
+  desktop             Builds the Lynx bundle and opens it in Lynxtron
+    --link <url>      Opens a route via its deep link
+    --package         On macOS, writes a standalone .app into .sveltynx/desktop/package
   add <name...>       Copies components into src/lib/components/ui. Without a name it lists them
     --force           Writes over files that are there
   theme [preset]      Writes the colors and radii of a preset to src/theme.json, src/app.css and
@@ -45,17 +52,10 @@ const fromApp = createRequire(path.join(root, "package.json"));
 
 /** The file behind a package's command. Its folder is found first, as `exports` may hide the file. */
 function bin(require: NodeJS.Require, name: string, command = name): string {
-	const manifest = findManifest(require, name);
+	const manifest = findPackageManifest(require, name);
+	if (!manifest) throw new Error(`${name} is not installed`);
 	const { bin } = JSON.parse(fs.readFileSync(manifest, "utf8"));
 	return path.join(path.dirname(manifest), typeof bin === "string" ? bin : bin[command]);
-}
-
-function findManifest(require: NodeJS.Require, name: string): string {
-	for (const folder of require.resolve.paths(name) ?? []) {
-		const manifest = path.join(folder, name, "package.json");
-		if (fs.existsSync(manifest)) return manifest;
-	}
-	throw new Error(`${name} is not installed`);
 }
 
 const start = (file: string, args: string[], env = {}): ChildProcess =>
@@ -67,6 +67,7 @@ const start = (file: string, args: string[], env = {}): ChildProcess =>
 
 const finish = (child: ChildProcess) =>
 	new Promise<void>((resolve, reject) => {
+		child.on("error", reject);
 		child.on("exit", (code) => {
 			if (code === 0) resolve();
 			else reject(new Error("The build failed"));
@@ -99,6 +100,133 @@ async function announce(
 		return true;
 	}
 	return false;
+}
+
+async function buildDesktopSQLite(
+	headers: string,
+	host: string,
+	desktop: string,
+): Promise<string | undefined> {
+	let manifest: string;
+	try {
+		manifest = fromApp.resolve("@sveltynx/sqlite/package.json");
+	} catch (error) {
+		if ((error as NodeJS.ErrnoException).code === "MODULE_NOT_FOUND") return;
+		throw error;
+	}
+	const source = path.join(path.dirname(manifest), "native");
+	const include = path.join(source, "include");
+	const object = path.join(desktop, "sqlite.o");
+	const addon = path.join(desktop, "sqlite.node");
+	const build = (command: string, args: string[]) =>
+		finish(spawn(command, args, { cwd: root, stdio: "inherit" }));
+
+	await build("clang", [
+		"-O2",
+		"-fvisibility=hidden",
+		"-I",
+		include,
+		"-c",
+		path.join(source, "sveltynx_sqlite.c"),
+		"-o",
+		object,
+	]);
+	await build("clang++", [
+		"-std=c++17",
+		"-O2",
+		"-bundle",
+		"-undefined",
+		"dynamic_lookup",
+		"-I",
+		headers,
+		"-I",
+		include,
+		path.join(host, "sqlite", "addon.cc"),
+		object,
+		"-o",
+		addon,
+	]);
+	return addon;
+}
+
+/**
+ * @sveltynx/audio-api's engine as audio-api.node, when the app has the package. On Windows,
+ * `importLibrary` is lynxtron.dll's import library, which the addon takes N-API from.
+ */
+async function buildDesktopAudioApi(
+	headers: string,
+	host: string,
+	desktop: string,
+	modules: NativePackage[],
+	importLibrary?: string,
+): Promise<string | undefined> {
+	const module = modules.find(({ name }) => name === "@sveltynx/audio-api");
+	if (!module) return;
+	const { buildAudioApi } = createRequire(import.meta.url)(
+		path.join(host, "audio-api-build.cjs"),
+	) as {
+		buildAudioApi(options: {
+			module: string;
+			output: string;
+			include: string;
+			importLibrary?: string;
+		}): Promise<string | undefined>;
+	};
+	return buildAudioApi({
+		module: module.folder,
+		output: path.join(desktop, "audio-api.node"),
+		include: headers,
+		importLibrary,
+	});
+}
+
+async function buildDesktopFrameProcessors(desktop: string, modules: NativePackage[]) {
+	const names = new Set<string>();
+	const libraries = [];
+	for (const { id, name, manifest, folder } of modules) {
+		if (!manifest.macos) continue;
+		const { path: sources, frameProcessors = {} } = manifest.macos;
+		const entries = Object.entries(frameProcessors);
+		if (!entries.length) continue;
+		if (!sources)
+			throw new Error(`The macOS camera frame processors in ${name} need a source path`);
+		for (const [name, className] of entries) {
+			if (!name || typeof className !== "string" || !className) {
+				throw new Error("macos.frameProcessors needs nonempty names and Objective-C classes");
+			}
+			if (names.has(name)) throw new Error(`Duplicate macOS camera frame processor ${name}`);
+			names.add(name);
+		}
+		const source = path.resolve(folder, sources);
+		const files = fs
+			.readdirSync(source, { recursive: true, withFileTypes: true })
+			.filter((file) => file.isFile() && file.name.endsWith(".swift"))
+			.map((file) => path.join(file.parentPath, file.name))
+			.sort();
+		if (!files.length) throw new Error(`No Swift sources for macOS frame processors in ${name}`);
+		const library = path.join(desktop, `frame-processors-${id}.dylib`);
+		await finish(
+			spawn(
+				"swiftc",
+				[
+					"-emit-library",
+					"-module-cache-path",
+					path.join(desktop, "swift-module-cache"),
+					"-module-name",
+					`sveltynx_${id}`,
+					"-o",
+					library,
+					...files,
+				],
+				{
+					cwd: root,
+					stdio: "inherit",
+				},
+			),
+		);
+		libraries.push({ library, processors: frameProcessors });
+	}
+	return libraries;
 }
 
 /** SvelteKit writes the tsconfig that the app's own one extends. A fresh checkout has none yet. */
@@ -172,10 +300,12 @@ async function main(): Promise<void> {
 		allowPositionals: true,
 		options: {
 			release: { type: "boolean", default: false },
+			package: { type: "boolean", default: false },
 			store: { type: "boolean", default: false },
 			unsigned: { type: "boolean", default: false },
 			upload: { type: "boolean", default: false },
 			device: { type: "string" },
+			link: { type: "string" },
 			force: { type: "boolean", default: false },
 			check: { type: "boolean", default: false },
 			host: { type: "string" },
@@ -189,7 +319,7 @@ async function main(): Promise<void> {
 	if (command === "theme") return runTheme(root, names[0], values.check);
 	const config = await readConfig(root);
 	if (command === "key") return createKey(root, config);
-	if (["dev", "build", "android", "ios"].includes(command)) await sync();
+	if (["dev", "build", "android", "ios", "desktop"].includes(command)) await sync();
 	const devOptions = { host: values.host, localhost: values.localhost };
 	if (command === "dev") return dev(config, devOptions);
 	if (command === "build") {
@@ -197,6 +327,205 @@ async function main(): Promise<void> {
 		// The plugin in the website's vite.config.js takes it from there.
 		const update = prepareUpdate(root, config) ?? "";
 		return finish(start(bin(fromApp, "vite"), ["build"], { SVELTYNX_UPDATE: update }));
+	}
+	if (command === "desktop") {
+		if (values.package && process.platform !== "darwin") {
+			throw new Error("Standalone desktop packaging is currently available on macOS");
+		}
+		const nativeModules = createRequire(import.meta.url).resolve("@sveltynx/desktop");
+		const host = path.dirname(nativeModules);
+		await finish(rspeedy("build"));
+		const desktop = path.join(root, ".sveltynx", "desktop");
+		fs.mkdirSync(desktop, { recursive: true });
+		const macModules = process.platform === "darwin" ? findModules(root) : undefined;
+		let controls: string | undefined;
+		let sqlite: string | undefined;
+		let audioApi: string | undefined;
+		let frameProcessors: Awaited<ReturnType<typeof buildDesktopFrameProcessors>> | undefined;
+		// The native addons build only when the app depends on @lynx-js/lynx-library-headers.
+		const headers = fromApp.resolve
+			.paths("@lynx-js/lynx-library-headers")
+			?.map((folder) => path.join(folder, "@lynx-js", "lynx-library-headers", "include"))
+			.find((folder) => fs.existsSync(path.join(folder, "lynx", "registration.h")));
+		if (process.platform === "win32") {
+			controls = await buildWindowsDesktop(fromApp, host, desktop, headers);
+			if (headers) {
+				// buildWindowsDesktop made sure of the runtime, whose lynxtron.dll exports N-API.
+				const { importLibraryPath } = fromApp("@lynx-js/lynxtron/native-paths") as {
+					importLibraryPath: string;
+				};
+				audioApi = await buildDesktopAudioApi(
+					headers,
+					host,
+					desktop,
+					findModules(root),
+					importLibraryPath,
+				);
+			}
+		}
+		if (macModules) {
+			if (headers) {
+				controls = path.join(desktop, "controls.node");
+				await finish(
+					spawn(
+						"clang++",
+						[
+							"-std=c++17",
+							"-fobjc-arc",
+							"-bundle",
+							"-undefined",
+							"dynamic_lookup",
+							"-framework",
+							"AppKit",
+							"-framework",
+							"IOKit",
+							"-framework",
+							"SystemConfiguration",
+							"-framework",
+							"AuthenticationServices",
+							"-framework",
+							"LocalAuthentication",
+							"-framework",
+							"Security",
+							"-framework",
+							"WebKit",
+							"-framework",
+							"UniformTypeIdentifiers",
+							"-framework",
+							"AVFoundation",
+							"-framework",
+							"AVKit",
+							"-framework",
+							"MediaPlayer",
+							"-framework",
+							"QuartzCore",
+							"-framework",
+							"CoreMedia",
+							"-framework",
+							"CoreImage",
+							"-framework",
+							"CoreVideo",
+							"-framework",
+							"ImageIO",
+							"-framework",
+							"Photos",
+							"-framework",
+							"Vision",
+							"-framework",
+							"EventKit",
+							"-framework",
+							"Contacts",
+							"-framework",
+							"ContactsUI",
+							"-framework",
+							"CoreLocation",
+							"-framework",
+							"StoreKit",
+							"-framework",
+							"UserNotifications",
+							"-I",
+							headers,
+							path.join(host, "macos", "controls.mm"),
+							path.join(host, "macos", "appkit-controls.mm"),
+							path.join(host, "macos", "appkit-window.mm"),
+							path.join(host, "macos", "appkit-more.mm"),
+							path.join(host, "macos", "contacts.mm"),
+							path.join(host, "macos", "contacts-model.mm"),
+							path.join(host, "macos", "contacts-picker.mm"),
+							path.join(host, "macos", "contacts-form.mm"),
+							path.join(host, "macos", "speech.mm"),
+							path.join(host, "macos", "calendar.mm"),
+							path.join(host, "macos", "calendar-model.mm"),
+							path.join(host, "macos", "calendar-sheet.mm"),
+							path.join(host, "macos", "localization.mm"),
+							path.join(host, "macos", "location.mm"),
+							path.join(host, "macos", "notifications.mm"),
+							path.join(host, "macos", "mail-composer.mm"),
+							path.join(host, "macos", "system.mm"),
+							path.join(host, "macos", "picker.mm"),
+							path.join(host, "macos", "browser.mm"),
+							path.join(host, "macos", "application.mm"),
+							path.join(host, "macos", "apple-authentication.mm"),
+							path.join(host, "macos", "crypto.mm"),
+							path.join(host, "macos", "synchronous-modules.mm"),
+							path.join(host, "macos", "file-picker.mm"),
+							path.join(host, "macos", "local-authentication.mm"),
+							path.join(host, "macos", "secure-store.mm"),
+							path.join(host, "macos", "sharing.mm"),
+							path.join(host, "macos", "image-picker.mm"),
+							path.join(host, "macos", "image-cropper.mm"),
+							path.join(host, "macos", "movie-trim.mm"),
+							path.join(host, "macos", "audio.mm"),
+							path.join(host, "macos", "audio-recorder.mm"),
+							path.join(host, "macos", "video-player.mm"),
+							path.join(host, "macos", "video-fairplay.mm"),
+							path.join(host, "macos", "video-view.mm"),
+							path.join(host, "macos", "video-picture-in-picture.mm"),
+							path.join(host, "macos", "camera-sheet.mm"),
+							path.join(host, "macos", "camera-view.mm"),
+							path.join(host, "macos", "frame-processor.mm"),
+							path.join(host, "macos", "barcodes.mm"),
+							"-o",
+							controls,
+						],
+						{ cwd: root, stdio: "inherit" },
+					),
+				);
+				sqlite = await buildDesktopSQLite(headers, host, desktop);
+				audioApi = await buildDesktopAudioApi(headers, host, desktop, macModules);
+				frameProcessors = await buildDesktopFrameProcessors(desktop, macModules);
+			}
+		}
+		const files: DesktopFiles = {
+			name: config.name,
+			id: config.id,
+			version: config.version,
+			build: config.build,
+			server: config.server,
+			bundle: path.join(root, ".sveltynx", "bundle", "main.lynx.bundle"),
+			scheme: config.scheme ?? config.id,
+			nativeModules,
+			http: path.join(host, "http.cjs"),
+			controls,
+			sqlite,
+			audioApi,
+			scanner: config.media.scanner.macos,
+			frameProcessors,
+			backgroundPlayback: config.media.backgroundPlayback,
+			recording: Boolean(config.media.recording),
+			notifications: macModules?.some((module) => module.name === "@sveltynx/notifications"),
+			mailComposer: macModules?.some((module) => module.name === "@sveltynx/mail-composer"),
+			link: values.link,
+		};
+		if (values.package && macModules) {
+			const runtime = await prepareMacRuntime(fromApp, desktop, config, macModules, "release");
+			const app = packageMacApp(runtime, desktop, files);
+			console.log(`Packaged ${path.relative(root, app)}`);
+			return;
+		}
+		fs.copyFileSync(path.join(host, "launcher.cjs"), path.join(desktop, "main.cjs"));
+		fs.copyFileSync(path.join(host, "preload.cjs"), path.join(desktop, "preload.cjs"));
+		fs.writeFileSync(
+			path.join(desktop, "package.json"),
+			JSON.stringify({ name: config.id, main: "./main.cjs" }),
+		);
+		fs.writeFileSync(path.join(desktop, "config.json"), JSON.stringify(files));
+		const child = macModules
+			? spawn(await prepareMacRuntime(fromApp, desktop, config, macModules), [desktop], {
+					cwd: root,
+					stdio: "inherit",
+				})
+			: start(bin(fromApp, "@lynx-js/lynxtron", "lynxtron"), [desktop]);
+		const stop = () => child.kill();
+		process.on("SIGINT", stop);
+		process.on("SIGTERM", stop);
+		try {
+			await finish(child);
+		} finally {
+			process.off("SIGINT", stop);
+			process.off("SIGTERM", stop);
+		}
+		return;
 	}
 	if (command === "android") {
 		const key = values.store && checkStore(root, config);

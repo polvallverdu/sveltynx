@@ -38,6 +38,7 @@
   "dependencies": {
     "@lynx-js/rspeedy": "catalog:",
     "@sveltynx/android": "workspace:^",
+    "@sveltynx/desktop": "workspace:^",
     "@sveltynx/ios": "workspace:^",
     "@sveltynx/build": "workspace:^",
     "uqr": "^0.1.3"

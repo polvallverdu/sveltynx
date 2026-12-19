@@ -1,6 +1,7 @@
 import { nativeModule } from "sveltynx/module";
 import { openWith, sealWith } from "./aes.js";
 import { arrayFor, bytesOf, checkAlgorithm, checkDigest } from "./check.js";
+import { secureRandomBytes } from "./random.js";
 import {
 	type CryptoDigestAlgorithm,
 	type CryptoDigestOptions,
@@ -45,7 +46,7 @@ export function getRandomBytes(byteCount: number): Uint8Array {
 }
 
 export async function getRandomBytesAsync(byteCount: number): Promise<Uint8Array> {
-	return getRandomBytes(byteCount);
+	return secureRandomBytes(arrayFor(byteCount).byteLength);
 }
 
 /** Fills an array of integers, of at most 65536 bytes, and gives it back. */

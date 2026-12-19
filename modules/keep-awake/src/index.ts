@@ -1,3 +1,4 @@
+import { device } from "sveltynx/device";
 import { NativeError, nativeModule, type Subscription } from "sveltynx/module";
 import { keepAwakeHook } from "./hooks.js";
 import type { KeepAwakeListener } from "./types.js";
@@ -11,7 +12,7 @@ export const ExpoKeepAwakeTag = "ExpoKeepAwakeDefaultTag";
 
 /** `true` on a phone. A browser may not have it. */
 export async function isAvailableAsync(): Promise<boolean> {
-	return true;
+	return device.platform !== "desktop" || keepAwake.isAvailable;
 }
 
 /** @deprecated Use `activateKeepAwakeAsync`. */

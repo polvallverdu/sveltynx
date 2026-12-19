@@ -30,6 +30,7 @@
 #include <audioapi/core/utils/Constants.h>
 #include <audioapi/dsp/VectorMath.h>
 #include <algorithm>
+#include <array>
 #include <cmath>
 #include <memory>
 #include <vector>

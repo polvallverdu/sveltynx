@@ -82,7 +82,7 @@ export type LocationHeadingCallback = (heading: LocationHeadingObject) => unknow
 export type LocationGeocodedLocation = {
 	latitude: number;
 	longitude: number;
-	/** iOS only, as `accuracy`. */
+	/** Available on iOS and macOS, as is `accuracy`. */
 	altitude?: number;
 	accuracy?: number;
 };
@@ -98,7 +98,7 @@ export type LocationGeocodedAddress = {
 	postalCode: string | null;
 	name: string | null;
 	isoCountryCode: string | null;
-	/** iOS only. */
+	/** Available on iOS and macOS. */
 	timezone: string | null;
 	/** Android only. */
 	formattedAddress: string | null;
@@ -118,6 +118,7 @@ export type PermissionDetailsLocationAndroid = {
 export type LocationPermissionResponse = PermissionResponse & {
 	ios?: PermissionDetailsLocationIOS;
 	android?: PermissionDetailsLocationAndroid;
+	macos?: Pick<PermissionDetailsLocationIOS, "accuracy"> & { scope: "always" | "none" };
 };
 
 /** How sure the phone is. */
