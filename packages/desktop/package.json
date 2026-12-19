@@ -1,10 +1,15 @@
 {
   "name": "@sveltynx/desktop",
   "version": "0.0.0",
-  "description": "Desktop host for Sveltynx apps",
+  "description": "Pre-alpha desktop host for Sveltynx apps, on Lynxtron. Not for real apps yet",
   "license": "MIT",
   "type": "commonjs",
   "main": "./native.cjs",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/polvallverdu/sveltynx.git",
+    "directory": "packages/desktop"
+  },
   "files": [
     "*.cjs",
     "macos/*.mm",
@@ -15,6 +20,8 @@
     "sqlite/*.cc",
     "sqlite/*.cjs"
   ],
+  "homepage": "https://github.com/polvallverdu/sveltynx/tree/main/packages/desktop#readme",
+  "bugs": "https://github.com/polvallverdu/sveltynx/issues",
   "scripts": {
     "test": "node --test test/*.test.cjs"
   },

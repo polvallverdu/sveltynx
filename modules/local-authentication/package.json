@@ -9,6 +9,8 @@
     "url": "git+https://github.com/polvallverdu/sveltynx.git",
     "directory": "modules/local-authentication"
   },
+  "homepage": "https://github.com/polvallverdu/sveltynx/tree/main/modules/local-authentication#readme",
+  "bugs": "https://github.com/polvallverdu/sveltynx/issues",
   "files": [
     "dist",
     "!dist/**/*.map",
