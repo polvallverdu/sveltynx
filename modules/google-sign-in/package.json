@@ -13,7 +13,7 @@
   "bugs": "https://github.com/polvallverdu/sveltynx/issues",
   "files": [
     "dist",
-    "!dist/**/*.map",
+    "!dist/**/*.d.ts.map",
     "android",
     "!android/build"
   ],

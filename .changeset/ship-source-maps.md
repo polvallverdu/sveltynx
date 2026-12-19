@@ -1,0 +1,53 @@
+---
+"@sveltynx/build": patch
+"@sveltynx/cli": patch
+"sveltynx": patch
+"@sveltynx/kit": patch
+"@sveltynx/alternate-app-icons": patch
+"@sveltynx/apple-authentication": patch
+"@sveltynx/application": patch
+"@sveltynx/audio-api": patch
+"@sveltynx/audio": patch
+"@sveltynx/auth-session": patch
+"@sveltynx/background-task": patch
+"@sveltynx/battery": patch
+"@sveltynx/brightness": patch
+"@sveltynx/calendar": patch
+"@sveltynx/camera": patch
+"@sveltynx/clipboard": patch
+"@sveltynx/contacts": patch
+"@sveltynx/crypto": patch
+"@sveltynx/dev-client": patch
+"@sveltynx/device": patch
+"@sveltynx/dialogs": patch
+"@sveltynx/file-system": patch
+"@sveltynx/google-sign-in": patch
+"@sveltynx/haptics": patch
+"@sveltynx/image-picker": patch
+"@sveltynx/keep-awake": patch
+"@sveltynx/local-authentication": patch
+"@sveltynx/localization": patch
+"@sveltynx/location": patch
+"@sveltynx/mail-composer": patch
+"@sveltynx/maps": patch
+"@sveltynx/network": patch
+"@sveltynx/notifications": patch
+"@sveltynx/purchases": patch
+"@sveltynx/purchases-ui": patch
+"@sveltynx/quick-actions": patch
+"@sveltynx/screen-orientation": patch
+"@sveltynx/secure-store": patch
+"@sveltynx/sensors": patch
+"@sveltynx/sharing": patch
+"@sveltynx/speech": patch
+"@sveltynx/sqlite": patch
+"@sveltynx/store-review": patch
+"@sveltynx/task-manager": patch
+"@sveltynx/updates": patch
+"@sveltynx/video": patch
+"@sveltynx/web-browser": patch
+"@sveltynx/web-view": patch
+"@sveltynx/widgets": patch
+---
+
+The packages ship their source maps, with the TypeScript inside, so `bun run dev` no longer prints a "Failed to load source map" error for each Sveltynx file, and stack traces point at the source.
