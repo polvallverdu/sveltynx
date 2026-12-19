@@ -9,7 +9,7 @@ import { Aside } from '@astrojs/starlight/components';
 Nothing is published on npm yet. Android, iOS and the website work. All phone testing so far was on an Android emulator and the iOS Simulator. No real phone has been tried.
 </Aside>
 
-This page was checked against the code on `main` on 18 December 2026.
+This page was checked against the code on `main` on 19 December 2026.
 
 ## Missing now
 
@@ -24,6 +24,8 @@ This page was checked against the code on `main` on 18 December 2026.
 - **`pushState`, remote functions and promises that a server `load` streams.**
 - **Keeping `$state` when a `.js` or `.ts` file changes.** A changed component goes into the running app, but a changed module loads the app again. See [Hot reload](/guides/hot-reload/).
 - **Moving an app's own heavy work to the background thread**, with a `background()`.
+
+- **Desktop.** [Desktop](/guides/desktop/) is pre-alpha and broken in many places: it runs on Lynxtron, which is itself in beta. There is no installer, Linux is not started, and keyboard, screen readers and most native modules were not tried. Do not ship an app with it.
 
 ## Known problems
 

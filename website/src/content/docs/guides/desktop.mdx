@@ -1,0 +1,55 @@
+---
+title: Desktop (pre-alpha)
+description: An experiment that opens your app as a Mac or Windows window. It is not ready for real apps.
+---
+
+import { Aside } from '@astrojs/starlight/components';
+
+<Aside type="danger" title="Pre-alpha: expect it to break">
+Desktop is an experiment, not a feature. It runs on [Lynxtron](https://lynxjs.org/next/lynxtron/introduction), which is itself in beta and not ready for production. Many things are broken or untried, its commands and files will change without notice, and nothing here is covered by the version number. Do not ship an app with it.
+</Aside>
+
+`sveltynx desktop` builds the same pages as your phone app and opens them in a desktop window. As on the phone, the controls are the system's own where possible: AppKit on macOS and WinUI 3 on Windows. Linux is not started. On a desktop without its own controls, the page draws look-alike ones.
+
+## Try it
+
+Add the desktop runtime and its headers to your app:
+
+```sh
+bun add -d @lynx-js/lynxtron@0.0.34 @lynx-js/lynx-library-headers@0.0.34
+```
+
+- **macOS** needs Xcode's command-line tools.
+- **Windows** needs Visual Studio Build Tools with the C++ workload and a Windows SDK, and the Windows App Runtime 1.8 (`winget install Microsoft.WindowsAppRuntime.1.8`). The first run downloads the Windows App SDK and compiles for a few minutes.
+
+Then, from the app's folder:
+
+```sh
+bunx sveltynx desktop                  # build and open the window
+bunx sveltynx desktop --link /notes    # open a page by its address
+bunx sveltynx desktop --package        # macOS only: a .app you can move around
+```
+
+Your app's server, from `server` in `sveltynx.config.js`, must be running.
+
+## What works
+
+These were seen working on one Mac and one Windows PC, mostly with scripted clicks rather than by a person:
+
+- Pages, navigation, Tailwind, pictures, light and dark, the system's accent color.
+- On macOS: AppKit buttons, text fields, switches, checkboxes, sliders, menus, date and time sheets, a sidebar and toolbar, and the window's own material.
+- On Windows: WinUI 3 controls, Mica, the tall title bar and a navigation pane.
+- Some native modules: device, locale, battery, network, notifications, location, SQLite, the Web Audio engine and more. Each module's page says nothing yet about desktop: assume a module is missing until you try it.
+- A page can tell where it runs: the classes `desktop`, `macos`, `windows` or `linux` on the page, and `device.desktopOs`.
+
+## What is broken or untried
+
+- **Controls lag when scrolling on macOS.** A native control sits above the page, so on a fast scroll it trails a little and it does not follow the bounce.
+- **No installer.** `--package` makes an ad-hoc-signed `.app` for your own Mac only: no Developer ID signing, no notarization, not tried on another Mac. Lynxtron 0.0.34's own packager fails on macOS. Windows has no package or installer at all.
+- **Keyboard, screen readers, real trackpad and mouse wheel**: not tried by a person.
+- **Most native modules** were not tried in an app: sign-in, updates, sensors, camera and others.
+- **The Windows controls** were last seen drawing blank in a screen capture while the display slept; nobody has confirmed them on a screen since.
+- **Linux** is not started.
+- **Speed** was only measured on debug runtimes: a window opened in 120 to 150 ms on a Mac, using about 150 MB of memory.
+
+The working notes, with screenshots, are in [`experiments/desktop/README.md`](https://github.com/polvallverdu/sveltynx/blob/main/experiments/desktop/README.md) and [`packages/desktop/README.md`](https://github.com/polvallverdu/sveltynx/blob/main/packages/desktop/README.md).

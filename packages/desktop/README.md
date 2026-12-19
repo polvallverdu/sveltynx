@@ -1,5 +1,7 @@
 # Sveltynx desktop host
 
+> **Pre-alpha.** This is an experiment on Lynxtron, which is itself in beta. Much of it is broken or untried, and it will change without notice. Do not ship an app with it.
+
 Run `sveltynx desktop` from a Sveltynx app to build its Lynx bundle and open it in Lynxtron. Add `@lynx-js/lynxtron@0.0.34` as an app dev dependency. On macOS, add `@lynx-js/lynx-library-headers@0.0.34` and use the Xcode toolchain to build the AppKit controls. On Windows, add the same headers package; the WinUI 3 controls then build with MSVC (Visual Studio Build Tools with the C++ workload and a Windows SDK) and need the Windows App Runtime 1.8 (`winget install Microsoft.WindowsAppRuntime.1.8`). The first build downloads the pinned Windows App SDK NuGet packages into `%LOCALAPPDATA%\sveltynx` and generates their C++/WinRT headers. Use `--link <url>` to open a route by deep link.
 
 On macOS the CLI copies the Lynxtron runtime into `.sveltynx/desktop/runtime` and ad-hoc signs that copy. The app uses the configured name, bundle ID, version, and icon. Native packages can declare `sveltynx.macos.infoPlist` in their package manifests. Override those permission messages from `macos.infoPlist` in `sveltynx.config.js`. Calendar, Camera and ImagePicker provide defaults, and `media.recording` supplies the configured microphone message. Notes launched from a signed copy with its app icon and Calendar permission descriptions. The original Lynxtron bundle stayed intact.

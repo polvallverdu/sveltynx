@@ -1,4 +1,5 @@
-<script>
+<script lang="ts">
+	import type { Snippet } from 'svelte';
 	import * as winUI from '@sveltynx/kit/win-ui';
 
 	let date = $state(Date.now());
@@ -38,7 +39,7 @@
 	const colors = $derived(winUI.fluentColors());
 </script>
 
-{#snippet row(label, control)}
+{#snippet row(label: string, control: Snippet)}
 	<view style="display: flex; flex-direction: row; align-items: center; gap: 12px; min-height: 48px; padding: 8px 16px; border-bottom: 1px solid {colors.divider}">
 		<text style="flex: 1; font-size: 14px; color: {colors.text}">{label}</text>
 		{@render control()}

@@ -105,6 +105,7 @@ export default defineConfig({
 						"guides/hot-reload",
 						"guides/release",
 						"guides/updates",
+						{ label: "Desktop (pre-alpha)", slug: "guides/desktop" },
 					],
 				},
 				{
