@@ -22,6 +22,7 @@ const tags = {
 	ContextMenu: "native-winui-context-menu",
 	ListView: "native-winui-list-view",
 	ContentDialog: "native-winui-content-dialog",
+	NavigationView: "native-winui-navigation-view",
 };
 
 /** Whether the window draws this WinUI control: the Windows desktop host. */

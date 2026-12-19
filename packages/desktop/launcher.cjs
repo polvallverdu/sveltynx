@@ -46,12 +46,23 @@ app
 	.then(() => {
 		if (!controls && config.controls) controls = require(appFile(config.controls));
 		if (process.env.SVELTYNX_DESKTOP_DEVTOOL === "1") devtool.setDevToolEnabled(true);
+		// Before the window, so that on Windows it starts with its menu bar hidden behind Alt.
+		Menu.setApplicationMenu(
+			Menu.buildFromTemplate([
+				{ label: config.name, submenu: [{ role: "about" }, { role: "quit" }] },
+				{ role: "editMenu" },
+				{ role: "windowMenu" },
+			]),
+		);
 		window = new LynxWindow({
 			title: config.name,
 			width: 1000,
 			height: 720,
 			show: false,
 			lynxPreference: { preload: join(__dirname, "preload.cjs") },
+			// Windows 11 apps keep their menu behind Alt and draw on Mica; WinUI's NavigationView
+			// extends the content into the title bar.
+			...(process.platform === "win32" && { autoHideMenuBar: true, backgroundMaterial: "mica", backgroundColor: "#00000000" }),
 		});
 		globalProps = {
 			platform: "desktop",
@@ -109,13 +120,6 @@ app
 			controls,
 		});
 
-		Menu.setApplicationMenu(
-			Menu.buildFromTemplate([
-				{ label: config.name, submenu: [{ role: "about" }, { role: "quit" }] },
-				{ role: "editMenu" },
-				{ role: "windowMenu" },
-			]),
-		);
 		window.once("ready-to-show", () => window.show());
 		if (controls) {
 			window.on("resize", () => {

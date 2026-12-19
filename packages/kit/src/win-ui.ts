@@ -204,6 +204,26 @@ export interface FlyoutProps {
 	style?: string;
 }
 
+export interface NavigationItem {
+	id: string;
+	label: string;
+	/** A Segoe Fluent Icons character, such as "\uE713" for Settings. */
+	glyph?: string;
+}
+export interface NavigationSection {
+	title: string;
+	items: readonly NavigationItem[];
+}
+export interface NavigationViewProps {
+	items: readonly (NavigationItem | NavigationSection)[];
+	/** At the foot of the pane. */
+	actions?: readonly (Omit<NavigationItem, "id"> & { id?: string; onPress?: () => void })[];
+	selected?: string;
+	onSelect?: (id: string) => void;
+	/** What the title bar says. */
+	title?: string;
+}
+
 type Bound<P extends Record<string, any>, K extends keyof P & string> = Component<P, Record<string, never>, K>;
 
 export declare const Button: Component<ButtonProps>;
@@ -218,6 +238,8 @@ export declare const Slider: Bound<SliderProps, "value">;
 export declare const ProgressBar: Component<ProgressProps>;
 export declare const ProgressRing: Component<ProgressRingProps>;
 export declare const DatePicker: Bound<DatePickerProps, "value">;
+/** The window's NavigationView pane and title bar. It takes no room in the page. */
+export declare const NavigationView: Bound<NavigationViewProps, "selected">;
 export declare const NumberBox: Bound<NumberBoxProps, "value">;
 export declare const ColorPicker: Bound<ColorPickerProps, "value">;
 export declare const Separator: Component<SeparatorProps>;

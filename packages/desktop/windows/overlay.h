@@ -134,7 +134,9 @@ class ControlView : public lynx::pub::LynxNativeView {
     virtual bool Focus() { return false; }
     virtual void OnVisible(bool) {}
     /** A view without a window, such as the context menu, only tracks where it is. */
-    virtual bool Windowless() const { return false; }
+    virtual bool Windowless() const { return Chrome(); }
+    /** Window chrome, such as the navigation pane: windowless, and shown whenever its page is. */
+    virtual bool Chrome() const { return false; }
     HWND Clip() const { return clip_; }
     UINT Dpi() const;
     int Px(double dips) const { return (int)std::lround(dips * Dpi() / 96.0); }
@@ -148,6 +150,8 @@ class ControlView : public lynx::pub::LynxNativeView {
 
     HWND clip_ = nullptr;
     HWND host_ = nullptr;
+    // Where the clip window and the control were last put, in pixels; the control's as x, y, width, height.
+    RECT placed_clip_{}, placed_control_{};
     Rect layout_, clip_rect_, measured_, visible_;
     double scroll_x_ = 0, scroll_y_ = 0;
     bool has_layout_ = false, has_geometry_ = false, has_clip_ = false, has_measured_ = false;

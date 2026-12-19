@@ -1188,8 +1188,11 @@ lynx_extension_module_t* CreateModule(void* opaque) {
 }
 }  // namespace
 
+std::vector<std::string> WindowElementTags();
+void RegisterWindowElements();
+
 std::vector<std::string> ElementTags() {
-    std::vector<std::string> tags;
+    std::vector<std::string> tags = WindowElementTags();
     for (const Element& element : kElements) tags.push_back(element.tag);
     return tags;
 }
@@ -1197,6 +1200,7 @@ std::vector<std::string> ElementTags() {
 /** Registers the elements with Lynx. Only once WinUI has started, so the page falls back otherwise. */
 void RegisterElements() {
     lynx_env_register_extension_module("SveltynxWinUI", CreateModule, false, nullptr);
+    RegisterWindowElements();
 }
 
 }  // namespace sveltynx::win

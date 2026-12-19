@@ -2,6 +2,7 @@
 	import { goto } from '$app/navigation';
 	import { page } from '$app/state';
 	import * as appKit from '@sveltynx/kit/app-kit';
+	import * as winUI from '@sveltynx/kit/win-ui';
 	import { Button } from '@sveltynx/kit/ui';
 	import { theme } from 'sveltynx/device';
 
@@ -41,6 +42,25 @@
 			: items.map(entry)
 	);
 	const current = $derived(items.find((item) => selected(item.href))?.href);
+
+	// On Windows the window draws it too: WinUI's NavigationView over Mica, under a tall title bar.
+	const fluent = !native && winUI.hasWinUI('NavigationView');
+	const glyphs: Record<string, string> = {
+		'/': '\uE70B',
+		'/search': '\uE721',
+		'/settings': '\uE713',
+		'/components': '\uF0E2',
+		'/login': '\uE77B'
+	};
+	const pane = (item: { href: string; label: string }) => ({ id: item.href, label: item.label, glyph: glyphs[item.href] });
+	const paneSections = $derived(
+		signedIn
+			? [
+					{ title: 'Notes', items: mainItems.slice(0, 2).map(pane) },
+					{ title: 'App', items: [mainItems[2], gallery].map(pane) }
+				]
+			: items.map(pane)
+	);
 </script>
 
 {#if native}
@@ -48,6 +68,14 @@
 	{#if signedIn}
 		<appKit.Toolbar items={[{ label: 'New Note', symbol: 'square.and.pencil', onPress: () => void goto('/notes/new') }]} />
 	{/if}
+{:else if fluent}
+	<winUI.NavigationView
+		title="Notes"
+		items={paneSections}
+		selected={current}
+		actions={signedIn ? [{ id: 'new', label: 'New Note', glyph: '\uE710', onPress: () => void goto('/notes/new') }] : []}
+		onSelect={(href) => href !== current && void goto(href)}
+	/>
 {:else}
 	<view
 		id="notes-desktop-sidebar"

@@ -20,6 +20,7 @@ export const Slider = missing("Slider");
 export const ProgressBar = missing("ProgressBar");
 export const ProgressRing = missing("ProgressRing");
 export const DatePicker = missing("DatePicker");
+export const NavigationView = missing("NavigationView");
 export const NumberBox = missing("NumberBox");
 export const ColorPicker = missing("ColorPicker");
 export const Separator = missing("Separator");

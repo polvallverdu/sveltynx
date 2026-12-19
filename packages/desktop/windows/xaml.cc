@@ -121,6 +121,15 @@ void Island::Place(int x, int y, int width, int height) {
     }
 }
 
+void Island::Mica() {
+    if (!source_) return;
+    try {
+        source_.SystemBackdrop(xaml::Media::MicaBackdrop());
+    } catch (const winrt::hresult_error& failure) {
+        DebugLog("mica: %s", Utf8(failure.message()).c_str());
+    }
+}
+
 void Island::Close() {
     if (!source_) return;
     try {

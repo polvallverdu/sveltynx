@@ -1,4 +1,5 @@
 #include "overlay.h"
+#include "xaml.h"
 
 #include <memory>
 #include <set>
@@ -169,7 +170,8 @@ void ControlView::OnMethodInvoked(const char* method, const LynxValue& params,
 }
 
 void ControlView::UpdateFrame() {
-    if (!has_layout_ || !has_geometry_) return;
+    // Window chrome takes no room in the page, and Lynx may lay out nothing for it.
+    if ((!has_layout_ && !Chrome()) || !has_geometry_) return;
     HWND parent = Host();
     if (!parent) return;
 
@@ -181,7 +183,8 @@ void ControlView::UpdateFrame() {
     const Rect viewport = {0, 0, client.right / scale, client.bottom / scale};
     const Rect clip = has_clip_ ? Intersect(viewport, clip_rect_) : viewport;
     visible_ = Intersect(clip, frame);
-    shown_ = !hidden_ && visible_.width > 0 && visible_.height > 0;
+    // Window chrome takes no room in the page: it shows unless its page is hidden.
+    shown_ = !hidden_ && (Chrome() || (visible_.width > 0 && visible_.height > 0));
 
     if (Windowless()) {
         if (!built_) {
@@ -205,12 +208,26 @@ void ControlView::UpdateFrame() {
     // The clip window covers only the part of the control on screen: sibling windows clip each other,
     // so one as large as the scroll view would hide every control below it. It stays above Lynx's
     // presenting window, which is also a child of the Lynx view.
+    // Scrolling moves every control, so one out of sight is only hidden, and windows move only when
+    // their place changes.
+    if (!shown_) {
+        if (IsWindowVisible(clip_)) ShowWindow(clip_, SW_HIDE);
+        OnVisible(false);
+        return;
+    }
     const RECT shown = {Px(visible_.left), Px(visible_.top), Px(visible_.left + visible_.width),
                         Px(visible_.top + visible_.height)};
-    SetWindowPos(clip_, HWND_TOP, shown.left, shown.top, std::max(1L, shown.right - shown.left),
-                 std::max(1L, shown.bottom - shown.top), SWP_NOACTIVATE | (shown_ ? SWP_SHOWWINDOW : SWP_HIDEWINDOW));
-    Place(Px(frame.left) - shown.left, Px(frame.top) - shown.top, Px(frame.width), Px(frame.height));
-    OnVisible(shown_);
+    const RECT place = {Px(frame.left) - shown.left, Px(frame.top) - shown.top, Px(frame.width), Px(frame.height)};
+    if (!EqualRect(&shown, &placed_clip_) || !IsWindowVisible(clip_)) {
+        placed_clip_ = shown;
+        SetWindowPos(clip_, HWND_TOP, shown.left, shown.top, std::max(1L, shown.right - shown.left),
+                     std::max(1L, shown.bottom - shown.top), SWP_NOACTIVATE | SWP_SHOWWINDOW);
+    }
+    if (!EqualRect(&place, &placed_control_)) {
+        placed_control_ = place;
+        Place(place.left, place.top, place.right, place.bottom);
+    }
+    OnVisible(true);
 }
 
 }  // namespace sveltynx::win

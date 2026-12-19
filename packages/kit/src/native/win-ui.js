@@ -12,6 +12,7 @@ export { default as Slider } from "./WinUISlider.svelte";
 export { default as ProgressBar } from "./WinUIProgressBar.svelte";
 export { default as ProgressRing } from "./WinUIProgressRing.svelte";
 export { default as DatePicker } from "./WinUIDatePicker.svelte";
+export { default as NavigationView } from "./WinUINavigationView.svelte";
 export { default as NumberBox } from "./WinUINumberBox.svelte";
 export { default as ColorPicker } from "./WinUIColorPicker.svelte";
 export { default as Separator } from "./WinUISeparator.svelte";

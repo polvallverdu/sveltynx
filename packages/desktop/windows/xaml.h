@@ -45,6 +45,8 @@ class Island {
     void Place(int x, int y, int width, int height);
     void Close();
     void Theme(bool dark);
+    /** Draws Mica behind the content, for window chrome: the window under it paints itself. */
+    void Mica();
     bool Focus();
     xaml::XamlRoot Root() const;
     bool Ready() const { return source_ != nullptr; }
