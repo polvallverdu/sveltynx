@@ -58,6 +58,10 @@
 	const stripes = ['#ef4444', '#f59e0b', '#22c55e', '#3b82f6', '#a855f7', '#ec4899', '#14b8a6', '#eab308'];
 
 	const desktop = device.platform === 'desktop';
+	let uiSpeed = $state('normal');
+	let uiLevel = $state(0.4);
+	let uiName = $state('');
+	let uiMore = $state(false);
 	// The Mac shows the categories in the window's toolbar, through the universal TabBar.
 	const toolbarTabs = hasAppKit('ToolbarTabs');
 	const drawer = desktop ? undefined : getDrawer();
@@ -242,6 +246,25 @@
 							</Row>
 							<ui.Switch label="Wi-Fi" bind:value={wifi} />
 							<ui.Checkbox label="Remember this network" bind:value={remember} />
+							{#if desktop}
+								<!-- Drawn by Lynx in the system's look, so they scroll with the page. -->
+								<ui.Picker options={speeds} bind:value={uiSpeed} label="Speed" />
+								<Row spacing={12} alignment="center">
+									<ui.Picker options={speeds} bind:value={uiSpeed} label="Speed" variant="menu" />
+									<ui.Menu
+										label="Actions"
+										items={[
+											{ label: 'Duplicate', onPress: () => (result = 'Duplicate') },
+											{ label: 'Archive', onPress: () => (result = 'Archive') }
+										]}
+									/>
+								</Row>
+								<ui.Slider bind:value={uiLevel} />
+								<ui.TextInput bind:value={uiName} placeholder="Network name" aria-label="Network name" />
+								<ui.Collapsible label="Advanced" bind:isExpanded={uiMore}>
+									<Text>Speed {uiSpeed}, level {Math.round(uiLevel * 100)}%, name {uiName || 'none'}</Text>
+								</ui.Collapsible>
+							{/if}
 							<Row spacing={8} alignment="center">
 								<Text>Network</Text>
 								<Spacer flexible />

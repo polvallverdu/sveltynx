@@ -6,6 +6,8 @@
 	import { hasAppKit } from './appkit-context.js';
 	import WinUISlider from './WinUISlider.svelte';
 	import { hasWinUI } from './winui-context.js';
+	import DesktopSlider from './DesktopSlider.svelte';
+	import { isDesktop } from './desktop.js';
 	import { disabled as off } from '../swift-ui-modifiers.js';
 
 	let { value = $bindable(0), onValueChange, min = 0, max = 1, step, disabled = false, modifiers } = $props();
@@ -24,6 +26,8 @@
 	<AppKitSlider {value} {min} {max} step={step ?? 0} {disabled} onChange={set} />
 {:else if hasWinUI('Slider')}
 	<WinUISlider {value} {min} {max} step={step ?? 0} {disabled} onChange={set} />
+{:else if isDesktop()}
+	<DesktopSlider {value} {min} {max} step={step ?? 0} {disabled} onChange={set} />
 {:else if device.platform === 'android'}
 	<ComposeSlider {value} {min} {max} {steps} enabled={!disabled} onValueChange={set} />
 {/if}

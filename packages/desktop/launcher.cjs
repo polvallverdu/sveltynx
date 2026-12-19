@@ -86,6 +86,10 @@ app
 			width: 1000,
 			height: 720,
 			show: false,
+			// The system's window material shows through wherever the page paints nothing.
+			...(process.platform === "darwin"
+				? { transparent: true, vibrancy: "window", visualEffectState: "followWindow", backgroundColor: "#00000000" }
+				: {}),
 			lynxPreference: { preload: join(__dirname, "preload.cjs") },
 			// Windows 11 apps keep their menu behind Alt and draw on Mica; WinUI's NavigationView
 			// extends the content into the title bar.
@@ -93,6 +97,7 @@ app
 		});
 		globalProps = {
 			platform: "desktop",
+			desktopOs: process.platform === "darwin" ? "macos" : process.platform === "win32" ? "windows" : "linux",
 			desktopSync: Boolean(controls),
 			locale: Intl.DateTimeFormat().resolvedOptions().locale,
 			desktopElements: !config.controls

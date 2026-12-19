@@ -8,6 +8,8 @@
 	import { hasAppKit } from './appkit-context.js';
 	import WinUITextBox from './WinUITextBox.svelte';
 	import { hasWinUI } from './winui-context.js';
+	import DesktopTextField from './DesktopTextField.svelte';
+	import { isDesktop } from './desktop.js';
 
 	let { value = $bindable(''), placeholder, 'aria-label': ariaLabel, onChangeText, onSubmitEditing, modifiers, class: className = '', style = '' } = $props();
 
@@ -25,6 +27,8 @@
 	<AppKitTextField {value} {placeholder} aria-label={ariaLabel} onChange={set} onSubmit={() => onSubmitEditing?.(value)} class={className} {style} />
 {:else if hasWinUI('TextBox')}
 	<WinUITextBox {value} {placeholder} aria-label={ariaLabel} onChange={set} onSubmit={() => onSubmitEditing?.(value)} class={className} {style} />
+{:else if isDesktop()}
+	<DesktopTextField {value} {placeholder} aria-label={ariaLabel} onChange={set} onSubmit={() => onSubmitEditing?.(value)} class={className} {style} />
 {:else}
 	<input
 		{value}

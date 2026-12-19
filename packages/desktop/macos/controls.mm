@@ -29,6 +29,7 @@ napi_value ReadBattery(napi_env env, napi_callback_info info);
 napi_value ReadNetwork(napi_env env, napi_callback_info info);
 napi_value LegacyDigest(napi_env env, napi_callback_info info);
 napi_value PresentDatePicker(napi_env env, napi_callback_info info);
+napi_value PageOrigin(napi_env env, napi_callback_info info);
 napi_value DismissDatePicker(napi_env env, napi_callback_info info);
 napi_value OpenBrowserWindow(napi_env env, napi_callback_info info);
 napi_value PickFiles(napi_env env, napi_callback_info info);
@@ -70,6 +71,8 @@ int effectiveAppearanceContext;
         [NSApp addObserver:self forKeyPath:@"effectiveAppearance" options:0 context:&effectiveAppearanceContext];
         [NSNotificationCenter.defaultCenter addObserver:self selector:@selector(scrollerStyleChanged:)
             name:NSPreferredScrollerStyleDidChangeNotification object:nil];
+        [NSNotificationCenter.defaultCenter addObserver:self selector:@selector(scrollerStyleChanged:)
+            name:NSSystemColorsDidChangeNotification object:nil];
     }
     return self;
 }
@@ -336,7 +339,11 @@ lynx_native_view_t* CreateSwitch(void* view) { return (new Toggle(view, false))-
 napi_value ReadAppearance(napi_env env, napi_callback_info info) {
     __block bool dark;
     __block bool overlay;
+    __block NSString* accent = nil;
     OnMain(^{
+        NSColor* color = [NSColor.controlAccentColor colorUsingColorSpace:NSColorSpace.sRGBColorSpace];
+        if (color) accent = [NSString stringWithFormat:@"#%02x%02x%02x", (int)std::lround(color.redComponent * 255),
+            (int)std::lround(color.greenComponent * 255), (int)std::lround(color.blueComponent * 255)];
         NSString* match = [NSApp.effectiveAppearance bestMatchFromAppearancesWithNames:
             @[NSAppearanceNameAqua, NSAppearanceNameDarkAqua]];
         dark = [match isEqualToString:NSAppearanceNameDarkAqua];
@@ -350,6 +357,11 @@ napi_value ReadAppearance(napi_env env, napi_callback_info info) {
     napi_get_boolean(env, overlay, &scrollbarAutoHide);
     napi_set_named_property(env, settings, "colorScheme", colorScheme);
     napi_set_named_property(env, settings, "scrollbarAutoHide", scrollbarAutoHide);
+    if (accent) {
+        napi_value accentColor;
+        napi_create_string_utf8(env, accent.UTF8String, NAPI_AUTO_LENGTH, &accentColor);
+        napi_set_named_property(env, settings, "accentColor", accentColor);
+    }
     return settings;
 }
 
@@ -637,6 +649,7 @@ NAPI_MODULE_INIT() {
         {"readNetwork", nullptr, ReadNetwork, nullptr, nullptr, nullptr, napi_default, nullptr},
         {"legacyDigest", nullptr, LegacyDigest, nullptr, nullptr, nullptr, napi_default, nullptr},
         {"presentDatePicker", nullptr, PresentDatePicker, nullptr, nullptr, nullptr, napi_default, nullptr},
+        {"pageOrigin", nullptr, PageOrigin, nullptr, nullptr, nullptr, napi_default, nullptr},
         {"dismissDatePicker", nullptr, DismissDatePicker, nullptr, nullptr, nullptr, napi_default, nullptr},
         {"scanBarcodes", nullptr, ScanBarcodes, nullptr, nullptr, nullptr, napi_default, nullptr},
         {"configureCameraView", nullptr, ConfigureCameraView, nullptr, nullptr, nullptr, napi_default, nullptr},

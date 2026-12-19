@@ -8,6 +8,8 @@ export interface ShellProps {
 	desktopModules?: string[];
 	/** The host registered a bridge for synchronous native calls. */
 	desktopSync?: boolean;
+	/** Which desktop system the host runs on. */
+	desktopOs?: "macos" | "windows" | "linux";
 	/** Values the desktop host knows before the page starts, for synchronous zero-argument getters. */
 	desktopConstants?: Record<string, Record<string, unknown>>;
 	/** Native control tags registered by the desktop host. */
@@ -15,6 +17,8 @@ export interface ShellProps {
 	/** The window content size in logical pixels. */
 	desktopViewport?: [width: number, height: number];
 	scrollbarAutoHide?: boolean;
+	/** The accent color the person chose for the system, as `#rrggbb`. Desktop hosts send it. */
+	accentColor?: string;
 	/** The language tag that `Intl` takes when it is given none. */
 	locale: string;
 	safeArea: { top: number; right: number; bottom: number; left: number };

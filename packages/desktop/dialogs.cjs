@@ -45,13 +45,16 @@ function createDialogs({ dialog, Menu }, window, controls) {
 			);
 			const current = { close: () => popup.closePopup(window) };
 			active = current;
+			// The anchor is in the page, and the menu opens from the window's corner: a sidebar or a
+			// toolbar is between the two.
+			const page = controls?.pageOrigin?.(window.getNativeWindowHandle()) ?? { x: 0, y: 0 };
 			popup.popup({
 				window,
 				...(Number.isFinite(anchor?.left) &&
 					Number.isFinite(anchor?.top) &&
 					Number.isFinite(anchor?.height) && {
-						x: Math.max(0, Math.round(anchor.left)),
-						y: Math.max(0, Math.round(anchor.top + anchor.height)),
+						x: Math.max(0, Math.round(page.x + anchor.left)),
+						y: Math.max(0, Math.round(page.y + anchor.top + anchor.height)),
 					}),
 				callback() {
 					if (active === current) active = undefined;

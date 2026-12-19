@@ -8,6 +8,8 @@
 	import { hasAppKit } from './appkit-context.js';
 	import WinUICheckBox from './WinUICheckBox.svelte';
 	import { hasWinUI } from './winui-context.js';
+	import DesktopCheckbox from './DesktopCheckbox.svelte';
+	import { isDesktop } from './desktop.js';
 	import { buttonStyle, disabled as off, toggleStyle } from '../swift-ui-modifiers.js';
 
 	let { value = $bindable(false), onValueChange, label, disabled = false, modifiers, class: className = '' } = $props();
@@ -28,6 +30,8 @@
 	<AppKitCheckbox {value} {label} {disabled} onChange={set} class={className} />
 {:else if hasWinUI('CheckBox')}
 	<WinUICheckBox {value} {label} {disabled} onChange={set} class={className} />
+{:else if isDesktop()}
+	<DesktopCheckbox {value} {label} {disabled} onChange={set} class={className} />
 {:else}
 	<button
 		type="button"

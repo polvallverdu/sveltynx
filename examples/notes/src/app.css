@@ -61,3 +61,8 @@
 	--tab-active-color: var(--primary);
 }
 /* sveltynx:theme end */
+
+/* On desktop the window's own material is the background. */
+.desktop {
+	--screen-background: transparent;
+}

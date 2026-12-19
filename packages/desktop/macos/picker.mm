@@ -89,6 +89,36 @@ void ShowPicker(NSWindow* parent, uint32_t id, NSDictionary* options, napi_threa
 }
 }  // namespace
 
+/** Where the Lynx page starts in its window, from the window's top left corner: a sidebar or a toolbar moves it. */
+napi_value PageOrigin(napi_env env, napi_callback_info info) {
+    size_t argc = 1;
+    napi_value arg;
+    NSView* view = nil;
+    if (napi_get_cb_info(env, info, &argc, &arg, nullptr, nullptr) != napi_ok || argc != 1 ||
+        !(view = sveltynx::desktop::ReadWindowHandle(env, arg))) {
+        napi_throw_type_error(env, nullptr, "Expected a Lynxtron window handle");
+        return nullptr;
+    }
+    __block NSView* page = nil;
+    __block void (^find)(NSView*);
+    __block __weak void (^weakFind)(NSView*);
+    find = ^(NSView* candidate) {
+        if (!page && [NSStringFromClass(candidate.class) containsString:@"FlutterView"]) page = candidate;
+        for (NSView* child in candidate.subviews) weakFind(child);
+    };
+    weakFind = find;
+    if (view.window.contentView) find(view.window.contentView);
+    NSView* target = page ?: view;
+    const NSRect frame = [target convertRect:target.bounds toView:nil];
+    napi_value result, x, y;
+    napi_create_object(env, &result);
+    napi_create_double(env, NSMinX(frame), &x);
+    napi_create_double(env, target.window ? NSHeight(target.window.frame) - NSMaxY(frame) : 0, &y);
+    napi_set_named_property(env, result, "x", x);
+    napi_set_named_property(env, result, "y", y);
+    return result;
+}
+
 napi_value PresentDatePicker(napi_env env, napi_callback_info info) {
     NSView* view;
     NSDictionary* options;

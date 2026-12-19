@@ -9,6 +9,8 @@
 	import { hasAppKit } from './appkit-context.js';
 	import WinUIDropDownButton from './WinUIDropDownButton.svelte';
 	import { hasWinUI } from './winui-context.js';
+	import DesktopPopUp from './DesktopPopUp.svelte';
+	import { isDesktop } from './desktop.js';
 	import { glass, isGlass } from './controls.svelte.js';
 
 	// `items` are its rows: { label, onPress, systemImage, icon, destructive, disabled }. Its children
@@ -45,6 +47,14 @@
 	<WinUIDropDownButton
 		label={label ?? ''}
 		items={items.map(({ label, onPress, disabled, destructive }) => ({ label, onPress, disabled, role: destructive ? 'destructive' : undefined }))}
+	/>
+{:else if isDesktop()}
+	<DesktopPopUp
+		pullsDown
+		label={label ?? ''}
+		{children}
+		options={items.map((item, index) => ({ value: String(index), label: item.label, disabled: item.disabled }))}
+		onSelect={(index) => items[Number(index)]?.onPress?.()}
 	/>
 {:else if isGlass()}
 	<view

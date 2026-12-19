@@ -90,6 +90,14 @@ NSImage* Symbol(NSString* name, NSString* label) {
     if (_page) [NSNotificationCenter.defaultCenter removeObserver:self name:NSViewFrameDidChangeNotification object:_page];
     _page = page;
     if (!host_) {
+        // The page is see-through where the app paints nothing, and the window's own background
+        // went with Lynxtron's content view, so the pane has the system's window material.
+        NSVisualEffectView* backdrop = [[NSVisualEffectView alloc] initWithFrame:self.bounds];
+        backdrop.material = NSVisualEffectMaterialWindowBackground;
+        backdrop.blendingMode = NSVisualEffectBlendingModeBehindWindow;
+        backdrop.state = NSVisualEffectStateFollowsWindowActiveState;
+        backdrop.autoresizingMask = NSViewWidthSizable | NSViewHeightSizable;
+        [self addSubview:backdrop];
         host_ = [SveltynxFlippedView new];
         [self addSubview:host_];
     }
@@ -404,6 +412,12 @@ static NSString* const tabsIdentifier = @"dev.sveltynx.tabs";
     NSString* windowTitle = title ?: originalTitle_ ?: @"";
     if (![window.title isEqualToString:windowTitle]) window.title = windowTitle;
     if (![window.subtitle isEqualToString:subtitle ?: @""]) window.subtitle = subtitle ?: @"";
+    // Lynxtron takes the title and the window's buttons away from a see-through window.
+    if (window.titleVisibility != NSWindowTitleVisible) window.titleVisibility = NSWindowTitleVisible;
+    for (NSWindowButton kind : {NSWindowCloseButton, NSWindowMiniaturizeButton, NSWindowZoomButton}) {
+        NSButton* button = [window standardWindowButton:kind];
+        if (button.hidden) button.hidden = NO;
+    }
     [self ensureToolbar];
     // Rebuilding the toolbar lays the whole title bar out again, so only when its items change.
     if (shownItems_ && [shownItems_ isEqualToArray:toolbarItems_]) return;

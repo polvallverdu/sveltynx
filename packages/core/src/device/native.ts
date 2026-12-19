@@ -26,6 +26,8 @@ export const device = {
 	hasDesktopElement(tag: string): boolean {
 		return props.desktopElements?.includes(tag) ?? false;
 	},
+	/** Which desktop system the app runs on, when it runs on one. */
+	desktopOs: startProps().desktopOs,
 	get scrollbarAutoHide(): boolean | undefined {
 		subscribe();
 		return props.scrollbarAutoHide;
@@ -43,6 +45,11 @@ export const device = {
 };
 
 export const theme = {
+	/** The accent color the person chose for the system, as `#rrggbb`, where the host knows it. */
+	get accentColor(): string | undefined {
+		subscribe();
+		return props.accentColor;
+	},
 	/** The colors in use. */
 	get current(): ColorScheme {
 		subscribe();

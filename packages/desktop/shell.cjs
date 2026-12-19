@@ -31,7 +31,8 @@ function registerShell(lynx, window, globalProps, { stateFile, controls }) {
 		const changed =
 			globalProps.colorSchemeChoice !== colorSchemeChoice ||
 			globalProps.colorScheme !== colorScheme ||
-			globalProps.scrollbarAutoHide !== colors.scrollbarAutoHide;
+			globalProps.scrollbarAutoHide !== colors.scrollbarAutoHide ||
+			globalProps.accentColor !== colors.accentColor;
 		Object.assign(globalProps, colors, { colorSchemeChoice, colorScheme });
 		return changed;
 	}

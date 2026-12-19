@@ -16,7 +16,7 @@
 	{placeholder}
 	label={ariaLabel}
 	class={className}
-	style="height: 28px; {style}"
+	style="height: 28px; align-self: stretch; {style}"
 	oninput={(event) => set(event.detail.value)}
 	onconfirm={() => onSubmit?.(value)}
 />

@@ -276,6 +276,57 @@ Waking an idle output device takes 1–2 s in `IAudioClient::Initialize`, so the
   - `audio-api-build.cjs` keeps the Mac build as it was, behind a platform switch. Its new date makes each Mac rebuild `audio-api.node` once.
   - The three engine fixes leave clang's code identical.
 - One `packages/desktop` test fails on Windows: creating a symlink needs Developer Mode (`EPERM`), and it is unrelated to these changes. The other 16 pass.
+## In-page controls: real ones, with scroll sync as a known alpha limit
+
+Decided on 2026-12-19: on macOS the controls inside a page stay real AppKit views. An AppKit view
+sits above the Lynx surface, so Lynx cannot move it in the same frame as the page. On a fast scroll
+it lags a little, and on the bounce at the top or bottom it does not follow. That is accepted for
+the alpha.
+
+Tried and set aside:
+
+- Real controls drawn into a texture that Lynx composites (`IsSurfaceEnabled`). They rendered and
+  scrolled in step, but hover and the first press did not reach the control in three attempts.
+- Controls drawn by Lynx in the system's look. They scroll in step and need no native code, but
+  they are imitations and cannot be Liquid Glass.
+
+The drawn set is kept as the fallback: `@sveltynx/kit/ui` uses the AppKit control where the window
+has one, the WinUI control where it has that, and `Desktop*.svelte` on a desktop host that has
+neither (Linux, or a host built without its controls). Its colors and sizes are the `--sx-*` variables in kit's `App.svelte`, per
+`.macos`, `.macos-dark`, `.windows`, `.windows-dark` (Linux takes the Windows ones).
+`screenshots/drawn-controls.jpeg` shows the set on macOS.
+
+Verified on macOS for the drawn set, with synthetic clicks in the app's own process: button, switch,
+checkbox, segmented control, disclosure, slider drag, typing in the text field, hover. The Windows
+look has not been run.
+
+### What the page knows about the system
+
+- The page has the classes `desktop`, the system (`macos`, `windows` or `linux`) and
+  `macos-dark` and the like, next to `light` or `dark`.
+- `device.desktopOs` and `theme.accentColor` (the system's accent color, `#rrggbb`).
+- `--sx-accent`, `--sx-accent-hover`, `--sx-accent-down`, `--sx-accent-ring` and `--sx-on-accent`
+  on the page. They are hex: `rgb(r, g, b)` in an inline style did not reach the page.
+
+### Window background
+
+The window is see-through (`transparent`, `vibrancy`) and a page paints nothing unless the app
+names `--screen-background`, so the system's material shows. With the AppKit sidebar the window's
+own material went away with Lynxtron's content view and the desktop showed through, so the content
+pane has an `NSVisualEffectView` with the window-background material. Lynxtron hides the title and
+the window's buttons of a see-through window; the toolbar code shows them again.
+`screenshots/window-material.jpeg` is an in-process capture, which does not show real blur.
+
+### Found on the way
+
+- Lynx on desktop sends mouse events (`mousedown`, `mousemove`, `mouseup`, `mouseleave`), not touch
+  events. `tap` and `:hover` work. A mouse event's `x` is from the element under the pointer and
+  `clientX` from the page.
+- A menu opened from a page element was placed from the page's corner, not the window's, so a
+  sidebar and a toolbar moved it. `controls.pageOrigin` gives the difference, and `Dialogs.menu`
+  adds it.
+- A menu closes when the app is not the active one, so it cannot be tested while the app is in the
+  background.
 
 ## What a `sveltynx desktop` target would need
 

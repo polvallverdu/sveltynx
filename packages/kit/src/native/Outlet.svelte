@@ -1,5 +1,6 @@
 <script>
 	import { getContext } from 'svelte';
+	import { device } from 'sveltynx/device';
 	import Screen from './Screen.svelte';
 	import { TAB } from './tab.js';
 
@@ -20,6 +21,7 @@
 	{#each router.stack(tab.name) as entry, index (entry.key)}
 		<native-screen
 			class="fill screen"
+			class:under={device.platform === 'desktop' && index < router.stack(tab.name).length - 1}
 			desktop-inactive={index < router.stack(tab.name).length - 1 ? '' : undefined}
 			onpopped={() => router.back(entry)}
 		>
@@ -39,5 +41,9 @@
 	/* One screen slides over another, so it must not be see-through. */
 	.screen {
 		background-color: var(--screen-background, var(--sveltynx-background));
+	}
+	/* A desktop screen may be see-through to the window, so the screens under the top one hide. */
+	.under {
+		visibility: hidden;
 	}
 </style>

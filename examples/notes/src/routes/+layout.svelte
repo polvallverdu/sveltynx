@@ -23,7 +23,7 @@
 <svelte:head><title>Notes</title></svelte:head>
 
 {#if device.platform === 'desktop' && (data.user || page.route.id === '/components' || page.route.id === '/login')}
-	<view class="flex h-full w-full flex-row bg-background">
+	<view class="flex h-full w-full flex-row">
 		<DesktopSidebar signedIn={Boolean(data.user)} />
 		<view class="min-h-0 min-w-0 flex-1">{@render children()}</view>
 	</view>
