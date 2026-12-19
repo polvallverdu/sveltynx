@@ -29,21 +29,48 @@ if (config.packaged) {
 	mkdirSync(config.dataDirectory, { recursive: true });
 	app.setPath("userData", config.dataDirectory);
 }
-app.on("open-url", (event, url) => {
+/** Opens one of the app's own links in the page: true when the URL is one. */
+function openLink(url) {
 	const scheme = `${config.scheme.toLowerCase()}:`;
-	if (url.slice(0, scheme.length).toLowerCase() !== scheme) return;
-	event.preventDefault();
+	if (url.slice(0, scheme.length).toLowerCase() !== scheme) return false;
 	link = url;
 	if (window && globalProps) {
 		globalProps.openedLink = link;
 		globalProps.openedAt = String(++opened);
 		window.setGlobalProps(globalProps);
 	}
+	return true;
+}
+app.on("open-url", (event, url) => {
+	if (openLink(url)) event.preventDefault();
 });
+// Windows hands a link to a new process: it passes it to this one and quits. A sign-in session's
+// redirect comes back the same way (windows/controls.cjs).
+const primary = process.platform !== "win32" || app.requestSingleInstanceLock();
+// A scheme of two letters or more: a drive letter is a path.
+const isLink = (argument) => /^[a-z][a-z0-9+.-]+:/i.test(argument);
+if (!primary) app.exit(0);
+else if (process.platform === "win32") {
+	const first = process.argv.slice(1).find(isLink);
+	if (first) {
+		const scheme = `${config.scheme.toLowerCase()}:`;
+		if (first.slice(0, scheme.length).toLowerCase() === scheme) link = first;
+	}
+	app.on("second-instance", (_event, argv) => {
+		const url = argv.slice(1).find(isLink);
+		if (url && !controls?.deliverLink?.(url)) openLink(url);
+		if (window) {
+			if (window.isMinimized()) window.restore();
+			window.focus();
+		}
+	});
+	if (config.packaged && config.scheme) app.setAsDefaultProtocolClient(config.scheme);
+}
 app.on("window-all-closed", () => app.quit());
 app
 	.whenReady()
 	.then(() => {
+		if (!primary) return;
 		if (!controls && config.controls) controls = require(appFile(config.controls));
 		if (process.env.SVELTYNX_DESKTOP_DEVTOOL === "1") devtool.setDevToolEnabled(true);
 		// Before the window, so that on Windows it starts with its menu bar hidden behind Alt.

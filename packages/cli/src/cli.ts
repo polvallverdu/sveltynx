@@ -125,12 +125,16 @@ async function buildDesktopSQLite(
 	return addon;
 }
 
-/** @sveltynx/audio-api's engine as audio-api.node, when the app has the package. */
+/**
+ * @sveltynx/audio-api's engine as audio-api.node, when the app has the package. On Windows,
+ * `importLibrary` is lynxtron.dll's import library, which the addon takes N-API from.
+ */
 async function buildDesktopAudioApi(
 	headers: string,
 	host: string,
 	desktop: string,
 	modules: NativePackage[],
+	importLibrary?: string,
 ): Promise<string | undefined> {
 	const module = modules.find(({ name }) => name === "@sveltynx/audio-api");
 	if (!module) return;
@@ -141,12 +145,14 @@ async function buildDesktopAudioApi(
 			module: string;
 			output: string;
 			include: string;
+			importLibrary?: string;
 		}): Promise<string | undefined>;
 	};
 	return buildAudioApi({
 		module: module.folder,
 		output: path.join(desktop, "audio-api.node"),
 		include: headers,
+		importLibrary,
 	});
 }
 
@@ -275,6 +281,19 @@ async function main(): Promise<void> {
 			.find((folder) => fs.existsSync(path.join(folder, "lynx", "registration.h")));
 		if (process.platform === "win32") {
 			controls = await buildWindowsDesktop(fromApp, host, desktop, headers);
+			if (headers) {
+				// buildWindowsDesktop made sure of the runtime, whose lynxtron.dll exports N-API.
+				const { importLibraryPath } = fromApp("@lynx-js/lynxtron/native-paths") as {
+					importLibraryPath: string;
+				};
+				audioApi = await buildDesktopAudioApi(
+					headers,
+					host,
+					desktop,
+					findModules(root),
+					importLibraryPath,
+				);
+			}
 		}
 		if (macModules) {
 			if (headers) {

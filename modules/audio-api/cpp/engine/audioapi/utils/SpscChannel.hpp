@@ -9,6 +9,13 @@
 #include <type_traits>
 #include <utility>
 
+#if defined(_MSC_VER) && !defined(__clang__)
+#include <intrin.h>
+#define RN_AUDIO_API_COMPILER_BARRIER() _ReadWriteBarrier()
+#else
+#define RN_AUDIO_API_COMPILER_BARRIER() asm volatile("" ::: "memory")
+#endif
+
 namespace audioapi::channels::spsc {
 
 /// @brief Overflow strategy for sender when the channel is full
@@ -115,7 +122,7 @@ class Sender {
         if constexpr (Wait == WaitStrategy::YIELD) {
           std::this_thread::yield(); // Yield to allow other threads to run
         } else if constexpr (Wait == WaitStrategy::BUSY_LOOP) {
-          asm volatile("" ::: "memory"); // Busy loop, just spin with compiler barrier
+          RN_AUDIO_API_COMPILER_BARRIER(); // Busy loop, just spin with compiler barrier
         } else if constexpr (Wait == WaitStrategy::ATOMIC_WAIT) {
           channel_->rcvCursor_.wait(channel_->rcvCursorCache_, std::memory_order_acquire);
         }
@@ -150,7 +157,7 @@ class Sender {
         if constexpr (Wait == WaitStrategy::YIELD) {
           std::this_thread::yield(); // Yield to allow other threads to run
         } else if constexpr (Wait == WaitStrategy::BUSY_LOOP) {
-          asm volatile("" ::: "memory"); // Busy loop, just spin with compiler barrier
+          RN_AUDIO_API_COMPILER_BARRIER(); // Busy loop, just spin with compiler barrier
         } else if constexpr (Wait == WaitStrategy::ATOMIC_WAIT) {
           channel_->rcvCursor_.wait(channel_->rcvCursorCache_, std::memory_order_acquire);
         }
@@ -246,7 +253,7 @@ class Receiver {
         if constexpr (Wait == WaitStrategy::YIELD) {
           std::this_thread::yield(); // Yield to allow other threads to run
         } else if constexpr (Wait == WaitStrategy::BUSY_LOOP) {
-          asm volatile("" ::: "memory"); // Busy loop, just spin with compiler barrier
+          RN_AUDIO_API_COMPILER_BARRIER(); // Busy loop, just spin with compiler barrier
         } else if constexpr (Wait == WaitStrategy::ATOMIC_WAIT) {
           channel_->sendCursor_.wait(channel_->sendCursorCache_, std::memory_order_acquire);
         }

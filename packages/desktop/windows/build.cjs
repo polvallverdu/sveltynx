@@ -4,7 +4,7 @@ const { execFileSync, spawn } = require("node:child_process");
 const fs = require("node:fs");
 const path = require("node:path");
 
-const sources = ["overlay.cc", "xaml.cc", "controls.cc", "window.cc", "system.cc", "module.cc"];
+const sources = ["overlay.cc", "xaml.cc", "controls.cc", "window.cc", "system.cc", "sync.cc", "module.cc"];
 
 // The Windows App SDK 1.8 pieces the controls compile against. The app needs the matching runtime
 // (winget install Microsoft.WindowsAppRuntime.1.8); Microsoft.WindowsAppRuntime.Bootstrap.dll ships
@@ -37,6 +37,8 @@ const libraries = [
 	"winhttp.lib",
 	"ws2_32.lib",
 	"iphlpapi.lib",
+	"winbio.lib",
+	"rpcrt4.lib",
 ];
 
 let environment;

@@ -26,7 +26,11 @@ std::string sessionTimestamp() {
   const std::time_t now = std::chrono::system_clock::to_time_t(std::chrono::system_clock::now());
 
   std::tm localTime{};
+#ifdef _WIN32
+  localtime_s(&localTime, &now);
+#else
   localtime_r(&now, &localTime);
+#endif
 
   std::array<char, 32> timestamp{};
   std::strftime(timestamp.data(), timestamp.size(), "%Y%m%d_%H%M%S", &localTime);

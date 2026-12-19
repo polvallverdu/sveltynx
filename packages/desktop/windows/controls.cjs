@@ -105,6 +105,119 @@ function readNetwork() {
 	return JSON.stringify({ type, connected: Boolean(primary), ip: primary?.address ?? "0.0.0.0" });
 }
 
+// expo-web-browser on Windows: the system browser, as Google asks of sign-in on the desktop. A page
+// opens and the call answers "opened", as on Android. A sign-in session waits for its redirect: a
+// custom scheme is registered for this user and comes back to this instance through Lynxtron's
+// single-instance lock (launcher.cjs calls deliverLink), and a loopback http redirect is answered by a
+// server of the session's own.
+const sessions = new Map();
+
+function lynxtron() {
+	return require("lynxtron");
+}
+
+function schemeOf(address) {
+	const match = /^([a-z][a-z0-9+.-]+):/i.exec(address ?? "");
+	return match ? match[1].toLowerCase() : null;
+}
+
+function finish(kind, answer) {
+	const session = sessions.get(kind);
+	if (!session) return false;
+	sessions.delete(kind);
+	session.server?.close();
+	session.callback(null, JSON.stringify(answer));
+	return true;
+}
+
+/** Waits on the loopback address an http redirect names, for the one request that brings the answer. */
+function listen(kind, redirect, callback) {
+	const { createServer } = require("node:http");
+	const server = createServer((request, response) => {
+		const url = new URL(request.url ?? "/", redirect);
+		if (url.pathname !== redirect.pathname) {
+			response.writeHead(404).end();
+			return;
+		}
+		response.writeHead(200, { "content-type": "text/html; charset=utf-8" });
+		response.end("<!doctype html><title>Signed in</title><p>You can close this window and return to the app.</p>");
+		finish(kind, { type: "success", url: url.toString() });
+	});
+	server.on("error", (error) => {
+		if (sessions.get(kind)?.server === server) sessions.delete(kind);
+		callback(`Could not listen on ${redirect.host}: ${error.message}`);
+	});
+	server.listen(Number(redirect.port) || 80, redirect.hostname);
+	return server;
+}
+
+function openBrowserWindow(_window, json, callback) {
+	const { url, auth, redirect } = JSON.parse(json);
+	const kind = auth ? "auth" : "browser";
+	let target;
+	try {
+		target = new URL(url);
+	} catch {
+		callback("Expected a URL");
+		return;
+	}
+	if (target.protocol !== "https:" && target.protocol !== "http:") {
+		callback("The browser opens http and https URLs");
+		return;
+	}
+	if (auth) {
+		if (sessions.has(kind)) {
+			callback(null, JSON.stringify({ type: "locked" }));
+			return;
+		}
+		const session = { callback };
+		let back;
+		try {
+			back = new URL(redirect);
+		} catch {
+			callback("Expected a redirect URL");
+			return;
+		}
+		if (back.protocol === "http:" && ["127.0.0.1", "localhost", "[::1]"].includes(back.hostname)) {
+			session.server = listen(kind, back, callback);
+		} else {
+			session.scheme = schemeOf(redirect);
+			// The executable, and in development the app's folder it runs, as Electron documents it.
+			const app = lynxtron().app;
+			const args = app.isPackaged === false || process.defaultApp ? [process.argv[1]] : [];
+			if (!app.setAsDefaultProtocolClient(session.scheme, process.execPath, args)) {
+				callback(`Could not register ${session.scheme}: for the sign-in redirect`);
+				return;
+			}
+		}
+		sessions.set(kind, session);
+	}
+	lynxtron()
+		.shell.openExternal(target.toString())
+		.then(
+			() => auth || callback(null, JSON.stringify({ type: "opened" })),
+			(error) => {
+				if (auth) {
+					sessions.get(kind)?.server?.close();
+					sessions.delete(kind);
+				}
+				callback(`Could not open the browser: ${error.message}`);
+			},
+		);
+}
+
+function closeBrowserWindow(auth) {
+	// The system browser stays open: what ends is the app's wait for it.
+	if (auth) finish("auth", { type: "dismiss" });
+}
+
+/** A link this instance was handed, by Windows or by a second instance: true when a sign-in took it. */
+function deliverLink(url) {
+	const session = sessions.get("auth");
+	if (!session?.scheme || schemeOf(url) !== session.scheme) return false;
+	return finish("auth", { type: "success", url });
+}
+
 module.exports = {
 	// N-API defines the addon's methods as non-enumerable, so a spread would miss them.
 	...Object.fromEntries(Object.getOwnPropertyNames(addon).map((name) => [name, addon[name]])),
@@ -114,4 +227,7 @@ module.exports = {
 	readNetwork,
 	readUptime: () => Math.round(os.uptime() * 1000),
 	readMemoryLimit: () => os.totalmem(),
+	openBrowserWindow,
+	closeBrowserWindow,
+	deliverLink,
 };

@@ -4,3 +4,5 @@ cpp/build-ios
 xcframework
 cpp/build-macos
 /macos
+cpp/build-windows
+/windows
