@@ -64,3 +64,15 @@ To try the notes app, run `bun run android` in `examples/notes`. The [plan](docs
 comes next.
 
 Run `bun run changeset` in a pull request that changes a package.
+
+## Release
+
+Every package releases at one version. Merging changesets into `main` keeps a "Version Packages"
+pull request open; merging that pull request publishes to npm from GitHub Actions with
+[trusted publishing](https://docs.npmjs.com/trusted-publishers), so no npm token is stored
+anywhere, and tags the release.
+
+Once, and again when a new package is added, a maintainer logged in to npm runs
+`bun run release:setup-npm`. It publishes a 0.0.0 placeholder for each package npm does not have
+yet, since npm only lets an existing package trust a workflow, and makes each package trust
+`release.yml` in the `npm` environment of this repository. `--dry-run` shows what it would do.
