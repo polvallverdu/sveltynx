@@ -1,6 +1,7 @@
 ---
 "@sveltynx/cli": minor
-"@sveltynx/core": minor
+"sveltynx": minor
+"@sveltynx/desktop": minor
 "@sveltynx/kit": minor
 ---
 
