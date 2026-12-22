@@ -81,6 +81,7 @@ The status bar, the notch and the home line cover part of the screen. `--safe-to
 
 - `Header` already adds `--safe-top` as its top margin. A screen with a `Header` needs nothing more.
 - On the website the variables come from CSS's `env(safe-area-inset-*)`, and are `0px` where a browser keeps the page inside the edges.
+- To add to one, write `calc()` in a stylesheet or a class, such as `pb-[calc(12px+var(--safe-bottom))]`. On the phone an inline `style` takes `var()` alone, but not inside `calc()`.
 - In script, `device.safeArea` has the same four numbers, in pixels. See [`sveltynx/device`](/reference/device/).
 - A `Sheet` uses `--screen-bottom` for its bottom padding, falling back to `--safe-bottom`. A `Toaster` sits above `--safe-bottom`.
 

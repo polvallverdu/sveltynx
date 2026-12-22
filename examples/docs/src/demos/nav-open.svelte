@@ -6,7 +6,7 @@
 <view class="flex flex-col gap-3 p-4">
 	<a href="/about"><text class="text-primary">A link</text></a>
 	<Button ontap={() => goto('/settings')}>Open settings</Button>
-	<Button variant="outline" ontap={() => goto('/about', { replaceState: true })}>
+	<Button variant="outline" ontap={() => goto('/about', { replace: true })}>
 		Replace this screen
 	</Button>
 	<Button variant="ghost" ontap={() => history.back()}>Back</Button>

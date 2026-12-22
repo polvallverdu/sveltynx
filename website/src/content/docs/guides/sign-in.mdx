@@ -67,7 +67,7 @@ Some login servers, Google among them, take no address like `my-app://` for a cl
 				redirectUri: from.redirectUri,
 			}),
 		});
-		if (answer.ok) await goto('/', { replaceState: true, invalidateAll: true });
+		if (answer.ok) await goto('/', { replace: true, invalidateAll: true });
 	}
 
 	async function signIn() {

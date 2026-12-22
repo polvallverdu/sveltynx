@@ -25,7 +25,7 @@ The screens below the top one stay alive. Going back keeps their scroll and thei
 
 <Demo name="nav-open" title="src/routes/menu/+page.svelte" />
 
-- `goto(url, { replaceState: true })` takes the place of the screen that is open.
+- `goto(url, { replace: true })` takes the place of the screen that is open.
 - A link to another site opens in the browser.
 - [`Header`](/components/header/) with a `back` prop draws an arrow that calls `history.back()`. If no screen is under this one, for example after a link from outside opened it, the arrow goes to the address in `back`.
 
