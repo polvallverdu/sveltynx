@@ -14,12 +14,13 @@
 		children?: Snippet;
 		/**
 		 * `false` draws the button here on Android and iOS. Otherwise the platform shows its own button, in
-		 * your colors, unless it is a link or a `type="submit"`. Android also draws it here when it is
-		 * `glass` or has an `icon`, as Jetpack Compose cannot draw a view of the page.
+		 * your colors, unless it is a link or a `type="submit"`. It is also drawn here when it has an
+		 * `icon`, which the platform's button cannot show, except on iOS with a `systemImage`, and on
+		 * Android when it is `glass`.
 		 */
 		native?: boolean;
 		icon?: Snippet;
-		/** SF Symbol for the iOS button. */
+		/** SF Symbol for the iOS button, in the place of `icon`. */
 		systemImage?: string;
 		variant?: keyof typeof boxes;
 		size?: keyof typeof sizes;
@@ -89,7 +90,10 @@
 	const isCompose = $derived(
 		compose.available && (native ?? controls.native) && look !== undefined && !icon && !href && type === 'button'
 	);
-	const isSwiftUI = $derived(swiftUI.available && (native ?? controls.native) && !href && type === 'button');
+	// SwiftUI cannot draw a view of the page either. Its own icon is `systemImage`.
+	const isSwiftUI = $derived(
+		swiftUI.available && (native ?? controls.native) && (!icon || !!systemImage) && !href && type === 'button'
+	);
 	const swiftVariants = {
 		default: 'borderedProminent', secondary: 'bordered', destructive: 'borderedProminent',
 		outline: 'bordered', ghost: 'plain', glass: 'glass'

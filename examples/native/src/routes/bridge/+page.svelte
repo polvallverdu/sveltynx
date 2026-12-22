@@ -4,6 +4,7 @@
 	import { equal, fails } from '#lib/checks.ts';
 
 	const echo = nativeModule('Echo');
+	const kept = $state([{ id: 'a', tags: ['x', 'y'] }, { id: 'b', tags: [] as string[] }]);
 	const values = {
 		text: 'café 🔑 "quotes"\n',
 		empty: '',
@@ -45,6 +46,13 @@
 		},
 		'keeps every value in a promise': async () => {
 			for (const value of Object.values(values)) equal(await echo.callAsync('echo', value), value);
+		},
+		'keeps what comes from $state': async () => {
+			const plain = [{ id: 'a', tags: ['x', 'y'] }, { id: 'b', tags: [] }];
+			equal(echo.call('echo', kept), plain);
+			equal(await echo.callAsync('echo', { kept }), { kept: plain });
+			equal(echo.call('echo', kept.map(({ id }) => id)), ['a', 'b']);
+			equal(echo.call('echo', { ids: kept.filter(({ id }) => id === 'b').map(({ id }) => id) }), { ids: ['b'] });
 		},
 		'gives undefined as null': () => equal(echo.call('echo', undefined), null),
 		'keeps bytes of every length': () => {

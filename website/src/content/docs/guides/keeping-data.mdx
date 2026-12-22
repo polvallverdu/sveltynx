@@ -1,0 +1,59 @@
+---
+title: Keep data on the phone
+description: Save settings and small lists with localStorage so they survive a restart, without a server.
+---
+
+For settings, drafts and lists of up to a few hundred small items, use `localStorage`. It works the same on the phone and in the browser. On the phone it is in the app's private storage, and it stays when the app closes.
+
+```ts title="src/lib/bills.svelte.ts"
+export interface Bill {
+	id: string;
+	place: string;
+	total: number;
+}
+
+function read(): Bill[] {
+	try {
+		return JSON.parse(localStorage.getItem('bills') ?? '[]');
+	} catch {
+		return [];
+	}
+}
+
+export const bills = $state<Bill[]>(read());
+
+const save = () => localStorage.setItem('bills', JSON.stringify(bills));
+
+export function addBill(place: string, total: number) {
+	bills.unshift({ id: crypto.randomUUID(), place, total });
+	save();
+}
+
+export function removeBill(id: string) {
+	const index = bills.findIndex((bill) => bill.id === id);
+	if (index >= 0) bills.splice(index, 1);
+	save();
+}
+```
+
+Every page that imports `bills` shows the same list, and is drawn again when it changes.
+
+## Turn off server rendering
+
+Your website's server has no `localStorage`, so a page that shows such data cannot be drawn there. Say so for the whole app, or for the pages that need it:
+
+```ts title="src/routes/+layout.ts"
+export const ssr = false;
+```
+
+It is about the website only. The phone always draws its own pages, with or without it.
+
+## When to use something else
+
+| What you keep | Use |
+| ------------- | --- |
+| Settings, drafts, short lists | `localStorage` |
+| Many items, or ones you search and sort | [SQLite](/guides/sqlite/) |
+| Tokens and passwords | `@sveltynx/secure-store`. See [Native modules](/guides/native-modules/) |
+| Photos, sound and other files | `@sveltynx/file-system` |
+| What other devices of the user need too | [Your server](/guides/data-and-your-server/) |

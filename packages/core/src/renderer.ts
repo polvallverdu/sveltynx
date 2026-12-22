@@ -2,7 +2,7 @@ import { createRenderer } from "svelte/renderer";
 import { hasDefault, isDisabled, runDefault } from "./defaults.js";
 import { DesktopOverlays, intersect, type Rect } from "./desktop-overlays.js";
 import { parseEvent } from "./events.js";
-import { type LynxEventObject, LynxNode } from "./node.js";
+import { type ListRows, type LynxEventObject, LynxNode } from "./node.js";
 import type { NativeElement } from "./papi.js";
 import { onShellProps, startProps } from "./shell.js";
 
@@ -189,7 +189,25 @@ export function setImageBase(url: string): void {
 	imageBase = url;
 }
 
+/** Lynx's `type` picks the keyboard only. Its `number` has no decimal point, and its `digit` does. */
+const KEYBOARDS: Record<string, string> = {
+	decimal: "digit",
+	numeric: "number",
+	tel: "tel",
+	email: "email",
+};
+function keyboardOf(input: LynxNode): unknown {
+	const type = input.attributes?.get("type");
+	if (type === "password") return type;
+	const mode = KEYBOARDS[String(input.attributes?.get("inputmode"))];
+	return mode ?? (type === "number" ? "digit" : (type ?? null));
+}
+
 function setAttribute(element: LynxNode, name: string, value: unknown): void {
+	if (name === "rows" && element.data === "list") {
+		element.rows = value as ListRows | null;
+		return;
+	}
 	const native = nativeOf(element);
 	element.attributes ??= new Map();
 	if (value == null) element.attributes.delete(name);
@@ -205,6 +223,9 @@ function setAttribute(element: LynxNode, name: string, value: unknown): void {
 	else if (name === "type" && element.data === "input" && value === "hidden") {
 		__SetInlineStyles(native, "display: none");
 		__SetAttribute(native, "accessibility-elements-hidden", true);
+	} else if ((name === "type" || name === "inputmode") && element.data === "input") {
+		if (element.attributes.get("type") !== "hidden")
+			__SetAttribute(native, "type", keyboardOf(element));
 	} else if (name === "disabled" && element.attributes.get("type") === "hidden") {
 		// Only the form asks for it. A screen reader would say that a field went off.
 	} else if (name === "class") __SetClasses(native, value == null ? "" : String(value));
