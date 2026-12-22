@@ -7,6 +7,7 @@ import android.util.AttributeSet
 import android.view.LayoutInflater
 import android.view.View
 import androidx.appcompat.view.ContextThemeWrapper
+import androidx.core.graphics.ColorUtils
 import androidx.core.util.Consumer
 import com.google.android.material.color.MaterialColors
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
@@ -94,7 +95,8 @@ class DialogsModule : Module() {
 		}
 		val dialog = builder.show()
 		for ((index, button) in buttons.withIndex()) {
-			if (button.isDestructive) dialog.getButton(places[index]).setTextColor(dialog.context.destructive)
+			val color = if (button.isDestructive) dialog.context.destructive else dialog.context.action
+			dialog.getButton(places[index]).setTextColor(color)
 		}
 		dialog::dismiss
 	}
@@ -129,6 +131,14 @@ private object MaterialViews : LayoutInflater.Factory2 {
 internal fun <Item> Args.map(read: (Options) -> Item): List<Item> = (0 until size).map { read(options(it)) }
 
 internal fun Context.color(attribute: Int) = MaterialColors.getColor(this, attribute, "Sveltynx")
+
+/** The app's color, or the one of the text if that is lost on the dialog, as yellow is on white. */
+private val Context.action: Int
+	get() {
+		val primary = color(androidx.appcompat.R.attr.colorPrimary)
+		val isReadable = ColorUtils.calculateContrast(primary, color(com.google.android.material.R.attr.colorSurface)) >= 3
+		return if (isReadable) primary else color(com.google.android.material.R.attr.colorOnSurface)
+	}
 
 internal val Context.destructive get() = color(androidx.appcompat.R.attr.colorError)
 

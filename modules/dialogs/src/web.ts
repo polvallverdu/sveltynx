@@ -1,4 +1,5 @@
 import { mount, unmount } from "svelte";
+import { isHardToRead } from "./contrast.js";
 import { answer, type Mode, question } from "./time.js";
 import type {
 	ActionSheetOptions,
@@ -27,6 +28,7 @@ const STYLE = `
 	overflow: auto;
 	border: 0;
 	border-radius: 16px;
+	--sveltynx-dialog-action: var(--primary);
 	background: var(--card, Canvas);
 	color: var(--foreground, CanvasText);
 	font: 16px/1.4 system-ui, sans-serif;
@@ -53,7 +55,7 @@ const STYLE = `
 	border: 0;
 	border-radius: 8px;
 	background: none;
-	color: var(--primary, inherit);
+	color: var(--sveltynx-dialog-action, inherit);
 	font: inherit;
 	font-weight: 500;
 	text-align: start;
@@ -144,6 +146,13 @@ function show<Answer>(
 		window.addEventListener("popstate", leave);
 		open.add(leave);
 		document.body.append(dialog);
+		const button = dialog.querySelector("button:not([data-style=destructive])");
+		if (
+			button &&
+			isHardToRead(getComputedStyle(button).color, getComputedStyle(dialog).backgroundColor)
+		) {
+			dialog.style.setProperty("--sveltynx-dialog-action", "var(--foreground)");
+		}
 		dialog.showModal();
 		dialog.querySelector<HTMLElement>("[data-bits-day][data-selected]")?.focus();
 	});

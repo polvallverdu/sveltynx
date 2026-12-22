@@ -112,6 +112,8 @@ Dialogs are light or dark as [the app is](/guides/styling/#dark-mode), also if t
 
 On Android they are drawn before your CSS is read, so `sveltynx android` takes their colors from `.light` and `.dark` in `src/app.css`: `--primary`, `--primary-foreground`, `--card`, `--foreground`, `--secondary`, `--muted-foreground`, `--border` and `--destructive`. They have to be written as `#c2410c`. One that is written another way keeps the color of a new app. Run `bun run android` again after a change.
 
+The buttons of an alert have the color of `--primary`. On Android and the website they take the one of the text instead if `--primary` cannot be read there, such as yellow on white.
+
 On iOS, `sveltynx ios` reads `--primary` from the same CSS to set the UIKit tint. Rebuild the app after changing it.
 
 ## What to know
