@@ -120,7 +120,7 @@ class WidgetsModule : Module() {
 			val store = Store(context)
 			// One the user swiped away, or that went with the app's data, has ended.
 			store.activities().filter { it.name == name }.mapNotNull {
-				if (LiveUpdates.isShown(context, it.id)) it.id else null.also { _ -> store.removeActivity(it.id) }
+				if (LiveUpdates.isShown(context, it)) it.id else null.also { _ -> store.removeActivity(it.id) }
 			}
 		}
 
@@ -132,7 +132,7 @@ class WidgetsModule : Module() {
 		function("activityState") { args ->
 			val id = args.string(0)
 			mapOf(
-				"shown" to LiveUpdates.isShown(context, id),
+				"shown" to (Store(context).activity(id)?.let { LiveUpdates.isShown(context, it) } ?: false),
 				"promoted" to LiveUpdates.isPromoted(context, id),
 				"canPromote" to LiveUpdates.canPromote(context),
 			)

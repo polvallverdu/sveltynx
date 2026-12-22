@@ -150,6 +150,8 @@ await activity.end('default');
 
 The parts are those of iOS: `banner` is the lock screen, and the others are the Dynamic Island. `android` names the parts of the notification instead, as Android promotes only its own styles: `title`, `text`, `progress`, `shortText`, `timer`, `icon` and `color`.
 
+An app that follows the phone with `foregroundService` has a notification already, as Android asks for one. `replaces: 'location'` in `android` puts the Live Activity in its place, so there is one and not two.
+
 Live Activities need no entry in `widgets.widgets`. On Android, `start` asks for the permission to show notifications.
 
 ### From a server

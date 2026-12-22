@@ -83,6 +83,11 @@ export interface AndroidLiveUpdate {
 	icon?: string;
 	/** The accent color. */
 	color?: Value<string>;
+	/**
+	 * Takes the place of the notification that `foregroundService` of `@sveltynx/location` shows, so an
+	 * app that follows the phone has one notification and not two.
+	 */
+	replaces?: "location";
 }
 
 export type LiveActivityLayoutFunction<Props> = (props: Placeholders<Props>) => LiveActivityLayout;

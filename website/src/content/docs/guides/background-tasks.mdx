@@ -48,7 +48,6 @@ await BackgroundTask.registerTaskAsync('sync', { minimumInterval: 30 });
 A task runs on Lynx's background thread, in an engine of its own. That is also so when the app is open: a task never makes the screen slower.
 
 - It has `fetch`, `localStorage`, timers and the native modules.
-- Its JavaScript is a bit older than a browser's: there is no `Array.prototype.at`, for one. Write `list[list.length - 1]`.
 - It shares no variables with the pages. Keep what it finds in storage, such as `localStorage` or `@sveltynx/sqlite`. A page that is open reads `localStorage` as it was when the page started.
 - A module that needs a screen, such as one that asks for a permission or opens a picker, throws `ERR_NO_ACTIVITY` there.
 - The engine stops 30 seconds after the last task.
@@ -104,6 +103,7 @@ await Location.startLocationUpdatesAsync('track', {
 });
 ```
 
+- `requestBackgroundPermissionsAsync`, the "always" of the settings, is not needed for updates that start while the app is open: on Android with `foregroundService`, and on iOS. Set `isAndroidForegroundServiceEnabled` in place of `isAndroidBackgroundLocationEnabled` then, and the stores ask less.
 - On Android, without `foregroundService`, the phone gives a closed app a few positions an hour. With it, the app shows a notification and gets them as often as it asked. A reboot starts the updates again.
 - On iOS, positions come while the app is in the background. After the user swiped it away, only a big move (about 500 m) wakes it.
 

@@ -250,7 +250,8 @@ export const isBackgroundLocationAvailableAsync = async (): Promise<boolean> =>
 
 /**
  * Sends positions to a task in `src/tasks.ts`, also while the app is closed. The task gets
- * `{ locations }`. It needs the background permission.
+ * `{ locations }`. Started while the app is open, it needs no background permission on iOS, nor on
+ * Android with `foregroundService`.
  */
 export async function startLocationUpdatesAsync(
 	taskName: string,

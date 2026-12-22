@@ -24,12 +24,13 @@ import org.json.JSONObject
 internal object LiveUpdates {
 	private const val CHANNEL = "sveltynx-live-activities"
 	private const val TAG = "sveltynx-live-activity"
+	/** The notification of `LocationService` in `@sveltynx/location`. */
+	private const val LOCATION_ID = 0x5e17
 
 	/** Shows or updates it. False if its template is not there, or notifications are off. */
 	@SuppressLint("MissingPermission")
 	fun show(context: Context, activity: Store.Activity): Boolean {
-		val template = Template.parse(Store(context).activityTemplate(activity.name)) as? Map<*, *> ?: return false
-		val parts = Template.resolve(template["android"], Template.parse(activity.props)) as? Map<*, *> ?: emptyMap<String, Any?>()
+		val parts = parts(context, activity) ?: return false
 		val manager = NotificationManagerCompat.from(context)
 		if (!manager.areNotificationsEnabled()) return false
 		channel(context)
@@ -95,9 +96,18 @@ internal object LiveUpdates {
 				}
 			}.build()
 		}
-		manager.notify(TAG, activity.id.hashCode(), notification)
+		// The service's own notification is changed by its number. Without the service, it is one like others.
+		if (parts["replaces"] == "location" && isRunning(context, LOCATION_ID)) {
+			manager.cancel(TAG, activity.id.hashCode())
+			manager.notify(LOCATION_ID, notification)
+		} else {
+			manager.notify(TAG, activity.id.hashCode(), notification)
+		}
 		return true
 	}
+
+	private fun isRunning(context: Context, service: Int) = context.getSystemService(NotificationManager::class.java)
+		.activeNotifications.any { it.id == service && it.tag == null }
 
 	fun end(context: Context, id: String) = NotificationManagerCompat.from(context).cancel(TAG, id.hashCode())
 
@@ -121,8 +131,16 @@ internal object LiveUpdates {
 		}
 	}
 
-	fun isShown(context: Context, id: String): Boolean = Build.VERSION.SDK_INT < 23 ||
-		context.getSystemService(NotificationManager::class.java).activeNotifications.any { it.tag == TAG && it.id == id.hashCode() }
+	fun isShown(context: Context, activity: Store.Activity): Boolean = Build.VERSION.SDK_INT < 23 ||
+		context.getSystemService(NotificationManager::class.java).activeNotifications
+			.any { it.tag == TAG && it.id == activity.id.hashCode() } ||
+		(parts(context, activity)?.get("replaces") == "location" && isRunning(context, LOCATION_ID))
+
+	/** What the layout's `android` part says, with the activity's props. Nothing without the template. */
+	private fun parts(context: Context, activity: Store.Activity): Map<*, *>? {
+		val template = Template.parse(Store(context).activityTemplate(activity.name)) as? Map<*, *> ?: return null
+		return Template.resolve(template["android"], Template.parse(activity.props)) as? Map<*, *> ?: emptyMap<String, Any?>()
+	}
 
 	private fun channel(context: Context) {
 		if (Build.VERSION.SDK_INT < 26) return
