@@ -47,6 +47,8 @@ declare module "svelte/elements" {
 		src?: string | null | undefined;
 		/** How an `<image>` fits its box. Without it the picture is stretched. */
 		mode?: "scaleToFill" | "aspectFit" | "aspectFill" | "center" | null | undefined;
+		/** What an `<image>` shows, for a screen reader. `""` for one that is only decoration. */
+		alt?: string | null | undefined;
 		/** The most lines a `<text>` has. What is longer ends in three dots. */
 		"text-maxline"?: string | number | null | undefined;
 		/** Lets the user select a `<text>`. */
