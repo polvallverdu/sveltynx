@@ -284,7 +284,9 @@ export class Router {
 		this.navigating.value = null;
 		done();
 		for (const listener of this.after) listener(navigation);
-		if (all) await this.#refreshBelow();
+		if (all || invalidated.length) {
+			await this.#refreshBelow((url) => invalidated.some((is) => is(url)), all);
+		}
 	}
 
 	#show(page: PageData, options: OpenOptions): void {
@@ -344,7 +346,7 @@ export class Router {
 		for (const listener of this.after) listener(navigation);
 	}
 
-	/** Runs the `load` functions of the current screen again. */
+	/** Runs the `load` functions again that use what changed, on every open screen. */
 	async refresh(invalidated: (url: URL) => boolean, all: boolean): Promise<void> {
 		const entry = this.#top;
 		if (!entry) return;
@@ -352,14 +354,15 @@ export class Router {
 		const result = await this.loader.load(page.url, { page, invalidated, all });
 		if ("redirect" in result) return this.goto(result.redirect, { replaceState: true });
 		entry.content.value = result.page;
-		if (all) await this.#refreshBelow();
+		await this.#refreshBelow(invalidated, all);
 	}
 
 	/**
-	 * After signing in or out, the other open screens show someone else's data, or should not be
-	 * there. This loads them again, and closes the ones whose `load` now sends the user elsewhere.
+	 * A browser loads a page again when the user goes back to it. A screen here stays open under the
+	 * others, so it would show a list without what was just added to it, or the data of who signed
+	 * out. This closes the screens whose `load` now sends the user elsewhere.
 	 */
-	async #refreshBelow(): Promise<void> {
+	async #refreshBelow(invalidated: (url: URL) => boolean, all: boolean): Promise<void> {
 		const top = this.#top;
 		for (const [tab, stack] of this.stacks.peek()) {
 			const closed = new Set<Entry>();
@@ -369,8 +372,8 @@ export class Router {
 					const page = entry.content.peek();
 					const result = await this.loader.load(page.url, {
 						page,
-						invalidated: () => true,
-						all: true,
+						invalidated,
+						all,
 					});
 					if ("redirect" in result) closed.add(entry);
 					else if (!result.page.error) entry.content.value = result.page;

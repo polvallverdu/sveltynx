@@ -53,6 +53,8 @@ export const load: PageLoad = async ({ fetch }) => {
 };
 ```
 
+Screens stay open under the current one. When something changes, `depends('app:books')` in the `load` and `invalidate('app:books')` after the change load every open screen again that uses it, so going back shows it.
+
 ```svelte title="src/routes/news/+page.svelte"
 <script lang="ts">
 	import Header from '#lib/components/ui/Header.svelte';
