@@ -153,6 +153,7 @@ export default defineConfig({
 							items: [
 								"components/list",
 								"components/icon",
+								"components/shape",
 								"components/slider",
 								"components/back-handler",
 								"components/swift-ui",

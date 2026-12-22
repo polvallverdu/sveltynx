@@ -10,6 +10,7 @@ export { default as Icon } from "./Icon.svelte";
 export { default as Image } from "./Image.svelte";
 export { default as List } from "./List.svelte";
 export { default as ScrollView } from "./ScrollView.svelte";
+export { default as Shape } from "./Shape.svelte";
 export { default as Slider } from "./Slider.svelte";
 export { default as TabHost } from "./TabHost.svelte";
 export { default as Text } from "./Text.svelte";

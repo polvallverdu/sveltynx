@@ -1,7 +1,8 @@
 import Lynx
 import UIKit
 
-/// A line icon on a 24 by 24 grid. It is drawn here, as Android does, so that it needs no `<svg>`.
+/// `<Icon>`, a line icon on a 24 by 24 grid, and `<Shape>`, a path on a grid of its own that stretches
+/// to its box. They are drawn here, as Android does, so that they need no `<svg>`.
 final class Icon: LynxUI<IconView> {
 	override func createView() -> IconView? { IconView() }
 
@@ -18,22 +19,55 @@ final class Icon: LynxUI<IconView> {
 
 	@objc(setColor:requestReset:)
 	func setColor(_ color: UIColor?, requestReset: Bool) {
-		view().stroke = requestReset ? .black : (color ?? .black)
+		view().color = requestReset ? .black : (color ?? .black)
+	}
+
+	@objc(__lynx_prop_config__icon_grid_width)
+	class func gridWidthConfig() -> [String] { ["grid-width", "setGridWidth", "CGFloat"] }
+
+	@objc(__lynx_prop_config__icon_grid_height)
+	class func gridHeightConfig() -> [String] { ["grid-height", "setGridHeight", "CGFloat"] }
+
+	@objc(__lynx_prop_config__icon_line)
+	class func lineConfig() -> [String] { ["line", "setLine", "CGFloat"] }
+
+	@objc(__lynx_prop_config__icon_filled)
+	class func filledConfig() -> [String] { ["filled", "setFilled", "BOOL"] }
+
+	@objc(setGridWidth:requestReset:)
+	func setGridWidth(_ width: CGFloat, requestReset: Bool) {
+		view().grid.width = requestReset || width <= 0 ? IconView.icon : width
+	}
+
+	@objc(setGridHeight:requestReset:)
+	func setGridHeight(_ height: CGFloat, requestReset: Bool) {
+		view().grid.height = requestReset || height <= 0 ? IconView.icon : height
+	}
+
+	/// The line's width in points. 0 is an icon's.
+	@objc(setLine:requestReset:)
+	func setLine(_ width: CGFloat, requestReset: Bool) {
+		view().line = requestReset || width <= 0 ? nil : width
+	}
+
+	@objc(setFilled:requestReset:)
+	func setFilled(_ filled: Bool, requestReset: Bool) {
+		view().isFilled = !requestReset && filled
 	}
 }
 
 final class IconView: UIView {
-	private static let grid: CGFloat = 24
+	static let icon: CGFloat = 24
 	private let shape = CAShapeLayer()
 
 	var path: CGPath? { didSet { update() } }
-	var stroke: UIColor = .black { didSet { shape.strokeColor = stroke.cgColor } }
+	var color: UIColor = .black { didSet { update() } }
+	var grid = CGSize(width: icon, height: icon) { didSet { update() } }
+	var line: CGFloat? { didSet { update() } }
+	var isFilled = false { didSet { update() } }
 
 	override init(frame: CGRect) {
 		super.init(frame: frame)
-		shape.fillColor = nil
-		shape.strokeColor = stroke.cgColor
-		shape.lineWidth = 2
 		shape.lineCap = .round
 		shape.lineJoin = .round
 		layer.addSublayer(shape)
@@ -50,11 +84,13 @@ final class IconView: UIView {
 		CATransaction.begin()
 		CATransaction.setDisableActions(true)
 		shape.frame = bounds
-		let scale = CGAffineTransform(scaleX: bounds.width / Self.grid, y: bounds.height / Self.grid)
+		let scale = CGAffineTransform(scaleX: bounds.width / grid.width, y: bounds.height / grid.height)
 		shape.setAffineTransform(.identity)
 		shape.path = path.flatMap { $0.copy(using: [scale]) }
-		// The line is 2 on the grid, whatever the size.
-		shape.lineWidth = 2 * bounds.width / Self.grid
+		shape.fillColor = isFilled ? color.cgColor : nil
+		shape.strokeColor = isFilled ? nil : color.cgColor
+		// An icon's line is 2 on the grid, whatever the size.
+		shape.lineWidth = line ?? 2 * bounds.width / grid.width
 		CATransaction.commit()
 	}
 }

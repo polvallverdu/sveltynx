@@ -1,0 +1,36 @@
+---
+title: Shape
+description: A path that stretches to its box, filled or as a line, for charts and drawings.
+---
+
+import { Aside } from '@astrojs/starlight/components';
+import Demo from '../../../components/Demo.astro';
+
+A path in the color of the text around it, stretched to the size its classes give it. Use it for a chart, a wave, or the edge of a picture. For icons, use [`Icon`](/components/icon/).
+
+It comes with `@sveltynx/kit`. You do not copy it.
+
+```ts
+import { Shape } from '@sveltynx/kit/components';
+```
+
+## Example
+
+<Demo name="shape" />
+
+## Props
+
+| Prop | Type | Default | What it does |
+| ---- | ---- | ------- | ------------ |
+| `path` | `string \| string[]` | required | What `d` has in an SVG path. Several paths take an array |
+| `viewBox` | `string` | required | The grid the path is drawn on: `"0 0 <width> <height>"` |
+| `fill` | `boolean` | `false` | Fills the path instead of drawing its line |
+| `strokeWidth` | `number` | `2` | The line's width in pixels. It does not stretch with the path |
+| `class` | `string` | `""` | Added to its classes. A `text-` class sets the color |
+| `style` | `string` | `""` | Inline style |
+
+## Good to know
+
+- It needs a height and a width, as it has none of its own.
+- It has one color. Draw a filled one and a line on top of each other for a chart with both.
+- A screen reader does not see it. Say in text what a chart shows.

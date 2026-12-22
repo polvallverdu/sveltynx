@@ -111,6 +111,25 @@ export declare const Icon: Component<{
 	style?: string;
 }>;
 
+export interface ShapeProps {
+	/** What `d` has in an SVG path. Several paths take an array. */
+	path: string | string[];
+	/** The grid the path is drawn on, as SVG writes it: `"0 0 100 40"`. It stretches to the box. */
+	viewBox: string;
+	/** Fills the path instead of drawing its line. */
+	fill?: boolean;
+	/** The line's width in pixels, which does not stretch. 2, unless you say otherwise. */
+	strokeWidth?: number;
+	class?: string;
+	style?: string;
+}
+
+/**
+ * A path in the color of the text around it, stretched to the size its classes give it: a chart, a
+ * wave, the edge of a picture.
+ */
+export declare const Shape: Component<ShapeProps>;
+
 export interface BlurProps {
 	children?: Snippet;
 	/** How many pixels of blur. 20, unless you say otherwise. */
