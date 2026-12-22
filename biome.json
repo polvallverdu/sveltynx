@@ -16,6 +16,7 @@
       "!modules/audio-api/cpp/jsi",
       "!.changeset/*.md",
       "!packages/create/template/*.md",
+      "!examples/trails/AGENTS.md",
       "!skills/**/*.md"
     ]
   },
