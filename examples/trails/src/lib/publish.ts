@@ -8,6 +8,8 @@ export interface Published {
 	url: string;
 	id: string;
 	key: string;
+	/** Whether its page leaves out the start and the end. */
+	hidesEnds: boolean;
 }
 
 /** Meters at the start and at the end that can be left out, as many hikes start at home. */

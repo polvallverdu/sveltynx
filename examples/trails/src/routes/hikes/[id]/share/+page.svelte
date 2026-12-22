@@ -21,7 +21,7 @@
 
 	const hike = $derived(data.hike);
 	const published = $derived(hike?.published);
-	let hidesEnds = $state(true);
+	let hidesEnds = $derived(published?.hidesEnds ?? true);
 	let isBusy = $state(false);
 
 	/** What others will see. */
@@ -41,7 +41,7 @@
 			isBusy = false;
 			if (result.type !== 'success') return explain(result);
 			const { id, key } = result.data as { id: string; key: string };
-			await setPublished(hike.id, { id, key, url: `${action.origin}/h/${id}` });
+			await setPublished(hike.id, { id, key, url: `${action.origin}/h/${id}`, hidesEnds });
 			await invalidate(HIKES);
 		};
 	};
@@ -113,30 +113,44 @@
 						<button class="active:opacity-80" ontap={() => send(published.url)}>
 							<Sign class="h-14"><text class="font-sign text-2xl text-primary-foreground">Send the link</text></Sign>
 						</button>
-						<form method="POST" action="/h?/remove" use:enhance={remove}>
-							<input type="hidden" name="id" value={published.id} />
-							<input type="hidden" name="key" value={published.key} />
-							<button type="submit" disabled={isBusy} class="active:opacity-80">{@render quiet(isBusy ? 'One moment' : 'Take it down')}</button>
-						</form>
-					{:else}
-						<view class="flex flex-col gap-1">
-							<Switch bind:checked={hidesEnds} label="Hide the start and the end" />
-							<text class="text-base text-muted-foreground">
-								{#if !hidesEnds}
-									Everyone with the link sees where it starts and ends.
-								{:else if shown}
-									The first and last {inWords(distance(HIDDEN))} and the photos there stay on this {device.platform === 'web' ? 'computer' : 'phone'}, as many hikes start at home.
-								{:else}
-									This hike is too short for that: nothing would be left to show.
-								{/if}
-							</text>
-						</view>
+					{/if}
+
+					<view class="flex flex-col gap-1">
+						<Switch bind:checked={hidesEnds} label="Hide the start and the end" />
+						<text class="text-base text-muted-foreground">
+							{#if !hidesEnds}
+								Everyone with the link sees where it starts and ends.
+							{:else if shown}
+								The first and last {inWords(distance(HIDDEN))} and the photos there stay on this {device.platform === 'web' ? 'computer' : 'phone'}, as many hikes start at home.
+							{:else}
+								This hike is too short for that: nothing would be left to show.
+							{/if}
+						</text>
+					</view>
+
+					<view class="flex flex-col gap-3">
 						<form method="POST" action="/h?/publish" enctype="multipart/form-data" use:enhance={publish}>
+							{#if published}
+								<!-- With these the website changes the page that is there. -->
+								<input type="hidden" name="id" value={published.id} />
+								<input type="hidden" name="key" value={published.key} />
+							{/if}
 							<button type="submit" disabled={isBusy || !shown} class="active:opacity-80 {shown ? '' : 'opacity-40'}">
-								<Sign class="h-14"><text class="font-sign text-2xl text-primary-foreground">{isBusy ? 'Publishing' : 'Publish'}</text></Sign>
+								{#if published}
+									{@render quiet('Publish again')}
+								{:else}
+									<Sign class="h-14"><text class="font-sign text-2xl text-primary-foreground">{isBusy ? 'Publishing' : 'Publish'}</text></Sign>
+								{/if}
 							</button>
 						</form>
-					{/if}
+						{#if published}
+							<form method="POST" action="/h?/remove" use:enhance={remove}>
+								<input type="hidden" name="id" value={published.id} />
+								<input type="hidden" name="key" value={published.key} />
+								<button type="submit" disabled={isBusy} class="active:opacity-80">{@render quiet('Take it down')}</button>
+							</form>
+						{/if}
+					</view>
 
 					<view class="flex flex-col gap-3 border-t border-border pt-6">
 						<text class="text-base text-muted-foreground">Or send the whole route as a GPX file, which other hiking apps and watches read.</text>
