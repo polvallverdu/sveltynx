@@ -8,7 +8,7 @@ import { Aside, Steps } from '@astrojs/starlight/components';
 You will build a reading list in an app made with `create-sveltynx`. The home screen lists books. A form adds one. A tap on a book opens a screen of its own.
 
 <Aside type="caution">
-`bun create sveltynx` works only after the first release. Everything below is checked against the template in the repository. A new app has the components `Button`, `Card`, `Header` and `Segments`. Other components come from `sveltynx add`.
+`bun create sveltynx` works only after the first release. Everything below is checked against the template in the repository. A new app has the components `Button`, `Card`, `Header`, `Segments` and `Tabs`. Other components come from `sveltynx add`.
 </Aside>
 
 <Steps>
@@ -72,7 +72,7 @@ You will build a reading list in an app made with `create-sveltynx`. The home sc
    </view>
    ```
 
-   All text goes in a `<text>`. Text outside of one does not show on the phone.
+   All text goes in a `<text>`. Text outside of one is an error on the phone, although the website shows it.
 
 3. **Add a form.**
 

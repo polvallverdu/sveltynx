@@ -1,0 +1,44 @@
+---
+title: Use it with AI agents
+description: What a new app tells an AI agent, the docs as markdown, and a skill for apps you have already.
+---
+
+import { Aside } from '@astrojs/starlight/components';
+
+AI models have not seen Sveltynx. Left alone, they write `<div>`, `onclick` and React Native. The website may even look right, and the phone shows an error. So the packages bring what an agent has to read.
+
+## In a new app
+
+You do nothing. `bun create sveltynx` makes two files:
+
+- `AGENTS.md` says what the app is, the usual mistakes with the right form next to each, how to check the work, and where the docs are. Codex, Cursor, GitHub Copilot and others read it.
+- `CLAUDE.md` has one line, which brings `AGENTS.md` into Claude Code.
+
+They are yours. Add what an agent has to know about your own app.
+
+The docs are in `node_modules/@sveltynx/cli/docs`, as markdown, with an index in `README.md`. They are those of the version you have installed, and work offline. They are not part of the app you ship.
+
+## In an app you have already
+
+Add the skill, in the open [Agent Skills](https://agentskills.io) format:
+
+```sh
+npx skills add polvallverdu/sveltynx
+```
+
+It has the same rules as `AGENTS.md`, and points at the same docs. To do it by hand, copy [`skills/sveltynx`](https://github.com/polvallverdu/sveltynx/tree/main/skills/sveltynx) into the skills folder of your agent, such as `.claude/skills` or `.agents/skills`.
+
+## On this website
+
+Every page is also markdown, at its address with `.md` in place of the last `/`: this one is at [`/start/ai-agents.md`](/start/ai-agents.md).
+
+- [`/llms.txt`](/llms.txt) lists the pages, with a line about each.
+- [`/llms-full.txt`](/llms-full.txt) is all of them in one file. It is long, so most agents do better with the index.
+
+## What to check yourself
+
+Ask the agent to run `bun run check` and `bun run build`. The first checks types. The second builds the phone's bundle too, and finds more.
+
+<Aside type="caution">
+Neither finds a `<div>`, loose text or `onclick`, and the website shows them as if they were right. `AGENTS.md` has a search for the first and the last. Look at the app on an emulator or a phone before you trust it.
+</Aside>

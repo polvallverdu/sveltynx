@@ -32,7 +32,7 @@
     "build:examples": "bun run --filter './examples/*' build",
     "check": "biome check . && bun run --filter './packages/*' --filter './modules/*' check && bun run --filter './examples/*' check",
     "format": "biome check --write .",
-    "test": "bun test scripts && bun run --filter './packages/*' --filter './modules/*' test",
+    "test": "bun test scripts website/test && bun run --filter './packages/*' --filter './modules/*' test",
     "test:e2e": "bun run build && bun run build:examples && bun run --filter './tests' test",
     "changeset": "changeset",
     "version": "changeset version && bun install",

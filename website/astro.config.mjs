@@ -1,6 +1,8 @@
+import fs from "node:fs";
 import starlight from "@astrojs/starlight";
 import { defineConfig } from "astro/config";
 import starlightLinksValidator from "starlight-links-validator";
+import { sidebar } from "./src/sidebar.js";
 
 const repo = "https://github.com/polvallverdu/sveltynx";
 
@@ -15,6 +17,20 @@ const demoIndexes = {
 			}
 			next();
 		});
+	},
+};
+
+/** The build fails for a page without markdown, which AI agents read. See `src/markdown`. */
+const everyPageHasMarkdown = {
+	name: "every-page-has-markdown",
+	hooks: {
+		"astro:build:done"({ dir, pages }) {
+			for (const { pathname } of pages) {
+				const slug = pathname.replace(/^\/|\/$/g, "") || "index";
+				if (slug === "404" || fs.existsSync(new URL(`${slug}.md`, dir))) continue;
+				throw new Error(`/${slug}/ has no markdown: ${slug}.md is not there`);
+			}
+		},
 	},
 };
 
@@ -57,123 +73,11 @@ export default defineConfig({
 					},
 				},
 			},
-			plugins: [starlightLinksValidator()],
-			sidebar: [
-				{
-					label: "Start",
-					items: ["start/introduction", "start/create-an-app", "start/your-first-screen"],
-				},
-				{
-					label: "Guides",
-					items: [
-						"guides/elements-and-events",
-						"guides/styling",
-						"guides/theming",
-						"guides/screens-and-navigation",
-						"guides/scrolling-and-lists",
-						"guides/forms",
-						"guides/dialogs",
-						"guides/data-and-your-server",
-						"guides/pictures-and-icons",
-						"guides/home-screen",
-						"guides/screen-readers",
-						"guides/languages",
-					],
-				},
-				{
-					label: "Native modules",
-					items: [
-						{ label: "All of them, and your own", slug: "guides/native-modules" },
-						"guides/sign-in",
-						"guides/camera",
-						"guides/video",
-						"guides/sound",
-						"guides/web-audio",
-						"guides/maps",
-						"guides/web-view",
-						"guides/notifications",
-						"guides/background-tasks",
-						"guides/sqlite",
-						"guides/purchases",
-						"guides/widgets",
-					],
-				},
-				{
-					label: "Ship",
-					items: [
-						"guides/development-app",
-						"guides/hot-reload",
-						"guides/release",
-						"guides/updates",
-						{ label: "Desktop (pre-alpha)", slug: "guides/desktop" },
-					],
-				},
-				{
-					label: "Components",
-					items: [
-						"components/sveltynx-add",
-						{ label: "Theme editor", link: "/theme/" },
-						{
-							label: "Copied into your app",
-							items: [
-								"components/accordion",
-								"components/alert",
-								"components/avatar",
-								"components/badge",
-								"components/button",
-								"components/card",
-								"components/checkbox",
-								"components/date-picker",
-								"components/dialog",
-								"components/drawer",
-								"components/empty",
-								"components/glass",
-								"components/header",
-								"components/input",
-								"components/menu",
-								"components/progress",
-								"components/radio-group",
-								"components/search",
-								"components/segments",
-								"components/select",
-								"components/separator",
-								"components/sheet",
-								"components/skeleton",
-								"components/spinner",
-								"components/stepper",
-								"components/switch",
-								"components/tabs",
-								"components/textarea",
-								"components/toaster",
-								"components/toggle",
-							],
-						},
-						{
-							label: "From @sveltynx/kit",
-							items: [
-								"components/list",
-								"components/icon",
-								"components/slider",
-								"components/back-handler",
-								"components/swift-ui",
-								"components/universal",
-								"components/jetpack-compose",
-							],
-						},
-					],
-				},
-				{
-					label: "Reference",
-					items: [
-						"reference/commands",
-						"reference/config",
-						"reference/elements",
-						"reference/device",
-						"reference/standard-apis",
-						"reference/what-is-missing",
-					],
-				},
-			],
+			routeMiddleware: "./src/route.ts",
+			// The validator knows only the pages it makes, not the markdown of them.
+			plugins: [starlightLinksValidator({ exclude: ["/llms.txt", "/llms-full.txt", "/**/*.md"] })],
+			sidebar,
 		}),
+		everyPageHasMarkdown,
 	],
 });

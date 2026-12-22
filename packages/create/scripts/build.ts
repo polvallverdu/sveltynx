@@ -23,6 +23,14 @@ for (const name of COMPONENTS) {
 		path.join(components, `${name}.svelte`),
 	);
 }
+// The rules for AI agents are those of the skill, from its first section on.
+const skill = fs.readFileSync(path.join(root, "skills/sveltynx/SKILL.md"), "utf8");
+const agents = path.join(target, "AGENTS.md");
+const rules = skill.slice(skill.indexOf("\n## ") + 1).trimEnd();
+fs.writeFileSync(
+	agents,
+	fs.readFileSync(agents, "utf8").replace("__RULES__", () => rules),
+);
 const manifest = JSON.parse(fs.readFileSync(path.join(target, "package.json"), "utf8"));
 const folders = { sveltynx: "core", "@sveltynx/kit": "kit", "@sveltynx/cli": "cli" };
 for (const [name, range] of Object.entries(manifest.devDependencies)) {

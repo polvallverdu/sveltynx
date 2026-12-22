@@ -94,11 +94,17 @@ Some login servers, Google among them, take no address like `my-app://` for a cl
 - Each request has a random `state` and a PKCE code. `promptAsync` checks the `state` that comes back, and answers with `type: 'error'` if it is another one.
 - The other answers are `cancel` if the user closed the browser, `dismiss` if the app did, and `locked` if a login is open already.
 
-The server has the secret, if the login server gave you one:
+The server has the secret, if the login server gave you one. Name it in SvelteKit's `src/env.ts`, and put its value in `.env`:
+
+```ts title="src/env.ts"
+import { defineEnvVars } from '@sveltejs/kit/env';
+
+export const variables = defineEnvVars({ CLIENT_SECRET: {} });
+```
 
 ```ts title="src/routes/api/session/+server.ts"
 import { error, json } from '@sveltejs/kit';
-import { CLIENT_SECRET } from '$env/static/private';
+import { CLIENT_SECRET } from '$app/env/private';
 import * as AuthSession from '@sveltynx/auth-session';
 import { startSession } from '#lib/server/session.ts';
 import type { RequestHandler } from './$types';

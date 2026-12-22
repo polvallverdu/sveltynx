@@ -19,6 +19,7 @@
     "dist",
     "!dist/**/*.d.ts.map",
     "components",
+    "docs",
     "themes"
   ],
   "exports": {
@@ -33,7 +34,7 @@
     "./package.json": "./package.json"
   },
   "scripts": {
-    "build": "tsc -p tsconfig.json",
+    "build": "tsc -p tsconfig.json && bun scripts/docs.ts",
     "check": "tsc -p tsconfig.json --noEmit",
     "test": "bun test test"
   },

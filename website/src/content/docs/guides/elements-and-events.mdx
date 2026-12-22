@@ -13,7 +13,7 @@ Write Lynx's elements, and the HTML that the phone knows too.
 | Write | For |
 | ----- | --- |
 | `<view>` | A box. Its children go from top to bottom unless it says `flex flex-row` |
-| `<text>` | All text. Text outside of one does not show |
+| `<text>` | All text. Text outside of one is an error on the phone, or does not show |
 | `<image src mode>` | A picture: imported, an address, or `/logo.png` from `static` |
 | `<scroll-view>` | A part that scrolls. Needs a height and `scroll-orientation` |
 | `<a href>` | Opens a screen. Other sites open in the browser |
@@ -34,7 +34,7 @@ Put words in a `<text>`. Use `text-maxline` to cut a long text. Add `overflow-hi
 
 ## Events
 
-- `ontap` is a tap on the phone and a click on the website.
+- `ontap` is a tap on the phone and a click on the website. `onclick` works on the website only.
 - `oncatchtap` is the same, and also keeps the tap from the elements around it.
 - `onlongpress` is a long press.
 - `onconfirm` is the keyboard's enter key in a field.
@@ -51,4 +51,6 @@ Handlers get an event whose `currentTarget` is the element.
 ## What is not there
 
 - `document` and `window` do not exist on the phone, so npm packages that draw on a web page do not run there.
+- `transition:`, `in:`, `out:`, `animate:`, `{@html}`, `<svelte:window>` and bindings to a size, such as `bind:clientWidth`, stop the phone's build with an error. Animate with CSS transitions and `@keyframes`.
+- `<div>`, `<p>`, `<span>` and `<img>` do not stop it. They look right on the website, and the phone has no such elements.
 - An element that gets `display: none` after it was drawn leaves its text on the screen on Android. That includes Tailwind's `hidden`. Use `{#if}`.

@@ -13,3 +13,5 @@ test-results
 /examples/*/build
 .astro
 /website/public/demos
+# The docs as markdown, which the build of @sveltynx/cli makes from website/src/content/docs.
+/packages/cli/docs
