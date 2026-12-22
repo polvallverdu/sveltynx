@@ -61,6 +61,11 @@
 		/* What is around the page when it shrinks. */
 		background-color: var(--drawer-backdrop, var(--sveltynx-backdrop));
 	}
+	/* With a `transform`, what has a `z-index` moves along. `Outlet.svelte` says more. */
+	.sveltynx-drawer-page,
+	.sveltynx-drawer-panel {
+		transform: translateX(0);
+	}
 	.sveltynx-drawer-page {
 		background-color: var(--screen-background, var(--sveltynx-background));
 	}

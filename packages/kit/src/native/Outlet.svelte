@@ -38,9 +38,12 @@
 		width: 100%;
 		height: 100%;
 	}
-	/* One screen slides over another, so it must not be see-through. */
+	/* One screen slides over another, so it must not be see-through. Lynx draws what has a `z-index` in
+	   the nearest element with layers of its own, which a `transform` makes. Without one that is the
+	   whole app, and a button over a page would not slide with it. */
 	.screen {
 		background-color: var(--screen-background, var(--sveltynx-background));
+		transform: translateX(0);
 	}
 	/* A desktop screen may be see-through to the window, so the screens under the top one hide. */
 	.under {

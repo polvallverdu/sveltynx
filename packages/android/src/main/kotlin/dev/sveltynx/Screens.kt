@@ -26,7 +26,34 @@ class Screen(context: LynxContext) : UIGroup<AndroidView>(context) {
 	var fragment: ScreenFragment? = null
 	val color get() = lynxBackground.backgroundColor
 
+	/** What Lynx took out in this update, and where each view was. */
+	private val removed = mutableListOf<Pair<View, Int>>()
+	private var isLeaving = false
+
 	override fun createView(context: Context) = AndroidView(context)
+
+	/**
+	 * Lynx takes what has a `z-index` out of a screen on its own, right before or after the screen
+	 * itself. A screen that leaves still shows for a moment, and it has to stay whole.
+	 */
+	override fun removeView(child: LynxBaseUI) {
+		if (isLeaving) return
+		(child as? LynxUI<*>)?.view?.let { view ->
+			val index = mView.indexOfChild(view)
+			if (index >= 0) {
+				if (removed.isEmpty()) mView.post(removed::clear)
+				removed += view to index
+			}
+		}
+		super.removeView(child)
+	}
+
+	/** Svelte took the screen away, and Android may still move it. */
+	fun leave() {
+		isLeaving = true
+		for ((view, index) in removed.asReversed()) if (view.parent == null) mView.addView(view, index)
+		removed.clear()
+	}
 
 	/** Tells Svelte that the user left, so it takes the screen out of its tree. */
 	fun reportPopped() {
@@ -164,6 +191,7 @@ class ScreenStack(context: LynxContext) : UIGroup<AndroidView>(context) {
 
 	override fun removeView(child: LynxBaseUI) {
 		wanted -= child as Screen
+		child.leave()
 		requestSync()
 	}
 
