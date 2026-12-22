@@ -1,6 +1,7 @@
 <script lang="ts">
 	import HikeEntry from '#lib/components/HikeEntry.svelte';
 	import Sign from '#lib/components/Sign.svelte';
+	import StatusBar from '#lib/components/StatusBar.svelte';
 	import Weeks from '#lib/components/Weeks.svelte';
 	import { clock, distance, height, inWords, liveDistance } from '#lib/format.ts';
 	import { weeksOf } from '#lib/hike.ts';
@@ -15,11 +16,12 @@
 	const climbed = $derived(data.hikes.reduce((sum, hike) => sum + hike.ascent, 0));
 </script>
 
-<view class="flex h-full flex-col">
+<view class="relative flex h-full flex-col">
+	<StatusBar />
 	<scroll-view scroll-orientation="vertical" class="min-h-0 flex-1">
 		<view class="mx-auto flex w-full flex-col gap-7 pb-8 lg:max-w-6xl lg:px-8" style="padding-top: var(--safe-top)">
 			<text role="heading" aria-level="1" class="px-5 pt-4 font-sign text-2xl text-foreground lg:px-0 lg:pt-10">Trails</text>
-			<view class="flex flex-row items-end justify-between px-5 lg:px-0">
+			<view class="flex flex-row justify-between px-5 lg:px-0">
 				<view class="flex flex-col">
 					<text class="text-base text-muted-foreground">Last 7 days</text>
 					<view class="mt-1 flex flex-row items-baseline gap-1.5">
@@ -27,7 +29,7 @@
 						<text class="font-sign text-[28px] leading-none text-foreground">{thisWeek.unit}</text>
 					</view>
 				</view>
-				<Weeks {weeks} class="mb-2" />
+				<Weeks {weeks} class="pb-2" />
 			</view>
 			<view class="flex flex-col gap-8 lg:grid lg:grid-cols-2 lg:gap-x-8 lg:gap-y-12">
 				{#each data.hikes as hike (hike.id)}

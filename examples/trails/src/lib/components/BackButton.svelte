@@ -15,7 +15,7 @@
 <a
 	href="/"
 	aria-label="Back"
-	class="flex h-12 w-12 items-center justify-center rounded-full bg-background active:opacity-80 {className}"
+	class="flex h-12 w-12 items-center justify-center rounded-full border border-input bg-background active:opacity-80 {className}"
 	style="margin-top: var(--safe-top)"
 	ontap={leave}
 >

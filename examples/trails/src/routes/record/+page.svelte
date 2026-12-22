@@ -5,6 +5,7 @@
 	import { requestForegroundPermissionsAsync } from '@sveltynx/location';
 	import BackButton from '#lib/components/BackButton.svelte';
 	import Sign from '#lib/components/Sign.svelte';
+	import StatusBar from '#lib/components/StatusBar.svelte';
 	import Stat from '#lib/components/Stat.svelte';
 	import Switch from '#lib/components/ui/Switch.svelte';
 	import { HIKES } from '#lib/db.ts';
@@ -76,7 +77,7 @@
 			center={recorder.here ?? data.lastStart}
 			class="h-full w-full"
 		/>
-		<view class="absolute left-0 right-0 top-0 bg-glass" style="height: var(--safe-top)"></view>
+		<StatusBar />
 		<BackButton class="absolute left-4 top-3" />
 		{#if recorder.simulated && recorder.status !== 'idle'}
 			<view class="absolute right-0 top-3 bg-foreground px-4 py-2" style="margin-top: var(--safe-top)">
