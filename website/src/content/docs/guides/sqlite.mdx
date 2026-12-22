@@ -68,6 +68,25 @@ It works on the phone only. On the website it needs `withExclusiveTransactionAsy
 
 The same import runs SQLite's WebAssembly build in a worker, and keeps the files in the browser.
 
-- The `Sync` functions need the headers `Cross-Origin-Opener-Policy: same-origin` and `Cross-Origin-Embedder-Policy: require-corp`, and one `openDatabaseAsync` before them.
-- One tab at a time can have a database open, with one connection.
+- The `Sync` functions need the headers `Cross-Origin-Opener-Policy: same-origin` and `Cross-Origin-Embedder-Policy: require-corp`, and one `openDatabaseAsync` before them. Nothing else needs headers.
+- A tab has one connection to a database.
 - `interruptSync`, extensions and `withExclusiveTransactionAsync` throw.
+
+### Several tabs
+
+The website can be open in several tabs with the same database. Each tab reads what the others have committed, and there is nothing to set up.
+
+A browser lets one tab at a time have the files open. So the tabs take turns, and one ends its turn when another asks. No query goes to another tab, so none is lost or runs twice when a tab closes or crashes. The next tab undoes the transaction that it was in.
+
+- **Transactions do not mix.** While a tab is in one, the queries of the others wait. After 25 seconds they fail with `database is locked`. Keep transactions short, and do not wait for the network in one.
+- **The change listener hears of every tab.** `addDatabaseChangeListener` gets the changes of the others when they are committed. Both tabs need `enableChangeListener`.
+- **A tab in the background** loses a transaction that does nothing for 5 seconds while another tab waits, or for 30 seconds when none does. What comes after in it fails, and `withTransactionAsync` throws.
+- **A page that the browser freezes** in the middle of a query opens its databases again when it is back. That query fails, and it may have run. Databases in memory, temporary and attached tables, and sessions are gone.
+- **`deleteDatabaseAsync` fails** while another tab has the database open.
+- **`PRAGMA locking_mode = EXCLUSIVE`** keeps the other tabs out for as long as the database is open. WAL needs it in a browser.
+
+A turn takes about 10 milliseconds to change. In Firefox it can take more than 100 on a slow disk.
+
+<Aside type="caution">
+With several tabs, prefer the `Async` functions. A `Sync` one stops the page while it waits for another tab, for 3 seconds at most. Tabs can share a thread, mostly in Firefox, and then the other tab cannot end an `async` transaction in that time. In Safari a `Sync` function does not wait at all: it throws when another tab had the last turn. Await an `Async` one first, or try again.
+</Aside>

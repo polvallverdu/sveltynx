@@ -1,12 +1,12 @@
 /** SQLite in a browser, with the calls of `SQLiteModule.kt` and `SQLiteModule.swift`. */
 import sqlite3InitModule from "@sqlite.org/sqlite-wasm";
 import { NativeError, toBase64 } from "sveltynx/module";
-import { type Answer, send } from "./channel.js";
-import type { SQLiteWebOptions } from "./native.js";
-import type { Call, Message } from "./web.js";
+import { usesFiles } from "./calls.js";
+import { type Answer, isGivenUp, send } from "./channel.js";
+import { Pool, VFS } from "./pool.js";
+import type { Call, Message, Opened, PageNews, Start } from "./web.js";
 
 type SQLite = Awaited<ReturnType<typeof sqlite3InitModule>>;
-type Pool = Awaited<ReturnType<SQLite["installOpfsSAHPoolVfs"]>>;
 
 interface Options {
 	enableChangeListener?: boolean;
@@ -14,24 +14,54 @@ interface Options {
 	finalizeUnusedStatementsBeforeClosing?: boolean;
 }
 
+interface Statement {
+	/** 0 is the statement of an empty text. */
+	handle: number;
+	/** Whether its rows are objects, and not lists. */
+	objects: boolean;
+	/** The rows that were read before the page asked for them. See `readAhead`. */
+	ahead: Ahead | undefined;
+	/** Why it has no more rows, if a transaction was undone in the middle of them. */
+	undone: string | undefined;
+}
+
+interface Ahead {
+	rows: Row[];
+	isOver: boolean;
+	error: unknown;
+}
+
+interface Row {
+	text: string;
+	/** The columns with bytes. */
+	blobs: (string | number)[];
+}
+
 interface Database {
 	id: number;
 	handle: number;
 	path: string;
+	/** Whether it is in the browser's files, which other tabs use too. */
+	isFile: boolean;
 	options: string;
 	finalize: boolean;
 	users: number;
-	/** 0 is the statement of an empty text. */
-	statements: Map<number, number>;
+	statements: Map<number, Statement>;
 	sessions: Map<number, number>;
 	nextId: number;
-	changes: unknown[];
-	changed: string;
+	hears: boolean;
+	/** For this page, after each call. */
+	changes: Changes;
+	/** For the other tabs, once they can read them. */
+	committed: Changes;
+	isInTransaction: boolean;
+	/** Why its transaction was undone, until the page ends it or begins another. */
+	undone: string | undefined;
 }
 
 const MEMORY = ":memory:";
-/** A database has a journal, and SQLite wants a place for a file of its own at times. */
-const FILES_EACH = 3;
+/** How many rows a tab reads before the page asks, for the turn of another. */
+const READ_AHEAD = 100_000;
 
 const closed = () => new NativeError("ERR_ACCESS_CLOSED_RESOURCE", "Access to closed resource");
 
@@ -41,34 +71,252 @@ const scope = globalThis as unknown as {
 	onmessage: ((event: MessageEvent) => void) | null;
 };
 
-let sqlite: SQLite;
-let pool: Pool | undefined;
-let poolError = "";
-const databases = new Map<number, Database>();
-let nextId = 1;
+/** The text that `addDatabaseChangeListener` reads: a pair is a database, and its rows come after. */
+class Changes {
+	private list: unknown[] = [];
+	private last = "";
+	readonly files = new Set<string>();
 
-/** Files stay in the browser's private folder for the site, which only one page can have. */
-async function openPool(): Promise<void> {
-	try {
-		const options = {
-			name: "sveltynx",
-			directory: ".sveltynx-sqlite",
-			forceReinitIfPreviouslyFailed: true,
-		};
-		pool = await sqlite.installOpfsSAHPoolVfs(options);
-	} catch (error) {
-		poolError = error instanceof Error ? error.message : String(error);
+	add(name: string, file: string, change: unknown[]): void {
+		if (!this.list.length || this.last !== name) this.list.push([name, file]);
+		this.last = name;
+		this.files.add(file);
+		this.list.push(change);
+	}
+
+	get isEmpty(): boolean {
+		return !this.list.length;
+	}
+
+	take(): { changes: string; files: string[] } {
+		const taken = { changes: JSON.stringify(this.list), files: [...this.files] };
+		this.clear();
+		return taken;
+	}
+
+	clear(): void {
+		this.list = [];
+		this.files.clear();
 	}
 }
 
-async function files(): Promise<Pool> {
-	// The other page may be closed by now.
-	if (!pool) await openPool();
-	if (pool) return pool;
-	throw new NativeError(
-		"ERR_OPEN_DATABASE",
-		`The browser does not give SQLite a place for files. Another tab may have it, as one at a time can. ${poolError}`,
-	);
+let sqlite: SQLite;
+let pool: Pool;
+const databases = new Map<number, Database>();
+let nextId = 1;
+
+/** What tabs tell each other. */
+type News = "wanted" | { changes: string; files: string[] };
+
+/**
+ * How long a tab can go on when another waits, at least. Not each query is a turn, as one costs some
+ * milliseconds. In Firefox it can be many, on a slow disk, and then a turn is longer.
+ */
+const TURN = 20;
+/** How long a tab that nobody sees keeps the files, as the browser may stop it at any time. */
+const HIDDEN_TURN = 500;
+/** How long its transaction can do nothing, when another tab waits and when none does. */
+const HIDDEN_WAIT = 5_000;
+const HIDDEN_LIMIT = 30_000;
+
+/** How long a call waits for its turn. */
+const WAIT = 25_000;
+/**
+ * And one that the page waits for. Tabs can share a thread, mostly in Firefox: then the other one cannot
+ * end its transaction while this page waits for it.
+ */
+const PAGE_WAIT = 3_000;
+
+let tabs: BroadcastChannel | undefined;
+let isHidden = false;
+/**
+ * Safari's workers cannot open a file or wait for a lock while their page waits for them, which it can
+ * do only with the headers for that.
+ */
+let waitsForPage = false;
+/** Whether the page has called a function that ends in `Sync`. */
+let isSync = false;
+/** Whether it has called one now. */
+let isPageWaiting = false;
+let isAsking = false;
+let isWanted = false;
+let isBusy = false;
+let lastCall = 0;
+let timer: ReturnType<typeof setTimeout> | undefined;
+
+/** Waits for this tab's turn to use the files. */
+async function hold(): Promise<void> {
+	if (!pool.isHeld) {
+		if (!tabs && typeof BroadcastChannel !== "undefined") {
+			tabs = new BroadcastChannel("sveltynx-sqlite");
+			tabs.onmessage = ({ data }: MessageEvent<News>) => {
+				if (data === "wanted") {
+					isWanted = true;
+					yieldTurn();
+				} else hearOthers(data);
+			};
+		}
+		isWanted = false;
+		await pool.hold(isPageWaiting ? PAGE_WAIT : WAIT, () =>
+			tabs?.postMessage("wanted" satisfies News),
+		);
+		scope.postMessage({ hasFiles: true });
+		// Another may have asked the tab before this one.
+		pool.isWanted().then(
+			(wanted) => {
+				if (!wanted) return;
+				isWanted = true;
+				yieldTurn();
+			},
+			() => {},
+		);
+	}
+}
+
+/** Lets another tab have the files, if it wants them and SQLite is between two transactions. */
+function yieldTurn(): void {
+	if ((!isWanted && !isHidden) || !pool.isHeld || isBusy) return;
+	clearTimeout(timer);
+	const now = performance.now();
+	const later = (end: number) => {
+		timer = setTimeout(yieldTurn, Math.max(1, end - now));
+	};
+	const end = isWanted ? pool.since + Math.max(TURN, pool.cost * 4) : lastCall + HIDDEN_TURN;
+	if (now < end) {
+		later(end);
+		return;
+	}
+	for (const database of databases.values()) readAhead(database);
+	if (pool.isLocked) {
+		if (!isHidden) return;
+		// A page that the browser stops would keep the others waiting for ever.
+		const limit = lastCall + (isWanted ? HIDDEN_WAIT : HIDDEN_LIMIT);
+		if (now < limit) {
+			later(limit);
+			return;
+		}
+		for (const database of databases.values()) undo(database);
+		if (pool.isLocked) return;
+	}
+	if (waitsForPage && !isHidden) {
+		// The page has to know before, or it would wait for an answer that cannot come.
+		if (!isAsking) scope.postMessage({ mayEnd: true });
+		isAsking = true;
+		return;
+	}
+	endTurn();
+}
+
+function endTurn(): void {
+	pool.release();
+	scope.postMessage({ hasFiles: false });
+}
+
+/** The page knows that the turn ends, or it is not to end yet. */
+function hearPage(isEnding: boolean): void {
+	isAsking = false;
+	if (!isEnding) {
+		yieldTurn();
+		return;
+	}
+	if (isBusy || !pool.isHeld || pool.isLocked) {
+		scope.postMessage({ hasFiles: pool.isHeld });
+		return;
+	}
+	endTurn();
+}
+
+/** Has the next turn before a call needs it, for the functions that cannot wait for it. */
+function takeTurn(): void {
+	if (pool.isHeld || ![...databases.values()].some(({ isFile }) => isFile)) return;
+	last = last.then(async () => {
+		isBusy = true;
+		await hold().then(
+			() => pool.makeRoom(),
+			() => {},
+		);
+		isBusy = false;
+		lastCall = performance.now();
+		yieldTurn();
+	});
+	last.catch(() => {});
+}
+
+/**
+ * A query that the page reads row by row keeps the database locked. This reads the rest, so that the
+ * others can go on, and the page gets the same rows as without them.
+ */
+function readAhead(database: Database): void {
+	const { capi } = sqlite;
+	if (!database.isFile || !capi.sqlite3_get_autocommit(database.handle)) return;
+	for (const statement of database.statements.values()) {
+		if (!statement.handle || !capi.sqlite3_stmt_busy(statement.handle)) continue;
+		statement.ahead ??= { rows: [], isOver: false, error: undefined };
+		const { ahead } = statement;
+		try {
+			const shape = shapeOf(statement.handle, statement.objects);
+			for (let count = 0; count < READ_AHEAD && !ahead.isOver; count++) {
+				if (step(database, statement.handle)) ahead.rows.push(rowOf(statement.handle, shape));
+				else ahead.isOver = true;
+			}
+		} catch (error) {
+			ahead.error = error;
+			ahead.isOver = true;
+			capi.sqlite3_reset(statement.handle);
+		}
+	}
+	tell(database);
+}
+
+function undo(database: Database): void {
+	const { capi } = sqlite;
+	if (!database.isFile || capi.sqlite3_get_autocommit(database.handle)) return;
+	const why =
+		"The transaction was undone, because the page was in the background and other tabs need the database";
+	for (const statement of database.statements.values()) {
+		if (!statement.handle || !capi.sqlite3_stmt_busy(statement.handle)) continue;
+		capi.sqlite3_reset(statement.handle);
+		statement.undone = why;
+	}
+	capi.sqlite3_exec(database.handle, "ROLLBACK", 0, 0, 0);
+	database.undone = why;
+	tell(database);
+}
+
+const BEGINS = /^\s*(BEGIN|SAVEPOINT)\b/i;
+const ENDS = /^\s*(ROLLBACK|COMMIT|END)\b(?![^;]*\bTO\b)/i;
+/** What needs no file: the transaction begins with the first query in it. */
+const NEEDS_NO_FILE = /^\s*(BEGIN(\s+DEFERRED)?|ROLLBACK|COMMIT|END)(\s+TRANSACTION)?\s*;?\s*$/i;
+
+/** What comes after in a transaction that was undone must not run on its own. */
+function checkUndone(database: Database, sql: string): void {
+	const { undone } = database;
+	if (undone === undefined) return;
+	if (BEGINS.test(sql)) database.undone = undefined;
+	else {
+		if (ENDS.test(sql)) database.undone = undefined;
+		throw new NativeError("ERR_INTERNAL_SQLITE_ERROR", `Error code 4: ${undone}`);
+	}
+}
+
+/** Tells the page what changed, and the other tabs when it is committed. */
+function tell(database: Database): void {
+	const isInTransaction = !sqlite.capi.sqlite3_get_autocommit(database.handle);
+	if (database.isFile && database.isInTransaction !== isInTransaction) {
+		database.isInTransaction = isInTransaction;
+		scope.postMessage({ isInTransaction, database: database.id });
+	}
+	if (!database.changes.isEmpty) {
+		scope.postMessage({ changes: database.changes.take().changes });
+	}
+	if (database.committed.isEmpty || isInTransaction) return;
+	const news = database.committed.take();
+	if (database.isFile) tabs?.postMessage(news satisfies News);
+}
+
+function hearOthers({ changes, files }: Exclude<News, "wanted">): void {
+	const hears = [...databases.values()].some((database) => database.isFile && database.hears);
+	if (hears && files.some((file) => pool.isOpen(file))) scope.postMessage({ changes });
 }
 
 function failure({ handle }: Database, code: number): NativeError {
@@ -129,7 +377,7 @@ function find(id: unknown): Database {
 	return database;
 }
 
-function take(map: Map<number, number>, id: unknown): number {
+function take<Item>(map: Map<number, Item>, id: unknown): Item {
 	const found = map.get(id as number);
 	if (found === undefined) throw closed();
 	return found;
@@ -151,30 +399,33 @@ async function open(path: string, options: Options, data: Uint8Array | null): Pr
 	}
 	let vfs: string | null = null;
 	if (path !== MEMORY) {
-		// The files have no locks here, so two connections would break them.
+		// Two connections of one page would wait for each other for ever.
 		if ([...databases.values()].some((database) => database.path === path)) {
 			throw new NativeError(
 				"ERR_OPEN_DATABASE",
 				`Could not open database ${path}. In a browser it can have one connection, and it is open with other options`,
 			);
 		}
-		const pool = await files();
-		vfs = pool.vfsName;
-		await pool.reserveMinimumCapacity((pool.getFileNames().length + 1) * FILES_EACH);
+		await prepare("open", [path]);
+		vfs = VFS;
 	}
 	const database: Database = {
 		id: nextId++,
 		handle: 0,
 		// One made from bytes is its own, and no other `:memory:`.
 		path: data ? "" : path,
+		isFile: vfs !== null,
 		options: key,
 		finalize: options.finalizeUnusedStatementsBeforeClosing ?? true,
 		users: 1,
 		statements: new Map(),
 		sessions: new Map(),
 		nextId: 1,
-		changes: [],
-		changed: "",
+		hears: !!options.enableChangeListener,
+		changes: new Changes(),
+		committed: new Changes(),
+		isInTransaction: false,
+		undone: undefined,
 	};
 	let code = wasm.scopedAllocCall(() => {
 		const to = wasm.scopedAlloc(8);
@@ -211,14 +462,17 @@ function watch(database: Database): void {
 		[capi.SQLITE_UPDATE]: "update",
 	};
 	const hear = (_: unknown, action: number, name: string, table: string, row: bigint) => {
-		const { changes } = database;
-		if (!changes.length || database.changed !== name) {
-			database.changed = name;
-			changes.push([name, capi.sqlite3_db_filename(database.handle, name) ?? ""]);
-		}
-		changes.push([table, Number(row), types[action]]);
+		const file = capi.sqlite3_db_filename(database.handle, name) ?? "";
+		const change = [table, Number(row), types[action]];
+		database.changes.add(name, file, change);
+		database.committed.add(name, file, change);
 	};
 	capi.sqlite3_update_hook(database.handle, hear, 0);
+	const forget = () => {
+		database.committed.clear();
+		return 0;
+	};
+	capi.sqlite3_rollback_hook(database.handle, forget, 0);
 }
 
 function close(database: Database): void {
@@ -228,13 +482,13 @@ function close(database: Database): void {
 		return;
 	}
 	if (database.finalize) {
-		for (const statement of database.statements.values()) capi.sqlite3_finalize(statement);
+		for (const statement of database.statements.values()) capi.sqlite3_finalize(statement.handle);
 		database.statements.clear();
 	}
 	for (const session of database.sessions.values()) capi.sqlite3session_delete(session);
 	database.sessions.clear();
 	// `close_v2`, which is all this build has, never says that statements are open.
-	if ([...database.statements.values()].some((statement) => statement)) {
+	if ([...database.statements.values()].some(({ handle }) => handle)) {
 		throw new NativeError(
 			"ERR_INTERNAL_SQLITE_ERROR",
 			"Error code 5: unable to close due to unfinalized statements or unfinished backups",
@@ -253,11 +507,10 @@ async function remove(path: string): Promise<void> {
 		);
 	}
 	if (path === MEMORY) return;
-	const pool = await files();
-	if (!pool.unlink(path)) {
+	await hold();
+	if (!(await pool.delete(path))) {
 		throw new NativeError("ERR_DATABASE_NOT_FOUND", `Database '${path}' not found`);
 	}
-	for (const end of ["-journal", "-wal", "-shm"]) pool.unlink(path + end);
 }
 
 function compile(database: Database, sql: string): number {
@@ -334,43 +587,86 @@ function column(statement: number, at: number): string {
 	}
 }
 
+interface Shape {
+	/** As JSON. */
+	names: string[];
+	/** The columns that a row has. Of two with one name, an object has the last. */
+	shown: number[];
+	objects: boolean;
+}
+
+function shapeOf(statement: number, objects: boolean): Shape {
+	const { capi } = sqlite;
+	const count = statement ? capi.sqlite3_column_count(statement) : 0;
+	const names = Array.from({ length: count }, (_, at) =>
+		JSON.stringify(capi.sqlite3_column_name(statement, at)),
+	);
+	const shown = names
+		.map((_, at) => at)
+		.filter((at) => !objects || names.lastIndexOf(names[at] as string) === at);
+	return { names, shown, objects };
+}
+
+/** Goes to the next row. It gives whether there is one. */
+function step(database: Database, statement: number): boolean {
+	const { capi } = sqlite;
+	const code: number = statement ? capi.sqlite3_step(statement) : capi.SQLITE_MISUSE;
+	if (code === capi.SQLITE_ROW) return true;
+	if (code === capi.SQLITE_DONE) return false;
+	const error = failure(database, code);
+	if ((code & 0xff) === capi.SQLITE_BUSY) capi.sqlite3_reset(statement);
+	throw error;
+}
+
+function rowOf(statement: number, { names, shown, objects }: Shape): Row {
+	const { capi } = sqlite;
+	const values: string[] = [];
+	const blobs: (string | number)[] = [];
+	for (const at of shown) {
+		const value = column(statement, at);
+		values.push(objects ? `${names[at]}:${value}` : value);
+		if (capi.sqlite3_column_type(statement, at) === capi.SQLITE_BLOB) {
+			blobs.push(objects ? (names[at] as string) : at);
+		}
+	}
+	return { text: objects ? `{${values}}` : `[${values}]`, blobs };
+}
+
 /** The same JSON as `sq_fetch` of `sveltynx_sqlite.c`. */
-function fetch(database: Database, statement: number, limit: number, objects: boolean): string {
+function fetch(
+	database: Database,
+	statement: number,
+	limit: number,
+	objects: boolean,
+	ahead?: Ahead,
+): string {
 	const { capi } = sqlite;
 	const rows: string[] = [];
 	const blobs: (string | number)[] = [];
-	let names: string[] | undefined;
-	let shown: number[] = [];
-	let code: number = capi.SQLITE_ROW;
-	do {
-		if (limit !== 0) code = statement ? capi.sqlite3_step(statement) : capi.SQLITE_MISUSE;
-		if (code !== capi.SQLITE_ROW && code !== capi.SQLITE_DONE) {
-			const error = failure(database, code);
-			if ((code & 0xff) === capi.SQLITE_BUSY) capi.sqlite3_reset(statement);
+	const add = ({ text, blobs: columns }: Row) => {
+		for (const column of columns) blobs.push(rows.length, column);
+		rows.push(text);
+	};
+	// An empty statement fails here, before its shape is of interest.
+	let isOver = limit === 0;
+	if (ahead && !isOver) {
+		const ready = ahead.rows.splice(0, limit < 0 ? ahead.rows.length : limit);
+		for (const row of ready) add(row);
+		isOver = ahead.isOver || rows.length === limit;
+		if (ahead.error && rows.length !== limit) {
+			const { error } = ahead;
+			ahead.error = undefined;
 			throw error;
 		}
-		if (!names) {
-			const count = statement ? capi.sqlite3_column_count(statement) : 0;
-			const all = Array.from({ length: count }, (_, at) =>
-				JSON.stringify(capi.sqlite3_column_name(statement, at)),
-			);
-			names = all;
-			// Of two columns with one name, an object has the last.
-			shown = all
-				.map((_, at) => at)
-				.filter((at) => !objects || all.lastIndexOf(all[at] as string) === at);
-		}
-		if (code !== capi.SQLITE_ROW || limit === 0) break;
-		const values: string[] = [];
-		for (const at of shown) {
-			const value = column(statement, at);
-			values.push(objects ? `${names[at]}:${value}` : value);
-			if (capi.sqlite3_column_type(statement, at) === capi.SQLITE_BLOB) {
-				blobs.push(rows.length, objects ? (names[at] as string) : at);
-			}
-		}
-		rows.push(objects ? `{${values}}` : `[${values}]`);
-	} while (limit < 0 || rows.length < limit);
+	}
+	let shape: Shape | undefined;
+	while (!isOver && step(database, statement)) {
+		// A step may compile the statement again, so not before the first.
+		shape ??= shapeOf(statement, objects);
+		add(rowOf(statement, shape));
+		isOver = rows.length === limit;
+	}
+	const { names } = shape ?? shapeOf(statement, objects);
 	const changes = capi.sqlite3_changes(database.handle);
 	const last = capi.sqlite3_last_insert_rowid(database.handle);
 	return `{"rows":[${rows}],"names":[${names}],"blobs":[${blobs}],"changes":${changes},"lastInsertRowId":${last}}`;
@@ -383,6 +679,7 @@ const methods: Record<string, Method> = {
 	close,
 	inTransaction: ({ handle }) => !sqlite.capi.sqlite3_get_autocommit(handle),
 	exec(database, sql: string) {
+		checkUndone(database, sql);
 		check(database, sqlite.capi.sqlite3_exec(database.handle, sql, 0, 0, 0));
 	},
 	serialize({ handle }, name: string) {
@@ -407,19 +704,29 @@ const methods: Record<string, Method> = {
 	},
 
 	prepare(database, sql: string) {
-		database.statements.set(database.nextId, compile(database, sql));
+		const handle = compile(database, sql);
+		const statement = { handle, objects: false, ahead: undefined, undone: undefined };
+		database.statements.set(database.nextId, statement);
 		return database.nextId++;
 	},
 	fetch(database, id: number, params: unknown, limit: number, objects: boolean) {
 		const statement = take(database.statements, id);
-		if (params && statement) {
-			sqlite.capi.sqlite3_reset(statement);
-			sqlite.capi.sqlite3_clear_bindings(statement);
-			bind(database, statement, params);
+		const { handle } = statement;
+		if (params && handle) {
+			checkUndone(database, database.undone ? sqlite.capi.sqlite3_sql(handle) : "");
+			rewind(statement);
+			sqlite.capi.sqlite3_reset(handle);
+			sqlite.capi.sqlite3_clear_bindings(handle);
+			bind(database, handle, params);
+		} else if (statement.undone && limit !== 0) {
+			// SQLite would start it again.
+			throw new NativeError("ERR_INTERNAL_SQLITE_ERROR", `Error code 4: ${statement.undone}`);
 		}
-		return fetch(database, statement, limit, objects);
+		if (limit !== 0) statement.objects = objects;
+		return fetch(database, handle, limit, objects, statement.ahead);
 	},
 	query(database, sql: string, params: unknown, limit: number) {
+		checkUndone(database, sql);
 		const statement = compile(database, sql);
 		try {
 			bind(database, statement, params);
@@ -430,12 +737,13 @@ const methods: Record<string, Method> = {
 	},
 	reset(database, id: number) {
 		const statement = take(database.statements, id);
-		if (statement) check(database, sqlite.capi.sqlite3_reset(statement));
+		rewind(statement);
+		if (statement.handle) check(database, sqlite.capi.sqlite3_reset(statement.handle));
 	},
 	finalize(database, id: number) {
 		const statement = take(database.statements, id);
 		database.statements.delete(id);
-		check(database, sqlite.capi.sqlite3_finalize(statement));
+		check(database, sqlite.capi.sqlite3_finalize(statement.handle));
 	},
 
 	createSession(database, name: string) {
@@ -478,6 +786,11 @@ const methods: Record<string, Method> = {
 	},
 };
 
+function rewind(statement: Statement): void {
+	statement.ahead = undefined;
+	statement.undone = undefined;
+}
+
 const invert = (database: Database, changeset: Uint8Array) =>
 	withBytes(changeset, (at) =>
 		bytes(database, (length, to) =>
@@ -485,47 +798,138 @@ const invert = (database: Database, changeset: Uint8Array) =>
 		),
 	);
 
+/**
+ * Waits for this tab's turn if the call needs it, with room for the files that it may make. Nearly each
+ * call has both already, and gets no promise, as those take time too.
+ */
+function prepare(method: string, args: unknown[]): Promise<void> | undefined {
+	if (!usesFiles(method, args, isFile)) return;
+	const sql = method === "exec" || method === "query" ? (args[1] as string) : "";
+	// A database has a journal, and a change of several has one more. The next to open may be new. In
+	// Safari a function that ends in `Sync` cannot make files, so the others leave some for it.
+	const spare = !isPageWaiting && (method === "open" || waitsForPage) ? 3 : 0;
+	const count = pool.databases + 1 + spare + (/\battach\b/i.test(sql) ? 4 : 0);
+	// Looking at the size of each file takes too long for each call.
+	const makesRoom =
+		waitsForPage && !isPageWaiting && !(pool.isHeld && performance.now() - pool.roomAt < 100);
+	if (pool.isHeld && pool.hasFree(count) && !makesRoom) return;
+	if (!pool.isHeld && NEEDS_NO_FILE.test(sql)) return;
+	return (async () => {
+		await hold();
+		await pool.reserve(count);
+		if (makesRoom) pool.makeRoom();
+	})();
+}
+
+const isFile = (id: unknown) => !!databases.get(id as number)?.isFile;
+
 async function run(method: string, args: unknown[]): Promise<unknown> {
 	if (method === "open") return open(...(args as Parameters<typeof open>));
 	if (method === "delete") return remove(args[0] as string);
 	const body = methods[method];
 	if (!body) throw new NativeError("ERR_METHOD_MISSING", `SQLite has no "${method}"`);
 	const database = find(args[0]);
+	const ready = prepare(method, args);
+	if (ready) await ready;
 	try {
 		return body(database, ...(args.slice(1) as never[]));
 	} finally {
-		if (database.changes.length) {
-			scope.postMessage({ changes: JSON.stringify(database.changes) });
-			database.changes = [];
-		}
+		if (databases.has(database.id)) tell(database);
 	}
 }
 
 async function answer({ id, method, args, buffer }: Call): Promise<void> {
+	// The page was told that it did not run.
+	if (buffer && isGivenUp(buffer)) return;
 	let result: Answer;
+	isBusy = true;
+	isPageWaiting = !!buffer;
+	isSync ||= isPageWaiting;
 	try {
 		result = { value: await run(method, args) };
+		// In Safari it would wait for the page, and the page for this.
+		const claimed = pool.claim();
+		if (claimed && !buffer) await claimed;
 	} catch (error) {
 		const { code = "ERR_UNEXPECTED", message = String(error) } = error as Partial<NativeError>;
 		result = { error: { code, message } };
 	}
+	isBusy = false;
+	lastCall = performance.now();
 	if (buffer) send(buffer, result);
 	else scope.postMessage({ id, ...result });
+	yieldTurn();
 }
 
-async function load({ wasmURL }: SQLiteWebOptions): Promise<void> {
+/** Opens again what the page had when the browser stopped it, by the same numbers. */
+async function restore(all: Opened[]): Promise<void> {
+	const stopped = "The browser stopped this page in the middle of it";
+	for (const { id, path, options, users, settings, statements, isInTransaction } of all) {
+		nextId = id;
+		const database = find(await open(path, options, null));
+		database.users = users;
+		for (const sql of settings.values()) {
+			sqlite.capi.sqlite3_exec(database.handle, sql, 0, 0, 0);
+		}
+		for (const [statement, sql] of statements) {
+			const restored = { handle: 0, objects: false, ahead: undefined, undone: stopped };
+			database.statements.set(statement, restored);
+			try {
+				restored.handle = compile(database, sql);
+			} catch {
+				// Its table is gone, so it fails when it runs.
+			}
+			database.nextId = Math.max(database.nextId, statement + 1);
+		}
+		if (isInTransaction) database.undone = `The transaction was undone. ${stopped}`;
+		// The page hears it if the transaction ends.
+		database.isInTransaction = isInTransaction;
+	}
+	// What was not opened again must not get the number of another.
+	nextId = Math.max(nextId, ...all.map(({ id }) => id)) + 1000;
+	await pool.claim();
+}
+
+async function load(start: Start): Promise<void> {
+	const { databases: old } = start;
+	const { wasmURL } = start.options;
+	waitsForPage = start.waitsForPage && !!globalThis.crossOriginIsolated;
 	// It takes the options of Emscripten, and its types do not say so.
 	const init = sqlite3InitModule as (options: object) => Promise<SQLite>;
 	sqlite = await init(wasmURL ? { locateFile: () => wasmURL } : {});
-	await openPool();
+	pool = new Pool(sqlite);
+	if (old.length) {
+		isBusy = true;
+		// One that is not there any more is closed, and its calls say so.
+		await restore(old).catch((error) => console.error("@sveltynx/sqlite:", error));
+		isBusy = false;
+		lastCall = performance.now();
+	}
 	scope.postMessage({ ready: true });
+	yieldTurn();
 }
 
 /** The calls wait for each other, as opening a file takes more than one turn. */
 let last: Promise<void>;
 scope.onmessage = ({ data }) => {
 	last = load(data);
-	scope.onmessage = ({ data: call }: MessageEvent<Call>) => {
+	scope.onmessage = ({ data: call }: MessageEvent<Call | PageNews>) => {
+		if ("isHidden" in call) {
+			isHidden = call.isHidden;
+			if (!pool) return;
+			yieldTurn();
+			// It gave its turn away without being asked.
+			if (waitsForPage && isSync && !isHidden) takeTurn();
+			return;
+		}
+		if ("isWaiting" in call) {
+			if (pool) takeTurn();
+			return;
+		}
+		if ("isEnding" in call) {
+			hearPage(call.isEnding);
+			return;
+		}
 		// Without SQLite each call fails with what went wrong.
 		last = last.then(
 			() => answer(call),

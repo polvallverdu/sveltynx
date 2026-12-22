@@ -12,8 +12,11 @@
     "@sveltynx-internal/example-native": "workspace:*",
     "@sveltynx-internal/example-notes": "workspace:*",
     "@sveltynx-internal/example-tailwind": "workspace:*",
+    "@sqlite.org/sqlite-wasm": "^3.55.0-build1",
     "@sveltynx/kit": "workspace:*",
+    "@sveltynx/sqlite": "workspace:*",
     "playwright-core": "^1.66.0",
+    "sveltynx": "workspace:*",
     "vite": "catalog:"
   }
 }
