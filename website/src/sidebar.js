@@ -6,6 +6,7 @@ export const sidebar = [
 			"start/introduction",
 			"start/create-an-app",
 			"start/your-first-screen",
+			{ label: "Playground", link: "/playground/" },
 			"start/ai-agents",
 		],
 	},

@@ -15,6 +15,19 @@
   },
   "devDependencies": {
     "@astrojs/check": "^0.9.12",
+    "@codemirror/autocomplete": "^6.20.4",
+    "@codemirror/commands": "^6.11.2",
+    "@codemirror/lang-css": "^6.3.1",
+    "@codemirror/lang-html": "^6.4.12",
+    "@codemirror/lang-javascript": "^6.2.5",
+    "@codemirror/language": "^6.13.1",
+    "@codemirror/state": "^6.7.6",
+    "@codemirror/view": "^6.44.4",
+    "@lezer/common": "^1.5.7",
+    "@lezer/highlight": "^1.2.5",
+    "@lezer/javascript": "^1.5.8",
+    "@lezer/lr": "^1.4.14",
+    "@replit/codemirror-lang-svelte": "^6.0.0",
     "starlight-links-validator": "^0.27.2",
     "typescript": "catalog:"
   }

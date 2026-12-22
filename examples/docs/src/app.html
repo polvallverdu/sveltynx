@@ -6,6 +6,30 @@
 		<meta name="robots" content="noindex" />
 		<link rel="icon" href="/favicon.svg" />
 		<script>
+			// The playground's frame has no storage of its own. What asks for it gets one that forgets.
+			for (const name of ["localStorage", "sessionStorage"]) {
+				try {
+					window[name];
+				} catch {
+					const kept = new Map();
+					const value = {
+						getItem: (key) => kept.get(String(key)) ?? null,
+						setItem: (key, text) => void kept.set(String(key), String(text)),
+						removeItem: (key) => void kept.delete(String(key)),
+						clear: () => kept.clear(),
+					};
+					Object.defineProperty(window, name, { value });
+				}
+			}
+			// SvelteKit looks for a new version when the page gets the focus, with a header that a server
+			// of files does not allow from a frame without an origin.
+			if (self.origin === "null") {
+				const ask = window.fetch;
+				window.fetch = (input, init) =>
+					String(input).endsWith("/_app/version.json")
+						? Promise.resolve(new Response(null, { status: 404 }))
+						: ask(input, init);
+			}
 			// The docs page says which scheme it shows, in the address. Before the first paint, so a dark
 			// page does not flash white.
 			const scheme = new URLSearchParams(location.search).get("scheme");

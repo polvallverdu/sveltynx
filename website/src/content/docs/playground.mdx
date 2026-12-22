@@ -1,0 +1,42 @@
+---
+title: Playground
+description: Write a Sveltynx screen in the browser, see it run, and share it as a link.
+template: splash
+tableOfContents: false
+head:
+  # The code that runs here can come from a link. Its frame stays on this site.
+  - tag: meta
+    attrs:
+      http-equiv: Content-Security-Policy
+      content: frame-src 'self'
+---
+
+import Playground from '../../components/Playground.astro';
+
+Write a screen and see it run. This is the **website build** of your code, in your browser. It is not the native app: a phone draws its own views, and can look and behave differently.
+
+<Playground />
+
+## What works here
+
+- Svelte 5, with TypeScript, in one file: a page or a layout. Your own files cannot be imported.
+- `<view>`, `<text>` and the other [elements](/reference/elements/), and [`sveltynx/device`](/reference/device/).
+- The components of `@sveltynx/kit`, and the ones [`sveltynx add`](/components/sveltynx-add/) copies, as `#lib/components/ui/Button.svelte`.
+- Every Tailwind class of an app. The playground runs Tailwind on your code.
+- Links and `goto` only say where they lead, as there is one page.
+
+## Native modules
+
+These have a website version and run here: `@sveltynx/audio-api`, `battery`, `crypto`, `device`, `dialogs`, `haptics`, `localization`, `network` and `speech`. The browser may offer less than a phone. Haptics, for example, needs a browser that can vibrate.
+
+The others need an app. The playground says so when you import one. See [Native modules](/guides/native-modules/).
+
+## Sharing
+
+**Share** copies the address of this page. Your code is in the address, after the `#`. A browser does not send that part to a server, so nothing is stored anywhere. A link you shared keeps the code it had, also when you go on editing.
+
+Code from a link runs in a closed frame. It cannot read this page, its address or anything the site keeps. It can still show what it likes and use the network, so do not type a password into the code of a person you do not know.
+
+## See it on a phone
+
+[Create an app](/start/create-an-app/), put the code in `src/routes/+page.svelte`, copy the components it uses with `bunx sveltynx add`, and run `bun run android` or `bun run ios`.

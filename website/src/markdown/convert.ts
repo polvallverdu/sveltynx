@@ -166,6 +166,8 @@ export function convert(source: string, { demo, link }: Options): Page {
 				return `(On the website: a picture. ${need("alt")})`;
 			case "ThemeEditor":
 				return `(On the website: the editor, at ${SITE}/theme/. By hand, change \`src/theme.json\` as in [Theming](${link("/guides/theming/")}).)`;
+			case "Playground":
+				return `(On the website: an editor and the running result, at ${SITE}/playground/. In an app, \`bun run dev\` shows the same website build.)`;
 			default:
 				throw new Error(
 					`<${node.name}> has no markdown (${title}). Say what it becomes in website/src/markdown/convert.ts`,
