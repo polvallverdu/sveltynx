@@ -47,6 +47,8 @@ private class GoogleEngine(
 	private val density = activity.resources.displayMetrics.density
 	private val mapView: MapView
 	private var map: GoogleMap? = null
+	/** Where the camera was sent before the map was ready. */
+	private var waiting: CameraData? = null
 	private var state = MapState()
 	private var drawn = MapState()
 	private val markers = mutableMapOf<String, Pair<MarkerData, Marker>>()
@@ -74,6 +76,8 @@ private class GoogleEngine(
 			this.map = map
 			listen(map)
 			apply(state)
+			waiting?.let { moveCamera(it, 0) {} }
+			waiting = null
 		}
 	}
 
@@ -269,7 +273,11 @@ private class GoogleEngine(
 	}
 
 	override fun moveCamera(camera: CameraData, duration: Int, done: () -> Unit) {
-		val map = map ?: return done()
+		val map = map
+		if (map == null) {
+			waiting = camera
+			return done()
+		}
 		val now = map.cameraPosition
 		val position = CameraPosition.Builder(now).apply {
 			camera.at?.let { target(LatLng(it)) }

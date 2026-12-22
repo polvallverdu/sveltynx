@@ -41,6 +41,9 @@ export async function createMapLibre(
 		attributionControl: { compact: true },
 	});
 	const markers = new Map<string, { marker: LibreMarker; json: string }>();
+	// Not `isStyleLoaded()`, which is false again while tiles load.
+	let isStyled = false;
+	let folding: ReturnType<typeof setTimeout> | undefined;
 	let lastCamera = JSON.stringify(camera ?? null);
 	let props = first;
 
@@ -58,7 +61,16 @@ export async function createMapLibre(
 	});
 	map.on("move", () => moved.moving());
 	map.on("moveend", () => moved.stopped());
-	map.on("load", () => getProps().onmaploaded?.());
+	map.on("load", () => {
+		getProps().onmaploaded?.();
+		// Whose map it is stays open until somebody moves the map, which not every map allows.
+		// OpenStreetMap lets it fold into its button after five seconds.
+		folding = setTimeout(() => {
+			const about = container.querySelector(".maplibregl-ctrl-attrib");
+			about?.removeAttribute("open");
+			about?.classList.remove("maplibregl-compact-show");
+		}, 5000);
+	});
 
 	const coordinatesOf = (event: MapMouseEvent) => ({
 		latitude: event.lngLat.lat,
@@ -79,7 +91,7 @@ export async function createMapLibre(
 
 	/** Lines and shapes are GeoJSON with their colors in it, drawn by four layers. */
 	function draw() {
-		if (!map.isStyleLoaded()) return;
+		if (!isStyled) return;
 		const lines = withIds(props.polylines, "polyline").map((line) => ({
 			type: "Feature" as const,
 			properties: {
@@ -147,7 +159,10 @@ export async function createMapLibre(
 			});
 		}
 	}
-	map.on("style.load", draw);
+	map.on("style.load", () => {
+		isStyled = true;
+		draw();
+	});
 
 	/** Markers are elements of the page here, and each keeps its own until it changes. */
 	function placeMarkers() {
@@ -207,7 +222,9 @@ export async function createMapLibre(
 		const wanted = styleFor(next.mapStyle, isDark);
 		if (wanted !== style) {
 			style = wanted;
-			map.setStyle(readStyle(wanted));
+			// Without `diff`, as that takes the lines and shapes away and does not say so.
+			isStyled = false;
+			map.setStyle(readStyle(wanted), { diff: false });
 		}
 		const ui = next.uiSettings ?? {};
 		const on = (value: boolean | undefined) => value ?? true;
@@ -309,6 +326,7 @@ export async function createMapLibre(
 			}
 		},
 		destroy() {
+			clearTimeout(folding);
 			map.remove();
 		},
 	};

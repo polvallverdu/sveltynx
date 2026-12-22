@@ -31,6 +31,7 @@ import org.maplibre.android.style.layers.LineLayer
 import org.maplibre.android.style.layers.Property
 import org.maplibre.android.style.layers.PropertyFactory
 import org.maplibre.android.style.layers.SymbolLayer
+import org.maplibre.android.style.layers.TransitionOptions
 import org.maplibre.android.style.sources.GeoJsonSource
 import org.maplibre.geojson.Feature
 import org.maplibre.geojson.FeatureCollection
@@ -59,6 +60,8 @@ private class MapLibreEngine(
 	private val density = activity.resources.displayMetrics.density
 	private val mapView: MapView
 	private var map: MapLibreMap? = null
+	/** Where the camera was sent before the map was ready. */
+	private var waiting: CameraData? = null
 	private var style: Style? = null
 	private var styleUrl: String? = null
 	private var state = MapState()
@@ -74,6 +77,8 @@ private class MapLibreEngine(
 			.textureMode(true)
 			.translucentTextureSurface(false)
 			.logoEnabled(false)
+			// It leaves room for the logo otherwise.
+			.attributionMargins(IntArray(4) { (8 * density).toInt() })
 			.camera(
 				CameraPosition.Builder()
 					.target(LatLng(camera?.at?.latitude ?: 0.0, camera?.at?.longitude ?: 0.0))
@@ -89,6 +94,8 @@ private class MapLibreEngine(
 			this.map = map
 			listen(map)
 			apply(state)
+			waiting?.let { moveCamera(it, 0) {} }
+			waiting = null
 		}
 	}
 
@@ -149,6 +156,8 @@ private class MapLibreEngine(
 			map.setStyle(builder) { loaded ->
 				if (isDestroyed) return@setStyle
 				style = loaded
+				// A marker that moves would fade in again at each step.
+				loaded.transition = TransitionOptions(300, 0, false)
 				addLayers(loaded)
 				draw(this.state)
 				showLocation(this.state)
@@ -371,7 +380,11 @@ private class MapLibreEngine(
 	}
 
 	override fun moveCamera(camera: CameraData, duration: Int, done: () -> Unit) {
-		val map = map ?: return done()
+		val map = map
+		if (map == null) {
+			waiting = camera
+			return done()
+		}
 		val now = map.cameraPosition
 		val position = CameraPosition.Builder(now).apply {
 			camera.at?.let { target(LatLng(it.latitude, it.longitude)) }
