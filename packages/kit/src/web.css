@@ -23,6 +23,16 @@
 	background-color: var(--screen-background, var(--sveltynx-background));
 }
 
+/*
+ * A page fills the window, as it fills the screen on the phone, so `h-full` in it means something. The
+ * browser scrolls a longer one.
+ */
+:where(body) {
+	display: grid;
+	grid-template-rows: minmax(100dvh, auto);
+	grid-template-columns: minmax(0, 1fr);
+}
+
 /* Text takes the color of what it is in, as on the phone. */
 x-text {
 	color: inherit;

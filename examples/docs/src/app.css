@@ -61,3 +61,8 @@
 	--tab-active-color: var(--primary);
 }
 /* sveltynx:theme end */
+
+/* An example is as tall as what it shows, and the docs make its frame that tall. */
+body {
+	display: block;
+}
