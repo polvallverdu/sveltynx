@@ -76,6 +76,8 @@ private class MapLibreEngine(
 		val options = MapLibreMapOptions.createFromAttributes(activity)
 			.textureMode(true)
 			.translucentTextureSurface(false)
+			// Until the style is there, what is behind the map shows, and not MapLibre's beige.
+			.foregroundLoadColor(Color.TRANSPARENT)
 			.logoEnabled(false)
 			// It leaves room for the logo otherwise.
 			.attributionMargins(IntArray(4) { (8 * density).toInt() })
