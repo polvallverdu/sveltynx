@@ -32,6 +32,18 @@ The scroll events get `event.detail` with `scrollTop`, `scrollLeft`, `scrollHeig
 
 <Demo name="scroll-events" title="src/routes/position/+page.svelte" screen />
 
+## Under the status bar
+
+A `Header` keeps a page clear of the status bar. A screen with a photo or a map up to the top edge has none, so what scrolls runs under the clock and hides it. A `padding-top` of `--safe-top` inside the `<scroll-view>` does not help: it scrolls away with the rest.
+
+Put a strip of that height over the `<scroll-view>`, next to it and not in it. A button that stays goes there too.
+
+<Demo name="scroll-edge" title="src/routes/photo/+page.svelte" screen />
+
+- `relative` on the parent and `z-10` keep them on top. They come first, so a screen reader finds the button before the page.
+- The strip has no height here, as a browser has no status bar over the page. See [Safe area](/guides/styling/#safe-area).
+- In a website of your app, the browser scrolls the whole page, so the button scrolls away there.
+
 ## Long lists
 
 A `<scroll-view>` makes an element for every row. For a long list use [`List`](/components/list/) from `@sveltynx/kit/components`. On the phone it only has elements for the rows in sight, and reuses them while the user scrolls. On the website it is a plain list whose rows the browser skips while they are out of sight.

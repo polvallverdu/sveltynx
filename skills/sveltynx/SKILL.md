@@ -24,6 +24,7 @@ that folder, use https://sveltynx.polv.dev/llms.txt.
 | `<view>Hi</view>`, `<button>Save</button>` | `<view><text>Hi</text></view>`, `<button><text>Save</text></button>`. The same in an `<a>`. Loose text is an error on the phone |
 | `onclick` | `ontap`. `onclick` works on the website only |
 | A page or a `<div class="overflow-auto">` that scrolls | `<view class="flex h-full flex-col">` with `<scroll-view scroll-orientation="vertical" class="flex-1">` in it. For long lists, `List` from `@sveltynx/kit/components` |
+| `padding-top: var(--safe-top)` inside a `<scroll-view>`, which scrolls away | `Header` above it, or a strip with `height: var(--safe-top)` over it, as in the docs' "Under the status bar" |
 | `document`, `window`, `<svelte:window>`, `bind:clientWidth`, and packages that need the DOM, such as bits-ui and shadcn-svelte | `device`, `theme` and `openUrl` from `sveltynx/device`. Components come from `bunx sveltynx add` |
 | `transition:`, `in:`, `out:`, `animate:`, `{@html}` | CSS `transition` and `@keyframes`, `{#if}`, and `<text>` |
 | `<select>`, `<input type="checkbox">`, `bind:checked` on an input | `Select`, `Checkbox` and `Switch`: `bunx sveltynx add Select Checkbox Switch` |
