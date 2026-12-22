@@ -18,6 +18,10 @@ export type Answer = { value: unknown } | { error: Failure };
 
 export const createBuffer = () => new SharedArrayBuffer(8 + SIZE);
 
+/** Whether the page no longer waits for an answer. */
+export const isGivenUp = (buffer: SharedArrayBuffer) =>
+	Atomics.load(new Int32Array(buffer, 0, 1), 0) === GIVEN_UP;
+
 /** For the worker. An answer that is larger than the memory goes in parts. */
 export function send(buffer: SharedArrayBuffer, answer: Answer): void {
 	let kind = JSON_TEXT;

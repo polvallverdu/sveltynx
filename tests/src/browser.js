@@ -2,7 +2,7 @@ import fs from "node:fs";
 import http from "node:http";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { chromium } from "playwright-core";
+import { chromium, firefox, webkit } from "playwright-core";
 
 const TYPES = {
 	".js": "text/javascript",
@@ -10,13 +10,17 @@ const TYPES = {
 	".wasm": "application/wasm",
 };
 
-export const launch = (args = []) =>
-	chromium.launch({
-		args,
-		...(process.env.CHROME_PATH
-			? { executablePath: process.env.CHROME_PATH }
-			: { channel: "chrome" }),
-	});
+const chrome = process.env.CHROME_PATH
+	? { executablePath: process.env.CHROME_PATH }
+	: { channel: "chrome" };
+
+export const launch = (args = []) => chromium.launch({ args, ...chrome });
+
+/** With a profile in `folder`. The name can also be `firefox` or `webkit`, which Playwright installs. */
+export const launchPersistent = (folder, name = "chrome") =>
+	name === "chrome"
+		? chromium.launchPersistentContext(folder, chrome)
+		: { firefox, webkit }[name].launchPersistentContext(folder);
 
 /** Serves `bundle` in Lynx's web preview. */
 export async function servePreview(bundle) {
