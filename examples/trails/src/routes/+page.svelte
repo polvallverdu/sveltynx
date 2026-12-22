@@ -1,7 +1,6 @@
 <script lang="ts">
 	import HikeEntry from '#lib/components/HikeEntry.svelte';
 	import Sign from '#lib/components/Sign.svelte';
-	import StatusBar from '#lib/components/StatusBar.svelte';
 	import Weeks from '#lib/components/Weeks.svelte';
 	import { clock, distance, height, inWords, liveDistance } from '#lib/format.ts';
 	import { weeksOf } from '#lib/hike.ts';
@@ -20,11 +19,15 @@
 	const climbed = $derived(data.hikes.reduce((sum, hike) => sum + hike.ascent, 0));
 </script>
 
-<view class="relative flex h-full flex-col">
-	<StatusBar />
+<view class="flex h-full flex-col">
+	<!-- `sticky` is for the website, where the browser scrolls the whole page. -->
+	<view class="sticky top-0 z-10 border-b border-border bg-background" style="padding-top: var(--safe-top)">
+		<view class="mx-auto flex h-14 w-full flex-col justify-center px-5 lg:h-20 lg:max-w-6xl lg:px-8">
+			<text role="heading" aria-level="1" class="font-sign text-2xl text-foreground">Trails</text>
+		</view>
+	</view>
 	<scroll-view scroll-orientation="vertical" class="min-h-0 flex-1">
-		<view class="mx-auto flex w-full flex-col gap-7 pb-8 lg:max-w-6xl lg:px-8" style="padding-top: var(--safe-top)">
-			<text role="heading" aria-level="1" class="px-5 pt-4 font-sign text-2xl text-foreground lg:px-0 lg:pt-10">Trails</text>
+		<view class="mx-auto flex w-full flex-col gap-7 pb-8 pt-4 lg:max-w-6xl lg:px-8">
 			<view class="flex flex-row justify-between px-5 lg:px-0">
 				<view class="flex flex-col">
 					<text class="text-base text-muted-foreground">Last 7 days</text>
@@ -49,7 +52,6 @@
 			{/if}
 		</view>
 	</scroll-view>
-	<!-- `sticky` is for the website, where the browser scrolls the whole page. -->
 	<view class="sticky bottom-0 flex flex-row justify-center border-t border-border bg-background px-5 pb-[calc(12px+var(--safe-bottom))] pt-3">
 		<a href="/record" class="flex-1 active:opacity-80 lg:max-w-md">
 			<Sign class="h-14">
