@@ -26,7 +26,7 @@ bun run android    # builds the app, installs it and opens it
 ```
 
 You get SvelteKit's `src/routes` with each page as a native screen, tabs, dark mode, and `load`, form
-actions and cookies that talk to your own SvelteKit server. The [guide](https://github.com/polvallverdu/sveltynx/tree/main/website/src/content/docs) has the rest,
+actions and cookies that talk to your own SvelteKit server. The [guide](https://sveltynx.polv.dev) has the rest,
 and what is missing. [`examples/notes`](examples/notes) is a whole app.
 
 ## Packages

@@ -44,7 +44,8 @@ const label = Astro.locals.starlightRoute?.entry?.data?.title ?? name;
 		<span class="sx-demo__actions">
 			<button type="button" class="sx-demo__button" data-edit aria-pressed="false">Edit</button>
 			<button type="button" class="sx-demo__button" data-reset hidden>Reset</button>
-			<a class="sx-demo__button" href={src} target="_blank" rel="noopener">Open</a>
+			<a class="sx-demo__button" href={`/playground/#demo=${name}`} data-play>Open in playground</a>
+			<a class="sx-demo__button" href={src} target="_blank" rel="noopener">New tab</a>
 		</span>
 	</div>
 	<div class="sx-demo__code" data-code>
@@ -54,14 +55,15 @@ const label = Astro.locals.starlightRoute?.entry?.data?.title ?? name;
 		<label class="sr-only" for={`sx-edit-${name}`}>The example's code</label>
 		<textarea id={`sx-edit-${name}`} spellcheck="false" autocapitalize="off" autocomplete="off" data-original={source}>{source}</textarea>
 		<p class="sx-demo__hint">
-			It runs as you type, only in this page. Imports from Svelte, the components, <code>@sveltynx/kit</code>,
-			<code>@sveltynx/dialogs</code> and <code>@sveltynx/haptics</code> work. A Tailwind class that no page of these
-			docs uses has no CSS here.
+			It runs as you type, only in this page. A Tailwind class that no page of these docs uses has no CSS
+			here. The playground makes it, and can share the code as a link.
 		</p>
 	</div>
 </figure>
 
 <script>
+	import { linkTo } from "../playground/link.ts";
+
 	type Frame = HTMLIFrameElement & { dataset: { src: string; min: string } };
 
 	const scheme = () => (document.documentElement.dataset.theme === "light" ? "light" : "dark");
@@ -117,9 +119,18 @@ const label = Astro.locals.starlightRoute?.entry?.data?.title ?? name;
 		const code = demo.querySelector<HTMLElement>("[data-code]")!;
 		const editor = demo.querySelector<HTMLElement>("[data-editor]")!;
 		const field = editor.querySelector("textarea")!;
+		const play = demo.querySelector<HTMLAnchorElement>("[data-play]")!;
+		const unchanged = play.getAttribute("href")!;
 		let timer = 0;
 
+		// The playground opens with the code as it is now.
+		const link = async () => {
+			const code = field.value;
+			const href = code === field.dataset.original ? unchanged : await linkTo(code);
+			if (code === field.value) play.setAttribute("href", href);
+		};
 		const run = () => {
+			void link();
 			start(frame);
 			if (frame.contentWindow) pending.set(frame.contentWindow, field.value);
 			send(frame, { type: "sveltynx:code", code: field.value });

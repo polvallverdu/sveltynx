@@ -15,7 +15,8 @@
       "!modules/audio-api/cpp/engine",
       "!modules/audio-api/cpp/jsi",
       "!.changeset/*.md",
-      "!packages/create/template/README.md"
+      "!packages/create/template/*.md",
+      "!skills/**/*.md"
     ]
   },
   "formatter": {

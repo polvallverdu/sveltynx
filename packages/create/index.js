@@ -60,7 +60,7 @@ const edit = (file, change) => {
 };
 const scheme = `${/^[a-z]/.test(word) ? word : `app${word}`}`;
 const texts = { __NAME__: name, __ID__: id, __SCHEME__: scheme };
-for (const file of ["sveltynx.config.js", "README.md", "src/routes/+layout.svelte"]) {
+for (const file of ["sveltynx.config.js", "README.md", "AGENTS.md", "src/routes/+layout.svelte"]) {
 	edit(file, (text) => {
 		const quote = file.endsWith(".js") ? (value) => JSON.stringify(value).slice(1, -1) : String;
 		return text.replace(/__[A-Z]+__/g, (key) => (key in texts ? quote(texts[key]) : key));

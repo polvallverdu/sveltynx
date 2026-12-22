@@ -1,10 +1,12 @@
 /**
- * Compiles an example the docs page's editor changed, in the browser, as the website build does:
- * `toWeb` first, then Svelte. Loaded only when someone edits, as Svelte's compiler is large.
+ * Compiles code of a docs page's editor or of the playground, in the browser, as the website build
+ * does: `toWeb` first, then Svelte. Loaded only when someone edits, as Svelte's compiler is large.
  */
+import { originalPositionFor, type SourceMapInput, TraceMap } from "@jridgewell/trace-mapping";
 import { toWeb } from "@sveltynx/kit/to-web";
 import type { Component } from "svelte";
 import { compile } from "svelte/compiler";
+import { open } from "#lib/opened.svelte.ts";
 
 type Load = () => Promise<Record<string, unknown>>;
 
@@ -23,7 +25,10 @@ const known: Record<string, Load> = {
 	"svelte/store": () => import("svelte/store"),
 	"svelte/transition": () => import("svelte/transition"),
 	"sveltynx/device": () => import("sveltynx/device"),
-	"$app/navigation": () => import("$app/navigation"),
+	// A layout imports the app's styles, which are here already.
+	"../app.css": async () => ({}),
+	// An example is one page, so there is no other to go to.
+	"$app/navigation": async () => ({ ...(await import("$app/navigation")), goto: open }),
 	"$app/state": () => import("$app/state"),
 	"#lib/icons.ts": () => import("#lib/icons.ts"),
 	"#lib/assets/logo.png": () => import("#lib/assets/logo.png"),
@@ -47,22 +52,88 @@ const known: Record<string, Load> = {
 	"@sveltynx/kit/elements/text": () => import("@sveltynx/kit/elements/text"),
 	"@sveltynx/kit/elements/view": () => import("@sveltynx/kit/elements/view"),
 	"@sveltynx/kit/elements/viewpager": () => import("@sveltynx/kit/elements/viewpager"),
+	"@sveltynx/audio-api": () => import("@sveltynx/audio-api"),
+	"@sveltynx/battery": () => import("@sveltynx/battery"),
+	"@sveltynx/crypto": () => import("@sveltynx/crypto"),
+	"@sveltynx/device": () => import("@sveltynx/device"),
 	"@sveltynx/dialogs": () => import("@sveltynx/dialogs"),
 	"@sveltynx/haptics": () => import("@sveltynx/haptics"),
+	"@sveltynx/localization": () => import("@sveltynx/localization"),
+	"@sveltynx/network": () => import("@sveltynx/network"),
+	"@sveltynx/speech": () => import("@sveltynx/speech"),
 };
 const components = import.meta.glob<Record<string, unknown>>("./components/ui/*.svelte");
 for (const [file, load] of Object.entries(components)) {
 	known[`#lib/components/ui/${file.slice("./components/ui/".length)}`] = load;
 }
 
-async function load(name: string): Promise<Record<string, unknown>> {
-	const found = known[name];
-	if (!found) {
-		throw new Error(
-			`"${name}" cannot be imported here. The docs' examples know Svelte, the components, @sveltynx/kit, @sveltynx/dialogs and @sveltynx/haptics.`,
-		);
+/**
+ * The modules whose functions do nothing in a browser, or say that it cannot. A website can import
+ * them, but there is nothing to see here.
+ */
+export const phoneOnly = new Set(
+	[
+		"alternate-app-icons",
+		"apple-authentication",
+		"application",
+		"background-task",
+		"brightness",
+		"calendar",
+		"contacts",
+		"dev-client",
+		"file-system",
+		"google-sign-in",
+		"local-authentication",
+		"quick-actions",
+		"secure-store",
+		"store-review",
+		"task-manager",
+		"updates",
+		"widgets",
+	].map((name) => `@sveltynx/${name}`),
+);
+
+/** Why code cannot import `name` here, and what to do. */
+export function whyMissing(name: string): string {
+	const [scope, short] = name.split("/");
+	const module = scope === "@sveltynx" && short !== "kit" ? `${scope}/${short}` : undefined;
+	if (module && phoneOnly.has(module)) {
+		return `${module} has no website version: it needs a phone. Try it in an app, with "bun add ${module}" and "bun run android".`;
 	}
-	return found();
+	if (module) {
+		return `${module} is not in the playground. Try it in an app: "bun add ${module}".`;
+	}
+	if (/^(react-native|expo)\b/.test(name)) {
+		return `"${name}" is for React Native. Sveltynx has its own modules, with Expo's names: see the docs of native modules.`;
+	}
+	if (name.startsWith("$lib/")) return `Write #lib/ and the file's extension in place of $lib/.`;
+	return `"${name}" cannot be imported here. There are Svelte, sveltynx/device, @sveltynx/kit, the components in #lib/components/ui, and ${Object.keys(
+		known,
+	)
+		.filter((one) => /^@sveltynx\/(?!kit)/.test(one))
+		.join(", ")}.`;
+}
+
+/** What is wrong with the code, and where. */
+export class ExampleError extends Error {
+	constructor(
+		message: string,
+		/** The line and the column in the code as it was typed, from 1. */
+		readonly line?: number,
+		readonly column?: number,
+	) {
+		super(message);
+	}
+}
+
+/** A module, which must have `names`. The build says so too, and without it they are `undefined`. */
+async function load(name: string, names: string[] = []): Promise<Record<string, unknown>> {
+	const found = known[name];
+	if (!found) throw new Error(whyMissing(name));
+	const module = await found();
+	const missing = names.find((one) => !(one in module));
+	if (missing) throw new Error(`"${name}" has no "${missing}".`);
+	return module;
 }
 
 /** `a, b as c` to `a, b: c`. */
@@ -78,12 +149,14 @@ export function linkImports(code: string): string {
 		.replace(
 			/^import\s+([\s\S]+?)\s+from\s+(['"])([^'"]+)\2;?$/gm,
 			(_, what: string, __, name: string) => {
-				const module = `await __load(${JSON.stringify(name)})`;
 				const all = what.match(/^\*\s+as\s+([\w$]+)$/);
-				if (all) return `const ${all[1]} = ${module};`;
+				if (all) return `const ${all[1]} = await __load(${JSON.stringify(name)});`;
 				const parts = what.match(/^([\w$]+)?\s*,?\s*(\{[\s\S]*\})?$/);
 				if (!parts) throw new Error(`The example has an import that cannot be read: ${what}`);
 				const [, fallback, named] = parts;
+				const wanted = [...(named ?? "").matchAll(/([\w$]+)(?:\s+as\s+[\w$]+)?\s*[,}]/g)];
+				const names = [...(fallback ? ["default"] : []), ...wanted.map(([, name]) => name)];
+				const module = `await __load(${JSON.stringify(name)}, ${JSON.stringify(names)})`;
 				const id = `__m${Math.random().toString(36).slice(2, 8)}`;
 				return [
 					`const ${id} = ${module};`,
@@ -99,13 +172,92 @@ const AsyncFunction = Object.getPrototypeOf(async () => {}).constructor as new (
 	...args: string[]
 ) => (...values: unknown[]) => Promise<void>;
 
-export async function compileExample(source: string): Promise<Component> {
+/** The name of the typed code in a stack. */
+const FILE = "playground-code.js";
+/** A place in the typed code, in a line of a stack: every browser ends it with the line and column. */
+const PLACE = new RegExp(`${FILE.replace(".", "\\.")}:(\\d+):(\\d+)`);
+
+const evaluate = (code: string) =>
+	new AsyncFunction("__load", "__exports", `${code}\n//# sourceURL=${FILE}`);
+
+/** The lines a browser puts before the code of such a function. */
+async function linesBefore(): Promise<number> {
+	const { stack } = await evaluate("throw new Error();")({}, {}).then(
+		() => new Error(),
+		(error: Error) => error,
+	);
+	return Number(PLACE.exec(stack ?? "")?.[1] ?? 1) - 1;
+}
+
+export interface Example {
+	component: Component;
+	/** An error of the running code, with the place in the code that was typed. */
+	explain(error: unknown): ExampleError;
+}
+
+export async function compileExample(source: string): Promise<Example> {
 	const filename = "Example.svelte";
-	const web = toWeb(source, filename)?.code ?? source;
-	const { js, warnings } = compile(web, { filename, generate: "client", css: "injected" });
-	for (const warning of warnings) console.warn(warning.message);
+	type Failure = Error & { start?: { line: number; column: number } };
+	/** Svelte puts the address of its docs under the message. */
+	const failed = (caught: unknown, map?: TraceMap) => {
+		const { message, start } = caught as Failure;
+		const place = start && map ? originalPositionFor(map, start) : start;
+		const column = place?.column ?? undefined;
+		return new ExampleError(
+			message.replace(/\nhttps:\S+$/, ""),
+			place?.line ?? undefined,
+			column === undefined ? undefined : column + 1,
+		);
+	};
+
+	let web: ReturnType<typeof toWeb>;
+	try {
+		web = toWeb(source, filename);
+	} catch (caught) {
+		throw failed(caught);
+	}
+	let js: ReturnType<typeof compile>["js"];
+	try {
+		const result = compile(web?.code ?? source, {
+			filename,
+			generate: "client",
+			css: "injected",
+			sourcemap: web?.map,
+		});
+		js = result.js;
+		for (const warning of result.warnings) console.warn(warning.message);
+	} catch (caught) {
+		throw failed(caught, web ? new TraceMap(web.map as SourceMapInput) : undefined);
+	}
+
+	const map = new TraceMap(js.map as unknown as SourceMapInput);
+	const before = await linesBefore();
+	const explain = (caught: unknown) => {
+		if (caught instanceof ExampleError) return caught;
+		const { message: said, stack } = caught instanceof Error ? caught : new Error(String(caught));
+		// A built Svelte says only the address of its docs about the error.
+		const known = /^https:\/\/svelte\.dev\/e\/(\w+)$/.exec(said);
+		const message = known ? `Svelte: ${known[1]!.replaceAll("_", " ")}. See ${said}` : said;
+		const [, line, column] = PLACE.exec(stack ?? "") ?? [];
+		const place = line
+			? originalPositionFor(map, { line: Number(line) - before, column: Number(column) - 1 })
+			: undefined;
+		return place?.line
+			? new ExampleError(message, place.line, (place.column ?? 0) + 1)
+			: new ExampleError(message);
+	};
+
+	const loadFor = (name: string, names?: string[]) =>
+		load(name, names).catch((caught: Error) => {
+			const line = source.split("\n").findIndex((text) => /["']/.test(text) && text.includes(name));
+			throw new ExampleError(caught.message, line < 0 ? undefined : line + 1);
+		});
 	const exports: { default?: Component } = {};
-	await new AsyncFunction("__load", "__exports", linkImports(js.code))(load, exports);
-	if (!exports.default) throw new Error("The example has no component.");
-	return exports.default;
+	try {
+		await evaluate(linkImports(js.code))(loadFor, exports);
+	} catch (caught) {
+		throw explain(caught);
+	}
+	if (!exports.default) throw new ExampleError("The example has no component.");
+	return { component: exports.default, explain };
 }

@@ -1,0 +1,47 @@
+---
+name: sveltynx
+description: Write and change Sveltynx apps, which are one Svelte and SvelteKit codebase that is native on Android and iOS (drawn by Lynx) and a website. Use when a project has `sveltynx`, `@sveltynx/kit`, `@sveltynx/cli` or a `sveltynx.config.js`, or when code has `<view>`, `<text>`, `<scroll-view>` or `ontap` in `.svelte` files. It is not React Native, Expo, NativeScript or a web view.
+license: MIT
+---
+
+# Sveltynx
+
+One SvelteKit app that is native on Android and iOS and also a website. On the phone Svelte draws
+native views through Lynx: there is no browser and no DOM. Your training data does not have Sveltynx,
+so read its docs before you guess.
+
+## Docs
+
+`node_modules/@sveltynx/cli/docs/README.md` lists every page, as markdown, for the installed version.
+Read the page of what you are about to use: elements, a component, a native module, a command. Without
+that folder, use https://sveltynx.polv.dev/llms.txt.
+
+## Mistakes to avoid
+
+| Not this | Write this |
+| --- | --- |
+| `<div>`, `<p>`, `<span>`, `<h1>`, `<img>` | `<view>`, `<text>`, `<image>`. The only HTML elements are `<a href>`, `<button>`, `<form>`, `<input>` and `<textarea>` |
+| `<view>Hi</view>`, `<button>Save</button>` | `<view><text>Hi</text></view>`, `<button><text>Save</text></button>`. The same in an `<a>`. Loose text is an error on the phone |
+| `onclick` | `ontap`. `onclick` works on the website only |
+| A page or a `<div class="overflow-auto">` that scrolls | `<view class="flex h-full flex-col">` with `<scroll-view scroll-orientation="vertical" class="flex-1">` in it. For long lists, `List` from `@sveltynx/kit/components` |
+| `document`, `window`, `<svelte:window>`, `bind:clientWidth`, and packages that need the DOM, such as bits-ui and shadcn-svelte | `device`, `theme` and `openUrl` from `sveltynx/device`. Components come from `bunx sveltynx add` |
+| `transition:`, `in:`, `out:`, `animate:`, `{@html}` | CSS `transition` and `@keyframes`, `{#if}`, and `<text>` |
+| `<select>`, `<input type="checkbox">`, `bind:checked` on an input | `Select`, `Checkbox` and `Switch`: `bunx sveltynx add Select Checkbox Switch` |
+| `react-native`, `expo-camera` | `@sveltynx/camera` and so on, with Expo's function names. Expo's hooks are classes. After `bun add` of one with native code, run `bun run android` or `bun run ios` again |
+| `$lib/x`, `$app/environment`, `$env/...` | `#lib/x.ts` with the file's extension, `$app/env`, and `src/env.ts` with `$app/env/private` |
+| `class="hidden"`, `sm:` and `md:`, `bg-primary/50`, `oklch()` | `{#if}`, flex, a color of its own in `src/theme.json`, `#rrggbb`. Then run `bunx sveltynx theme` |
+| `Page.android.svelte`, two versions of a page | One `+page.svelte`, and `device.platform` where they differ |
+
+`<view>` puts its children from top to bottom. For a row, write `flex flex-row`.
+
+## Check your work
+
+```sh
+bun run check    # types
+bun run build    # the phone's bundle and the website. It finds what check does not, such as transition:
+grep -rnE '<(div|p|span|h[1-6]|img|ul|li|section|label)[ >]|onclick' src --include='*.svelte'
+```
+
+Neither `check` nor `build` finds HTML elements, loose text or `onclick`, and the website hides them:
+it draws them all. So the `grep` must find nothing, and a page that looks right in a browser is not
+proof for the phone. `bun run android` (an emulator or a phone) and `bun run ios` (a Mac) show the app.

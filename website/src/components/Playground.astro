@@ -1,0 +1,494 @@
+---
+/**
+ * Code on one side, and what it does on the other: the page `/demos/play/` of `examples/docs`, which
+ * runs it, in a frame of a phone's shape. The code can come from a link, so it can be anybody's. The
+ * frame has `sandbox` without `allow-same-origin`: its origin is one of its own, so it reaches
+ * neither this page nor what the site keeps. `allow-forms` only makes a form's submit event fire.
+ */
+const picks = [
+	{ name: "home", label: "A button that counts" },
+	{ name: "elements-hello", label: "Text and a field" },
+	{ name: "button", label: "Buttons" },
+	{ name: "input", label: "Fields" },
+	{ name: "scroll-list", label: "A long list" },
+	{ name: "tabs", label: "Tabs, a layout" },
+	{ name: "dialogs-confirm", label: "Ask before deleting" },
+	{ name: "styling-dark", label: "Light and dark" },
+	{ name: "gallery", label: "Many components" },
+];
+---
+
+<div class="sx-play not-content">
+	<section class="sx-play__side sx-play__side--code" aria-label="Code">
+		<div class="sx-play__bar">
+			<label class="sx-play__pick">
+				<span>Example</span>
+				<select data-examples>
+					<option value="" hidden>Your code</option>
+					{picks.map(({ name, label }) => <option value={name}>{label}</option>)}
+				</select>
+			</label>
+			<button type="button" class="sx-play__button sx-play__button--main" data-share>Share</button>
+		</div>
+		<p class="sx-play__notice" data-notice hidden></p>
+		<div class="sx-play__editor" data-editor></div>
+		<div class="sx-play__status" data-status role="status" data-state="busy">
+			<button type="button" class="sx-play__line" data-line hidden></button>
+			<span data-message>Loading…</span>
+		</div>
+		<noscript><p class="sx-play__notice">The playground needs JavaScript.</p></noscript>
+	</section>
+
+	<section class="sx-play__side sx-play__side--result" aria-label="Result">
+		<div class="sx-play__bar">
+			<div class="sx-play__row" role="group" aria-label="The app's colors">
+				<button type="button" class="sx-play__button" data-scheme="light" aria-pressed="false">Light</button>
+				<button type="button" class="sx-play__button" data-scheme="dark" aria-pressed="false">Dark</button>
+			</div>
+			<button type="button" class="sx-play__button" data-restart>Restart</button>
+		</div>
+		<div class="sx-play__stage">
+			<div class="sx-play__phone">
+				<iframe
+					title="Your code, running"
+					sandbox="allow-scripts allow-forms"
+					referrerpolicy="no-referrer"></iframe>
+			</div>
+			<p class="sx-play__note">The website build, in your browser. Not native views.</p>
+		</div>
+	</section>
+</div>
+
+<script>
+	import { createEditor } from "../playground/editor.ts";
+	import { examples } from "../playground/examples.ts";
+	import { hashOf, LinkError, readHash } from "../playground/link.ts";
+
+	const root = document.querySelector<HTMLElement>(".sx-play")!;
+	const find = <T extends HTMLElement>(name: string) => root.querySelector<T>(`[data-${name}]`)!;
+	let frame = root.querySelector("iframe")!;
+	const phone = root.querySelector(".sx-play__phone")!;
+	const pick = find<HTMLSelectElement>("examples");
+	const share = find<HTMLButtonElement>("share");
+	const notice = find("notice");
+	const status = find("status");
+	const line = find<HTMLButtonElement>("line");
+	const message = find("message");
+
+	// --- What the frame says. All of it is text from code that can be anybody's. ---
+	type Problem = { kind: "compile" | "runtime"; message: string; line?: number; column?: number };
+	let place: { line: number; column?: number } | undefined;
+
+	function say(state: "busy" | "ok" | "wrong", text: string, problem?: Problem) {
+		status.dataset.state = state;
+		message.textContent = text.slice(0, 2000);
+		place = problem?.line ? { line: problem.line, column: problem.column } : undefined;
+		line.hidden = !place;
+		line.textContent = place ? `Line ${place.line}` : "";
+		editor.mark(place?.line);
+	}
+	line.addEventListener("click", () => place && editor.goTo(place.line, place.column));
+
+	const whole = (value: unknown) =>
+		Number.isInteger(value) && Number(value) > 0 ? Number(value) : undefined;
+
+	// --- The frame. ---
+	const siteScheme = () => (document.documentElement.dataset.theme === "light" ? "light" : "dark");
+	/** The scheme that was chosen here. Until then the result follows the site. */
+	let chosen: "light" | "dark" | undefined;
+	let isReady = false;
+	/** After an error in running code, or no answer, the next code gets a new frame. */
+	let isSpoiled = false;
+	/** When the code was sent that has not answered yet, or 0. */
+	let askedAt = 0;
+	let patience = 0;
+	let starting = 0;
+
+	// The frame has no origin that could be named, so messages to it go to any. It is this window's own.
+	const send = (data: unknown) => frame.contentWindow?.postMessage(data, "*");
+
+	function restart() {
+		isReady = false;
+		isSpoiled = false;
+		say("busy", "Loading…");
+		// Another frame, not another address for this one: that would be a step in the history.
+		const next = frame.cloneNode() as HTMLIFrameElement;
+		next.src = `/demos/play/?scheme=${chosen ?? siteScheme()}&fit=screen`;
+		frame.remove();
+		frame = next;
+		// Code with a loop that does not end keeps its process busy, and the new frame would share it.
+		// The browser stops a process without frames, for which it needs a moment.
+		clearTimeout(starting);
+		starting = window.setTimeout(() => phone.append(next), askedAt ? 500 : 0);
+		askedAt = 0;
+		waitFor("The result did not load. Restart tries again.");
+	}
+	function waitFor(text: string) {
+		clearTimeout(patience);
+		patience = window.setTimeout(() => {
+			isSpoiled = true;
+			say("wrong", text);
+		}, 15_000);
+	}
+	function run() {
+		// Other code was typed while the last one keeps the frame busy.
+		const isBusy = askedAt > 0 && Date.now() - askedAt > 5000;
+		if (isSpoiled || isBusy) return restart();
+		if (!isReady) return;
+		askedAt ||= Date.now();
+		send({ type: "sveltynx:code", code: editor.code });
+		waitFor("The code does not answer. It may have a loop that does not end.");
+	}
+
+	addEventListener("message", (event) => {
+		if (event.source !== frame.contentWindow || event.origin !== "null") return;
+		const { data } = event;
+		if (data?.type === "sveltynx:ready") {
+			isReady = true;
+			showScheme();
+			run();
+		}
+		if (data?.type === "sveltynx:ran") {
+			clearTimeout(patience);
+			askedAt = 0;
+			say("ok", "Running");
+		}
+		if (data?.type === "sveltynx:problem") {
+			clearTimeout(patience);
+			askedAt = 0;
+			if (data.kind !== "compile") isSpoiled = true;
+			say("wrong", String(data.message), {
+				kind: data.kind,
+				message: String(data.message),
+				line: whole(data.line),
+				column: whole(data.column),
+			});
+		}
+	});
+	find("restart").addEventListener("click", restart);
+
+	const schemes = [...root.querySelectorAll<HTMLElement>("[data-scheme]")];
+	function showScheme() {
+		const scheme = chosen ?? siteScheme();
+		for (const button of schemes) {
+			button.setAttribute("aria-pressed", String(button.dataset.scheme === scheme));
+		}
+		frame.style.colorScheme = scheme;
+		root.dataset.result = scheme;
+		send({ type: "sveltynx:scheme", scheme });
+	}
+	for (const button of schemes) {
+		button.addEventListener("click", () => {
+			chosen = button.dataset.scheme as "light" | "dark";
+			showScheme();
+		});
+	}
+	new MutationObserver(showScheme).observe(document.documentElement, {
+		attributes: true,
+		attributeFilter: ["data-theme"],
+	});
+
+	// --- The code, and the address that has it. ---
+	let timer = 0;
+	const editor = createEditor(find("editor"), () => {
+		pick.value = "";
+		notice.hidden = true;
+		clearTimeout(timer);
+		timer = window.setTimeout(() => {
+			run();
+			void keep();
+		}, 400);
+	});
+
+	/** Puts the code in the address, so a reload has it. `mine` tells it from the link of someone else. */
+	async function keep() {
+		const { code } = editor;
+		const hash = await hashOf(code);
+		if (code === editor.code) history.replaceState({ mine: true }, "", hash);
+	}
+
+	function tell(text: string) {
+		notice.textContent = text;
+		notice.hidden = false;
+	}
+
+	async function open() {
+		clearTimeout(timer);
+		notice.hidden = true;
+		let name = "home";
+		try {
+			const asked = await readHash(location.hash);
+			if (asked.code !== undefined) {
+				if (!history.state?.mine) {
+					tell("This code came with a link. It runs in a closed frame. Do not type passwords into it.");
+				}
+				pick.value = "";
+				editor.code = asked.code;
+				run();
+				return;
+			}
+			if (asked.demo && examples.has(asked.demo)) name = asked.demo;
+			else if (asked.demo) tell("There is no such example. This is the first one.");
+		} catch (error) {
+			if (!(error instanceof LinkError)) throw error;
+			tell(`${error.message} This is an example.`);
+		}
+		pick.value = name;
+		if (pick.selectedIndex < 0) pick.value = "";
+		editor.code = examples.get(name)!;
+		run();
+	}
+	pick.addEventListener("change", () => {
+		// A new step in the history, so Back has the code that was here.
+		history.pushState(null, "", `#demo=${pick.value}`);
+		void open();
+	});
+	addEventListener("popstate", () => void open());
+
+	share.addEventListener("click", async () => {
+		// An example has a short address already.
+		if (!location.hash.startsWith("#demo=") || pick.value === "") await keep();
+		try {
+			await navigator.clipboard.writeText(location.href);
+			share.textContent = "Link copied";
+		} catch {
+			share.textContent = "Copy the address";
+		}
+		setTimeout(() => (share.textContent = "Share"), 2000);
+	});
+
+	void open();
+	restart();
+</script>
+
+<style is:global>
+	/* Wide, as there are two sides. */
+	:root:has(.sx-play) {
+		--sl-content-width: 84rem;
+	}
+	/* Less above it, so both sides and the error fit on a screen. */
+	:root:has(.sx-play) .content-panel {
+		padding-block: var(--sx-space-4);
+	}
+	:root:has(.sx-play) .content-panel + .content-panel {
+		border-top: 0;
+		padding-top: 0;
+	}
+	.sx-play {
+		/* The colors of the site's code blocks: GitHub's. */
+		--sx-code-text: #e6edf3;
+		--sx-code-keyword: #ff7b72;
+		--sx-code-string: #a5d6ff;
+		--sx-code-constant: #79c0ff;
+		--sx-code-function: #d2a8ff;
+		--sx-code-tag: #7ee787;
+		--sx-code-comment: #8b949e;
+		--sx-code-line: rgba(255, 255, 255, 0.035);
+		--sx-code-selection: rgba(249, 115, 22, 0.3);
+		--sx-code-wrong: rgba(248, 81, 73, 0.16);
+		--sx-code-wrong-line: #f85149;
+		display: grid;
+		grid-template-columns: minmax(0, 1fr);
+		gap: var(--sx-space-4);
+		margin-top: var(--sx-space-4);
+	}
+	:root[data-theme="light"] .sx-play {
+		--sx-code-text: #1f2328;
+		--sx-code-keyword: #cf222e;
+		--sx-code-string: #0a3069;
+		--sx-code-constant: #0550ae;
+		--sx-code-function: #8250df;
+		--sx-code-tag: #116329;
+		--sx-code-comment: #59636e;
+		--sx-code-line: rgba(9, 9, 11, 0.03);
+		--sx-code-selection: rgba(234, 88, 12, 0.2);
+		--sx-code-wrong: rgba(207, 34, 46, 0.09);
+		--sx-code-wrong-line: #cf222e;
+	}
+	.sx-play__side {
+		display: flex;
+		flex-direction: column;
+		min-width: 0;
+		border: 1px solid var(--sx-border);
+		border-radius: var(--sx-radius-xl);
+		background: var(--sx-card);
+		box-shadow: var(--sx-shadow);
+		overflow: hidden;
+	}
+	.sx-play__editor {
+		height: min(26rem, 60vh);
+		min-height: 0;
+		background: var(--sx-code-bg);
+	}
+	@media (min-width: 60rem) {
+		.sx-play {
+			grid-template-columns: minmax(0, 1fr) 27rem;
+			height: clamp(34rem, calc(100vh - var(--sl-nav-height) - 10rem), 58rem);
+		}
+		.sx-play__side {
+			min-height: 0;
+		}
+		.sx-play__editor {
+			flex: 1;
+			height: auto;
+		}
+	}
+	.sx-play__bar {
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		gap: var(--sx-space-2);
+		padding: var(--sx-space-2) var(--sx-space-3);
+		border-bottom: 1px solid var(--sx-border);
+		background: var(--sx-card-raised);
+		font-size: var(--sl-text-sm);
+	}
+	.sx-play__row {
+		display: flex;
+		gap: var(--sx-space-1);
+	}
+	.sx-play__pick {
+		display: flex;
+		align-items: center;
+		gap: var(--sx-space-2);
+		min-width: 0;
+		color: var(--sx-muted-fg);
+	}
+	.sx-play select {
+		min-width: 0;
+		height: 2.25rem;
+		border: 1px solid var(--sx-border);
+		border-radius: var(--sx-radius-sm);
+		background: var(--sx-bg);
+		color: var(--sx-fg);
+		font: inherit;
+		padding-inline: var(--sx-space-2);
+	}
+	.sx-play__button {
+		flex: none;
+		height: 2.25rem;
+		padding-inline: var(--sx-space-3);
+		border: 1px solid var(--sx-border);
+		border-radius: var(--sx-radius-sm);
+		background: var(--sx-card);
+		color: var(--sx-fg);
+		font: inherit;
+		font-weight: 550;
+		cursor: pointer;
+	}
+	.sx-play__button:hover {
+		border-color: var(--sx-border-strong);
+		background: var(--sx-muted);
+	}
+	.sx-play__button[aria-pressed="true"] {
+		border-color: var(--sx-primary);
+		background: var(--sx-primary-soft);
+		color: var(--sx-fg);
+	}
+	.sx-play__button--main,
+	.sx-play__button--main:hover {
+		border-color: var(--sx-primary);
+		background: var(--sx-primary);
+		color: var(--sx-primary-fg);
+	}
+	.sx-play__notice {
+		margin: 0;
+		padding: var(--sx-space-2) var(--sx-space-4);
+		border-bottom: 1px solid var(--sx-border);
+		background: var(--sx-primary-soft);
+		color: var(--sx-fg);
+		font-size: var(--sl-text-sm);
+	}
+	.sx-play__status {
+		display: flex;
+		align-items: baseline;
+		gap: var(--sx-space-2);
+		min-height: 2.75rem;
+		max-height: 9rem;
+		overflow: auto;
+		padding: var(--sx-space-2) var(--sx-space-4);
+		border-top: 1px solid var(--sx-border);
+		background: var(--sx-card-raised);
+		color: var(--sx-muted-fg);
+		font-size: var(--sl-text-sm);
+		line-height: 1.6;
+	}
+	.sx-play__status [data-message] {
+		min-width: 0;
+		overflow-wrap: anywhere;
+		white-space: pre-wrap;
+	}
+	.sx-play__status::before {
+		content: "";
+		flex: none;
+		width: 0.5rem;
+		height: 0.5rem;
+		border-radius: var(--sx-radius-full);
+		background: var(--sx-muted-fg);
+	}
+	.sx-play__status[data-state="ok"]::before {
+		background: #22c55e;
+	}
+	.sx-play__status[data-state="wrong"] {
+		background: linear-gradient(var(--sx-code-wrong), var(--sx-code-wrong)) var(--sx-card-raised);
+		color: var(--sx-fg);
+	}
+	.sx-play__status[data-state="wrong"]::before {
+		background: var(--sx-code-wrong-line);
+	}
+	.sx-play__line {
+		flex: none;
+		padding: 0;
+		border: 0;
+		background: none;
+		color: var(--sx-fg);
+		font: inherit;
+		font-weight: 650;
+		text-decoration: underline;
+		text-underline-offset: 0.2em;
+		cursor: pointer;
+	}
+	.sx-play__stage {
+		display: flex;
+		flex: 1;
+		flex-direction: column;
+		align-items: center;
+		min-height: 0;
+		padding: var(--sx-space-4);
+		background-color: var(--sx-stage);
+		background-image: radial-gradient(var(--sx-stage-dot) 1px, transparent 1px);
+		background-size: 16px 16px;
+	}
+	.sx-play__phone {
+		flex: 1;
+		width: 100%;
+		max-width: 24.5rem;
+		min-height: 0;
+		max-height: 50rem;
+		border: 8px solid var(--sx-zinc-800);
+		border-radius: 2.5rem;
+		background: #ffffff;
+		box-shadow: 0 0 0 1px var(--sx-border-strong), var(--sx-shadow);
+		overflow: hidden;
+	}
+	.sx-play[data-result="dark"] .sx-play__phone {
+		background: var(--sx-zinc-950);
+	}
+	.sx-play__phone iframe {
+		display: block;
+		width: 100%;
+		height: 100%;
+		border: 0;
+	}
+	@media (max-width: 59.99rem) {
+		.sx-play__phone {
+			flex: none;
+			height: 40rem;
+		}
+	}
+	.sx-play__note {
+		margin: var(--sx-space-3) 0 0;
+		color: var(--sx-muted-fg);
+		font-size: var(--sl-text-xs);
+	}
+</style>

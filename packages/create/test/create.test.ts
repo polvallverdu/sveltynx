@@ -23,6 +23,9 @@ test("makes a project with the app's own name and real versions", () => {
 	expect(read("my-first_app/sveltynx.config.js")).toContain('id: "com.example.myfirstapp"');
 	expect(read("my-first_app/README.md")).toStartWith('# Ana "A"\n');
 	expect(read("my-first_app/package.json")).not.toMatch(/catalog:|workspace:/);
+	expect(read("my-first_app/README.md")).toStartWith('# Ana "A"\n');
+	expect(read("my-first_app/AGENTS.md")).toStartWith('# Ana "A"\n');
+	expect(read("my-first_app/CLAUDE.md")).toBe("@AGENTS.md\n");
 	expect(read("my-first_app/.gitignore")).toContain("node_modules");
 	expect(read("my-first_app/android/.gitignore")).toContain(".gradle");
 	expect(read("my-first_app/ios/.gitignore")).toContain("xcuserdata");

@@ -12,6 +12,13 @@ test("a new app outside the repo builds from the packed packages", () => {
 	try {
 		const { app, run } = createApp(folder);
 		run(app, "bun", "install");
+		// What an AI agent is told, and the docs it is told about.
+		const agents = fs.readFileSync(path.join(app, "AGENTS.md"), "utf8");
+		assert.match(agents, /^# App\n/);
+		assert.equal(fs.readFileSync(path.join(app, "CLAUDE.md"), "utf8"), "@AGENTS.md\n");
+		const [, index] = agents.match(/`(node_modules\/\S+\.md)`/);
+		assert.match(fs.readFileSync(path.join(app, index), "utf8"), /guides\/styling\.md/);
+		assert.ok(fs.existsSync(path.join(app, path.dirname(index), "guides/styling.md")));
 		run(app, "bun", "run", "check");
 		run(app, "bun", "run", "build");
 		const bundle = path.join(app, ".sveltynx/bundle/main.lynx.bundle");
