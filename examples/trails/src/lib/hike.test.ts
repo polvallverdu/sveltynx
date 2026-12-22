@@ -1,6 +1,8 @@
 /// <reference types="bun" />
 import { expect, test } from "bun:test";
-import { ascentOf, distancesOf, makeHike, type Point, pointAt, weeksOf } from "./hike.ts";
+import { distancesOf, makeHike, type Point, pointAt, walkOf, weeksOf } from "./hike.ts";
+
+const ascentOf = (points: Point[]) => walkOf(points).at(-1)?.ascent;
 
 // A tenth of a degree of latitude is 11.1 km anywhere.
 const north: Point[] = [
@@ -23,6 +25,17 @@ test("a climb leaves out what goes down, and the noise of GPS", () => {
 	// Slow climbs of less than that at a time still count.
 	const slow = [0, 2, 4, 6, 8, 10, 12].map((elevation): Point => [41, 2, elevation, 0]);
 	expect(ascentOf(slow)).toBe(12);
+});
+
+test("what nobody can walk does not count", () => {
+	const paused: Point[] = [
+		[41, 2, 0, 0],
+		[41.0001, 2, 0, 10],
+		// A bus, while the recording was paused.
+		[41.1, 2, 0, 11],
+		[41.1001, 2, 0, 21],
+	];
+	expect(distancesOf(paused).at(-1)).toBeCloseTo(22.2, 0);
 });
 
 test("a place between two points", () => {

@@ -1,108 +1,164 @@
 import { ImpactFeedbackStyle, impactAsync, notificationAsync } from "@sveltynx/haptics";
-import { saveHike } from "./db.ts";
-import { ascentOf, type Hike, makeHike, metersBetween, type Point } from "./hike.ts";
-import { gps, type Place, type Source, simulation } from "./sources.ts";
+import { device } from "sveltynx/device";
+import { keep } from "./files.ts";
+import type { Hike, Point } from "./hike.ts";
+import { showProgress } from "./progress.ts";
+import {
+	addMoment,
+	beginRecording,
+	currentRecording,
+	discardRecording,
+	finishRecording,
+	type Moment,
+	moments,
+	pauseRecording,
+	type Recording,
+	resumeRecording,
+	secondsAt,
+	trackAfter,
+} from "./recording.ts";
+import { gps, simulation } from "./sources.ts";
 
 type Status = "idle" | "recording" | "paused";
 
+/** Milliseconds. A recording that was not seen for longer has stopped. */
+const LOST = 60_000;
+
 /**
- * The hike that is being recorded. There is one for the whole app and it is not part of a screen, so
- * it goes on while you look at the journal.
+ * Shows the hike that is being recorded, and starts and stops it. There is one for the whole app and
+ * it is not part of a screen, so it goes on while you look at the journal. The hike itself is in the
+ * database: this reads what is new there, as the phone may add to it with the app closed.
  */
 class Recorder {
 	status = $state<Status>("idle");
 	points = $state.raw<Point[]>([]);
 	meters = $state(0);
+	ascent = $state(0);
 	/** Without the pauses. */
 	seconds = $state(0);
 	simulated = $state(false);
+	/** When it stopped without being asked to, such as when the phone ran out of battery. */
+	lostAt = $state<number>();
 
-	readonly ascent = $derived(ascentOf(this.points));
+	/** The photos and voice notes so far. */
+	moments = $state.raw<Moment[]>([]);
+
 	readonly here = $derived(this.points.at(-1));
 
-	#startedAt = 0;
-	#source: Source = gps;
-	#watch: { stop(): void } | undefined;
+	#recording: Recording | undefined;
+	#last = 0;
 	#timer: ReturnType<typeof setInterval> | undefined;
-	/** The first place after a pause is where you walk on from, not a distance you walked. */
-	#jumped = false;
 
-	async start(options: { simulated: boolean }): Promise<void> {
-		this.points = [];
-		this.meters = 0;
-		this.seconds = 0;
-		this.simulated = options.simulated;
-		this.#source = options.simulated ? simulation : gps;
-		this.#startedAt = Date.now();
-		await this.resume();
+	get #source() {
+		return this.simulated ? simulation : gps;
 	}
 
-	async resume(): Promise<void> {
-		const { speed } = this.#source;
-		const walked = this.seconds;
-		const began = Date.now();
-		const tick = () => {
-			this.seconds = walked + ((Date.now() - began) / 1000) * speed;
-		};
-		this.#jumped = true;
-		this.status = "recording";
-		this.#timer = setInterval(tick, 1000);
+	/**
+	 * Finds the hike that was being recorded when the app ended. Gives true if the recording ended
+	 * with it, so the hiker has to say what to do.
+	 */
+	async open(): Promise<boolean> {
+		const recording = await currentRecording();
+		if (!recording || this.status !== "idle") return false;
+		this.simulated = recording.simulated;
+		const goesOn = !recording.simulated && device.platform !== "web";
+		if (recording.resumedAt !== null && !(goesOn && Date.now() - recording.seenAt < LOST)) {
+			await this.#source.stop();
+			await pauseRecording(recording.seenAt);
+			this.lostAt = recording.seenAt;
+		}
+		await this.#show();
+		return this.lostAt !== undefined;
+	}
+
+	async start(options: { simulated: boolean }): Promise<void> {
+		this.#clear();
+		this.simulated = options.simulated;
+		await beginRecording(options.simulated);
 		try {
-			const watch = await this.#source.start((place) => {
-				tick();
-				this.#add(place);
-			}, walked);
-			// Paused before the phone's GPS answered.
-			if (this.status === "recording") this.#watch = watch;
-			else watch.stop();
+			await this.#source.start(0);
 		} catch (error) {
-			this.#stop(walked ? "paused" : "idle");
+			await this.discard();
 			throw error;
 		}
+		await this.#show();
 		void impactAsync(ImpactFeedbackStyle.Medium);
 	}
 
-	pause(): void {
-		this.#stop("paused");
+	async resume(): Promise<void> {
+		await this.#source.start(this.seconds);
+		await resumeRecording();
+		this.lostAt = undefined;
+		await this.#show();
+		void impactAsync(ImpactFeedbackStyle.Medium);
+	}
+
+	async pause(): Promise<void> {
+		await pauseRecording();
+		await this.#source.stop();
+		await this.#show();
 		void impactAsync(ImpactFeedbackStyle.Light);
 	}
 
+	/** Pins a photo or a voice note to the place where the hiker is. */
+	async add(kind: Moment["kind"], uri: string, seconds = 0): Promise<void> {
+		if (!this.here) return;
+		const [latitude, longitude] = this.here;
+		await addMoment({ name: await keep(uri), kind, seconds, latitude, longitude });
+		this.moments = await moments();
+	}
+
 	/** Puts the hike in the journal. */
-	async finish(): Promise<Hike> {
-		const hour = new Date(this.#startedAt).getHours();
-		const part = hour < 12 ? "Morning" : hour < 18 ? "Afternoon" : "Evening";
-		const hike = makeHike(
-			{
-				id: crypto.randomUUID(),
-				title: this.simulated ? "Simulated hike" : `${part} hike`,
-				startedAt: this.#startedAt,
-				simulated: this.simulated,
-			},
-			this.points,
-		);
-		await saveHike(hike);
-		this.discard();
+	async finish(): Promise<Hike | undefined> {
+		await this.#source.stop();
+		const hike = await finishRecording();
+		this.#clear();
+		void showProgress();
 		void notificationAsync();
 		return hike;
 	}
 
-	discard(): void {
-		this.#stop("idle");
-		this.points = [];
+	async discard(): Promise<void> {
+		await this.#source.stop();
+		await discardRecording();
+		this.#clear();
+		void showProgress();
 	}
 
-	#stop(status: Status): void {
+	async #show(): Promise<void> {
+		this.#recording = await currentRecording();
+		if (!this.#recording) return;
+		this.status = this.#recording.resumedAt === null ? "paused" : "recording";
+		this.moments = await moments();
+		await this.#update();
 		clearInterval(this.#timer);
-		this.#watch?.stop();
-		this.#watch = undefined;
-		this.status = status;
+		if (this.status === "recording") this.#timer = setInterval(() => void this.#update(), 1000);
+		// Without the permission to notify, the hike is recorded all the same.
+		showProgress({ start: true }).catch(console.warn);
 	}
 
-	#add([latitude, longitude, elevation]: Place): void {
-		const point: Point = [latitude, longitude, elevation, Math.round(this.seconds)];
-		if (this.here && !this.#jumped) this.meters += metersBetween(this.here, point);
-		this.#jumped = false;
-		this.points = [...this.points, point];
+	async #update(): Promise<void> {
+		if (!this.#recording) return;
+		this.seconds = secondsAt(this.#recording, Date.now());
+		const track = await trackAfter(this.#last);
+		if (!track || track.last <= this.#last) return;
+		this.#last = track.last;
+		this.points = [...this.points, ...track.points];
+		this.meters = track.meters;
+		this.ascent = track.ascent;
+		// The phone's task does it for the GPS.
+		if (this.simulated) showProgress().catch(console.warn);
+	}
+
+	#clear(): void {
+		clearInterval(this.#timer);
+		this.#recording = undefined;
+		this.#last = 0;
+		this.status = "idle";
+		this.points = [];
+		this.moments = [];
+		this.meters = this.ascent = this.seconds = 0;
+		this.lostAt = undefined;
 	}
 }
 

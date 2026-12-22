@@ -101,3 +101,6 @@ export const longDay = (time: number) =>
 		hour: "numeric",
 		minute: "2-digit",
 	});
+
+export const time = (at: number) =>
+	new Date(at).toLocaleTimeString(region().tag, { hour: "numeric", minute: "2-digit" });

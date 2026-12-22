@@ -1,10 +1,20 @@
+import type { Published } from "./publish.ts";
+
 /** Latitude, longitude, meters above the sea, and seconds since the start without the pauses. */
 export type Point = [latitude: number, longitude: number, elevation: number, seconds: number];
 
 export interface Photo {
-	/** The name of a picture in `samples/photos`. */
+	/** A picture in `samples/photos`, or a file that `files.ts` keeps. */
 	name: string;
 	caption: string;
+	latitude: number;
+	longitude: number;
+}
+
+export interface VoiceNote {
+	/** A file that `files.ts` keeps. */
+	name: string;
+	seconds: number;
 	latitude: number;
 	longitude: number;
 }
@@ -28,12 +38,20 @@ export interface HikeSummary {
 export interface Hike extends HikeSummary {
 	points: Point[];
 	photos: Photo[];
+	notes: VoiceNote[];
+	/** Where it is on the website, if it is. */
+	published?: Published | undefined;
 }
 
 const EARTH_RADIUS = 6_371_000;
 const RADIANS = Math.PI / 180;
 /** A height from GPS moves up and down by itself. A climb counts once it is higher than this. */
 const REAL_CLIMB = 5;
+/**
+ * Meters in a second. What is faster was not walked: the GPS jumped, or the hiker paused and went on
+ * somewhere else.
+ */
+const FASTEST = 8;
 
 export function metersBetween([lat1, lng1]: Point, [lat2, lng2]: Point): number {
 	const x = (lng2 - lng1) * RADIANS * Math.cos(((lat1 + lat2) / 2) * RADIANS);
@@ -41,28 +59,39 @@ export function metersBetween([lat1, lng1]: Point, [lat2, lng2]: Point): number 
 	return Math.hypot(x, y) * EARTH_RADIUS;
 }
 
-/** How far along the way each point is, in meters. */
-export function distancesOf(points: readonly Point[]): number[] {
-	let meters = 0;
+/** How far and how high a walk is after some of its points. */
+export interface Walked {
+	meters: number;
+	ascent: number;
+	/** The lowest elevation since the last climb that counted. */
+	low: number;
+}
+
+/** Goes on from one point to the next. A recording does this as the points come. */
+export function walk({ meters, ascent, low }: Walked, from: Point, to: Point): Walked {
+	const step = metersBetween(from, to);
+	const [, , elevation] = to;
+	const climbed = elevation - low >= REAL_CLIMB;
+	return {
+		meters: step <= (to[3] - from[3]) * FASTEST ? meters + step : meters,
+		ascent: climbed ? ascent + elevation - low : ascent,
+		low: climbed ? elevation : Math.min(low, elevation),
+	};
+}
+
+/** What was walked up to each of the points. */
+export function walkOf(points: readonly Point[]): Walked[] {
+	let walked: Walked = { meters: 0, ascent: 0, low: points[0]?.[2] ?? 0 };
 	return points.map((point, index) => {
 		const before = points[index - 1];
-		if (before) meters += metersBetween(before, point);
-		return meters;
+		if (before) walked = walk(walked, before, point);
+		return walked;
 	});
 }
 
-export function ascentOf(points: readonly Point[]): number {
-	let ascent = 0;
-	let low = points[0]?.[2] ?? 0;
-	for (const [, , elevation] of points) {
-		if (elevation < low) low = elevation;
-		else if (elevation - low >= REAL_CLIMB) {
-			ascent += elevation - low;
-			low = elevation;
-		}
-	}
-	return Math.round(ascent);
-}
+/** How far along the way each point is, in meters. */
+export const distancesOf = (points: readonly Point[]): number[] =>
+	walkOf(points).map(({ meters }) => meters);
 
 /** The point at this many meters along the way, between the two that were recorded around it. */
 export function pointAt(points: readonly Point[], along: readonly number[], meters: number): Point {
@@ -85,18 +114,23 @@ export function profileOf(points: readonly Point[], steps = 48): number[] {
 
 /** Puts a hike together from what was recorded. */
 export function makeHike(
-	about: Pick<Hike, "id" | "title" | "startedAt" | "simulated"> & { photos?: Photo[] },
+	about: Pick<Hike, "id" | "title" | "startedAt" | "simulated"> & {
+		photos?: Photo[];
+		notes?: VoiceNote[];
+	},
 	points: Point[],
 ): Hike {
-	const photos = about.photos ?? [];
+	const { photos = [], notes = [] } = about;
+	const walked = walkOf(points).at(-1);
 	return {
 		...about,
 		points,
 		photos,
+		notes,
 		cover: photos[0]?.name ?? null,
 		seconds: points.at(-1)?.[3] ?? 0,
-		meters: Math.round(distancesOf(points).at(-1) ?? 0),
-		ascent: ascentOf(points),
+		meters: Math.round(walked?.meters ?? 0),
+		ascent: Math.round(walked?.ascent ?? 0),
 		profile: profileOf(points),
 	};
 }

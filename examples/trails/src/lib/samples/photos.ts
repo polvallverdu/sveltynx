@@ -17,7 +17,7 @@ interface Picture {
 }
 
 /** The pictures of the example hikes, by the name that the database keeps. */
-export const pictures: Record<string, Picture | undefined> = {
+export const samples: Record<string, Picture | undefined> = {
 	"beech-path": { src: beechPath, credit: "Jorge Franganillo, CC BY 3.0" },
 	"beech-trunks": { src: beechTrunks, credit: "Felipe Gabaldón, CC BY 2.0" },
 	"coast-calella": { src: coastCalella, credit: "Jorge Franganillo, CC BY 2.0" },

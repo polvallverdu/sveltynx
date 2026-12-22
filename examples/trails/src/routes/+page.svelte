@@ -6,9 +6,13 @@
 	import { clock, distance, height, inWords, liveDistance } from '#lib/format.ts';
 	import { weeksOf } from '#lib/hike.ts';
 	import { recorder } from '#lib/recorder.svelte.ts';
+	import { showWeek } from '#lib/week.ts';
 	import type { PageProps } from './$types';
 
 	let { data }: PageProps = $props();
+
+	// The journal is under every other screen, so it hears of each change.
+	$effect(() => void showWeek(data.hikes));
 
 	const weeks = $derived(weeksOf(data.hikes));
 	const thisWeek = $derived(distance(weeks.at(-1) ?? 0));

@@ -1,21 +1,23 @@
 import { error } from "@sveltejs/kit";
 import { openDatabaseAsync, type SQLiteDatabase } from "@sveltynx/sqlite";
 import { browser } from "$app/env";
+import { forget } from "./files.ts";
 import type { Hike, HikeSummary } from "./hike.ts";
+import type { Published } from "./publish.ts";
 import { sampleHikes } from "./samples/hikes.ts";
 
 /** What a page's `load` depends on, so `invalidate(HIKES)` shows a change on every open screen. */
 export const HIKES = "trails:hikes";
 
 type Row = Omit<HikeSummary, "profile" | "simulated"> & { profile: string; simulated: number };
-type FullRow = Row & { points: string; photos: string };
+type FullRow = Row & { points: string; photos: string; notes: string; published: string | null };
 
 const SUMMARY = "id, title, startedAt, seconds, meters, ascent, profile, cover, simulated";
 
 let opening: Promise<SQLiteDatabase> | undefined;
 
 /** The journal is a file on the phone. On the website SQLite runs in the browser. */
-function database(): Promise<SQLiteDatabase> {
+export function database(): Promise<SQLiteDatabase> {
 	opening ??= open().catch((problem) => {
 		opening = undefined;
 		console.error(problem);
@@ -30,6 +32,8 @@ function database(): Promise<SQLiteDatabase> {
 
 async function open(): Promise<SQLiteDatabase> {
 	const db = await openDatabaseAsync("trails.db");
+	// The task that records in the background has a connection of its own, and the two may meet.
+	await db.execAsync("PRAGMA journal_mode = WAL; PRAGMA busy_timeout = 5000");
 	const version = await db.getFirstAsync<{ user_version: number }>("PRAGMA user_version");
 	if (version?.user_version) return db;
 	await db.withTransactionAsync(async () => {
@@ -45,9 +49,37 @@ async function open(): Promise<SQLiteDatabase> {
 				cover TEXT,
 				simulated INTEGER NOT NULL,
 				points TEXT NOT NULL,
-				photos TEXT NOT NULL
+				photos TEXT NOT NULL,
+				notes TEXT NOT NULL,
+				published TEXT
 			);
 			CREATE INDEX hike_by_time ON hike (startedAt DESC);
+			-- The hike that is being recorded, if there is one. recording.ts has the rest.
+			CREATE TABLE recording (
+				id INTEGER PRIMARY KEY CHECK (id = 1),
+				startedAt INTEGER NOT NULL,
+				simulated INTEGER NOT NULL,
+				walked REAL NOT NULL,
+				resumedAt INTEGER,
+				seenAt INTEGER NOT NULL
+			);
+			CREATE TABLE track (
+				id INTEGER PRIMARY KEY,
+				latitude REAL NOT NULL,
+				longitude REAL NOT NULL,
+				elevation REAL NOT NULL,
+				seconds REAL NOT NULL,
+				meters REAL NOT NULL,
+				ascent REAL NOT NULL,
+				low REAL NOT NULL
+			);
+			CREATE TABLE moment (
+				name TEXT PRIMARY KEY,
+				kind TEXT NOT NULL,
+				seconds REAL NOT NULL,
+				latitude REAL NOT NULL,
+				longitude REAL NOT NULL
+			);
 			PRAGMA user_version = 1;
 		`);
 		for (const hike of sampleHikes()) await insert(db, hike);
@@ -55,9 +87,9 @@ async function open(): Promise<SQLiteDatabase> {
 	return db;
 }
 
-const insert = (db: SQLiteDatabase, hike: Hike) =>
+export const insert = (db: SQLiteDatabase, hike: Hike) =>
 	db.runAsync(
-		`INSERT INTO hike (${SUMMARY}, points, photos) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+		`INSERT INTO hike (${SUMMARY}, points, photos, notes) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
 		hike.id,
 		hike.title,
 		hike.startedAt,
@@ -69,6 +101,7 @@ const insert = (db: SQLiteDatabase, hike: Hike) =>
 		hike.simulated ? 1 : 0,
 		JSON.stringify(hike.points),
 		JSON.stringify(hike.photos),
+		JSON.stringify(hike.notes),
 	);
 
 const readSummary = (row: Row): HikeSummary => ({
@@ -90,11 +123,20 @@ export async function getHike(id: string): Promise<Hike | undefined> {
 	const db = await database();
 	const row = await db.getFirstAsync<FullRow>("SELECT * FROM hike WHERE id = ?", id);
 	if (!row) return undefined;
-	return { ...readSummary(row), points: JSON.parse(row.points), photos: JSON.parse(row.photos) };
+	return {
+		...readSummary(row),
+		points: JSON.parse(row.points),
+		photos: JSON.parse(row.photos),
+		notes: JSON.parse(row.notes),
+		published: row.published ? JSON.parse(row.published) : undefined,
+	};
 }
 
-export async function saveHike(hike: Hike): Promise<void> {
-	await insert(await database(), hike);
+/** Remembers where the hike is on the website, or that it is not there any more. */
+export async function setPublished(id: string, published?: Published): Promise<void> {
+	const db = await database();
+	const text = published ? JSON.stringify(published) : null;
+	await db.runAsync("UPDATE hike SET published = ? WHERE id = ?", text, id);
 }
 
 export async function renameHike(id: string, title: string): Promise<void> {
@@ -102,7 +144,8 @@ export async function renameHike(id: string, title: string): Promise<void> {
 	await db.runAsync("UPDATE hike SET title = ? WHERE id = ?", title, id);
 }
 
-export async function deleteHike(id: string): Promise<void> {
+export async function deleteHike({ id, photos, notes }: Hike): Promise<void> {
 	const db = await database();
 	await db.runAsync("DELETE FROM hike WHERE id = ?", id);
+	for (const { name } of [...photos, ...notes]) forget(name);
 }

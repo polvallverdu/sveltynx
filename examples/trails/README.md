@@ -5,8 +5,14 @@ A hiking recorder and journal for Android, iOS and the web, from one codebase. I
 
 - **Journal**: your hikes, and how far you walked in the last eight weeks. It is a database on the phone, so
   it works without a connection. Five example hikes are in it from the start.
-- **Hike**: the route on a map, the climb, and the photos. Move the slider to walk along the route.
-- **Record**: draws your route as you walk, with the distance, time, pace and climb.
+- **Hike**: the route on a map, the climb, the photos and the voice notes. Move the slider to walk along the
+  route.
+- **Record**: draws your route as you walk, also with the screen off or the app closed. Take photos and speak
+  voice notes, and they are pinned to the map. A notification, or an iPhone's lock screen, shows how far you are.
+  If the app ends in the middle of a hike, nothing is lost: it asks whether to go on.
+- **Share**: publish a hike as a page on the website, without its start and end if you like, or send the
+  route as a GPX file.
+- **Around it**: a home screen widget with this week's distance, and "Start a hike" in the menu of the icon.
 
 At a desk? Choose **Simulate a hike** on the record screen. It walks a made-up loop above Barcelona, sixty
 times as fast.
@@ -25,6 +31,20 @@ bun run test
 ```
 
 No account or key is needed. The map comes from [OpenFreeMap](https://openfreemap.org).
+
+### The website, and publishing
+
+`bun run build` makes the website, and `bun run start` runs it. It keeps the published hikes in the folder
+`data`, or in the one that `DATA_DIR` names. Set `ORIGIN` to its address, such as `https://trails.example.com`.
+
+While you develop, the app finds the website on your computer. A released app has to know its address:
+
+```sh
+TRAILS_SERVER=https://trails.example.com bun run android --release
+```
+
+There are no accounts. The app gets a key for each hike it publishes, and only that key can change the page or
+take it down. A website for many people should also limit how much one visitor can publish.
 
 ## Where things are
 

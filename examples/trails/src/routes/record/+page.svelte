@@ -1,6 +1,5 @@
 <script lang="ts">
-	import { goto, invalidate } from '$app/navigation';
-	import { alert, confirm } from '@sveltynx/dialogs';
+	import { alert } from '@sveltynx/dialogs';
 	import { activateKeepAwakeAsync, deactivateKeepAwake } from '@sveltynx/keep-awake';
 	import { requestForegroundPermissionsAsync } from '@sveltynx/location';
 	import BackButton from '#lib/components/BackButton.svelte';
@@ -8,10 +7,13 @@
 	import StatusBar from '#lib/components/StatusBar.svelte';
 	import Stat from '#lib/components/Stat.svelte';
 	import Switch from '#lib/components/ui/Switch.svelte';
-	import { HIKES } from '#lib/db.ts';
+	import { finish } from '#lib/finish.ts';
 	import { clock, height, liveDistance, pace } from '#lib/format.ts';
 	import RouteMap from '#lib/map/RouteMap.svelte';
 	import { recorder } from '#lib/recorder.svelte.ts';
+	import { camera, microphone } from '#lib/icons.ts';
+	import { voice } from '#lib/voice.svelte.ts';
+	import { Icon } from '@sveltynx/kit/components';
 	import type { PageProps } from './$types';
 
 	let { data }: PageProps = $props();
@@ -25,6 +27,15 @@
 		return () => void deactivateKeepAwake();
 	});
 
+	const round = 'flex h-14 flex-row items-center justify-center rounded-full border border-input bg-background active:opacity-80';
+
+	async function talk() {
+		if (voice.isOn) await voice.stop();
+		else if (!(await voice.start())) {
+			await alert('Trails cannot hear you', 'Allow the microphone in the settings to record voice notes.');
+		}
+	}
+
 	async function start(simulated: boolean) {
 		if (!simulated) {
 			const { granted } = await requestForegroundPermissionsAsync();
@@ -35,24 +46,10 @@
 		}
 		try {
 			await recorder.start({ simulated });
-		} catch {
+		} catch (problem) {
+			console.error(problem);
 			await alert('No location', 'Turn the location on and try again.');
 		}
-	}
-
-	async function finish() {
-		// Nothing to look at later.
-		if (recorder.meters < 20) {
-			const sure = await confirm('Throw this one away?', 'You have hardly moved, so there is nothing to keep.', {
-				ok: 'Throw away',
-				destructive: true
-			});
-			if (sure) recorder.discard();
-			return;
-		}
-		const hike = await recorder.finish();
-		await goto(`/hikes/${hike.id}`, { replace: true });
-		await invalidate(HIKES);
 	}
 </script>
 
@@ -74,6 +71,8 @@
 		<RouteMap
 			points={recorder.points}
 			at={recorder.here}
+			photos={recorder.moments.filter(({ kind }) => kind === 'photo')}
+			notes={recorder.moments.filter(({ kind }) => kind === 'voice')}
 			center={recorder.here ?? data.lastStart}
 			class="h-full w-full"
 		/>
@@ -84,12 +83,27 @@
 				<text class="font-strong text-base text-background">Simulated, 60 times as fast</text>
 			</view>
 		{/if}
+		{#if recorder.here}
+			<view class="absolute bottom-4 right-4 flex flex-col items-end gap-3 lg:bottom-12">
+				<button class="{round} w-14 {voice.isOn ? 'w-32 gap-2' : ''}" aria-label={voice.isOn ? 'Stop the voice note' : 'Record a voice note'} ontap={talk}>
+					{#if voice.isOn}
+						<view class="h-4 w-4 bg-destructive"></view>
+						<text class="font-sign text-2xl text-foreground">{clock(voice.seconds).slice(2)}</text>
+					{:else}
+						<Icon path={microphone} class="text-foreground" />
+					{/if}
+				</button>
+				<a href="/record/photo" aria-label="Take a photo" class="{round} w-14">
+					<Icon path={camera} class="text-foreground" />
+				</a>
+			</view>
+		{/if}
 	</view>
 	<view class="flex flex-col gap-6 bg-background px-5 pb-[calc(16px+var(--safe-bottom))] pt-6 lg:w-[420px] lg:justify-center lg:px-10">
 		{#if recorder.status === 'idle'}
 			<view class="flex flex-col gap-1">
 				<text role="heading" aria-level="1" class="font-sign text-[34px] leading-10 text-foreground">Ready when you are</text>
-				<text class="text-base text-muted-foreground">Keep Trails open while you walk. It draws your route and counts the climb.</text>
+				<text class="text-base text-muted-foreground">Your route goes on with the phone in your pocket and the screen off.</text>
 			</view>
 			<Switch bind:checked={staysOn} label="Keep the screen on" />
 			<view class="flex flex-col gap-2">
