@@ -126,6 +126,32 @@ There is nothing to register. `sveltynx android` and `sveltynx ios` look through
 
 The same import works on the website, where the module uses what the browser has. A browser has no secure storage, for example, so `isAvailableAsync()` is `false` there.
 
+### Share text, a link or a file
+
+`Share` is React Native's, for text and links. `shareAsync` is Expo's, for a file.
+
+```ts
+import { Share, isAvailableAsync, shareAsync } from '@sveltynx/sharing';
+
+await Share.share({ message: 'Dinner: 42 € each' });
+await Share.share({ url: 'https://example.com' });
+await shareAsync(photo.uri); // A file:// address.
+```
+
+Many desktop browsers have no share sheet. There these throw `ERR_UNAVAILABLE`, and `isAvailableAsync()` is `false`. Copy the text instead, with `setStringAsync` of `@sveltynx/clipboard`.
+
+### Vibrate
+
+```ts
+import * as Haptics from '@sveltynx/haptics';
+
+await Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light); // A button, or something that snaps into place.
+await Haptics.selectionAsync(); // Each step of a picker.
+await Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success); // It worked. Also Warning and Error.
+```
+
+A browser that cannot vibrate does nothing.
+
 ### Packages made for Expo
 
 A package that imports `expo-sqlite` gets `@sveltynx/sqlite`, if the app has it, on the phone and on the website. So a library that only needs Expo's modules, and neither React nor React Native, can work as it is. [Drizzle, TanStack DB and Zero](/guides/sqlite/) do.

@@ -259,3 +259,23 @@ test("keeps a hidden field out of the accessibility tree", async () => {
 	expect(attributes["accessibility-elements-hidden"]).toBe(true);
 	expect(attributes).not.toHaveProperty("disabled");
 });
+
+test("picks the keyboard of an input as a browser does", async () => {
+	await render(`<script>let mode = $state("numeric")</script>
+	<view id="change" ontap={() => (mode = "decimal")}></view>
+	<input id="number" type="number" />
+	<input id="whole" type="number" inputmode="numeric" />
+	<input id="either" inputmode={mode} type="text" />
+	<input id="secret" type="password" inputmode="numeric" />
+	<input id="mail" type="email" />`);
+	const keyboard = (id: string) => find(page, id).attributes.type;
+	expect(["number", "whole", "either", "secret", "mail"].map(keyboard)).toEqual([
+		"digit",
+		"number",
+		"number",
+		"password",
+		"email",
+	]);
+	tap("change");
+	expect(keyboard("either")).toBe("digit");
+});

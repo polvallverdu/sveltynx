@@ -53,6 +53,21 @@ These three have the same types as SVG's elements of the same names.
 
 It needs a height. See [Scrolling and long lists](/guides/scrolling-and-lists/).
 
+### Keyboards
+
+`type` and `inputmode` of an `<input>` pick the phone's keyboard.
+
+| On the `<input>` | Keyboard |
+| ---------------- | -------- |
+| `type="text"` | Letters |
+| `type="number"`, or `inputmode="decimal"` | Numbers with a decimal point |
+| `inputmode="numeric"` | Whole numbers |
+| `type="tel"` | A phone number |
+| `type="email"` | Letters with an @ |
+| `type="password"` | Letters, and what is typed is hidden |
+
+With `type="number"`, `bind:value` is a text on the phone, and a number or `null` on the website, as in any Svelte app. With `type="text" inputmode="decimal"` it is a text on both. Some languages type a decimal comma, so take both: `Number(text.replace(',', '.'))`.
+
 ## Events
 
 These work on every element.

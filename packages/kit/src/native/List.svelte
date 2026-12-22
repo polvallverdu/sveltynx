@@ -14,7 +14,6 @@
 		style
 	} = $props();
 
-	let list;
 	let rows = $state.raw([]);
 	let change = $state.raw();
 	let shown = [];
@@ -32,32 +31,29 @@
 		target.key = shown[index];
 	};
 
-	const attach = (node) => {
-		list = node;
-		node.rows = {
-			draw(index) {
-				const name = shown[index];
-				let found = inUse.get(name);
+	const source = {
+		draw(index) {
+			const name = shown[index];
+			let found = inUse.get(name);
+			if (!found) {
+				// The header keeps its elements, since no other row looks like it.
+				found = name === HEADER ? undefined : free.pop();
 				if (!found) {
-					// The header keeps its elements, since no other row looks like it.
-					found = name === HEADER ? undefined : free.pop();
-					if (!found) {
-						found = new Row();
-						rows = [...rows, found];
-					}
-					inUse.set(name, found);
+					found = new Row();
+					rows = [...rows, found];
 				}
-				fill(found, index);
-				flushSync();
-				return found.node;
-			},
-			release(item) {
-				const found = rows.find(({ node }) => node === item);
-				if (!found || found.key === HEADER) return;
-				if (inUse.get(found.key) === found) inUse.delete(found.key);
-				if (!free.includes(found)) free.push(found);
+				inUse.set(name, found);
 			}
-		};
+			fill(found, index);
+			flushSync();
+			return found.node;
+		},
+		release(item) {
+			const found = rows.find(({ node }) => node === item);
+			if (!found || found.key === HEADER) return;
+			if (inUse.get(found.key) === found) inUse.delete(found.key);
+			if (!free.includes(found)) free.push(found);
+		}
 	};
 
 	$effect.pre(() => {
@@ -85,7 +81,9 @@
 	});
 </script>
 
+<!-- `rows` goes first: the engine can ask for rows as soon as it has `update-list-info`. -->
 <list
+	rows={source}
 	class={className}
 	{style}
 	scroll-orientation="vertical"
@@ -94,7 +92,6 @@
 	lower-threshold-item-count={5}
 	onscrolltolower={() => onend?.()}
 	update-list-info={change}
-	{@attach attach}
 >
 	{#each rows as current (current)}
 		<list-item
