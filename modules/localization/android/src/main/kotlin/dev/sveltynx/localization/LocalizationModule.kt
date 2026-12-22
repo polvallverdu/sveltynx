@@ -42,8 +42,8 @@ class LocalizationModule : Module() {
 		function("calendars") { calendars() }
 	}
 
-	/** The activity's, as the app's own may still have the ones it started with. */
-	private fun chosen() = activity.resources.configuration.locales.run { List(size(), ::get) }
+	/** The activity's, as the app's own may still have the ones it started with. A background task has no activity. */
+	private fun chosen() = (if (isInBackgroundTask) context else activity).resources.configuration.locales.run { List(size(), ::get) }
 
 	private fun locales() = chosen().map(::describe)
 
