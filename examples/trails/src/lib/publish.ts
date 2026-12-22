@@ -1,4 +1,4 @@
-import { type Hike, makeHike, metersBetween, type Photo, type Point, walkOf } from "./hike.ts";
+import { type Hike, makeHike, metersBetween, type Point } from "./hike.ts";
 
 /** What the website gets of a hike. Its voice notes stay on the phone. */
 export type PublishedHike = Pick<Hike, "title" | "startedAt" | "simulated" | "points" | "photos">;
@@ -12,31 +12,28 @@ export interface Published {
 	hidesEnds: boolean;
 }
 
-/** Meters at the start and at the end that can be left out, as many hikes start at home. */
+/** Meters around the start and the end that can be left out, as many hikes start at home. */
 export const HIDDEN = 300;
 
 /**
- * The hike without its first and last meters, and without the photos taken there. This happens before
- * anything is sent, so the website never knows. Nothing is left of a hike that is too short.
+ * The hike without what is near its start or its end, photos too. This happens before anything is sent,
+ * so the website never knows. It is as the crow flies: a phone that waits at the door "walks" hundreds of
+ * meters there by the noise of GPS alone. Nothing is left of a hike that stays near.
  */
 export function withoutEnds(hike: Hike, hidden = HIDDEN): Hike | undefined {
-	const walked = walkOf(hike.points);
-	const total = walked.at(-1)?.meters ?? 0;
-	const isKept = (_: Point, index: number) => {
-		const meters = walked[index]?.meters ?? 0;
-		return meters >= hidden && meters <= total - hidden;
-	};
-	const kept = hike.points.filter(isKept);
-	const left = hike.points.filter((point, index) => !isKept(point, index));
+	const [start] = hike.points;
+	const end = hike.points.at(-1);
+	if (!start || !end) return undefined;
+	const isFar = (point: Point) =>
+		metersBetween(point, start) >= hidden && metersBetween(point, end) >= hidden;
+	const kept = hike.points.filter(isFar);
 	const [first] = kept;
 	if (!first || kept.length < 2) return undefined;
-	const nearest = ({ latitude, longitude }: Photo, points: Point[]) =>
-		Math.min(...points.map((point) => metersBetween([latitude, longitude, 0, 0], point)));
 	return makeHike(
 		{
 			...hike,
 			startedAt: hike.startedAt + first[3] * 1000,
-			photos: hike.photos.filter((photo) => nearest(photo, kept) < nearest(photo, left)),
+			photos: hike.photos.filter(({ latitude, longitude }) => isFar([latitude, longitude, 0, 0])),
 		},
 		kept.map(([latitude, longitude, elevation, seconds]) => [
 			latitude,

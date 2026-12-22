@@ -62,7 +62,7 @@ final class IconView: UIView {
 
 	var path: CGPath? { didSet { update() } }
 	var color: UIColor = .black { didSet { update() } }
-	var grid = CGSize(width: icon, height: icon) { didSet { update() } }
+	var grid = CGSize(width: IconView.icon, height: IconView.icon) { didSet { update() } }
 	var line: CGFloat? { didSet { update() } }
 	var isFilled = false { didSet { update() } }
 

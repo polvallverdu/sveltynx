@@ -121,7 +121,7 @@
 							{#if !hidesEnds}
 								Everyone with the link sees where it starts and ends.
 							{:else if shown}
-								The first and last {inWords(distance(HIDDEN))} and the photos there stay on this {device.platform === 'web' ? 'computer' : 'phone'}, as many hikes start at home.
+								What is less than {inWords(distance(HIDDEN))} from the start or the end, photos too, stays on this {device.platform === 'web' ? 'computer' : 'phone'}, as many hikes start at home.
 							{:else}
 								This hike is too short for that: nothing would be left to show.
 							{/if}
