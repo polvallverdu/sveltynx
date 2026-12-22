@@ -1,11 +1,9 @@
-import { addBuiltins } from "./globals/builtins.js";
+import "./fills.js";
 import { updateGlobalProps } from "./shell.js";
 
 /**
  * Runs first on the main thread. The engine calls these globals, and throws when one is missing.
  */
-addBuiltins();
-
 const scope = globalThis as Record<string, unknown>;
 
 scope.queueMicrotask ??= (callback: () => void) => {

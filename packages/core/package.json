@@ -17,6 +17,7 @@
   ],
   "sideEffects": [
     "./dist/prelude.js",
+    "./dist/fills.js",
     "./dist/background.js",
     "./dist/hot.js"
   ],
@@ -39,6 +40,10 @@
     "./prelude": {
       "types": "./dist/prelude.d.ts",
       "default": "./dist/prelude.js"
+    },
+    "./fills": {
+      "types": "./dist/fills.d.ts",
+      "default": "./dist/fills.js"
     },
     "./background": {
       "types": "./dist/background.d.ts",

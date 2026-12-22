@@ -327,7 +327,10 @@ export function sveltynx({ routes, tasks, devManifest }: Options = {}): RsbuildP
 					});
 					chain.entry(name).add({
 						layer: BACKGROUND,
-						import: [resolve("sveltynx/background"), ...(tasksFile ? [backgroundTasks] : [])],
+						import: [
+							resolve("sveltynx/background"),
+							...(tasksFile ? [resolve("sveltynx/fills"), backgroundTasks] : []),
+						],
 						filename: path.posix.join(folder, name, "background.js"),
 					});
 					chain.plugin(`sveltynx:template-${name}`).use(LynxTemplatePlugin, [
