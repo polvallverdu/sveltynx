@@ -4,7 +4,6 @@ import starlightLinksValidator from "starlight-links-validator";
 
 const repo = "https://github.com/polvallverdu/sveltynx";
 
-// There is no `site` yet, because the site has no address. Every link is a path, so none is needed.
 /** `astro dev` serves `public/demos/x/index.html` only by its whole name. A host serves it at `/demos/x/`. */
 const demoIndexes = {
 	name: "demo-indexes",
@@ -20,6 +19,7 @@ const demoIndexes = {
 };
 
 export default defineConfig({
+	site: "https://sveltynx.polv.dev",
 	vite: {
 		plugins: [demoIndexes],
 		environments: { prerender: { resolve: { external: ["satteri"] } } },
