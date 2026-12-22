@@ -21,11 +21,7 @@ export function database(): Promise<SQLiteDatabase> {
 	opening ??= open().catch((problem) => {
 		opening = undefined;
 		console.error(problem);
-		// The likely one, and only in a browser: one tab at a time can have the database.
-		error(
-			503,
-			"The journal could not be opened. If Trails is open in another tab, close that one and reload.",
-		);
+		error(503, "The journal could not be opened. Close Trails and open it again.");
 	});
 	return opening;
 }
