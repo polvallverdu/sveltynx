@@ -15,6 +15,8 @@ final class MapElement: LynxUI<MapHost> {
 	class func markersConfig() -> [String] { ["markers", "setMarkers", "NSString*"] }
 	@objc(__lynx_prop_config__map_polylines)
 	class func polylinesConfig() -> [String] { ["polylines", "setPolylines", "NSString*"] }
+	@objc(__lynx_prop_config__map_line_ends)
+	class func lineEndsConfig() -> [String] { ["line-ends", "setLineEnds", "NSString*"] }
 	@objc(__lynx_prop_config__map_polygons)
 	class func polygonsConfig() -> [String] { ["polygons", "setPolygons", "NSString*"] }
 	@objc(__lynx_prop_config__map_circles)
@@ -38,6 +40,8 @@ final class MapElement: LynxUI<MapHost> {
 	func setMarkers(_ value: String?, requestReset: Bool) { set(\.markers, value, requestReset) }
 	@objc(setPolylines:requestReset:)
 	func setPolylines(_ value: String?, requestReset: Bool) { set(\.polylines, value, requestReset) }
+	@objc(setLineEnds:requestReset:)
+	func setLineEnds(_ value: String?, requestReset: Bool) { set(\.lineEnds, value, requestReset) }
 	@objc(setPolygons:requestReset:)
 	func setPolygons(_ value: String?, requestReset: Bool) { set(\.polygons, value, requestReset) }
 	@objc(setCircles:requestReset:)
@@ -67,11 +71,27 @@ final class MapElement: LynxUI<MapHost> {
 	}
 }
 
+/// Reads a prop's text again only when it changed, and not when another prop did.
+private final class Parsed<Value> {
+	private var texts: [String?]?
+	private var value: Value?
+
+	func callAsFunction(_ texts: [String?], parse: ([String?]) -> Value) -> Value {
+		if let value, texts == self.texts { return value }
+		let value = parse(texts)
+		self.texts = texts
+		self.value = value
+		return value
+	}
+}
+
 /// The view of `<MapView>`. Lynx sets its props one by one, so it updates once after them.
 final class MapHost: UIView, MapEvents {
 	var send: (String, [String: Any]) -> Void = { _, _ in }
 	var markers: String?
 	var polylines: String?
+	/// What comes after `polylines`, for each of them. A line that grows sends only this.
+	var lineEnds: String?
 	var polygons: String?
 	var circles: String?
 	var ui: String?
@@ -82,6 +102,10 @@ final class MapHost: UIView, MapEvents {
 	var listens: String?
 	var dark = false
 
+	private let parsedMarkers = Parsed<[MarkerData]>()
+	private let parsedLines = Parsed<[LineData]>()
+	private let longerLines = Parsed<[LineData]>()
+	private let parsedShapes = Parsed<[ShapeData]>()
 	private var engine: MapEngine?
 	private var movedCamera: String?
 	private var isUpdateQueued = false
@@ -101,7 +125,11 @@ final class MapHost: UIView, MapEvents {
 
 	private func update() {
 		let state = MapState(
-			markers: parseMarkers(markers), lines: parseLines(polylines), shapes: parseShapes(polygons, circles),
+			markers: parsedMarkers([markers]) { parseMarkers($0[0]) },
+			lines: longerLines([polylines, lineEnds]) { [parsedLines] in
+				longer(parsedLines([$0[0]]) { parseLines($0[0]) }, $0[1])
+			},
+			shapes: parsedShapes([polygons, circles]) { parseShapes($0[0], $0[1]) },
 			ui: json(ui) as? [String: Any] ?? [:], properties: json(properties) as? [String: Any] ?? [:],
 			padding: json(padding) as? [String: Any] ?? [:], dark: dark, style: mapStyle ?? "")
 		let engine: MapEngine

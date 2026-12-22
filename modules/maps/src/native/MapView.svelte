@@ -1,7 +1,7 @@
 <script>
 	import { theme } from 'sveltynx/device';
 	import { elementId, nativeModule } from 'sveltynx/module';
-	import { clicked, fitted, isDarkScheme, listenedEvents, nativeProps, styleFor } from '../shared.js';
+	import { clicked, fitted, isDarkScheme, lineSender, listenedEvents, nativeProps, styleFor } from '../shared.js';
 
 	const props = $props();
 
@@ -13,6 +13,8 @@
 	};
 
 	const values = $derived(nativeProps(props, size));
+	const send = lineSender();
+	const lines = $derived(send(props.polylines));
 	const dark = $derived(isDarkScheme(props.colorScheme, theme.current === 'dark'));
 	const mapStyle = $derived(styleFor(props.mapStyle, dark));
 	const listens = $derived(listenedEvents(props));
@@ -34,7 +36,8 @@
 	class={props.class ?? ''}
 	style={props.style ?? ''}
 	markers={values.markers}
-	polylines={values.polylines}
+	polylines={lines.polylines}
+	line-ends={lines.ends}
 	polygons={values.polygons}
 	circles={values.circles}
 	ui={values.ui}

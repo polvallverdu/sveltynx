@@ -15,6 +15,9 @@ class MapElement(context: LynxContext) : Element<MapFrame>(context) {
 	@LynxProp(name = "polylines")
 	fun setPolylines(json: String?) { view.polylines = json }
 
+	@LynxProp(name = "line-ends")
+	fun setLineEnds(json: String?) { view.lineEnds = json }
+
 	@LynxProp(name = "polygons")
 	fun setPolygons(json: String?) { view.polygons = json }
 

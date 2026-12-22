@@ -97,6 +97,55 @@ export function fitted<Camera extends CameraPosition>(
 	};
 }
 
+/** Longer ends than this become part of the line that the phone keeps. */
+const LONGEST_END = 200;
+
+/**
+ * Lines as the phone gets them. A line crosses as text, so one that grows, such as a route while it is
+ * walked, sends only its new end each time: `ends` has what comes after `polylines`, for each of them.
+ */
+export function lineSender(): (lines: readonly Polyline[] | undefined) => {
+	polylines: string;
+	ends: string;
+} {
+	let sent: { style: string; coordinates: readonly Coordinates[] }[] = [];
+	let text = "[]";
+	return (lines) => {
+		const next = withIds(lines, "polyline").map(({ coordinates, ...style }) => ({
+			style: JSON.stringify(style),
+			coordinates,
+		}));
+		// Two lines may share their coordinates, such as a route and its dark edge.
+		const checked = new Map<readonly Coordinates[], readonly Coordinates[]>();
+		const continues = (before: readonly Coordinates[], now: readonly Coordinates[]) => {
+			if (checked.get(now) === before) return true;
+			const more = now.length - before.length;
+			if (more < 0 || more > LONGEST_END) return false;
+			if (!before.every((one, index) => isSame(one, now[index]))) return false;
+			checked.set(now, before);
+			return true;
+		};
+		const isLonger =
+			next.length === sent.length &&
+			next.every(({ style, coordinates }, index) => {
+				const before = sent[index];
+				return before?.style === style && continues(before.coordinates, coordinates);
+			});
+		if (!isLonger) {
+			const copies = new Map(next.map(({ coordinates }) => [coordinates, [...coordinates]]));
+			sent = next.map((line) => ({ ...line, coordinates: copies.get(line.coordinates) ?? [] }));
+			text = JSON.stringify(withIds(lines, "polyline"));
+		}
+		const ends = next.map(({ coordinates }, index) =>
+			coordinates.slice(sent[index]?.coordinates.length),
+		);
+		return { polylines: text, ends: JSON.stringify(ends) };
+	};
+}
+
+const isSame = (a: Coordinates, b: Coordinates | undefined) =>
+	a === b || (a.latitude === b?.latitude && a.longitude === b?.longitude);
+
 /** What the phone gets: each list in a prop of its own, as JSON, so it changes only what changed. */
 export function nativeProps(props: MapViewProps, size?: Size) {
 	const camera = fitted(props.cameraPosition, size, props.contentPadding);
@@ -106,7 +155,6 @@ export function nativeProps(props: MapViewProps, size?: Size) {
 	];
 	return {
 		markers: JSON.stringify(markers),
-		polylines: JSON.stringify(withIds(props.polylines, "polyline")),
 		polygons: JSON.stringify(withIds(props.polygons, "polygon")),
 		circles: JSON.stringify(withIds(props.circles, "circle")),
 		ui: JSON.stringify(props.uiSettings ?? {}),

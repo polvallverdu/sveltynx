@@ -5,6 +5,7 @@ import {
 	DEFAULT_STYLES,
 	fitted,
 	isDarkScheme,
+	lineSender,
 	listenedEvents,
 	nativeProps,
 	sameCamera,
@@ -131,4 +132,44 @@ describe("a camera that fits a route", () => {
 test("on the website a style can be JSON", () => {
 	expect(readStyle(DEFAULT_STYLES.dark)).toBe(DEFAULT_STYLES.dark);
 	expect(readStyle(' {"version":8,"sources":{},"layers":[]}')).toMatchObject({ version: 8 });
+});
+
+describe("a line that grows", () => {
+	const at = (step: number) => ({ latitude: 41 + step / 1000, longitude: 2 });
+	const steps = (count: number) => Array.from({ length: count }, (_, step) => at(step));
+	const line = (coordinates: ReturnType<typeof steps>, color = "#ffcb05") => [
+		{ id: "route", coordinates, color },
+	];
+
+	test("sends only its new end", () => {
+		const send = lineSender();
+		const whole = send(line(steps(300)));
+		expect(JSON.parse(whole.polylines)[0].coordinates).toHaveLength(300);
+		expect(whole.ends).toBe("[[]]");
+		// The coordinates are new objects, as an app may make them each time.
+		const longer = send(line(steps(302)));
+		expect(longer.polylines).toBe(whole.polylines);
+		expect(JSON.parse(longer.ends)).toEqual([[at(300), at(301)]]);
+		// The end is all that came since, so nothing is missing if the phone skips one.
+		expect(JSON.parse(send(line(steps(303))).ends)[0]).toHaveLength(3);
+	});
+
+	test("is sent whole when anything else changed", () => {
+		const send = lineSender();
+		send(line(steps(300)));
+		const moved = steps(300);
+		moved[150] = at(9);
+		for (const lines of [
+			line(moved),
+			line(steps(299)),
+			line(steps(299), "#171b19"),
+			line(steps(600)),
+			[...line(steps(600)), { id: "other", coordinates: steps(2) }],
+			[],
+		]) {
+			const { polylines, ends } = send(lines);
+			expect(JSON.parse(polylines)).toEqual(lines);
+			expect(JSON.parse(ends).flat()).toEqual([]);
+		}
+	});
 });

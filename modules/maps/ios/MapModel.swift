@@ -138,6 +138,16 @@ func parseLines(_ text: String?) -> [LineData] {
 	}
 }
 
+/// The lines with their ends, a list of coordinates for each.
+func longer(_ lines: [LineData], _ ends: String?) -> [LineData] {
+	guard let more = json(ends) as? [[Any]], more.count == lines.count else { return lines }
+	return zip(lines, more).map { line, end in
+		var line = line
+		line.points += end.map(coordinate)
+		return line
+	}
+}
+
 func parseShapes(_ polygons: String?, _ circles: String?) -> [ShapeData] {
 	let fill = blue.withAlphaComponent(0.3)
 	let shapes = (json(polygons) as? [[String: Any]] ?? []).map { item in

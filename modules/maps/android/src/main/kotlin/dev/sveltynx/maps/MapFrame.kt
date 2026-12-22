@@ -24,6 +24,20 @@ interface MapEngine {
 	fun destroy()
 }
 
+/** Reads a prop's text again only when it changed, and not when another prop did. */
+private class Parsed<Value : Any>(private val parse: (Array<out String?>) -> Value) {
+	private var texts: Array<out String?>? = null
+	private lateinit var value: Value
+
+	operator fun invoke(vararg texts: String?): Value {
+		if (!texts.contentEquals(this.texts)) {
+			value = parse(texts)
+			this.texts = texts
+		}
+		return value
+	}
+}
+
 /** The view of `<MapView>`. Lynx makes it before the element's fields, so the state is here. */
 @SuppressLint("ViewConstructor")
 class MapFrame(
@@ -32,6 +46,8 @@ class MapFrame(
 ) : FrameLayout(activity), MapEvents, DefaultLifecycleObserver {
 	var markers: String? = null
 	var polylines: String? = null
+	/** What comes after `polylines`, for each of them. A line that grows sends only this. */
+	var lineEnds: String? = null
 	var polygons: String? = null
 	var circles: String? = null
 	var ui: String? = null
@@ -43,6 +59,10 @@ class MapFrame(
 	var dark = false
 	var listens: Set<String> = emptySet()
 
+	private val parsedMarkers = Parsed { parseMarkers(it[0]) }
+	private val parsedLines = Parsed { parseLines(it[0]) }
+	private val longerLines = Parsed { longer(parsedLines(it[0]), it[1]) }
+	private val parsedShapes = Parsed { parseShapes(it[0], it[1]) }
 	private var engine: MapEngine? = null
 	private var state = MapState()
 	private var movedCamera: String? = null
@@ -52,9 +72,9 @@ class MapFrame(
 
 	fun update() {
 		val next = MapState(
-			markers = if (markers == null) emptyList() else parseMarkers(markers),
-			lines = parseLines(polylines),
-			shapes = parseShapes(polygons, circles),
+			markers = parsedMarkers(markers),
+			lines = longerLines(polylines, lineEnds),
+			shapes = parsedShapes(polygons, circles),
 			ui = JSONObject(ui ?: "{}"),
 			properties = JSONObject(properties ?: "{}"),
 			padding = JSONObject(padding ?: "{}"),

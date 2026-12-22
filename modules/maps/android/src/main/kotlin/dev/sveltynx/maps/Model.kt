@@ -102,6 +102,15 @@ fun parseLines(json: String?): List<LineData> = json?.let(::JSONArray).objects()
 	)
 }
 
+/** The lines with their ends, a list of coordinates for each. */
+fun longer(lines: List<LineData>, ends: String?): List<LineData> {
+	val more = ends?.let(::JSONArray) ?: return lines
+	return lines.mapIndexed { index, line ->
+		val end = more.optJSONArray(index).points()
+		if (end.isEmpty()) line else line.copy(points = line.points + end)
+	}
+}
+
 fun parseShapes(polygons: String?, circles: String?): List<ShapeData> =
 	polygons?.let(::JSONArray).objects().map {
 		ShapeData(
