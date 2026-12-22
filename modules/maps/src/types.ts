@@ -11,6 +11,10 @@ export interface Coordinates {
 export interface CameraPosition {
 	coordinates?: Coordinates;
 	zoom?: number;
+	/** Shows all of these, such as a route, in place of `coordinates` and `zoom`. */
+	fit?: readonly Coordinates[];
+	/** How many points stay free around `fit`, inside the map's `contentPadding`. 32 without it. */
+	fitPadding?: number;
 }
 
 export interface SetCameraPositionConfig extends CameraPosition {

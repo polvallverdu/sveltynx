@@ -3,6 +3,7 @@ import {
 	circleRing,
 	clicked,
 	DEFAULT_STYLES,
+	fitted,
 	isDarkScheme,
 	listenedEvents,
 	nativeProps,
@@ -11,6 +12,7 @@ import {
 	withIds,
 } from "../src/shared.ts";
 import type { Marker, Polygon } from "../src/types.ts";
+import { readStyle } from "../src/web/maplibre.ts";
 
 describe("lists", () => {
 	test("things without an id get one from their place", () => {
@@ -92,4 +94,41 @@ describe("geometry", () => {
 		expect(sameCamera({ zoom: 3 }, { zoom: 4 })).toBe(false);
 		expect(sameCamera(undefined, undefined)).toBe(true);
 	});
+});
+
+describe("a camera that fits a route", () => {
+	const route = [
+		{ latitude: 41.59, longitude: 1.81 },
+		{ latitude: 41.61, longitude: 1.84 },
+	];
+	const size = { width: 400, height: 300 };
+
+	test("shows all of it, in the middle", () => {
+		const camera = fitted({ fit: route }, size);
+		expect(camera?.coordinates?.longitude).toBeCloseTo(1.825, 6);
+		expect(camera?.coordinates?.latitude).toBeCloseTo(41.6, 4);
+		// 0.03 degrees of longitude in 336 points: 256 * 2^zoom * 0.03 / 360 = 336, if the width decides.
+		const byWidth = Math.log2((336 * 360) / (256 * 0.03));
+		expect(camera?.zoom).toBeLessThanOrEqual(byWidth + 1e-9);
+		expect(fitted({ fit: route }, { width: 400, height: 4000 })?.zoom).toBeCloseTo(byWidth, 6);
+	});
+
+	test("leaves room for what lies over the map", () => {
+		const free = fitted({ fit: route }, size)?.zoom ?? 0;
+		const covered = fitted({ fit: route }, size, { bottom: 100 })?.zoom ?? 0;
+		expect(covered).toBeLessThan(free);
+	});
+
+	test("one place, no place and no size", () => {
+		expect(fitted({ fit: route.slice(0, 1) }, size)?.zoom).toBe(17);
+		expect(fitted({ fit: [] }, size)).toBeUndefined();
+		expect(fitted({ fit: route }, undefined)).toBeUndefined();
+		expect(nativeProps({ cameraPosition: { fit: route } }).camera).toBeNull();
+		expect(fitted({ zoom: 3 }, undefined)).toEqual({ zoom: 3 });
+	});
+});
+
+test("on the website a style can be JSON", () => {
+	expect(readStyle(DEFAULT_STYLES.dark)).toBe(DEFAULT_STYLES.dark);
+	expect(readStyle(' {"version":8,"sources":{},"layers":[]}')).toMatchObject({ version: 8 });
 });

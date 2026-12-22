@@ -2,6 +2,7 @@ import type {
 	Annotation,
 	CameraPosition,
 	Circle,
+	ContentPadding,
 	Coordinates,
 	MapColorScheme,
 	MapStyle,
@@ -43,8 +44,62 @@ export function styleFor(style: MapStyle | undefined, dark: boolean): string {
 	return (style ?? DEFAULT_STYLES)[dark ? "dark" : "light"];
 }
 
+export interface Size {
+	width: number;
+	height: number;
+}
+
+const MAX_LATITUDE = 85.051129;
+/** A single place, or a very short route, is not shown closer than this. */
+const MAX_FIT_ZOOM = 17;
+
+/** From 0 at the left and the top of the flat world map to 1 at the right and the bottom. */
+function toFlat({ latitude = 0, longitude = 0 }: Coordinates): [x: number, y: number] {
+	const angle = (Math.max(-MAX_LATITUDE, Math.min(MAX_LATITUDE, latitude)) * Math.PI) / 180;
+	return [
+		(longitude + 180) / 360,
+		(1 - Math.log(Math.tan(angle) + 1 / Math.cos(angle)) / Math.PI) / 2,
+	];
+}
+
+/**
+ * A camera with `fit` as one with `coordinates` and `zoom`, for a map of this size. Without a size, as
+ * the map is not on the page yet, there is none.
+ */
+export function fitted<Camera extends CameraPosition>(
+	camera: Camera | undefined,
+	size: Size | undefined,
+	content: ContentPadding = {},
+): Camera | undefined {
+	if (!camera?.fit) return camera;
+	const { fit, fitPadding = 32, ...rest } = camera;
+	if (!fit.length || !size?.width || !size.height) return undefined;
+	const width = size.width - (content.start ?? 0) - (content.end ?? 0) - 2 * fitPadding;
+	const height = size.height - (content.top ?? 0) - (content.bottom ?? 0) - 2 * fitPadding;
+	let [left, top, right, bottom] = [1, 1, 0, 0];
+	for (const point of fit) {
+		const [x, y] = toFlat(point);
+		left = Math.min(left, x);
+		right = Math.max(right, x);
+		top = Math.min(top, y);
+		bottom = Math.max(bottom, y);
+	}
+	// The world is 256 points wide at zoom 0, and twice as wide at each level after it.
+	const scale = Math.min(
+		Math.max(width, 1) / 256 / (right - left),
+		Math.max(height, 1) / 256 / (bottom - top),
+	);
+	const latitude = (Math.atan(Math.sinh(Math.PI * (1 - (top + bottom)))) * 180) / Math.PI;
+	return {
+		...(rest as unknown as Camera),
+		coordinates: { latitude, longitude: ((left + right) / 2) * 360 - 180 },
+		zoom: Math.max(0, Math.min(MAX_FIT_ZOOM, Math.log2(scale))),
+	};
+}
+
 /** What the phone gets: each list in a prop of its own, as JSON, so it changes only what changed. */
-export function nativeProps(props: MapViewProps) {
+export function nativeProps(props: MapViewProps, size?: Size) {
+	const camera = fitted(props.cameraPosition, size, props.contentPadding);
 	const markers = [
 		...withIds(props.markers, "marker").map((marker) => ({ ...marker, kind: "marker" })),
 		...withIds(props.annotations, "annotation").map((one) => ({ ...one, kind: "annotation" })),
@@ -57,7 +112,7 @@ export function nativeProps(props: MapViewProps) {
 		ui: JSON.stringify(props.uiSettings ?? {}),
 		properties: JSON.stringify(props.properties ?? {}),
 		padding: JSON.stringify(props.contentPadding ?? {}),
-		camera: props.cameraPosition ? JSON.stringify(props.cameraPosition) : null,
+		camera: camera ? JSON.stringify(camera) : null,
 		userLocation: props.userLocation ? JSON.stringify(props.userLocation) : null,
 		mapId: props.mapOptions?.mapId ?? null,
 	};

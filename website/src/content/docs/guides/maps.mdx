@@ -76,6 +76,14 @@ A new `cameraPosition` moves the map there; the same one again does not. To move
 </button>
 ```
 
+To show a whole route, give `fit` in place of a place and a zoom. The map finds the view for its own size:
+
+```svelte
+<MapView class="h-80" cameraPosition={{ fit: route }} polylines={[{ id: 'route', coordinates: route }]} />
+```
+
+`fitPadding` is how many points stay free around it, 32 without one. What `contentPadding` covers stays free too. `setCameraPosition` takes `fit` as well.
+
 `selectMarker(id)` moves to a marker. On iOS, Apple's map also selects the pin. `oncameramove` comes at most 10 times a second while the map moves, and once when it stops, with `latitudeDelta` and `longitudeDelta` of what shows.
 
 ## Light and dark

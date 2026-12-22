@@ -4,6 +4,7 @@ import type {
 	Marker as LibreMarker,
 	LngLatLike,
 	MapMouseEvent,
+	StyleSpecification,
 } from "maplibre-gl";
 import { circleRing, clicked, lngLat, MAPLIBRE_ZOOM_OFFSET, styleFor, withIds } from "../shared.js";
 import type { MapViewProps, Marker } from "../types.js";
@@ -11,6 +12,10 @@ import { throttle, type WebMap } from "./engine.js";
 
 const LINES = "sveltynx-lines";
 const SHAPES = "sveltynx-shapes";
+
+/** A style is an address or JSON. MapLibre here takes a text only as an address. */
+export const readStyle = (style: string): string | StyleSpecification =>
+	style.trimStart().startsWith("{") ? JSON.parse(style) : style;
 
 /** MapLibre GL JS, loaded with the first map. */
 export async function createMapLibre(
@@ -30,7 +35,7 @@ export async function createMapLibre(
 	let style = styleFor(first.mapStyle, dark);
 	const map: LibreMap = new maplibre.Map({
 		container,
-		style,
+		style: readStyle(style),
 		center: lngLat(camera?.coordinates),
 		zoom: Math.max(0, (camera?.zoom ?? 1) - MAPLIBRE_ZOOM_OFFSET),
 		attributionControl: { compact: true },
@@ -202,7 +207,7 @@ export async function createMapLibre(
 		const wanted = styleFor(next.mapStyle, isDark);
 		if (wanted !== style) {
 			style = wanted;
-			map.setStyle(wanted);
+			map.setStyle(readStyle(wanted));
 		}
 		const ui = next.uiSettings ?? {};
 		const on = (value: boolean | undefined) => value ?? true;
