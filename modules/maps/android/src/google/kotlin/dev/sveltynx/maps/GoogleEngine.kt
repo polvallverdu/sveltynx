@@ -4,7 +4,6 @@ import android.Manifest
 import android.content.pm.PackageManager
 import android.graphics.BitmapFactory
 import android.graphics.Color
-import android.net.Uri
 import android.os.Handler
 import android.os.Looper
 import android.view.View
@@ -28,7 +27,7 @@ import com.google.android.gms.maps.model.Polygon
 import com.google.android.gms.maps.model.PolygonOptions
 import com.google.android.gms.maps.model.Polyline
 import com.google.android.gms.maps.model.PolylineOptions
-import java.net.URL
+import dev.sveltynx.bytesOf
 import java.util.concurrent.Executors
 
 private val pictures = Executors.newSingleThreadExecutor()
@@ -200,12 +199,8 @@ private class GoogleEngine(
 	private fun loadIcon(address: String, marker: Marker) {
 		pictures.execute {
 			val bitmap = runCatching {
-				val uri = Uri.parse(address)
-				when (uri.scheme) {
-					"http", "https" -> URL(address).openStream()
-					"content", "android.resource" -> activity.contentResolver.openInputStream(uri)
-					else -> java.io.File(uri.path ?: address).inputStream()
-				}.use { BitmapFactory.decodeStream(it) }
+				val bytes = activity.bytesOf(address)
+				BitmapFactory.decodeByteArray(bytes, 0, bytes.size)
 			}.getOrNull() ?: return@execute
 			val size = (32 * density).toInt()
 			val scaled = android.graphics.Bitmap.createScaledBitmap(bitmap, size, size * bitmap.height / bitmap.width, true)

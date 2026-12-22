@@ -1,5 +1,6 @@
 #if SVELTYNX_MAPLIBRE
 	import MapLibre
+	import Sveltynx
 	import UIKit
 
 	private let markersId = "sveltynx-markers"
@@ -232,7 +233,7 @@
 		private var loading: Set<String> = []
 
 		private func loadIcon(_ address: String) {
-			guard !loading.contains(address), let url = URL(string: address) else { return }
+			guard !loading.contains(address), let url = URL(string: currentAddress(address)) else { return }
 			loading.insert(address)
 			Task {
 				let data = url.isFileURL ? try? Data(contentsOf: url) : try? await URLSession.shared.data(from: url).0

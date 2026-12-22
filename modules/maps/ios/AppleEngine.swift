@@ -1,4 +1,5 @@
 import MapKit
+import Sveltynx
 import UIKit
 
 /// A marker on Apple's map, which keeps what the page gave it.
@@ -104,7 +105,7 @@ private final class Round: MKCircle { var data: ShapeData? }
 	}
 
 	private func loadIcon(_ address: String) {
-		guard let url = URL(string: address) else { return }
+		guard let url = URL(string: currentAddress(address)) else { return }
 		Task {
 			let data: Data?
 			if url.isFileURL {

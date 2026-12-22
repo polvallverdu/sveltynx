@@ -4,6 +4,7 @@ import android.content.ContentResolver
 import android.content.Context
 import android.net.Uri
 import android.os.LocaleList
+import android.util.Base64
 import androidx.core.content.FileProvider
 import java.io.File
 import java.io.FileNotFoundException
@@ -44,6 +45,26 @@ fun Context.openFile(uri: String): InputStream {
 	} catch (error: SecurityException) {
 		throw IOException("The app may not read $uri any more", error)
 	} ?: throw FileNotFoundException(uri)
+}
+
+/** Everything at an address that a page can name: of the web, a file, or a picture it imports. */
+fun Context.bytesOf(address: String): ByteArray {
+	val uri = currentAddress(address)
+	return when {
+		uri.startsWith("http") -> request(uri) { answer ->
+			if (answer.responseCode != 200) throw IOException("The server answered ${answer.responseCode}")
+			answer.inputStream.use(InputStream::readBytes)
+		}
+		// A small imported picture.
+		uri.startsWith("data:") -> {
+			val comma = uri.indexOf(',')
+			if (!uri.substring(0, comma.coerceAtLeast(0)).endsWith(";base64")) throw IOException("It is not in base64")
+			Base64.decode(uri.substring(comma + 1), Base64.DEFAULT)
+		}
+		// What came with the app.
+		uri.startsWith(ASSETS) -> assets.open(uri.removePrefix(ASSETS)).use(InputStream::readBytes)
+		else -> openFile(uri).use(InputStream::readBytes)
+	}
 }
 
 /** Null if the app that has the file does not tell. */

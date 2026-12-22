@@ -9,13 +9,12 @@ import android.graphics.Color
 import android.graphics.Paint
 import android.graphics.Path
 import android.graphics.RectF
-import android.net.Uri
 import android.os.Handler
 import android.os.Looper
 import android.view.View
 import androidx.core.content.ContextCompat
 import androidx.fragment.app.FragmentActivity
-import java.net.URL
+import dev.sveltynx.bytesOf
 import java.util.concurrent.Executors
 import org.maplibre.android.MapLibre
 import org.maplibre.android.camera.CameraPosition
@@ -339,13 +338,8 @@ private class MapLibreEngine(
 		if (loadedIcons.containsKey(address)) return
 		pictures.execute {
 			val bitmap = runCatching {
-				val uri = Uri.parse(address)
-				val stream = when (uri.scheme) {
-					"http", "https" -> URL(address).openStream()
-					"content", "android.resource" -> activity.contentResolver.openInputStream(uri)
-					else -> java.io.File(uri.path ?: address).inputStream()
-				}
-				stream.use { BitmapFactory.decodeStream(it) }
+				val bytes = activity.bytesOf(address)
+				BitmapFactory.decodeByteArray(bytes, 0, bytes.size)
 			}.getOrNull() ?: return@execute
 			// Pictures are drawn at their size in points, as on the web.
 			val scaled = Bitmap.createScaledBitmap(bitmap, (32 * density).toInt(), (32 * density * bitmap.height / bitmap.width).toInt(), true)
