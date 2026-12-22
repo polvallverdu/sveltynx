@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="en">
+	<head>
+		<meta charset="utf-8" />
+		<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+		<!-- Made from the icon of sveltynx.config.js. -->
+		<link rel="icon" href="%sveltekit.assets%/_sveltynx/favicon.png" />
+		<link rel="apple-touch-icon" href="%sveltekit.assets%/_sveltynx/apple-touch-icon.png" />
+		<link rel="manifest" href="%sveltekit.assets%/_sveltynx/manifest.webmanifest" />
+		<script>
+			// Before the first paint, so a dark page does not flash white. `theme` does the rest.
+			const choice = localStorage.getItem("sveltynx:color-scheme") ?? "system";
+			const isDark = matchMedia("(prefers-color-scheme: dark)").matches;
+			if (choice === "dark" || (choice === "system" && isDark)) {
+				document.documentElement.classList.add("dark");
+			}
+		</script>
+		%sveltekit.head%
+	</head>
+	<body>
+		<div style="display: contents">%sveltekit.body%</div>
+	</body>
+</html>

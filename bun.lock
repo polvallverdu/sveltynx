@@ -199,6 +199,33 @@
         "vite": "catalog:",
       },
     },
+    "examples/trails": {
+      "name": "trails",
+      "version": "0.0.1",
+      "devDependencies": {
+        "@lynx-js/tailwind-preset": "^0.6.0",
+        "@sveltejs/adapter-node": "^6.0.7",
+        "@sveltejs/kit": "~3.5.3",
+        "@sveltejs/vite-plugin-svelte": "^7.3.3",
+        "@sveltynx/cli": "^0.0.0",
+        "@sveltynx/dialogs": "^0.0.0",
+        "@sveltynx/haptics": "^0.0.0",
+        "@sveltynx/keep-awake": "^0.0.0",
+        "@sveltynx/kit": "^0.0.0",
+        "@sveltynx/localization": "^0.0.0",
+        "@sveltynx/location": "^0.0.0",
+        "@sveltynx/maps": "^0.0.0",
+        "@sveltynx/sqlite": "^0.0.0",
+        "@types/bun": "^1.3.0",
+        "postcss": "^8.5.0",
+        "svelte": "~5.61.1",
+        "svelte-check": "^4.8.1",
+        "sveltynx": "^0.0.0",
+        "tailwindcss": "^3.4.19",
+        "typescript": "^6.0.3",
+        "vite": "^8.4.4",
+      },
+    },
     "examples/web-audio": {
       "name": "@sveltynx-internal/example-web-audio",
       "devDependencies": {
@@ -2599,6 +2626,8 @@
     "totalist": ["totalist@3.0.1", "", {}, "sha512-sf4i37nQ2LBx4m3wB74y+ubopq6W/dIzXg0FDGjsYnZHVa1Da8FH853wlL2gtUhg+xJXjfk3kUZS3BRoQeoQBQ=="],
 
     "tough-cookie": ["tough-cookie@6.1.1", "", { "dependencies": { "tldts": "^7.0.5" } }, "sha512-rc1lW5ADTz0l5vDXcz/9SU9ud2n5c3eNyDHOaQjf1Qxiu6F4s/DcyCDRsRQ1E2jrgxrS9ig3WhK50nZtuoQ0Dw=="],
+
+    "trails": ["trails@workspace:examples/trails"],
 
     "trim-lines": ["trim-lines@3.0.1", "", {}, "sha512-kRj8B+YHZCc9kQYdWfJB2/oUl9rA99qbowYYBtr4ui4mZyAQ2JpvVBd/6U2YloATfqBhBTSMhTpgBHtU0Mf3Rg=="],
 
