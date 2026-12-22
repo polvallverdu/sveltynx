@@ -1,4 +1,4 @@
-# **NAME**
+# __NAME__
 
 One app for Android, iOS and the web, made with [Sveltynx](https://github.com/polvallverdu/sveltynx).
 
