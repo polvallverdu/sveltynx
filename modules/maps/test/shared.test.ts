@@ -12,7 +12,7 @@ import {
 	styleFor,
 	withIds,
 } from "../src/shared.ts";
-import type { Marker, Polygon } from "../src/types.ts";
+import type { MapViewProps, Marker, Polygon } from "../src/types.ts";
 import { readStyle } from "../src/web/maplibre.ts";
 
 describe("lists", () => {
@@ -22,16 +22,28 @@ describe("lists", () => {
 	});
 
 	test("markers and annotations go together, each with its kind", () => {
-		const props = nativeProps({
+		const props = {
 			markers: [{ coordinates: { latitude: 1, longitude: 2 } }],
 			annotations: [{ id: "x", coordinates: { latitude: 3, longitude: 4 } }],
-		});
-		const markers = JSON.parse(props.markers);
+		};
+		const markers = JSON.parse(nativeProps.markers(props));
 		expect(markers.map((one: { kind: string; id: string }) => `${one.kind}:${one.id}`)).toEqual([
 			"marker:marker-0",
 			"annotation:x",
 		]);
-		expect(props.camera).toBeNull();
+		expect(nativeProps.camera(props)).toBeNull();
+	});
+
+	test("a marker that moves does not make the map fit its route again", () => {
+		const read: string[] = [];
+		const props = new Proxy({} as MapViewProps, {
+			get: (_, name) => void read.push(String(name)),
+		});
+		nativeProps.markers(props);
+		expect(read).toEqual(["markers", "annotations"]);
+		read.length = 0;
+		nativeProps.camera(props, { width: 100, height: 100 });
+		expect(read).toEqual(["cameraPosition", "contentPadding"]);
 	});
 
 	test("a tap calls the handler with the page's own object", () => {
@@ -124,7 +136,7 @@ describe("a camera that fits a route", () => {
 		expect(fitted({ fit: route.slice(0, 1) }, size)?.zoom).toBe(17);
 		expect(fitted({ fit: [] }, size)).toBeUndefined();
 		expect(fitted({ fit: route }, undefined)).toBeUndefined();
-		expect(nativeProps({ cameraPosition: { fit: route } }).camera).toBeNull();
+		expect(nativeProps.camera({ cameraPosition: { fit: route } })).toBeNull();
 		expect(fitted({ zoom: 3 }, undefined)).toEqual({ zoom: 3 });
 	});
 });

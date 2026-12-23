@@ -48,7 +48,10 @@
 		<Shape viewBox="0 0 {STEPS} 100" path="{line}L{STEPS} 100L0 100Z" fill class="absolute left-0 top-0 h-full w-full text-secondary" />
 		<Shape viewBox="0 0 {STEPS} 100" path={line} strokeWidth={2.5} class="absolute left-0 top-0 h-full w-full text-foreground" />
 		{#if at}
-			<view class="absolute bottom-0 top-0 w-0.5 bg-primary" style="left: {(meters / total) * 100}%"></view>
+			<!-- Moved with a `transform`, so the page is not laid out again at each step. -->
+			<view class="absolute bottom-0 left-0 top-0 w-full" style="transform: translateX({(meters / total) * 100}%)">
+				<view class="h-full w-0.5 bg-primary"></view>
+			</view>
 		{/if}
 	</view>
 	<Slider bind:value={() => meters, move} max={total} step={total / 200} aria-label="Distance along the hike" />

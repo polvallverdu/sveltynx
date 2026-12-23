@@ -12,7 +12,14 @@
 			size = { width: detail.width, height: detail.height };
 	};
 
-	const values = $derived(nativeProps(props, size));
+	const markers = $derived(nativeProps.markers(props));
+	const polygons = $derived(nativeProps.polygons(props));
+	const circles = $derived(nativeProps.circles(props));
+	const ui = $derived(nativeProps.ui(props));
+	const properties = $derived(nativeProps.properties(props));
+	const padding = $derived(nativeProps.padding(props));
+	const camera = $derived(nativeProps.camera(props, size));
+	const userLocation = $derived(nativeProps.userLocation(props));
 	const send = lineSender();
 	const lines = $derived(send(props.polylines));
 	const dark = $derived(isDarkScheme(props.colorScheme, theme.current === 'dark'));
@@ -35,17 +42,17 @@
 	bind:this={element}
 	class={props.class ?? ''}
 	style={props.style ?? ''}
-	markers={values.markers}
+	{markers}
 	polylines={lines.polylines}
 	line-ends={lines.ends}
-	polygons={values.polygons}
-	circles={values.circles}
-	ui={values.ui}
-	properties={values.properties}
-	padding={values.padding}
-	camera={values.camera}
-	user-location={values.userLocation}
-	map-id={values.mapId}
+	{polygons}
+	{circles}
+	{ui}
+	{properties}
+	{padding}
+	{camera}
+	user-location={userLocation}
+	map-id={props.mapOptions?.mapId ?? null}
 	map-style={mapStyle}
 	{dark}
 	{listens}

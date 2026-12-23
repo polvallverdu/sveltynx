@@ -146,25 +146,29 @@ export function lineSender(): (lines: readonly Polyline[] | undefined) => {
 const isSame = (a: Coordinates, b: Coordinates | undefined) =>
 	a === b || (a.latitude === b?.latitude && a.longitude === b?.longitude);
 
-/** What the phone gets: each list in a prop of its own, as JSON, so it changes only what changed. */
-export function nativeProps(props: MapViewProps, size?: Size) {
-	const camera = fitted(props.cameraPosition, size, props.contentPadding);
-	const markers = [
-		...withIds(props.markers, "marker").map((marker) => ({ ...marker, kind: "marker" })),
-		...withIds(props.annotations, "annotation").map((one) => ({ ...one, kind: "annotation" })),
-	];
-	return {
-		markers: JSON.stringify(markers),
-		polygons: JSON.stringify(withIds(props.polygons, "polygon")),
-		circles: JSON.stringify(withIds(props.circles, "circle")),
-		ui: JSON.stringify(props.uiSettings ?? {}),
-		properties: JSON.stringify(props.properties ?? {}),
-		padding: JSON.stringify(props.contentPadding ?? {}),
-		camera: camera ? JSON.stringify(camera) : null,
-		userLocation: props.userLocation ? JSON.stringify(props.userLocation) : null,
-		mapId: props.mapOptions?.mapId ?? null,
-	};
-}
+/**
+ * What the phone gets: each list in a prop of its own, as JSON, so it changes only what changed. Each
+ * is a function that reads only what it needs, so `MapView.svelte` works it out again only when that
+ * changed: a marker that moves along a route must not fit the camera to the whole route each time.
+ */
+export const nativeProps = {
+	markers: (props: MapViewProps) =>
+		JSON.stringify([
+			...withIds(props.markers, "marker").map((marker) => ({ ...marker, kind: "marker" })),
+			...withIds(props.annotations, "annotation").map((one) => ({ ...one, kind: "annotation" })),
+		]),
+	polygons: (props: MapViewProps) => JSON.stringify(withIds(props.polygons, "polygon")),
+	circles: (props: MapViewProps) => JSON.stringify(withIds(props.circles, "circle")),
+	ui: (props: MapViewProps) => JSON.stringify(props.uiSettings ?? {}),
+	properties: (props: MapViewProps) => JSON.stringify(props.properties ?? {}),
+	padding: (props: MapViewProps) => JSON.stringify(props.contentPadding ?? {}),
+	camera: (props: MapViewProps, size?: Size) => {
+		const camera = fitted(props.cameraPosition, size, props.contentPadding);
+		return camera ? JSON.stringify(camera) : null;
+	},
+	userLocation: (props: MapViewProps) =>
+		props.userLocation ? JSON.stringify(props.userLocation) : null,
+};
 
 /** The events that somebody listens to, with commas, as only those cross. */
 export function listenedEvents(props: MapViewProps): string {
