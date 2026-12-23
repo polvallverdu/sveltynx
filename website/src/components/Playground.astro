@@ -5,32 +5,55 @@
  * frame has `sandbox` without `allow-same-origin`: its origin is one of its own, so it reaches
  * neither this page nor what the site keeps. `allow-forms` only makes a form's submit event fire.
  */
-const picks = [
-	{ name: "home", label: "A button that counts" },
-	{ name: "elements-hello", label: "Text and a field" },
-	{ name: "button", label: "Buttons" },
-	{ name: "input", label: "Fields" },
-	{ name: "scroll-list", label: "A long list" },
-	{ name: "tabs", label: "Tabs, a layout" },
-	{ name: "dialogs-confirm", label: "Ask before deleting" },
-	{ name: "styling-dark", label: "Light and dark" },
-	{ name: "gallery", label: "Many components" },
+const groups = [
+	{
+		label: "Screens",
+		picks: [
+			{ name: "birds", label: "A list of 1,000 rows" },
+			{ name: "form", label: "A form" },
+			{ name: "navigation", label: "Two screens, and back" },
+			{ name: "motion", label: "Scroll, drag and motion" },
+			{ name: "theming", label: "Colors, light and dark" },
+		],
+	},
+	{
+		label: "Small ones",
+		picks: [
+			{ name: "home", label: "A button that counts" },
+			{ name: "elements-hello", label: "Text and a field" },
+			{ name: "button", label: "Buttons" },
+			{ name: "input", label: "Fields" },
+			{ name: "tabs", label: "Tabs, a layout" },
+			{ name: "drawer-layout", label: "A menu from the side, a layout" },
+			{ name: "sheet", label: "A sheet" },
+			{ name: "dialogs-confirm", label: "Ask before deleting" },
+			{ name: "gallery", label: "Many components" },
+		],
+	},
 ];
 ---
 
 <div class="sx-play not-content">
+<div class="sx-play__sides">
 	<section class="sx-play__side sx-play__side--code" aria-label="Code">
 		<div class="sx-play__bar">
 			<label class="sx-play__pick">
 				<span>Example</span>
 				<select data-examples>
 					<option value="" hidden>Your code</option>
-					{picks.map(({ name, label }) => <option value={name}>{label}</option>)}
+					{groups.map(({ label, picks }) => (
+						<optgroup label={label}>
+							{picks.map(({ name, label }) => <option value={name}>{label}</option>)}
+						</optgroup>
+					))}
 				</select>
 			</label>
 			<button type="button" class="sx-play__button sx-play__button--main" data-share>Share</button>
 		</div>
-		<p class="sx-play__notice" data-notice hidden></p>
+		<p class="sx-play__notice" role="status" data-notice hidden>
+			<span data-notice-text></span>
+			<button type="button" class="sx-play__line" data-last hidden>Open it</button>
+		</p>
 		<div class="sx-play__editor" data-editor></div>
 		<div class="sx-play__status" data-status role="status" data-state="busy">
 			<button type="button" class="sx-play__line" data-line hidden></button>
@@ -58,11 +81,16 @@ const picks = [
 		</div>
 	</section>
 </div>
+	<section class="sx-play__native" aria-label="On a phone" data-native hidden>
+		<h2>On a phone</h2>
+		<ul data-native-list></ul>
+	</section>
+</div>
 
 <script>
 	import { createEditor } from "../playground/editor.ts";
 	import { examples } from "../playground/examples.ts";
-	import { hashOf, LinkError, readHash } from "../playground/link.ts";
+	import { hashOf, isTooLong, LIMIT, LinkError, readHash } from "../playground/link.ts";
 
 	const root = document.querySelector<HTMLElement>(".sx-play")!;
 	const find = <T extends HTMLElement>(name: string) => root.querySelector<T>(`[data-${name}]`)!;
@@ -74,6 +102,30 @@ const picks = [
 	const status = find("status");
 	const line = find<HTMLButtonElement>("line");
 	const message = find("message");
+	const last = find<HTMLButtonElement>("last");
+	const native = find("native");
+	const nativeList = find("native-list");
+
+	// --- What this browser keeps, so that code is not lost. None of it reaches the frame. ---
+	/** The code of each step of the history, by its id, as an address can be late or too short for it. */
+	const STEP = "sveltynx:playground:";
+	/** The last code that was typed here, for the next visit. */
+	const LAST = "sveltynx:playground:last";
+	/** The code that was started and has not shown yet that it lets the page go on. */
+	const TRYING = "sveltynx:playground:trying";
+	/** A browser can refuse to keep things, or be full. */
+	const keepIn = (store: "sessionStorage" | "localStorage", key: string, value: string) => {
+		try {
+			window[store].setItem(key, value);
+		} catch {}
+	};
+	const keptIn = (store: "sessionStorage" | "localStorage", key: string) => {
+		try {
+			return window[store].getItem(key) ?? undefined;
+		} catch {
+			return undefined;
+		}
+	};
 
 	// --- What the frame says. All of it is text from code that can be anybody's. ---
 	type Problem = { kind: "compile" | "runtime"; message: string; line?: number; column?: number };
@@ -99,8 +151,13 @@ const picks = [
 	let isReady = false;
 	/** After an error in running code, or no answer, the next code gets a new frame. */
 	let isSpoiled = false;
-	/** When the code was sent that has not answered yet, or 0. */
-	let askedAt = 0;
+	/** The code did not let the frame go on for a while. */
+	let isStuck = false;
+	/** The code stopped this whole page the last time, so it does not start by itself. */
+	let isHeld = false;
+	/** When the frame last said that it is there. */
+	let aliveAt = 0;
+	let beats = 0;
 	let patience = 0;
 	let starting = 0;
 
@@ -108,8 +165,10 @@ const picks = [
 	const send = (data: unknown) => frame.contentWindow?.postMessage(data, "*");
 
 	function restart() {
+		const wasStuck = isStuck;
 		isReady = false;
 		isSpoiled = false;
+		isStuck = false;
 		say("busy", "Loading…");
 		// Another frame, not another address for this one: that would be a step in the history.
 		const next = frame.cloneNode() as HTMLIFrameElement;
@@ -119,43 +178,100 @@ const picks = [
 		// Code with a loop that does not end keeps its process busy, and the new frame would share it.
 		// The browser stops a process without frames, for which it needs a moment.
 		clearTimeout(starting);
-		starting = window.setTimeout(() => phone.append(next), askedAt ? 500 : 0);
-		askedAt = 0;
-		waitFor("The result did not load. Restart tries again.");
-	}
-	function waitFor(text: string) {
+		starting = window.setTimeout(() => phone.append(next), wasStuck ? 500 : 0);
 		clearTimeout(patience);
 		patience = window.setTimeout(() => {
-			isSpoiled = true;
-			say("wrong", text);
-		}, 15_000);
+			say("busy", "Still loading. The connection may be slow. Your code is safe here.");
+		}, 10_000);
 	}
+
+	const LOOP =
+		"The code does not answer. It may have a loop that does not end. Change it, or press Restart.";
+	const HELD =
+		"This code stopped the page the last time, so it did not start. It may have a loop that does not end. Change it, or press Restart.";
+
+	// The frame says every second that it is there. One that is busy cannot. A slow connection does not
+	// matter here, and a page in the background does not count.
+	setInterval(() => {
+		if (!isReady || isStuck || document.hidden || Date.now() - aliveAt < 6000) return;
+		isStuck = true;
+		say("wrong", LOOP);
+	}, 1000);
+	document.addEventListener("visibilitychange", () => (aliveAt = Date.now()));
+
 	function run() {
-		// Other code was typed while the last one keeps the frame busy.
-		const isBusy = askedAt > 0 && Date.now() - askedAt > 5000;
-		if (isSpoiled || isBusy) return restart();
+		if (isHeld) return say("wrong", HELD);
+		if (isSpoiled || isStuck) return restart();
 		if (!isReady) return;
-		askedAt ||= Date.now();
+		// In some browsers the frame shares this page's thread, so a loop stops this page too. Then the
+		// next visit finds this, and does not run the code again.
+		keepIn("sessionStorage", TRYING, editor.code);
+		beats = 0;
+		aliveAt = Date.now();
 		send({ type: "sveltynx:code", code: editor.code });
-		waitFor("The code does not answer. It may have a loop that does not end.");
+	}
+	const letGo = () => {
+		try {
+			sessionStorage.removeItem(TRYING);
+		} catch {}
+	};
+	// Not when the code kept the page from hearing the frame: then it is the loop that is left.
+	addEventListener("pagehide", () => {
+		if (Date.now() - aliveAt < 3000) letGo();
+	});
+
+	/** What the frame says about a phone. Like all it says, it is text that can be anybody's. */
+	function showNative(notes: unknown) {
+		const { problems, differences } = (notes ?? {}) as { problems?: unknown; differences?: unknown };
+		const items: HTMLElement[] = [];
+		for (const one of Array.isArray(problems) ? problems.slice(0, 20) : []) {
+			const item = document.createElement("li");
+			item.className = "sx-play__problem";
+			const at = whole(one?.line);
+			if (at) {
+				const button = document.createElement("button");
+				button.type = "button";
+				button.className = "sx-play__line";
+				button.textContent = `Line ${at}`;
+				button.addEventListener("click", () => editor.goTo(at));
+				item.append(button, " ");
+			}
+			item.append(String(one?.message).slice(0, 300));
+			items.push(item);
+		}
+		for (const one of Array.isArray(differences) ? differences.slice(0, 20) : []) {
+			const item = document.createElement("li");
+			item.textContent = String(one).slice(0, 300);
+			items.push(item);
+		}
+		nativeList.replaceChildren(...items);
+		native.hidden = !items.length;
 	}
 
 	addEventListener("message", (event) => {
 		if (event.source !== frame.contentWindow || event.origin !== "null") return;
 		const { data } = event;
+		if (data?.type === "sveltynx:alive") {
+			aliveAt = Date.now();
+			if (++beats === 2) letGo();
+			// It was slow, and it did end.
+			if (isStuck) {
+				isStuck = false;
+				if (!isSpoiled) say("ok", "Running");
+			}
+		}
 		if (data?.type === "sveltynx:ready") {
+			clearTimeout(patience);
 			isReady = true;
+			aliveAt = Date.now();
 			showScheme();
 			run();
 		}
 		if (data?.type === "sveltynx:ran") {
-			clearTimeout(patience);
-			askedAt = 0;
 			say("ok", "Running");
+			showNative(data.notes);
 		}
 		if (data?.type === "sveltynx:problem") {
-			clearTimeout(patience);
-			askedAt = 0;
 			if (data.kind !== "compile") isSpoiled = true;
 			say("wrong", String(data.message), {
 				kind: data.kind,
@@ -165,7 +281,10 @@ const picks = [
 			});
 		}
 	});
-	find("restart").addEventListener("click", restart);
+	find("restart").addEventListener("click", () => {
+		isHeld = false;
+		restart();
+	});
 
 	const schemes = [...root.querySelectorAll<HTMLElement>("[data-scheme]")];
 	function showScheme() {
@@ -193,6 +312,14 @@ const picks = [
 	const editor = createEditor(find("editor"), () => {
 		pick.value = "";
 		notice.hidden = true;
+		isHeld = false;
+		// At once, as the address comes later: it is packed first.
+		if (!history.state?.mine) {
+			const id = Math.random().toString(36).slice(2);
+			history.replaceState({ mine: true, id }, "");
+		}
+		keepIn("sessionStorage", STEP + history.state.id, editor.code);
+		keepIn("localStorage", LAST, editor.code);
 		clearTimeout(timer);
 		timer = window.setTimeout(() => {
 			run();
@@ -201,58 +328,92 @@ const picks = [
 	});
 
 	/** Puts the code in the address, so a reload has it. `mine` tells it from the link of someone else. */
-	async function keep() {
+	async function keep(): Promise<boolean> {
 		const { code } = editor;
-		const hash = await hashOf(code);
-		if (code === editor.code) history.replaceState({ mine: true }, "", hash);
+		const { state } = history;
+		// A link that nobody can open is worse than none. The code itself stays here.
+		const hash = isTooLong(code) ? location.pathname : await hashOf(code);
+		if (code !== editor.code || state?.id !== history.state?.id) return false;
+		history.replaceState({ ...state, mine: true }, "", hash);
+		return hash !== location.pathname;
 	}
 
-	function tell(text: string) {
-		notice.textContent = text;
+	function tell(text: string, offersLast = false) {
+		find("notice-text").textContent = text;
+		last.hidden = !offersLast;
 		notice.hidden = false;
+	}
+
+	function show(code: string) {
+		editor.code = code;
+		isHeld = keptIn("sessionStorage", TRYING) === code;
+		letGo();
+		run();
 	}
 
 	async function open() {
 		clearTimeout(timer);
 		notice.hidden = true;
-		let name = "home";
+		let name = "birds";
+		const { mine, id } = history.state ?? {};
+		const step = mine && id ? keptIn("sessionStorage", STEP + id) : undefined;
+		if (step !== undefined) {
+			pick.value = "";
+			return show(step);
+		}
 		try {
 			const asked = await readHash(location.hash);
 			if (asked.code !== undefined) {
-				if (!history.state?.mine) {
+				if (!mine) {
 					tell("This code came with a link. It runs in a closed frame. Do not type passwords into it.");
 				}
 				pick.value = "";
-				editor.code = asked.code;
-				run();
-				return;
+				return show(asked.code);
 			}
 			if (asked.demo && examples.has(asked.demo)) name = asked.demo;
 			else if (asked.demo) tell("There is no such example. This is the first one.");
+			else if (keptIn("localStorage", LAST)?.trim()) tell("The last code you wrote here is kept.", true);
 		} catch (error) {
 			if (!(error instanceof LinkError)) throw error;
 			tell(`${error.message} This is an example.`);
 		}
 		pick.value = name;
 		if (pick.selectedIndex < 0) pick.value = "";
-		editor.code = examples.get(name)!;
-		run();
+		show(examples.get(name)!);
 	}
 	pick.addEventListener("change", () => {
 		// A new step in the history, so Back has the code that was here.
 		history.pushState(null, "", `#demo=${pick.value}`);
 		void open();
 	});
+	last.addEventListener("click", () => {
+		const id = Math.random().toString(36).slice(2);
+		const code = keptIn("localStorage", LAST) ?? "";
+		keepIn("sessionStorage", STEP + id, code);
+		history.pushState({ mine: true, id }, "");
+		void open();
+		void hashOf(code).then(keep);
+	});
 	addEventListener("popstate", () => void open());
 
 	share.addEventListener("click", async () => {
+		if (isTooLong(editor.code)) {
+			const size = Math.ceil(new Blob([editor.code]).size / 1000);
+			tell(
+				`This code has ${size} kB, and a link holds ${LIMIT / 1000} kB. Copy the code and send it as a file.`,
+			);
+			return;
+		}
 		// An example has a short address already.
 		if (!location.hash.startsWith("#demo=") || pick.value === "") await keep();
 		try {
 			await navigator.clipboard.writeText(location.href);
 			share.textContent = "Link copied";
+			if (location.href.length > 8000) {
+				tell("The link is copied. It is long, and some apps cut long links off. Try it before you count on it.");
+			}
 		} catch {
-			share.textContent = "Copy the address";
+			tell("The browser did not let this page copy. The link is the address of this page: copy it there.");
 		}
 		setTimeout(() => (share.textContent = "Share"), 2000);
 	});
@@ -287,10 +448,12 @@ const picks = [
 		--sx-code-selection: rgba(249, 115, 22, 0.3);
 		--sx-code-wrong: rgba(248, 81, 73, 0.16);
 		--sx-code-wrong-line: #f85149;
+		margin-top: var(--sx-space-4);
+	}
+	.sx-play__sides {
 		display: grid;
 		grid-template-columns: minmax(0, 1fr);
 		gap: var(--sx-space-4);
-		margin-top: var(--sx-space-4);
 	}
 	:root[data-theme="light"] .sx-play {
 		--sx-code-text: #1f2328;
@@ -316,12 +479,12 @@ const picks = [
 		overflow: hidden;
 	}
 	.sx-play__editor {
-		height: min(26rem, 60vh);
+		height: min(24rem, 50vh);
 		min-height: 0;
 		background: var(--sx-code-bg);
 	}
 	@media (min-width: 60rem) {
-		.sx-play {
+		.sx-play__sides {
 			grid-template-columns: minmax(0, 1fr) 27rem;
 			height: clamp(34rem, calc(100vh - var(--sl-nav-height) - 10rem), 58rem);
 		}
@@ -483,7 +646,40 @@ const picks = [
 	@media (max-width: 59.99rem) {
 		.sx-play__phone {
 			flex: none;
-			height: 40rem;
+			height: min(38rem, 80vh);
+		}
+	}
+	.sx-play__native {
+		margin-top: var(--sx-space-4);
+		padding: var(--sx-space-3) var(--sx-space-4);
+		border: 1px solid var(--sx-border);
+		border-radius: var(--sx-radius-xl);
+		background: var(--sx-card);
+		color: var(--sx-muted-fg);
+		font-size: var(--sl-text-sm);
+		line-height: 1.6;
+	}
+	.sx-play__native[hidden] {
+		display: none;
+	}
+	.sx-play__native h2 {
+		margin: 0 0 var(--sx-space-1);
+		color: var(--sx-fg);
+		font-size: var(--sl-text-base);
+		font-weight: 650;
+	}
+	.sx-play__native ul {
+		margin: 0;
+		padding-inline-start: 1.1rem;
+	}
+	.sx-play__problem {
+		color: var(--sx-fg);
+	}
+	/* iOS zooms into a field with smaller text, and does not zoom out. */
+	@media (pointer: coarse) {
+		.sx-play select,
+		.sx-play .cm-scroller {
+			font-size: 1rem !important;
 		}
 	}
 	.sx-play__note {

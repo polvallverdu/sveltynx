@@ -19,11 +19,23 @@ Write a screen and see it run. This is the **website build** of your code, in yo
 
 ## What works here
 
-- Svelte 5, with TypeScript, in one file: a page or a layout. Your own files cannot be imported.
+- Svelte 5, with TypeScript: a page or a layout. Your own files cannot be imported.
+- Several pages in one text. Start each with a line that says where the file is, such as `<!-- src/routes/books/[id]/+page.svelte -->`. Links, `goto`, `history.back()` and `page.params` then work between them. `src/routes/+layout.svelte` goes around all of them. `load` does not run here.
 - `<view>`, `<text>` and the other [elements](/reference/elements/), and [`sveltynx/device`](/reference/device/).
 - The components of `@sveltynx/kit`, and the ones [`sveltynx add`](/components/sveltynx-add/) copies, as `#lib/components/ui/Button.svelte`.
 - Every Tailwind class of an app. The playground runs Tailwind on your code.
-- Links and `goto` only say where they lead, as there is one page.
+- With one page, links and `goto` only say where they lead.
+
+## What is only on a phone
+
+The box **On a phone** under the result reads your code. It says what a phone does in its own way, and what works here and not there, such as a `<div>`, text outside of a `<text>`, or `onclick`. It finds the usual mistakes, not all of them.
+
+These you see only in the app:
+
+- The system's own buttons, switches, sliders, dialogs and keyboard, and the tab bar of iOS.
+- The system's animation between screens, and its back gesture.
+- `List` using its rows again, and how fast anything is.
+- Vibration, the camera, notifications and most other native modules.
 
 ## Native modules
 
@@ -33,9 +45,15 @@ The others need an app. The playground says so when you import one. See [Native 
 
 ## Sharing
 
-**Share** copies the address of this page. Your code is in the address, after the `#`. A browser does not send that part to a server, so nothing is stored anywhere. A link you shared keeps the code it had, also when you go on editing.
+**Share** copies the address of this page. Your code is in the address, after the `#`. A browser does not send that part to a server. A link holds up to 200 kB of code. A link you shared keeps the code it had, also when you go on editing.
 
 Code from a link runs in a closed frame. It cannot read this page, its address or anything the site keeps. It can still show what it likes and use the network, so do not type a password into the code of a person you do not know.
+
+## Your code is kept
+
+What you type stays in this browser: after a reload, after **Back**, and for your next visit. Choosing an example does not delete it. An error keeps the last result that worked on the screen where it can, and never changes your code.
+
+In the editor, **Escape** and then **Tab** moves on to the next button. **Tab** alone writes a tab.
 
 ## See it on a phone
 
