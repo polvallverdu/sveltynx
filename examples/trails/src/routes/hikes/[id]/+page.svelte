@@ -53,7 +53,7 @@
 				onblur={rename}
 				onconfirm={rename}
 				aria-label="Title"
-				class="h-12 font-sign text-[34px] text-foreground"
+				class="h-12 font-sign text-[8.3vw] text-foreground sm:text-[34px]"
 			/>
 		{/snippet}
 		<view class="flex flex-row px-5 lg:px-10">

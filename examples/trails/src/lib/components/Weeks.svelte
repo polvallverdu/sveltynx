@@ -10,7 +10,7 @@
 </script>
 
 <view class="flex flex-col items-end justify-between {className}" aria-hidden="true">
-	<text class="text-base text-muted-foreground">Last {weeks.length} weeks</text>
+	<text class="text-right text-base text-muted-foreground">Last {weeks.length} weeks</text>
 	<view class="flex flex-row items-end gap-1.5">
 		{#each weeks as meters, week (week)}
 			<view
