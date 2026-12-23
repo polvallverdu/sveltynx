@@ -64,7 +64,7 @@ The camera is off when `active` is `false`, when the page is gone or covered by 
 
 ## Permission
 
-`requestCameraPermissionsAsync()` asks the user and `getCameraPermissionsAsync()` only looks. Both give `granted`, `status` and `canAskAgain`. After a second "no" on Android, and after the first on iOS, the phone does not ask again: `canAskAgain` is `false`, and only the phone's settings can change it. The view notices when the user comes back from them.
+`requestCameraPermissionsAsync()` asks the user and `getCameraPermissionsAsync()` only looks. Both give `granted`, `status` and `canAskAgain`. After a second "no" on Android, and after the first on iOS, the phone does not ask again: `canAskAgain` is `false`, and only the phone's settings can change it. [`openSettings()`](/reference/device/#opensettings) opens them. The view notices when the user comes back from them.
 
 The question on iOS says "uses the camera for what you point it at". Your own text goes in `sveltynx.config.js`:
 

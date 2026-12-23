@@ -4,7 +4,7 @@ description: The phone's screen, colors and edges, and a way to open other apps.
 ---
 
 ```ts
-import { device, openUrl, theme } from 'sveltynx/device';
+import { device, openSettings, openUrl, theme } from 'sveltynx/device';
 
 device.platform; // "android", "ios" or "web"
 device.safeArea.top; // pixels under the status bar
@@ -12,6 +12,7 @@ device.keyboard; // whether the keyboard is open
 theme.current; // "light" or "dark"
 theme.choice = 'dark'; // or "light", or "system". It is remembered
 openUrl('mailto:hi@example.com');
+openSettings(); // this app's page in the phone's settings
 ```
 
 The same import works on the phone and on the website. Reading `safeArea`, `keyboard`, `theme.current` and `theme.choice` in a component or an `$effect` updates it when they change.
@@ -38,3 +39,21 @@ On the website `choice` is kept in `localStorage` under `sveltynx:color-scheme`,
 ## `openUrl(url)`
 
 Opens an address in the app that handles it, such as the browser or the mail app. It returns a promise of a `boolean`. On the website it opens a new tab.
+
+## `openSettings()`
+
+Opens this app's page in the phone's settings. After the user refused a permission for good (`canAskAgain` is `false`), only that page can give it. It returns a promise of a `boolean` that waits until the user is back in the app: `true` then, and `false` if the settings did not open. So the page can go on without a restart:
+
+```ts
+import { requestCameraPermissionsAsync } from '@sveltynx/camera';
+import { openSettings } from 'sveltynx/device';
+
+let { granted, canAskAgain } = await requestCameraPermissionsAsync();
+if (!granted && !canAskAgain && (await openSettings())) {
+	({ granted } = await requestCameraPermissionsAsync());
+}
+```
+
+Tell the user first why the app needs it, with a button that opens the settings. iOS can end the app when the user changes a permission there, so save what they were doing.
+
+On the website it does nothing and gives `false`, as a page cannot open the browser's settings.

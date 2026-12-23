@@ -141,6 +141,8 @@ Build the app again after changing it. Without it, a recorder throws an error th
 {#if recorder.uri}<text>Saved at {recorder.uri}</text>{/if}
 ```
 
+If the user refused for good, `canAskAgain` is `false`. Then offer [`openSettings()`](/reference/device/#opensettings), which opens the app's page in the phone's settings.
+
 `isRecording`, `currentTime`, `metering` and `uri` change by themselves. While a page shows them, the phone sends them 10 times a second, so a level meter moves smoothly. `metering` is the loudness in decibels, from -160 (silence) to 0, and only with `isMeteringEnabled`.
 
 `recordForDuration(seconds)` stops by itself. `pause()` and `record()` go on in the same file. `stop()` resolves when the file is complete, and `uri` then names it: a file in the app's cache on a phone, and a `blob:` address in a browser. A player plays it as it is.

@@ -103,6 +103,7 @@ await Location.startLocationUpdatesAsync('track', {
 });
 ```
 
+- After a permission was refused for good, `canAskAgain` is `false`, and [`openSettings()`](/reference/device/#opensettings) opens the page where the user can give it.
 - `requestBackgroundPermissionsAsync`, the "always" of the settings, is not needed for updates that start while the app is open: on Android with `foregroundService`, and on iOS. Set `isAndroidForegroundServiceEnabled` in place of `isAndroidBackgroundLocationEnabled` then, and the stores ask less.
 - On Android, without `foregroundService`, the phone gives a closed app a few positions an hour. With it, the app shows a notification and gets them as often as it asked. A reboot starts the updates again.
 - On iOS, positions come while the app is in the background. After the user swiped it away, only a big move (about 500 m) wakes it.

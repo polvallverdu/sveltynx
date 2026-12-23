@@ -3,7 +3,10 @@ package dev.sveltynx
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
+import android.provider.Settings
 import androidx.core.content.edit
+import androidx.lifecycle.DefaultLifecycleObserver
+import androidx.lifecycle.LifecycleOwner
 import com.lynx.jsbridge.LynxMethod
 import com.lynx.jsbridge.LynxModule
 import com.lynx.react.bridge.Callback
@@ -49,6 +52,29 @@ class SveltynxModule(context: Context) : LynxModule(context) {
 			)
 		}
 		done.invoke(opened.isSuccess)
+	}
+
+	/** This app's page in the settings. It answers when the user is back, so the page can look again. */
+	@LynxMethod
+	fun openSettings(done: Callback) {
+		val activity = activity ?: return done.invoke(false)
+		activity.runOnUiThread {
+			val page = Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", activity.packageName, null))
+			if (runCatching { activity.startActivity(page) }.isFailure) return@runOnUiThread done.invoke(false)
+			var left = false
+			activity.lifecycle.addObserver(object : DefaultLifecycleObserver {
+				override fun onPause(owner: LifecycleOwner) {
+					left = true
+				}
+
+				// A new observer hears at once of the state that the app is in.
+				override fun onResume(owner: LifecycleOwner) {
+					if (!left) return
+					owner.lifecycle.removeObserver(this)
+					done.invoke(true)
+				}
+			})
+		}
 	}
 
 	companion object {

@@ -104,7 +104,7 @@ import { requestPermissionsAsync } from '@sveltynx/maps';
 const { granted } = await requestPermissionsAsync();
 ```
 
-and `properties={{ isMyLocationEnabled: granted }}` shows the dot. Apps without `userLocation` never ask.
+and `properties={{ isMyLocationEnabled: granted }}` shows the dot. Apps without `userLocation` never ask. If the user refused for good, [`openSettings()`](/reference/device/#opensettings) opens the settings.
 
 ## Scrolling a page with a map
 

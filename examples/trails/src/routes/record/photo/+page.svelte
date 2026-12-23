@@ -2,18 +2,26 @@
 	import { CameraView, requestCameraPermissionsAsync } from '@sveltynx/camera';
 	import { alert } from '@sveltynx/dialogs';
 	import BackButton from '#lib/components/BackButton.svelte';
+	import Sign from '#lib/components/Sign.svelte';
 	import StatusBar from '#lib/components/StatusBar.svelte';
 	import { recorder } from '#lib/recorder.svelte.ts';
 	import { onMount } from 'svelte';
+	import { device, openSettings } from 'sveltynx/device';
 
 	let camera = $state<ReturnType<typeof CameraView>>();
 	let allowed = $state<boolean>();
 	let isReady = $state(false);
 	let problem = $state('');
 
-	onMount(async () => {
+	async function ask() {
 		allowed = (await requestCameraPermissionsAsync()).granted;
-	});
+	}
+	onMount(ask);
+
+	/** The phone may not ask again, and the settings always can. */
+	async function allow() {
+		if (await openSettings()) await ask();
+	}
 
 	async function take() {
 		if (!camera || !isReady) return;
@@ -42,8 +50,13 @@
 		/>
 	{/if}
 	{#if allowed === false || problem}
-		<view class="absolute bottom-0 left-0 right-0 top-0 flex flex-col items-center justify-center px-10">
-			<text class="text-center text-lg text-white">{problem || 'Allow the camera in the settings to take photos of your hike.'}</text>
+		<view class="absolute bottom-0 left-0 right-0 top-0 flex flex-col items-center justify-center gap-6 px-10">
+			<text class="text-center text-lg text-white">{problem || 'Allow the camera to take photos of your hike.'}</text>
+			{#if !problem && device.platform !== 'web'}
+				<button class="active:opacity-80" ontap={allow}>
+					<Sign class="h-14"><text class="font-sign text-2xl text-primary-foreground">Open settings</text></Sign>
+				</button>
+			{/if}
 		</view>
 	{/if}
 	<StatusBar />
