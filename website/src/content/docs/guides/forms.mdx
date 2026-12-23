@@ -118,6 +118,17 @@ export const actions = {
 - `redirect(303, '/')` in an action opens that screen. The notes example does this after it saves a note, and shows a toast when `result.type === 'redirect'`.
 - A returned value, such as `{ sent: true }`, is `form` and has `result.type === 'success'`.
 
+## The on-screen keyboard
+
+There is nothing to set. While the keyboard is open the page ends above it, and it follows the keyboard on every frame as it comes and goes:
+
+- What is at the end of the page, such as a field to write a message or a button to send, stays on top of the keyboard. So does a [`Sheet`](/components/sheet/).
+- The field that has the focus stays in sight, if it is in a `<scroll-view>`. Put a form in one.
+- A `<scroll-view>` that shows its end, such as a chat, keeps showing it.
+- The keyboard takes the place of the tab bar.
+
+`device.keyboard` from [`sveltynx/device`](/reference/device/) says whether it is open.
+
 ## The enter key
 
 In a field, `onconfirm` fires on the keyboard's enter key. See [Elements and events](/guides/elements-and-events/#events).

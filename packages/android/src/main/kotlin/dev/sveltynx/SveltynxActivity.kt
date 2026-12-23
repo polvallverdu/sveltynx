@@ -18,7 +18,6 @@ import androidx.activity.enableEdgeToEdge
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
-import androidx.core.view.updatePadding
 import androidx.fragment.app.FragmentActivity
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.withStarted
@@ -59,8 +58,8 @@ open class SveltynxActivity : FragmentActivity() {
 	internal var updates: Updates? = null
 		private set
 	private var isLooking = false
-	private var insets = mapOf("top" to 0, "right" to 0, "bottom" to 0, "left" to 0)
-	private var keyboardOpen = false
+	private var insets = mapOf("top" to 0, "right" to 0, "left" to 0)
+	private lateinit var keyboard: Keyboard
 	private var ready = false
 	private var link: String? = null
 	private var loading: Job? = null
@@ -83,19 +82,16 @@ open class SveltynxActivity : FragmentActivity() {
 		}
 		setContentView(root)
 
+		keyboard = Keyboard(root, { view }) { view?.updateGlobalProps(props()) }
 		ViewCompat.setOnApplyWindowInsetsListener(root) { _, all ->
 			val bars = all.getInsets(
 				WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout(),
 			)
-			val keyboard = all.getInsets(WindowInsetsCompat.Type.ime()).bottom
-			// The page gets shorter above the keyboard, so what is at its bottom stays in sight.
-			root.updatePadding(bottom = keyboard)
-			keyboardOpen = keyboard > 0
+			keyboard.apply(all, bars.bottom)
 			val density = resources.displayMetrics.density
 			insets = mapOf(
 				"top" to (bars.top / density).toInt(),
 				"right" to (bars.right / density).toInt(),
-				"bottom" to if (keyboard > 0) 0 else (bars.bottom / density).toInt(),
 				"left" to (bars.left / density).toInt(),
 			)
 			updateProps()
@@ -239,8 +235,8 @@ open class SveltynxActivity : FragmentActivity() {
 	private fun props(): Map<String, Any?> = mapOf(
 		"platform" to "android",
 		"locale" to resources.configuration.locales[0].toLanguageTag(),
-		"safeArea" to insets,
-		"keyboard" to keyboardOpen,
+		"safeArea" to insets + ("bottom" to (keyboard.bottom / resources.displayMetrics.density).toInt()),
+		"keyboard" to keyboard.isOpen,
 		"colorSchemeChoice" to colorSchemeChoice,
 		"colorScheme" to if (isDark) "dark" else "light",
 	)
