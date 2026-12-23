@@ -11,7 +11,7 @@ final class Screen: LynxUI<UIView> {
 	let controller: ScreenController
 	/// Whether Lynx finds this screen under a finger.
 	var takesTouches = true
-	private var isLeaving = false
+	fileprivate private(set) var isLeaving = false
 	private var removed: [(child: LynxUI<UIView>, index: Int)] = []
 
 	override init(view: UIView?) {
@@ -39,6 +39,11 @@ final class Screen: LynxUI<UIView> {
 			removed.append((child, index))
 		}
 		super.willRemove(child)
+	}
+
+	override func propsDidUpdate() {
+		super.propsDidUpdate()
+		controller.followBackground()
 	}
 
 	/// Keeps the outgoing screen whole while UIKit animates it.
@@ -75,33 +80,20 @@ final class ScreenController: UIViewController {
 		screen?.backgroundManager?.applyEffect(true)
 	}
 
-	/// What Lynx's background layer shows, if that is not see-through.
-	var background: UIColor? {
-		guard let color = screen?.backgroundManager?.backgroundColor, color.cgColor.alpha > 0 else { return nil }
-		return color
+	/// Lynx's background ends with the page. This one goes on under the keyboard, in the same color.
+	func followBackground() {
+		guard isViewLoaded, screen?.isLeaving == false else { return }
+		let isLonger = view.bounds.height > (screen?.view().bounds.height ?? 0) + 1
+		if isLonger { keepBackground() } else { view.backgroundColor = nil }
 	}
 
-	/// Paints the background on the view itself, for a screen that is leaving.
-	func keepBackground() { view.backgroundColor = background }
-
-	/// The screen that the user looks at. A tab has screens of its own, inside another one.
-	static func visible(in controller: UIViewController) -> ScreenController? {
-		for child in controller.children.reversed() {
-			let top = (child as? UINavigationController)?.topViewController ?? child
-			guard top.viewIfLoaded?.isOnScreen == true else { continue }
-			if let screen = visible(in: top) ?? (top as? ScreenController) { return screen }
-		}
-		return nil
+	/// Paints what Lynx's background layer shows, for a screen that is leaving.
+	func keepBackground() {
+		view.backgroundColor = screen?.backgroundManager?.backgroundColor
 	}
 }
 
 extension UIView {
-	/// Whether it is in a window, and nothing around it is hidden.
-	fileprivate var isOnScreen: Bool {
-		guard window != nil else { return false }
-		return sequence(first: self, next: \.superview).allSatisfy { !$0.isHidden && $0.alpha > 0 }
-	}
-
 	/// The controller that shows this view, for another one that goes inside.
 	var nearestController: UIViewController? {
 		var responder: UIResponder? = self
@@ -125,6 +117,11 @@ final class StackView: UIView {
 	override func didMoveToWindow() {
 		super.didMoveToWindow()
 		stack?.windowChanged()
+	}
+
+	override func layoutSubviews() {
+		super.layoutSubviews()
+		stack?.fill()
 	}
 }
 
@@ -171,6 +168,16 @@ final class ScreenStack: LynxUI<StackView>, UINavigationControllerDelegate, UIGe
 			navigation.willMove(toParent: nil)
 			navigation.removeFromParent()
 		}
+	}
+
+	/// The screens go on under the keyboard, though their content ends above it.
+	fileprivate func fill() {
+		var frame = view().bounds
+		frame.size.height += view().keyboardBelow
+		guard navigation.view.frame != frame else { return }
+		navigation.view.frame = frame
+		navigation.view.layoutIfNeeded()
+		for case let screen as ScreenController in navigation.viewControllers { screen.followBackground() }
 	}
 
 	// MARK: Svelte's side

@@ -21,7 +21,7 @@ open class SveltynxViewController: UIViewController {
 	#if DEBUG
 	private(set) var devClient: DevClient?
 	#endif
-	private var keyboardHeight: CGFloat = 0
+	private(set) var keyboardHeight: CGFloat = 0
 	private var laidOut = CGSize.zero
 	private var ready = false
 	private let updates = Updates.shared
@@ -251,8 +251,8 @@ open class SveltynxViewController: UIViewController {
 			? 0 : max(0, view.bounds.maxY - view.convert(end, from: nil).minY)
 		guard overlap != keyboardHeight else { return }
 		keyboardHeight = overlap
-		// The keyboard is see-through, and the page ends above it. The splash screen's color is behind both.
-		if overlap > 0 { view.backgroundColor = ScreenController.visible(in: self)?.background ?? .systemBackground }
+		// The splash screen's color is behind the page, and the keyboard is see-through.
+		if overlap > 0 { view.backgroundColor = .systemBackground }
 		// The page gets shorter above the keyboard, so what is at its bottom stays in sight.
 		layoutLynx(force: false)
 		updateProps()
