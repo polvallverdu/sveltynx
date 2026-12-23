@@ -155,7 +155,17 @@ extension ScreenController {
 	}
 
 	/// The stack has one bar, and each screen a color for its buttons.
-	func tintBar() { navigationController?.navigationBar.tintColor = barTint }
+	func tintBar() {
+		guard let navigation = navigationController else { return }
+		navigation.navigationBar.tintColor = barTint
+		// The button back belongs to the screen it leads to. On iOS 26 its glass has a color of its own.
+		guard #available(iOS 26, *), let index = navigation.viewControllers.firstIndex(of: self), index > 0 else { return }
+		let previous = navigation.viewControllers[index - 1].navigationItem
+		guard previous.backBarButtonItem?.tintColor != barTint else { return }
+		let back = UIBarButtonItem(title: previous.title, style: .plain, target: nil, action: nil)
+		back.tintColor = barTint
+		previous.backBarButtonItem = barTint == nil ? nil : back
+	}
 
 	/// The bar blurs and fades what scrolls behind it, which UIKit does for a scroll view it knows of.
 	func followScroll() {
@@ -178,7 +188,13 @@ extension ScreenController {
 				titleScroll = scroll
 				scroll.contentInsetAdjustmentBehavior = .always
 				scroll.alwaysBounceVertical = true
-				if scroll.contentOffset.y <= 0 { scroll.contentOffset.y = -scroll.adjustedContentInset.top }
+				setContentScrollView(scroll, for: .top)
+				if scroll.contentOffset.y <= 0 {
+					// The title is small until the page is pulled down that far.
+					scroll.contentOffset.y = -scroll.adjustedContentInset.top - 60
+					navigationController?.view.layoutIfNeeded()
+					scroll.contentOffset.y = -scroll.adjustedContentInset.top
+				}
 			}
 			// The page keeps the home indicator free by itself.
 			if let titleScroll { titleScroll.contentInset.bottom = -titleScroll.safeAreaInsets.bottom }
