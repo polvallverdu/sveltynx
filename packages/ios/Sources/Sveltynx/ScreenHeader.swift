@@ -11,7 +11,9 @@ final class ScreenHeader: LynxUI<UIView> {
 	override func createView() -> UIView? {
 		let view = HeaderAnchor()
 		view.isHidden = true
-		view.moved = { [weak self] in self?.apply() }
+		view.moved = { [weak self] in
+			if self?.view().window != nil { self?.apply() } else { DispatchQueue.main.async { self?.apply() } }
+		}
 		return view
 	}
 
@@ -37,9 +39,10 @@ final class ScreenHeader: LynxUI<UIView> {
 		context?.eventEmitter?.send(LynxDetailEvent(name: name, targetSign: sign, detail: detail))
 	}
 
-	private func apply() {
-		let inWindow = view().window != nil
-		let found = inWindow ? enclosingScreen() : nil
+	/// The stack calls this before it moves to the screen, so the bar comes along with it. A screen
+	/// under another one is in no window either, and keeps its bar for when the user comes back.
+	func apply() {
+		let found = enclosingScreen()
 		if let old = screen, old !== found {
 			old.controller.insetsChanged = nil
 			old.controller.setHeader(shown: false)

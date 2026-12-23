@@ -240,7 +240,14 @@ final class ScreenStack: LynxUI<StackView>, UINavigationControllerDelegate, UIGe
 		// Only a change of the top screen moves. When one below it goes, the top one stays as it is.
 		let animate = !shown.isEmpty && wanted.last !== shown.last
 		shown = wanted
+		if let top = wanted.last { header(in: top)?.apply() }
 		navigation.setViewControllers(wanted.map(\.controller), animated: animate)
+	}
+
+	private func header(in ui: LynxUI<UIView>) -> ScreenHeader? {
+		// A stack inside, as in tabs, has headers of its own.
+		if ui is ScreenStack { return nil }
+		return ui as? ScreenHeader ?? ui.children.lazy.compactMap { ($0 as? LynxUI<UIView>).flatMap(self.header) }.first
 	}
 
 	// MARK: The user's side
