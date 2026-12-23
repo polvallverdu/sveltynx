@@ -72,6 +72,12 @@ extension LynxUI {
 	func setDisabledAttribute(_ text: String?, reset: Bool) { semantics(of: self)?.isDisabledAttribute = !reset && text != "false" }
 }
 
+/// Lynx keeps `user-interaction-enabled` for its own events. UIKit's touches must pass as well, or a
+/// map under the element cannot be moved.
+private func letsTouchesThrough(_ semantics: Semantics, _ point: CGPoint) -> Bool {
+	semantics.ui.map { !$0.shouldHitTest(point, with: nil) } ?? false
+}
+
 private func semantics(of element: AnyObject) -> Semantics? { (element as? HasSemantics)?.semantics }
 
 /// The view of a `<view>`. Lynx's own is not public, so what it does with touches is here again.
@@ -88,7 +94,7 @@ final class SemanticBox: UIView, SemanticView {
 
 	/// What sticks out of a view can be touched too, if it is seen.
 	override func hitTest(_ point: CGPoint, with event: UIEvent?) -> UIView? {
-		guard isUserInteractionEnabled, !isHidden, alpha > 0.01 else { return nil }
+		guard isUserInteractionEnabled, !isHidden, alpha > 0.01, !letsTouchesThrough(semantics, point) else { return nil }
 		if !clipsToBounds, layer.mask == nil {
 			for view in subviews.reversed() {
 				if let found = view.hitTest(convert(point, to: view), with: event) { return found }
@@ -139,6 +145,10 @@ final class SemanticBox: UIView, SemanticView {
 /// The view of a `<text>`.
 final class SemanticText: LynxTextView, SemanticView {
 	fileprivate(set) var semantics = Semantics()
+
+	override func hitTest(_ point: CGPoint, with event: UIEvent?) -> UIView? {
+		letsTouchesThrough(semantics, point) ? nil : super.hitTest(point, with: event)
+	}
 
 	override func didMoveToWindow() {
 		super.didMoveToWindow()
