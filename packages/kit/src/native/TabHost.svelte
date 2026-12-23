@@ -32,7 +32,12 @@
 		{/each}
 	</view>
 	<!-- The keyboard takes its place. -->
-	{#if !device.keyboard}
+	{#if device.platform === 'android'}
+		<!-- `Keyboard.kt` looks for it, to let the keyboard come up over it. -->
+		<view id="sveltynx-tab-bar" flatten={false} style={device.keyboard ? 'height: 0; overflow: hidden; visibility: hidden' : undefined}>
+			{@render bar({ items, active: router.active.value, open })}
+		</view>
+	{:else if !device.keyboard}
 		{@render bar({ items, active: router.active.value, open })}
 	{/if}
 </view>

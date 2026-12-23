@@ -81,7 +81,7 @@ website has the one drawn here, and `native={false}` draws it on the phone too.
 
 	let open = $state<Item>();
 	const round = $derived(
-		`flex h-12 min-w-12 flex-row items-center justify-center rounded-full px-3 active:opacity-70 ${transparent ? 'plate border border-input bg-background' : ''}`
+		`flex h-12 min-w-12 flex-row items-center justify-center rounded-full px-3 active:opacity-70 ${transparent ? 'plate border border-input bg-secondary' : ''}`
 	);
 </script>
 
