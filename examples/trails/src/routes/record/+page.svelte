@@ -57,12 +57,12 @@
 
 {#snippet wide(label: string, act: () => unknown)}
 	<button class="flex-1 active:opacity-80" ontap={act}>
-		<Sign class="h-14"><text class="font-sign text-2xl text-primary-foreground">{label}</text></Sign>
+		<Sign class="h-14"><text class="font-sign text-[5.8vw] text-primary-foreground sm:text-2xl">{label}</text></Sign>
 	</button>
 {/snippet}
 {#snippet quiet(label: string, act: () => unknown)}
 	<button class="h-14 flex-1 items-center justify-center bg-secondary active:opacity-80" ontap={act}>
-		<text class="font-sign text-2xl text-secondary-foreground">{label}</text>
+		<text class="font-sign text-[5.8vw] text-secondary-foreground sm:text-2xl">{label}</text>
 	</button>
 {/snippet}
 
@@ -79,8 +79,9 @@
 		<StatusBar />
 		<BackButton class="absolute left-4 top-3" />
 		{#if recorder.simulated && recorder.status !== 'idle'}
-			<view class="absolute right-0 top-3 bg-foreground px-4 py-2" style="margin-top: var(--safe-top)">
-				<text class="font-strong text-base text-background">Simulated, 60 times as fast</text>
+			<!-- With large text it takes two lines, next to the way back. -->
+			<view class="absolute left-20 right-0 top-3 flex flex-row justify-end" style="margin-top: var(--safe-top)">
+				<text class="bg-foreground px-4 py-2 font-strong text-base text-background">Simulated, 60 times as fast</text>
 			</view>
 		{/if}
 		{#if recorder.here}
@@ -114,8 +115,8 @@
 			</view>
 		{:else}
 			<view class="flex flex-row items-baseline gap-2">
-				<text class="font-sign text-[88px] leading-none text-foreground">{far.value}</text>
-				<text class="font-sign text-4xl leading-none text-muted-foreground">{far.unit}</text>
+				<text class="font-sign whitespace-nowrap text-[21.4vw] leading-none sm:text-[88px] text-foreground">{far.value}</text>
+				<text class="font-sign whitespace-nowrap text-[8.8vw] leading-none sm:text-4xl text-muted-foreground">{far.unit}</text>
 			</view>
 			<view class="flex flex-row">
 				<Stat label="Walking" measure={{ value: clock(recorder.seconds), unit: '' }} class="flex-1" />

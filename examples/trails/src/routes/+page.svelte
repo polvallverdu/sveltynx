@@ -28,15 +28,15 @@
 	</view>
 	<scroll-view scroll-orientation="vertical" class="min-h-0 flex-1">
 		<view class="mx-auto flex w-full flex-col gap-7 pb-8 pt-4 lg:max-w-6xl lg:px-8">
-			<view class="flex flex-row justify-between px-5 lg:px-0">
-				<view class="flex flex-col">
+			<view class="flex flex-row justify-between gap-4 px-5 lg:px-0">
+				<view class="flex shrink-0 flex-col">
 					<text class="text-base text-muted-foreground">Last 7 days</text>
 					<view class="mt-1 flex flex-row items-baseline gap-1.5">
-						<text class="font-sign text-[64px] leading-none text-foreground">{thisWeek.value}</text>
-						<text class="font-sign text-[28px] leading-none text-foreground">{thisWeek.unit}</text>
+						<text class="font-sign whitespace-nowrap text-[15.6vw] leading-none sm:text-[64px] text-foreground">{thisWeek.value}</text>
+						<text class="font-sign whitespace-nowrap text-[6.8vw] leading-none sm:text-[28px] text-foreground">{thisWeek.unit}</text>
 					</view>
 				</view>
-				<Weeks {weeks} class="pb-2" />
+				<Weeks {weeks} class="min-w-0 pb-2" />
 			</view>
 			<view class="flex flex-col gap-8 lg:grid lg:grid-cols-2 lg:gap-x-8 lg:gap-y-12">
 				{#each data.hikes as hike (hike.id)}
