@@ -29,7 +29,8 @@
 		return () => void deactivateKeepAwake();
 	});
 
-	const round = 'flex h-14 flex-row items-center justify-center rounded-full border border-input bg-background active:opacity-80';
+	// In pixels: the map has the same height with large text.
+	const round = 'flex h-[56px] flex-row items-center justify-center rounded-full border border-input bg-background active:opacity-80';
 
 	const talk = () => (voice.isOn ? voice.stop() : voice.start());
 
@@ -83,16 +84,16 @@
 			</view>
 		{/if}
 		{#if recorder.here}
-			<view class="absolute right-4 flex flex-col items-end gap-3 {device.platform === 'ios' ? 'bottom-14' : 'bottom-4 lg:bottom-12'}">
-				<button class="{round} w-14 {voice.isOn ? 'w-32 gap-2' : ''}" aria-label={voice.isOn ? 'Stop the voice note' : 'Record a voice note'} ontap={talk}>
+			<view class="absolute right-4 flex flex-col items-end gap-[12px] {device.platform === 'ios' ? 'bottom-[calc(36px+1.25rem)]' : 'bottom-4 lg:bottom-12'}">
+				<button class="{round} w-[56px] {voice.isOn ? 'w-[128px] gap-2' : ''}" aria-label={voice.isOn ? 'Stop the voice note' : 'Record a voice note'} ontap={talk}>
 					{#if voice.isOn}
 						<view class="h-4 w-4 bg-destructive"></view>
-						<text class="font-sign text-2xl text-foreground">{clock(voice.seconds).slice(2)}</text>
+						<text class="font-sign text-[24px] text-foreground">{clock(voice.seconds).slice(2)}</text>
 					{:else}
 						<Icon path={microphone} class="text-foreground" />
 					{/if}
 				</button>
-				<a href="/record/photo" aria-label="Take a photo" class="{round} w-14">
+				<a href="/record/photo" aria-label="Take a photo" class="{round} w-[56px]">
 					<Icon path={camera} class="text-foreground" />
 				</a>
 			</view>
@@ -117,9 +118,9 @@
 				<text class="font-sign whitespace-nowrap text-[8.8vw] leading-none sm:text-4xl text-muted-foreground">{far.unit}</text>
 			</view>
 			<view class="flex flex-row">
-				<Stat label="Walking" measure={{ value: clock(recorder.seconds), unit: '' }} class="flex-1" />
-				<Stat label="Pace" measure={pace(recorder.seconds, recorder.meters)} class="flex-1" />
-				<Stat label="Climbed" measure={height(recorder.ascent)} class="flex-1" />
+				<Stat label="Walking" measure={{ value: clock(recorder.seconds), unit: '' }} tight class="flex-1" />
+				<Stat label="Pace" measure={pace(recorder.seconds, recorder.meters)} tight class="flex-1" />
+				<Stat label="Climbed" measure={height(recorder.ascent)} tight class="flex-1" />
 			</view>
 			<view class="flex flex-row gap-3">
 				{#if recorder.status === 'recording'}
