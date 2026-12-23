@@ -21,7 +21,10 @@ open class SveltynxViewController: UIViewController {
 	#if DEBUG
 	private(set) var devClient: DevClient?
 	#endif
-	private var keyboardHeight: CGFloat = 0
+	private(set) var keyboard: Keyboard?
+	private var keyboardHeight: CGFloat { keyboard?.height ?? 0 }
+	/// What Lynx draws in.
+	var pageView: UIView? { lynxView }
 	private var laidOut = CGSize.zero
 	private var ready = false
 	private let updates = Updates.shared
@@ -45,12 +48,8 @@ open class SveltynxViewController: UIViewController {
 		cover.autoresizingMask = [.flexibleWidth, .flexibleHeight]
 		view.addSubview(cover)
 
+		keyboard = Keyboard(self)
 		let center = NotificationCenter.default
-		center.addObserver(
-			self, selector: #selector(keyboardWillChange), name: UIResponder.keyboardWillChangeFrameNotification,
-			object: nil)
-		center.addObserver(
-			self, selector: #selector(keyboardWillChange), name: UIResponder.keyboardWillHideNotification, object: nil)
 		center.addObserver(
 			self, selector: #selector(enterForeground), name: UIApplication.willEnterForegroundNotification, object: nil
 		)
@@ -130,7 +129,7 @@ open class SveltynxViewController: UIViewController {
 		modules = freshModules
 		updates?.launch()
 		let provider = BundleProvider(server: server)
-		let fresh = LynxView { [weak self] builder in
+		let fresh = PageView { [weak self] builder in
 			guard let self else { return }
 			let config = LynxConfig(provider: provider)
 			config.register(SveltynxModule.self, param: self)
@@ -245,17 +244,12 @@ open class SveltynxViewController: UIViewController {
 		updateProps()
 	}
 
-	@objc private func keyboardWillChange(_ note: Notification) {
-		let end = (note.userInfo?[UIResponder.keyboardFrameEndUserInfoKey] as? CGRect) ?? .zero
-		let overlap = note.name == UIResponder.keyboardWillHideNotification
-			? 0 : max(0, view.bounds.maxY - view.convert(end, from: nil).minY)
-		guard overlap != keyboardHeight else { return }
-		keyboardHeight = overlap
-		// The keyboard is see-through, and the page ends above it. The splash screen's color is behind both.
-		if overlap > 0 { view.backgroundColor = ScreenController.visible(in: self)?.background ?? .systemBackground }
-		// The page gets shorter above the keyboard, so what is at its bottom stays in sight.
+	/// The page gets shorter above the keyboard, so what is at its end stays in sight.
+	func keyboardMoved(isNew: Bool) {
+		// The splash screen's color is behind the page, and the keyboard is see-through.
+		if isNew { view.backgroundColor = .systemBackground }
 		layoutLynx(force: false)
-		updateProps()
+		if isNew { updateProps() }
 	}
 
 	@objc private func localeDidChange() { DispatchQueue.main.async { self.updateProps() } }

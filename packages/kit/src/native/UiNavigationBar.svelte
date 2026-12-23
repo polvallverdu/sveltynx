@@ -50,13 +50,15 @@
 {:else if device.platform === 'ios'}
 	<native-screen-header
 		flatten={false}
-		options={{ title, large, tint, back: !!onBack, items: actions.items, leadingItems: actions.leadingItems }}
+		options={{ title, large, tint, transparent, back: !!onBack, items: actions.items, leadingItems: actions.leadingItems }}
 		style="position: absolute; width: 1px; height: 1px"
 		onpress={(event) => actions.found.get(event.detail.id)?.()}
 		onback={() => onBack?.()}
 	></native-screen-header>
-	<!-- The page starts under the bar, and scrolls behind it. -->
-	<view style="height: {large ? 96 : 44}px; margin-top: var(--safe-top); flex-shrink: 0"></view>
+	{#if !transparent}
+		<!-- The page starts under the bar, and scrolls behind it. -->
+		<view style="height: {large ? 96 : 44}px; margin-top: var(--safe-top); flex-shrink: 0"></view>
+	{/if}
 {:else if isGlass()}
 	<GlassNavigationBar {title} {onBack} {items} {leadingItems} class={className} />
 {:else if device.platform === 'android'}

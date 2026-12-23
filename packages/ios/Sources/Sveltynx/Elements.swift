@@ -7,6 +7,7 @@ enum Elements {
 		config.registerUI(TextElement.self, withName: "text")
 		// Lynx does not look for its own one, which measures the text, once the element is another.
 		config.registerShadowNode(LynxTextShadowNode.self, withName: "text")
+		config.registerUI(ScrollElement.self, withName: "scroll-view")
 		config.registerUI(ScreenStack.self, withName: "native-stack")
 		config.registerUI(Screen.self, withName: "native-screen")
 		config.registerUI(ScreenHeader.self, withName: "native-screen-header")
