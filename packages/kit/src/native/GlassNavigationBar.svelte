@@ -28,7 +28,7 @@
 			{#if onBack}{@render round({ label: 'Back', icon: back, onPress: onBack })}{/if}
 			{#each leadingItems as item (item.label)}{@render round(item)}{/each}
 		</view>
-		<text role="heading" aria-level="1" text-maxline="1" style="overflow: hidden; text-overflow: ellipsis; font-size: 17px; font-weight: 600; color: {look.text}">{title}</text>
+		<text role="heading" aria-level="1" text-maxline="1" style="font-size: 17px; font-weight: 600; color: {look.text}">{title}</text>
 		<view style="flex: 1; display: flex; flex-direction: row; align-items: center; justify-content: flex-end; gap: 10px">
 			{#each items as item (item.label)}{@render round(item)}{/each}
 		</view>

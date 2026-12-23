@@ -203,6 +203,16 @@ function keyboardOf(input: LynxNode): unknown {
 	return mode ?? (type === "number" ? "digit" : (type ?? null));
 }
 
+/**
+ * An element's own styles. Lynx sizes a text for its `text-maxline`, but Android draws the lines
+ * after it too, over what is below, unless the text ends in three dots. The website does that.
+ */
+function stylesOf(element: LynxNode): string {
+	const styles = String(element.attributes?.get("style") ?? "");
+	const isCut = element.data === "text" && element.attributes?.has("text-maxline");
+	return isCut ? `text-overflow: ellipsis; ${styles}` : styles;
+}
+
 function setAttribute(element: LynxNode, name: string, value: unknown): void {
 	if (name === "rows" && element.data === "list") {
 		element.rows = value as ListRows | null;
@@ -229,7 +239,7 @@ function setAttribute(element: LynxNode, name: string, value: unknown): void {
 	} else if (name === "disabled" && element.attributes.get("type") === "hidden") {
 		// Only the form asks for it. A screen reader would say that a field went off.
 	} else if (name === "class") __SetClasses(native, value == null ? "" : String(value));
-	else if (name === "style") __SetInlineStyles(native, value == null ? "" : String(value));
+	else if (name === "style") __SetInlineStyles(native, stylesOf(element));
 	else if (name === "id") __SetID(native, value == null ? null : String(value));
 	else if (name.startsWith("data-")) __AddDataset(native, name.slice(5), value ?? null);
 	else if (SEMANTIC.has(element.data) && (name === "role" || name.startsWith("aria-"))) {
@@ -256,6 +266,8 @@ function setAttribute(element: LynxNode, name: string, value: unknown): void {
 		__SetAttribute(native, ACCESSIBILITY[name] as string, value ?? null);
 		__SetAttribute(native, "accessibility-element", true);
 	} else __SetAttribute(native, name, value === "" && !TEXT.has(name) ? true : (value ?? null));
+	if (name === "text-maxline" && element.data === "text")
+		__SetInlineStyles(native, stylesOf(element));
 	scheduleFlush();
 }
 

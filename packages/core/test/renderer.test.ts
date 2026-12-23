@@ -203,6 +203,23 @@ test("calls both handlers of a spread and an attribute, and drops them", async (
 	expect(print(page)).toBe("<page></page>");
 });
 
+test("ends a text with a most number of lines in three dots", async () => {
+	await render(
+		`<script>let { max } = $props(); let lines = $state(max); let color = $state("red")</script>
+		<view id="more" ontap={() => { lines = undefined; color = "blue" }}></view>
+		<text id="plain" text-maxline="1">a</text>
+		<text id="styled" style="color: {color}" text-maxline={lines}>a</text>
+		<text id="clipped" text-maxline="1" style="text-overflow: clip">a</text>`,
+		{ max: 2 },
+	);
+	const style = (id: string) => find(page, id).attributes.style;
+	expect(style("plain")).toBe("text-overflow: ellipsis; ");
+	expect(style("styled")).toBe("text-overflow: ellipsis; color: red");
+	expect(style("clipped")).toEndWith("text-overflow: clip");
+	tap("more");
+	expect(style("styled")).toBe("color: blue");
+});
+
 test("explains text outside <text>", async () => {
 	await expect(render(`<view>loose</view>`)).rejects.toThrow("<text>loose</text>");
 });

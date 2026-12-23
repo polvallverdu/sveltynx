@@ -16,8 +16,8 @@
 >
 	<view class="flex flex-row items-center gap-2">
 		{#if note.pinned}<Icon path={pin} size={16} class="text-primary" />{/if}
-		<text class="flex-1 overflow-hidden text-ellipsis text-base font-medium text-foreground" text-maxline="1">{note.title}</text>
+		<text class="flex-1 text-base font-medium text-foreground" text-maxline="1">{note.title}</text>
 		<text class="text-sm text-muted-foreground">{when(note.changed)}</text>
 	</view>
-	<text class="mt-1 overflow-hidden text-ellipsis text-sm text-muted-foreground" text-maxline="1">{note.preview || 'No text'}</text>
+	<text class="mt-1 text-sm text-muted-foreground" text-maxline="1">{note.preview || 'No text'}</text>
 </a>
