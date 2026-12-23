@@ -46,6 +46,15 @@ test("understands a shorthand handler, and catch", () => {
 	expect(convert(`<view oncatchtap={go} />`)).toContain("event.stopPropagation(); (go)?.(event)");
 });
 
+test("listens to Lynx's scroll events, which say how far, and to the browser's on HTML", () => {
+	const scroll = convert(`<scroll-view onscroll={go} onscrollend={stop} onscrolltolower={more} />`);
+	expect(scroll).toContain("onlynxscroll={go} onlynxscrollend={stop} onscrolltolower={more}");
+	expect(convert(`<view><textarea onscroll={go}></textarea></view>`)).toContain(" onscroll={go}");
+	const go = () => {};
+	expect(webProps({ onscroll: go })).toEqual({ onlynxscroll: go });
+	expect(webProps({ onscroll: go }, {}, true)).toEqual({ onscroll: go });
+});
+
 test("leaves HTML and SVG components as they are", () => {
 	expect(toWeb(`<div><input bind:value={a} /></div>`)).toBeNull();
 	expect(toWeb(`<svg viewBox="0 0 1 1"><text>a</text></svg>`)).toBeNull();
@@ -67,7 +76,7 @@ test("keeps links, buttons, forms and fields HTML", () => {
 test("turns taps that come through a spread into clicks", () => {
 	const script = "<script>let { ...rest } = $props()</script>";
 	expect(convert(`${script}<button {...rest}><text>a</text></button>`)).toContain(
-		"{...__webProps(rest)}",
+		"{...__webProps(rest, {}, true)}",
 	);
 	expect(convert(`${script}<view role="link" {...rest} />`)).toContain(
 		`{...__webProps(rest, { tabindex: 0, "data-sveltynx-tap": "" })}`,

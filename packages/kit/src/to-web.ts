@@ -84,10 +84,10 @@ export function toWeb(source: string, filename?: string): { code: string; map: S
 			code.appendLeft(open + element.name.length, ` ${mark}`);
 			for (const attribute of element.attributes) {
 				if (attribute.type === "Attribute" && attribute.name.startsWith("on")) {
-					updateEvent(code, source, attribute);
+					updateEvent(code, source, attribute, true);
 				}
 			}
-			updateSpread(element, "");
+			updateSpread(element, ", {}, true");
 			continue;
 		}
 		code.update(open, open + element.name.length, webName(element.name));
@@ -148,8 +148,13 @@ export function toWeb(source: string, filename?: string): { code: string; map: S
 	return { code: code.toString(), map: code.generateMap({ source: filename, hires: true }) };
 }
 
-function updateEvent(code: MagicString, source: string, attribute: AST.Attribute): void {
-	const { name, stops, webName } = readEvent(attribute.name);
+function updateEvent(
+	code: MagicString,
+	source: string,
+	attribute: AST.Attribute,
+	isHtml = false,
+): void {
+	const { name, stops, webName } = readEvent(attribute.name, isHtml);
 	const value = Array.isArray(attribute.value) ? attribute.value[0] : attribute.value;
 	if (value === true || value?.type !== "ExpressionTag") return;
 
