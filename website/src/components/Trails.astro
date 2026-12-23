@@ -1,0 +1,14 @@
+---
+/** A file of the example app Trails, or without `file` where its code is. See `src/trails.js`. */
+import { fileOf, TRAILS } from "../trails.js";
+
+interface Props {
+	file?: string;
+}
+const { file } = Astro.props;
+---
+
+{file && !TRAILS && <code>{file}</code>}
+{file && TRAILS && <a href={fileOf(file)}><code>{file}</code></a>}
+{!file && !TRAILS && <Fragment>Its code is not public yet.</Fragment>}
+{!file && TRAILS && <Fragment>Its code is at <a href={TRAILS}>{TRAILS.replace("https://", "")}</a>.</Fragment>}

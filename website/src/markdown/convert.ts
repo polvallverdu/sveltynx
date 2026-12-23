@@ -4,6 +4,7 @@
  * read with satteri, the parser the website itself uses.
  */
 import { mdxToMdast } from "satteri";
+import { fileOf, TRAILS } from "../trails.js";
 
 export const SITE = "https://sveltynx.polv.dev";
 
@@ -162,6 +163,13 @@ export function convert(source: string, { demo, link }: Options): Page {
 				);
 			case "Recording":
 				return `(On the website: a recording of the real app. ${need("caption")}.)`;
+			case "Trails": {
+				const file = read("file");
+				if (file) return TRAILS ? `[\`${file}\`](${fileOf(file)})` : `\`${file}\``;
+				return TRAILS ? `Its code is at ${TRAILS}.` : "Its code is not public yet.";
+			}
+			case "div":
+				return inside(node);
 			case "Image":
 				return `(On the website: a picture. ${need("alt")})`;
 			case "ThemeEditor":

@@ -45,7 +45,7 @@ await BackgroundTask.registerTaskAsync('sync', { minimumInterval: 30 });
 
 ## Where tasks run
 
-A task runs on Lynx's background thread, in an engine of its own. That is also so when the app is open: a task never makes the screen slower.
+A task runs on Lynx's background thread, in an engine of its own. That is also so when the app is open, so a task does not stop the screen. It is not a way to move a page's own work there: the phone chooses when a task runs. For that, see [Heavy work](/guides/heavy-work/).
 
 - It has `fetch`, `localStorage`, timers and the native modules.
 - It shares no variables with the pages. Keep what it finds in storage, such as `localStorage` or `@sveltynx/sqlite`. A page that is open reads `localStorage` as it was when the page started.
@@ -138,16 +138,7 @@ A browser runs nothing for a page that is closed. `defineTask` works, so the sam
 
 ## What it costs
 
-Measured with the release build of `examples/background`, on an Android 16 emulator (x86_64) and an iPhone 17 Simulator with iOS 26.5:
-
-| | Android | iOS |
-| --- | --- | --- |
-| Loading the app's JavaScript into the task's engine | 27 ms | 17 to 19 ms |
-| From the start of a closed app's process to the task's first line | 93 ms | 609 ms, woken by a geofence |
-| Memory while a task runs, with no page | 29 to 33 MB | 31 MB |
-| Memory of the same app with its page open | 57 MB | 56 MB |
-
-The task's engine loads the app's JavaScript but draws nothing, so a task does not pay for the page.
+The task's engine loads the app's JavaScript but draws nothing. So a task takes less memory than the app with a page open.
 
 ## Testing
 

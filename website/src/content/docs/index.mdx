@@ -3,8 +3,8 @@ title: Sveltynx
 description: Svelte on Lynx. One Svelte app that is native on iOS and Android, and a SvelteKit website too.
 template: splash
 hero:
-  title: One Svelte app. Native on every phone.
-  tagline: Write <code>+page.svelte</code> once. On iOS and Android it draws the phone's own views, through Lynx. On the web the same file is a SvelteKit page, rendered on the server.
+  title: One Svelte app for iOS, Android and the web.
+  tagline: For Svelte developers who want a phone app without a second codebase. Write <code>+page.svelte</code> once. A phone draws it with native views, through Lynx. On the web it is a SvelteKit page. Early development, not ready for production.
   image:
     file: ../../assets/brand/mark.svg
     alt: ""
@@ -12,11 +12,11 @@ hero:
     - text: Start
       link: /start/introduction/
       icon: right-arrow
-    - text: Components
-      link: /components/button/
-      variant: secondary
-    - text: Playground
+    - text: Try it here
       link: /playground/
+      variant: secondary
+    - text: What is missing
+      link: /reference/what-is-missing/
       variant: minimal
 ---
 
@@ -26,7 +26,7 @@ import Demo from '../../components/Demo.astro';
 import notes from '../../assets/notes-android.png';
 
 <Aside type="caution" title="Early development">
-Nothing is on npm yet. Android, iOS and the website work. All phone testing so far was on an Android emulator and the iOS Simulator. No real phone has been tried.
+Nothing is on npm yet. Android, iOS and the website work. All phone testing so far was on an Android emulator and the iOS Simulator. No real phone has been tried. See [what is missing](/reference/what-is-missing/).
 </Aside>
 
 ## A screen
@@ -70,5 +70,13 @@ Camera, video, sound, notifications, location, SQLite, sign-in and more, with Ex
 `examples/notes` is a whole app: login, tabs, a list of 1,000 notes, forms, dark mode. This is its list on an Android emulator.
 
 <Image src={notes} alt="The notes list on an Android emulator: a Notes title with a plus button, rows of note titles with the time and a line of text, and three tabs at the bottom: Notes, Search and Settings." width={270} class="phone" />
+
+[Trails](/start/trails/) is a larger one: a hiking recorder with a map, the GPS, a database and a home screen widget.
+
+## Before you choose it
+
+- **It is early.** Things change between versions. [What is missing](/reference/what-is-missing/) lists what does not work and what nobody tried.
+- **Long-running JavaScript stops scrolling.** Svelte runs on the phone's UI thread. [Heavy work](/guides/heavy-work/) says how to avoid it.
+- **Desktop is pre-alpha and very broken.** There is a [command to try it](/guides/desktop/). Do not ship an app with it.
 
 Read [the introduction](/start/introduction/), or go straight to [Create an app](/start/create-an-app/).

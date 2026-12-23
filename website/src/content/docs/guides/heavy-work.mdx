@@ -1,0 +1,66 @@
+---
+title: Heavy work
+description: JavaScript that runs for long stops scrolling and taps. How to keep the screen moving.
+---
+
+import { Aside } from '@astrojs/starlight/components';
+
+Svelte runs on the phone's UI thread, the one that also draws and scrolls. This is why a tap changes the screen at once. It also means that **the screen stands still while your JavaScript runs**: no scrolling, no taps, no animation.
+
+React Native is different here. It runs JavaScript on a thread of its own, so a slow function leaves a list scrolling.
+
+Most apps never notice, as drawing a screen and answering a tap are short. You notice with work such as reading a large file, sorting or filtering many thousands of items on each key, or a calculation with a long loop.
+
+<Aside type="caution" title="Not built yet">
+There is no way to run a function of your own on another thread while the app is open: no `background()`, and no web workers.
+</Aside>
+
+## Do it on your server
+
+This is the first thing to try. A `load` in `+page.server.ts` or a form action runs on your server, and the phone only waits for the answer. Waiting does not stop the screen. Sort, filter and count there, and send what the screen shows. See [Data and your server](/guides/data-and-your-server/).
+
+An answer with many thousands of items is heavy too, as the phone has to read it. Send a page of them at a time, and [load more while scrolling](/guides/data-and-your-server/#load-more-while-scrolling).
+
+## Do less of it
+
+- Show long lists with [`List`](/components/list/). It draws only the rows in sight.
+- Work out a value once and keep it, in a `$derived` or in your data, not in each row.
+- Let SQLite search and sort. The [`Async` functions](/guides/sqlite/) of `@sveltynx/sqlite` run away from the screen.
+- For a big array that you replace as a whole, use `$state.raw`. Svelte then does not watch each item.
+
+## Do it in small steps
+
+Stop every few milliseconds with `setTimeout`, so that the phone can draw and scroll in between:
+
+```ts title="src/lib/in-steps.ts"
+const pause = () => new Promise<void>((done) => setTimeout(done, 0));
+
+/** Calls `work` for each item, and lets the screen move after every 8 milliseconds. */
+export async function inSteps<Item>(items: Item[], work: (item: Item) => void) {
+	let start = Date.now();
+	for (const item of items) {
+		work(item);
+		if (Date.now() - start < 8) continue;
+		await pause();
+		start = Date.now();
+	}
+}
+```
+
+```ts
+await inSteps(photos, (photo) => index.add(photo));
+```
+
+- The whole work takes a little longer, and the screen stays usable. Show a `Progress` or a `Spinner` meanwhile.
+- `await` alone does not help. `await Promise.resolve()`, or an `async` function that waits for nothing outside, goes on without a pause. It has to be a `setTimeout`.
+- One step that is long still stops the screen. Split the work itself, not only the list around it.
+
+This was tried in a release build on an Android emulator, with a finger dragging a list. The list stood still during one long loop, and also during the same loop with `await Promise.resolve()` in it. With `setTimeout` it kept moving. It was not tried on iOS.
+
+## Write it in Kotlin and Swift
+
+A [native module of your own](/guides/native-modules/#write-one) can do the work away from the UI thread. Use `asyncFunction` in it, and `callAsync` in JavaScript. A plain `function` stops the screen like JavaScript does.
+
+## Background tasks are for something else
+
+[Background tasks](/guides/background-tasks/) run on another thread, but the phone chooses when: at the soonest after 15 minutes, and mostly while the app is closed. They fit work that nobody waits for, such as fetching news for the next time or sending what was written offline. They do not fit work that a screen on view needs now.

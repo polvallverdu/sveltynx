@@ -2,16 +2,26 @@
 <script lang="ts">
 	import { open, opened } from '#lib/opened.svelte.ts';
 
+	/** The arrow of a `Header` is a link that goes back instead, once its own handler runs. */
+	let wentBack = false;
+
 	function stayHere(event: MouseEvent) {
 		const link = (event.target as Element | null)?.closest?.('a[href]');
 		if (!link || link.getAttribute('href')?.startsWith('#')) return;
 		event.preventDefault();
-		void open(link.getAttribute('href') ?? '');
+		wentBack = false;
+		setTimeout(() => {
+			if (!wentBack) void open(link.getAttribute('href') ?? '');
+		});
 	}
 
 	$effect(() => {
 		// The history is that of the docs page around the example, which would go away.
-		if (parent !== window) history.back = () => void (opened.text = 'In an app this goes back');
+		if (parent === window) return;
+		history.back = () => {
+			wentBack = true;
+			if (!opened.back?.()) opened.text = 'In an app this goes back';
+		};
 	});
 </script>
 

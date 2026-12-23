@@ -172,13 +172,12 @@ const AsyncFunction = Object.getPrototypeOf(async () => {}).constructor as new (
 	...args: string[]
 ) => (...values: unknown[]) => Promise<void>;
 
-/** The name of the typed code in a stack. */
-const FILE = "playground-code.js";
 /** A place in the typed code, in a line of a stack: every browser ends it with the line and column. */
-const PLACE = new RegExp(`${FILE.replace(".", "\\.")}:(\\d+):(\\d+)`);
+const PLACE = /playground-code-\d+\.js:(\d+):(\d+)/;
 
-const evaluate = (code: string) =>
-	new AsyncFunction("__load", "__exports", `${code}\n//# sourceURL=${FILE}`);
+/** `id` tells the files of a text with several pages apart in a stack. */
+const evaluate = (code: string, id = 0) =>
+	new AsyncFunction("__load", "__exports", `${code}\n//# sourceURL=playground-code-${id}.js`);
 
 /** The lines a browser puts before the code of such a function. */
 async function linesBefore(): Promise<number> {
@@ -195,7 +194,13 @@ export interface Example {
 	explain(error: unknown): ExampleError;
 }
 
-export async function compileExample(source: string): Promise<Example> {
+export interface Options {
+	/** What `page` of `$app/state` is for this code. SvelteKit's, unless it says otherwise. */
+	page?: object;
+	id?: number;
+}
+
+export async function compileExample(source: string, { page, id }: Options = {}): Promise<Example> {
 	const filename = "Example.svelte";
 	type Failure = Error & { start?: { line: number; column: number } };
 	/** Svelte puts the address of its docs under the message. */
@@ -248,13 +253,17 @@ export async function compileExample(source: string): Promise<Example> {
 	};
 
 	const loadFor = (name: string, names?: string[]) =>
-		load(name, names).catch((caught: Error) => {
-			const line = source.split("\n").findIndex((text) => /["']/.test(text) && text.includes(name));
-			throw new ExampleError(caught.message, line < 0 ? undefined : line + 1);
-		});
+		(page && name === "$app/state" ? Promise.resolve({ page }) : load(name, names)).catch(
+			(caught: Error) => {
+				const line = source
+					.split("\n")
+					.findIndex((text) => /["']/.test(text) && text.includes(name));
+				throw new ExampleError(caught.message, line < 0 ? undefined : line + 1);
+			},
+		);
 	const exports: { default?: Component } = {};
 	try {
-		await evaluate(linkImports(js.code))(loadFor, exports);
+		await evaluate(linkImports(js.code), id)(loadFor, exports);
 	} catch (caught) {
 		throw explain(caught);
 	}
