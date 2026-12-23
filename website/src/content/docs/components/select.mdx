@@ -6,7 +6,7 @@ description: A choice from a list.
 import { Aside } from '@astrojs/starlight/components';
 import Demo from '../../../components/Demo.astro';
 
-A choice from a list. Tapping it opens a [`Sheet`](/components/sheet/) with the options. `sveltynx add Select` copies the `Sheet` too.
+A choice from a list. On the phone it opens the system's own menu: a pop-up menu on iOS and Material's drop-down menu on Android, in the colors of `src/theme.json`. On the website a [`Sheet`](/components/sheet/) comes up with the options. `sveltynx add Select` copies the `Sheet` too.
 
 Copy it into your app with `bunx sveltynx add Select`. It is yours from then on. See [`sveltynx add`](/components/sveltynx-add/).
 
@@ -24,13 +24,14 @@ import Select from '#lib/components/ui/Select.svelte';
 | ---- | ---- | ------- | ------------ |
 | `items` | `readonly { value: Value; label: string }[]` | required | The options |
 | `value` | `Value` |  | The chosen `value`. Use `bind:value` |
-| `label` | `string` |  | Text above the field, and the sheet's title |
-| `placeholder` | `string` | `"Choose"` | Shown while nothing is chosen |
+| `label` | `string` |  | What the choice is about: next to the menu on iOS, in the field's edge on Android, and above the field on the website |
+| `placeholder` | `string` | `"Choose"` | Shown while nothing is chosen. On Android the `label` takes its place |
 | `name` | `string` |  | Its name in a form, which gets the chosen `value` |
 | `disabled` | `boolean` | `false` | Dims it and stops taps |
 | `onchange` | `(value: Value) => void` |  | Called after a choice, with the new value |
+| `native` | `boolean` | `controls.native` | `false` draws the field with CSS and opens the sheet on the phone too. See [Theming](/guides/theming/#native-controls) |
 | `class` | `string` | `""` | Added to its classes |
 
 ## Good to know
 
-- The options are in a `<scroll-view>` that is at most 400 pixels high.
+- In the sheet, the options are in a `<scroll-view>` that is at most 400 pixels high.

@@ -6,7 +6,7 @@ description: A few choices side by side, such as the parts of a page.
 import { Aside } from '@astrojs/starlight/components';
 import Demo from '../../../components/Demo.astro';
 
-A few choices side by side, such as the parts of a page.
+A few choices side by side, such as the parts of a page. On the phone they are the system's own: the segmented control on iOS and Material's segmented buttons on Android, in the colors of `src/theme.json`. The website has the ones drawn with CSS.
 
 Copy it into your app with `bunx sveltynx add Segments`. It is yours from then on. See [`sveltynx add`](/components/sveltynx-add/).
 
@@ -25,4 +25,5 @@ import Segments from '#lib/components/ui/Segments.svelte';
 | `items` | `readonly { value: Value; label: string }[]` | required | The choices. `Value` is a string type, so the editor knows what `value` can be |
 | `value` | `Value` |  | The chosen `value`. Use `bind:value` |
 | `onchange` | `(value: Value) => void` |  | Called after a tap, with the new value |
+| `native` | `boolean` | `controls.native` | `false` draws them with CSS on the phone too. See [Theming](/guides/theming/#native-controls) |
 | `class` | `string` | `""` | Added to its classes |
