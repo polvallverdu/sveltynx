@@ -80,7 +80,7 @@ final class ScreenHeader: LynxUI<UIView> {
 		item.leftItemsSupplementBackButton = true
 		// iOS 26 does not give the bar's own color to its glass buttons.
 		if #available(iOS 26, *) {
-			for button in (item.leftBarButtonItems ?? []) + (item.rightBarButtonItems ?? []) where button.style != .prominent {
+			for button in (item.leftBarButtonItems ?? []) + (item.rightBarButtonItems ?? []) where button.style != .prominent && button.tintColor == nil {
 				button.tintColor = controller.barTint
 			}
 		}
@@ -123,6 +123,7 @@ final class ScreenHeader: LynxUI<UIView> {
 			button.accessibilityLabel = title
 			button.isEnabled = spec["disabled"] as? Bool != true
 			if spec["prominent"] as? Bool == true { button.style = .done }
+			if spec["destructive"] as? Bool == true { button.tintColor = .systemRed }
 			return button
 		}
 	}
