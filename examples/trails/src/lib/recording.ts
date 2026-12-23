@@ -202,10 +202,14 @@ export async function finishRecording(): Promise<Hike | undefined> {
 	const hour = new Date(startedAt).getHours();
 	const part = hour < 12 ? "Morning" : hour < 18 ? "Afternoon" : "Evening";
 	const title = simulated ? "Simulated hike" : `${part} hike`;
-	const hike = makeHike(
-		{ id: crypto.randomUUID(), title, startedAt, simulated, photos, notes },
-		track.points,
-	);
+	// The clock also counts a rest at the end, where the hiker sent no new place.
+	const seconds = secondsAt(recording, Date.now());
+	const last = track.points.at(-1);
+	const rest: Point[] = last && seconds > last[3] ? [[last[0], last[1], last[2], seconds]] : [];
+	const hike = makeHike({ id: crypto.randomUUID(), title, startedAt, simulated, photos, notes }, [
+		...track.points,
+		...rest,
+	]);
 	const db = await database();
 	await db.withTransactionAsync(async () => {
 		await insert(db, hike);

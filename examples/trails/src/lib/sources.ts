@@ -13,8 +13,8 @@ import loop from "./samples/routes/collserola.json";
 
 /** Where a recording gets its places from: the phone's GPS, or a made-up walk. */
 export interface Source {
-	/** `walked` is how many seconds were recorded before. */
-	start(walked: number): Promise<void>;
+	/** `walked` is how many seconds were recorded before. A made-up walk calls `arrived` at its end. */
+	start(walked: number, arrived: () => void): Promise<void>;
 	stop(): Promise<void>;
 }
 
@@ -73,9 +73,9 @@ let steps: ReturnType<typeof setInterval> | undefined;
 
 /** Walks a loop above Barcelona that nobody walked, sixty times as fast, to try the app at a desk. */
 export const simulation: Source = {
-	async start(walked) {
+	async start(walked, arrived) {
 		const began = Date.now();
-		const step = () => {
+		const step = async () => {
 			const time = Date.now();
 			const seconds = walked + ((time - began) / 1000) * SPEED;
 			const next = route.findIndex((point) => point[3] > seconds);
@@ -84,10 +84,11 @@ export const simulation: Source = {
 			const between = (index: 0 | 1 | 2) => from[index] + (to[index] - from[index]) * part;
 			const [latitude, longitude, elevation] =
 				next < 0 ? to : ([between(0), between(1), between(2)] as const);
-			void addPlaces([{ latitude, longitude, elevation, time }]);
 			if (next < 0) clearInterval(steps);
+			await addPlaces([{ latitude, longitude, elevation, time }]);
+			if (next < 0) arrived();
 		};
-		steps = setInterval(step, 500);
+		steps = setInterval(() => void step(), 500);
 	},
 	async stop() {
 		clearInterval(steps);

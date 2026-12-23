@@ -76,7 +76,7 @@ class Recorder {
 		this.simulated = options.simulated;
 		await beginRecording(options.simulated);
 		try {
-			await this.#source.start(0);
+			await this.#source.start(0, this.#arrived);
 		} catch (error) {
 			await this.discard();
 			throw error;
@@ -86,7 +86,7 @@ class Recorder {
 	}
 
 	async resume(): Promise<void> {
-		await this.#source.start(this.seconds);
+		await this.#source.start(this.seconds, this.#arrived);
 		await resumeRecording();
 		this.lostAt = undefined;
 		await this.#show();
@@ -99,6 +99,9 @@ class Recorder {
 		await this.#show();
 		void impactAsync(ImpactFeedbackStyle.Light);
 	}
+
+	/** The clock of a simulated hike stops where its route does. */
+	readonly #arrived = () => void this.pause();
 
 	/** Pins a photo or a voice note to the place where the hiker is. */
 	async add(kind: Moment["kind"], uri: string, seconds = 0): Promise<void> {
