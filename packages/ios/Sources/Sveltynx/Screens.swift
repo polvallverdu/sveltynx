@@ -75,13 +75,33 @@ final class ScreenController: UIViewController {
 		screen?.backgroundManager?.applyEffect(true)
 	}
 
-	/// Paints what Lynx's background layer shows, for a screen that is leaving.
-	func keepBackground() {
-		view.backgroundColor = screen?.backgroundManager?.backgroundColor
+	/// What Lynx's background layer shows, if that is not see-through.
+	var background: UIColor? {
+		guard let color = screen?.backgroundManager?.backgroundColor, color.cgColor.alpha > 0 else { return nil }
+		return color
+	}
+
+	/// Paints the background on the view itself, for a screen that is leaving.
+	func keepBackground() { view.backgroundColor = background }
+
+	/// The screen that the user looks at. A tab has screens of its own, inside another one.
+	static func visible(in controller: UIViewController) -> ScreenController? {
+		for child in controller.children.reversed() {
+			let top = (child as? UINavigationController)?.topViewController ?? child
+			guard top.viewIfLoaded?.isOnScreen == true else { continue }
+			if let screen = visible(in: top) ?? (top as? ScreenController) { return screen }
+		}
+		return nil
 	}
 }
 
 extension UIView {
+	/// Whether it is in a window, and nothing around it is hidden.
+	fileprivate var isOnScreen: Bool {
+		guard window != nil else { return false }
+		return sequence(first: self, next: \.superview).allSatisfy { !$0.isHidden && $0.alpha > 0 }
+	}
+
 	/// The controller that shows this view, for another one that goes inside.
 	var nearestController: UIViewController? {
 		var responder: UIResponder? = self
