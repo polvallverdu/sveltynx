@@ -2,7 +2,7 @@
 	import { alert } from '@sveltynx/dialogs';
 	import { activateKeepAwakeAsync, deactivateKeepAwake } from '@sveltynx/keep-awake';
 	import { requestForegroundPermissionsAsync } from '@sveltynx/location';
-	import BackButton from '#lib/components/BackButton.svelte';
+	import Header from '#lib/components/ui/Header.svelte';
 	import Sign from '#lib/components/Sign.svelte';
 	import StatusBar from '#lib/components/StatusBar.svelte';
 	import Stat from '#lib/components/Stat.svelte';
@@ -75,7 +75,7 @@
 			class="h-full w-full"
 		/>
 		<StatusBar />
-		<BackButton class="absolute left-4 top-3" />
+		<Header title="Record" back="/" transparent />
 		{#if recorder.simulated && recorder.status !== 'idle'}
 			<!-- With large text it takes two lines, next to the way back. -->
 			<view class="absolute left-20 right-0 top-3 flex flex-row justify-end" style="margin-top: var(--safe-top)">

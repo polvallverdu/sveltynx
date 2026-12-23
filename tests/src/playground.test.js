@@ -34,7 +34,7 @@ after(async () => {
 });
 
 /** The playground at `hash`. */
-async function open(hash = "") {
+async function open(hash = "#demo=home") {
 	const context = await browser.newContext({ permissions: ["clipboard-read", "clipboard-write"] });
 	const page = await context.newPage();
 	await page.goto(`${base}/playground/${hash}`);
@@ -208,7 +208,7 @@ describe("the playground", () => {
 	test("says that a link is broken", async () => {
 		const { page, frame, close } = await open("#code=nothing");
 		await page.getByText("cannot be read").waitFor();
-		await frame.getByText("Tapped 0 times").waitFor();
+		await frame.getByText("Robin 1", { exact: true }).waitFor();
 		await close();
 	});
 
@@ -255,8 +255,12 @@ describe("the playground", () => {
 	test("runs every example of the docs", async () => {
 		const { page, frame, settled, close } = await open();
 		await settled("ok");
-		for (const file of fs.readdirSync(demos).filter((name) => name.endsWith(".svelte"))) {
-			const name = file.slice(0, -".svelte".length);
+		const own = path.join(demos, "../playground");
+		const files = [demos, own].flatMap((folder) =>
+			fs.readdirSync(folder).filter((name) => !name.startsWith("$")),
+		);
+		for (const file of files) {
+			const name = file.replace(/\.svelte$/, "");
 			await page.goto("about:blank");
 			await page.goto(`${base}/playground/#demo=${name}`);
 			await page.locator('[data-status]:not([data-state="busy"])').waitFor();
@@ -265,6 +269,193 @@ describe("the playground", () => {
 			const { height } = await frame.locator("#demo-root > .contents > *").first().boundingBox();
 			assert.ok(height > 0, `${name} shows nothing`);
 		}
+		await close();
+	});
+});
+
+describe("the playground does not lose code", () => {
+	const noise = (length) => {
+		let text = "";
+		for (let seed = 1; text.length < length; seed = (seed * 48271) % 2147483647) {
+			text += seed.toString(36);
+		}
+		return text.slice(0, length);
+	};
+
+	test("typed a moment before another example is chosen, or the page reloads", async () => {
+		const { page, frame, write, settled, close } = await open();
+		await settled("ok");
+		await write("<text>Just now</text>");
+		await page.getByLabel("Example").selectOption("button");
+		await frame.getByText("Save (0)").waitFor();
+		await page.goBack();
+		await frame.getByText("Just now").waitFor();
+		await write("<text>Later</text>");
+		await page.reload();
+		await frame.getByText("Later").waitFor();
+		// A new visit starts with an example, and has the last code at hand.
+		await page.goto("about:blank");
+		await page.goto(`${base}/playground/`);
+		await frame.getByText("Robin 1", { exact: true }).waitFor();
+		await page.getByRole("button", { name: "Open it" }).click();
+		await frame.getByText("Later").waitFor();
+		await page.goBack();
+		await frame.getByText("Robin 1", { exact: true }).waitFor();
+		await close();
+	});
+
+	test("that is too long for a link", async () => {
+		const { page, frame, write, settled, close } = await open();
+		await settled("ok");
+		await write(`<!-- ${noise(210_000)} -->\n<text>Very long</text>`);
+		await frame.getByText("Very long").waitFor();
+		await page.getByRole("button", { name: "Share" }).click();
+		await page.getByText("a link holds 200 kB").waitFor();
+		await page.reload();
+		await frame.getByText("Very long").waitFor();
+		await write(`<!-- ${noise(60_000)} -->\n<text>Long</text>`);
+		await frame.getByText("Long", { exact: true }).waitFor();
+		await page.getByRole("button", { name: "Share" }).click();
+		await page.getByText("some apps cut long links").waitFor();
+		const link = await page.evaluate(() => navigator.clipboard.readText());
+		await close();
+		const other = await open(new URL(link).hash);
+		await other.frame.getByText("Long", { exact: true }).waitFor();
+		await other.close();
+	});
+
+	test("with a loop that starts at a tap, and one that ends late", async () => {
+		const { page, frame, write, settled, close } = await open();
+		await settled("ok");
+		const loop = (
+			test,
+		) => `<view class="p-10" ontap={() => { const end = Date.now() + 9000; while (${test}); }}>
+	<text>Tap</text>
+</view>`;
+		// Playwright would wait for the frame to answer, which it does not.
+		const tap = async () => {
+			const { x, y } = await frame.getByText("Tap", { exact: true }).boundingBox();
+			void page.mouse.click(x + 5, y + 5).catch(() => {});
+		};
+		await write(loop("true"));
+		await tap();
+		assert.match(await settled("wrong"), /does not answer/);
+		await write(loop("Date.now() < end"));
+		await settled("ok");
+		await tap();
+		assert.match(await settled("wrong"), /does not answer/);
+		assert.equal(await settled("ok"), "Running");
+		await close();
+	});
+
+	test("that stopped the whole page: it does not start by itself", async () => {
+		// Some browsers run the frame on the page's own thread. What is left then is this.
+		const { page, frame, write, settled, close } = await open();
+		await settled("ok");
+		await write("<text>It stopped the page</text>");
+		await frame.getByText("It stopped the page").waitFor();
+		await page.waitForURL(/#code=/);
+		await page.addInitScript(() => {
+			if (window !== top || sessionStorage.getItem("seen")) return;
+			sessionStorage.setItem("seen", "1");
+			const code = "<text>It stopped the page</text>";
+			sessionStorage.setItem("sveltynx:playground:trying", code);
+		});
+		await page.reload();
+		assert.match(await settled("wrong"), /did not start/);
+		assert.match(await page.locator(".cm-content").innerText(), /It stopped the page/);
+		await page.getByRole("button", { name: "Restart" }).click();
+		await frame.getByText("It stopped the page").waitFor();
+		await close();
+	});
+
+	test("on a slow connection, which it does not take for a loop", async () => {
+		const { page, frame, close } = await open("#what-works-here");
+		const session = await page.context().newCDPSession(page);
+		await session.send("Network.enable");
+		await page.route("**/demos/_app/**", async (route) => {
+			await new Promise((resolve) => setTimeout(resolve, 2500));
+			await route.continue();
+		});
+		await page.goto("about:blank");
+		await page.goto(`${base}/playground/#demo=home`);
+		const states = [];
+		const end = Date.now() + 60_000;
+		while (Date.now() < end && !(await frame.getByText("Tapped 0 times").isVisible())) {
+			states.push(await page.locator("[data-status]").innerText());
+			await page.waitForTimeout(500);
+		}
+		await frame.getByText("Tapped 0 times").waitFor();
+		assert.ok(
+			states.every((state) => !/answer/.test(state)),
+			states.join("\n"),
+		);
+		await close();
+	});
+});
+
+describe("the playground's examples", () => {
+	test("have several pages, that open and go back", async () => {
+		const { page, frame, write, settled, close } = await open("#demo=navigation");
+		await frame.getByText("Kyoto").click();
+		await frame.getByText("This screen is /places/Kyoto").waitFor();
+		await frame.getByText("Open Porto on top").click();
+		await frame.getByText("This screen is /places/Porto").waitFor();
+		await frame.getByLabel("Back").last().click();
+		await frame.getByText("This screen is /places/Porto").waitFor({ state: "detached" });
+		await frame.getByText("Go back").click();
+		await frame.getByText("Opened 1 times").waitFor();
+		assert.equal(await settled("ok"), "Running");
+
+		// The line of an error is the one in the whole text.
+		const code = `<!-- src/routes/+page.svelte -->
+<a href="/next"><text>Next</text></a>
+<!-- src/routes/next/+page.svelte -->
+<script lang="ts">
+	const nothing: any = null;
+</script>
+<text>{nothing.here}</text>`;
+		await write(code);
+		await frame.getByText("Next", { exact: true }).click();
+		await page.getByText("Cannot read properties of null").waitFor();
+		assert.match(await settled("wrong"), /Line 7/);
+		await write(code.replace("{nothing.here}", "{#if}"));
+		await page.waitForFunction(() =>
+			/Line 7/.test(document.querySelector("[data-line]").textContent),
+		);
+		assert.match(await settled("wrong"), /Line 7/);
+		await close();
+	});
+
+	test("say what is only on a phone, and what is wrong there", async () => {
+		const { page, write, settled, close } = await open("#demo=birds");
+		const native = page.getByRole("region", { name: "On a phone" });
+		await native.getByText("elements only for the rows in sight").waitFor();
+		await settled("ok");
+		await write("<view>\n\t<div onclick={() => {}}>Hello</div>\n\tLoose\n</view>");
+		await native.getByText("A phone does not draw <div>. Write <view>.").waitFor();
+		await native.getByText("text outside of <text>").waitFor();
+		await native.getByRole("button", { name: "Line 2" }).first().click();
+		assert.match(await page.locator(".cm-activeLine").innerText(), /<div/);
+		await close();
+	});
+
+	test("work with a keyboard only", async () => {
+		const { page, frame, settled, close } = await open();
+		await settled("ok");
+		await page.locator(".cm-content").focus();
+		await page.keyboard.press("ControlOrMeta+a");
+		await page.keyboard.type("<text>By keyboard");
+		await frame.getByText("By keyboard").waitFor();
+		await page.keyboard.press("Escape");
+		await page.keyboard.press("Tab");
+		const focused = () => page.evaluate(() => document.activeElement?.textContent?.trim());
+		assert.equal(await focused(), "Light");
+		await page.keyboard.press("Tab");
+		await page.keyboard.press("Enter");
+		assert.equal(await page.locator('[data-scheme="dark"]').getAttribute("aria-pressed"), "true");
+		await page.keyboard.press("Tab");
+		assert.equal(await focused(), "Restart");
 		await close();
 	});
 });

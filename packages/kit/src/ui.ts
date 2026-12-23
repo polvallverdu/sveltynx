@@ -116,8 +116,8 @@ export interface NavigationBarProps {
 	/** The color of the buttons, on iOS. */
 	tint?: string;
 	/**
-	 * On iOS, only the buttons show, over a map or a photo. The page starts at the top of the
-	 * screen then, and not under the bar.
+	 * The bar floats over the top of the page, such as over a map or a photo, and takes no room there.
+	 * Only its buttons show.
 	 */
 	transparent?: boolean;
 	class?: string;

@@ -139,3 +139,13 @@ async function assertEventually(check, timeout = 5000) {
 	}
 	assert.fail("It did not happen in time");
 }
+
+test("a scroll-view says how far it scrolled", async () => {
+	const page = await browser.newPage({ viewport: { width: 390, height: 700 } });
+	await page.goto(`${base}/demos/scroll-events/?fit=screen`);
+	await page.getByText("Scrolled 0").waitFor();
+	await page.mouse.move(200, 300);
+	await page.mouse.wheel(0, 240);
+	await page.getByText("Scrolled 240").waitFor();
+	await page.close();
+});

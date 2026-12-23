@@ -1,6 +1,6 @@
 ---
 title: What is missing
-description: What does not work yet, what is open, what is planned, and what was measured.
+description: What does not work yet, what was not tried, known problems, and what is left out on purpose.
 ---
 
 import { Aside } from '@astrojs/starlight/components';
@@ -13,7 +13,7 @@ This page was checked against the code on `main` on 19 December 2026.
 
 ## Missing now
 
-- **A real phone.** All measurements are from an emulator, which draws without a graphics card, so smoothness on a phone is not known. Apps build for real iPhones and pass Apple's checks, but signing, installing on an iPhone and universal links (links on your own domain that open the app) were not tried. The app's own scheme opens it in the simulator.
+- **A real phone.** The emulator draws without a graphics card, so how smooth an app is on a phone is not known. Apps build for real iPhones and pass Apple's checks, but signing, installing on an iPhone and universal links (links on your own domain that open the app) were not tried. The app's own scheme opens it in the simulator.
 - **What the emulator and the simulator cannot show.** The camera on iOS: photos, videos and frame processors are written, and the Simulator has no camera to try them. Secrets behind Face ID. Push notifications on an iPhone, which need a paid Apple account. VoiceOver heard on a phone: what each thing is was checked in the Simulator.
 - **Accounts nobody had.** Sign in with Apple is written, and needs a paid Apple account to try. Google's own window on Android was not tried with a real Google project. An upload to Google Play or the App Store: signed builds for Google Play work, and `sveltynx ios --store` builds and checks the app, but no app was uploaded. [Purchases](/guides/purchases/) reach RevenueCat and get its answer to an unknown key, but offerings and buying need a RevenueCat project and were not tried.
 - **Parts of the native modules.** On an iPhone, [background tasks](/guides/background-tasks/) that iOS schedules and those a silent push starts: the Simulator runs neither. Google's own sign-in window on iOS: there it is [Auth Session](/guides/sign-in/). Pinching to zoom the camera, and choosing a lens. Recording sound in the background and choosing the microphone. `@sveltynx/sqlite` has neither SQLCipher nor libSQL. On the website it has no `withExclusiveTransactionAsync`, a tab has one connection to a database, and the functions that end in `Sync` have [limits with several tabs](/guides/sqlite/#several-tabs). It was tried in Chrome, Firefox and WebKit on Linux, and not in Safari itself. In video, `startPictureInPicture` from code on iOS (the button works).
@@ -23,9 +23,8 @@ This page was checked against the code on `main` on 19 December 2026.
 - **Parts of `Intl`.** `Segmenter` and `DurationFormat`, and a few options on Android. See [Languages and regions](/guides/languages/#what-does-not-work).
 - **`pushState`, remote functions and promises that a server `load` streams.**
 - **Keeping `$state` when a `.js` or `.ts` file changes.** A changed component goes into the running app, but a changed module loads the app again. See [Hot reload](/guides/hot-reload/).
-- **Moving an app's own heavy work to the background thread**, with a `background()`.
-
-- **Desktop.** [Desktop](/guides/desktop/) is pre-alpha and broken in many places: it runs on Lynxtron, which is itself in beta. There is no installer, Linux is not started, and keyboard, screen readers and most native modules were not tried. Do not ship an app with it.
+- **Your own JavaScript on another thread.** There is no `background()` and there are no web workers. Svelte runs on the UI thread, so a long function stops scrolling and taps until it ends. [Heavy work](/guides/heavy-work/) says what to do instead.
+- **Desktop.** [Desktop](/guides/desktop/) is pre-alpha and very broken: it runs on Lynxtron, which is itself in beta. There is no installer, Linux is not started, and keyboard, screen readers and most native modules were not tried. Do not ship an app with it.
 
 ## Known problems
 
@@ -41,44 +40,5 @@ This page was checked against the code on `main` on 19 December 2026.
 - **Per-platform files.** Pages are ordinary `+page.svelte` files.
 - **A hosted build service.** Builds are local and in CI. No service like EAS is planned.
 - **HTML elements on native** are parked on the `html-elements` branch. `<div>`, `<p>`, `<button onclick>` and loose text draw as Lynx elements there, on Android too. Inputs, links and tag selectors in CSS files are left.
-
-## Measurements
-
-These were measured on a server CPU, with an emulator that has no graphics card. They are not what a phone gives. A cheap phone will be slower.
-
-### Notes example
-
-`examples/notes`, release build, Pixel 8 emulator (Android 16, x86_64, no graphics card), 16 December 2026. The list has 1,000 notes.
-
-| Test | Result |
-| ---- | ------ |
-| Cold start, as Android reports it, 6 times | 723 to 871 ms |
-| Memory at the start, after 20 flings, after 80 | 49, 66 and 69 MB |
-| Main thread's work per frame during a fling | half under 5.2 ms, 90% under 11.7, 99% under 24.1 |
-| One new row | about 0.7 ms in Svelte and 1.4 ms in Lynx |
-| The phone's bundle, for notes and for a new app | 273 and 239 kB |
-| The release APK, for four kinds of processor | 47.8 MB |
-
-A 60 Hz screen gives each frame 16.7 ms, so a few frames in a fast fling come late. Android's own Settings app takes 0.3, 0.6 and 10.3 ms in the same test. A store sends a phone only its own kind of processor, which is smaller than the whole APK.
-
-### Stress example
-
-`examples/stress`, release build, Lynx Explorer 4.3.0, Pixel 8 emulator (Android 16, x86_64) on a server CPU, 16 December 2026. Times are the main thread's script time, without layout.
-
-| Test | Result |
-| ---- | ------ |
-| Draw 1,000 rows (3,000 elements and their text) | 140 to 152 ms |
-| Change the selected row, which all 1,000 rows read | 39 ms |
-| Reverse 1,000 keyed rows | 342 ms |
-| Memory while 160,000 rows are made and removed | 94 MB after the first 20,000, 101 MB at the end |
-
-### Screens example
-
-`examples/screens`, debug build, same emulator. A screen has about 50 elements.
-
-| Test | Result |
-| ---- | ------ |
-| Memory while a screen is opened and closed 180 times | 76 MB after 37 times, 82 MB at the end |
-| Main thread's work per frame while a screen slides in | 0.6 ms |
 
 The [plan](https://github.com/polvallverdu/sveltynx/blob/main/docs/PLAN.md) has the rest of the roadmap.

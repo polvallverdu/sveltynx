@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { CameraView, requestCameraPermissionsAsync } from '@sveltynx/camera';
 	import { alert } from '@sveltynx/dialogs';
-	import BackButton from '#lib/components/BackButton.svelte';
+	import Header from '#lib/components/ui/Header.svelte';
 	import Sign from '#lib/components/Sign.svelte';
 	import StatusBar from '#lib/components/StatusBar.svelte';
 	import { recorder } from '#lib/recorder.svelte.ts';
@@ -60,7 +60,7 @@
 		</view>
 	{/if}
 	<StatusBar />
-	<BackButton class="absolute left-4 top-3 z-10" />
+	<Header title="Photo" back="/record" transparent />
 	{#if allowed && !problem}
 		<view class="absolute bottom-0 left-0 right-0 flex flex-col items-center pb-[calc(32px+var(--safe-bottom))]">
 			<button

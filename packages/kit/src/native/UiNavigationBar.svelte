@@ -17,6 +17,7 @@
 	// is an SF Symbol for iOS, and `icon` a path for the other platforms. A `menu` is a list of the same.
 	let { title = '', large = false, onBack, items = [], leadingItems = [], tint, transparent = false, class: className = '' } = $props();
 
+	const FLOATS = 'position: absolute; top: 0; left: 0; right: 0; z-index: 10';
 	const back = 'M15 5l-7 7 7 7';
 	const compose = ({ onPress, icon, systemImage, menu, ...item }) => ({
 		...item,
@@ -73,10 +74,11 @@
 	<GlassNavigationBar {title} {onBack} {items} {leadingItems} class={className} />
 {:else if device.platform === 'android'}
 	<!-- Material's own bar. `icon` is the path of each button, and `onPress` its `onClick`. -->
-	<ComposeHost style="margin-top: var(--safe-top)" class={className}>
+	<ComposeHost style="margin-top: var(--safe-top); {transparent ? FLOATS : ''}" class={className}>
 		<TopAppBar
 			{title}
 			{large}
+			{transparent}
 			{onBack}
 			items={items.map(compose)}
 			leadingItems={leadingItems.map(compose)}

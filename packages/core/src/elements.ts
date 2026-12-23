@@ -21,4 +21,9 @@ export const isLynxElement = (name: string): name is LynxElementName =>
 	Object.hasOwn(WEB_ELEMENTS, name);
 
 /** Lynx events whose browser counterpart has another name. The rest keep theirs. */
-export const WEB_EVENTS: Readonly<Record<string, string>> = { tap: "click" };
+export const WEB_EVENTS: Readonly<Record<string, string>> = {
+	tap: "click",
+	// Theirs have Lynx's `detail`, such as `scrollTop`. The browser's own have none.
+	scroll: "lynxscroll",
+	scrollend: "lynxscrollend",
+};

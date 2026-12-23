@@ -56,6 +56,8 @@ A `<scroll-view>` makes an element for every row. For a long list use [`List`](/
 - `key` says what makes an item itself when the list changes. It is the item's `id` unless you say otherwise.
 - `onend` fires when the user is near the end, which is the time to load more. See [Data and your server](/guides/data-and-your-server/#load-more-while-scrolling).
 
-<Aside>
-The notes example keeps a thousand notes in a `List`. See [What is missing](/reference/what-is-missing/#measurements) for what was measured and how.
+<Aside type="caution" title="Long-running JavaScript stops scrolling">
+Your code and the scrolling share the phone's UI thread. A function that takes long, such as one that sorts many thousands of items, stops the list under the finger. See [Heavy work](/guides/heavy-work/).
 </Aside>
+
+The notes example keeps a thousand notes in a `List`.

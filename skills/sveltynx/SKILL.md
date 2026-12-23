@@ -28,9 +28,11 @@ that folder, use https://sveltynx.polv.dev/llms.txt.
 | `document`, `window`, `<svelte:window>`, `bind:clientWidth`, and packages that need the DOM, such as bits-ui and shadcn-svelte | `device`, `theme`, `openUrl` and `openSettings` from `sveltynx/device`. Components come from `bunx sveltynx add` |
 | `transition:`, `in:`, `out:`, `animate:`, `{@html}` | CSS `transition` and `@keyframes`, `{#if}`, and `<text>` |
 | `<select>`, `<input type="checkbox">`, `bind:checked` on an input | `Select`, `Checkbox` and `Switch`: `bunx sveltynx add Select Checkbox Switch` |
+| A top bar, a back button or a switch drawn by hand | `Header`, `Switch` and the others of `bunx sveltynx add`. They are the phone's own controls in your colors. `native={false}` draws one with CSS |
 | `react-native`, `expo-camera` | `@sveltynx/camera` and so on, with Expo's function names. Expo's hooks are classes. After `bun add` of one with native code, run `bun run android` or `bun run ios` again |
 | `$lib/x`, `$app/environment`, `$env/...` | `#lib/x.ts` with the file's extension, `$app/env`, and `src/env.ts` with `$app/env/private` |
 | `class="hidden"`, `sm:` and `md:`, `bg-primary/50`, `oklch()` | `{#if}`, flex, a color of its own in `src/theme.json`, `#rrggbb`. Then run `bunx sveltynx theme` |
+| A long loop, or sorting thousands of items, on the phone | Do it on the server, in SQLite, or in steps with `setTimeout`. Svelte runs on the UI thread, so long JavaScript stops scrolling. Read `guides/heavy-work.md` |
 | `Page.android.svelte`, two versions of a page | One `+page.svelte`, and `device.platform` where they differ |
 
 `<view>` puts its children from top to bottom. For a row, write `flex flex-row`.

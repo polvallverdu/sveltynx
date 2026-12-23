@@ -261,6 +261,8 @@ export interface TopAppBarProps extends View {
 	leadingItems?: readonly TopAppBarItem[];
 	/** Without it the page shows through. */
 	containerColor?: Color;
+	/** Only the buttons show, each on a surface of its own, for a bar over a map or a photo. */
+	transparent?: boolean;
 }
 
 /** Whether this platform has Jetpack Compose: only Android does. */

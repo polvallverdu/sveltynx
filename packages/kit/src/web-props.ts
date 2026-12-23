@@ -3,15 +3,17 @@ import { WEB_EVENTS } from "sveltynx/elements";
 /** `ontap`, `oncatchtap`, `oncapture-bindtap` and Lynx's other ways to name a listener. */
 const LYNX_EVENT = /^on(global-|capture-)?(?:(bind|catch)(?=.))?(.+)$/;
 
-export function readEvent(attribute: string) {
+/** `isHtml`: on an element such as `<textarea>`, which scrolls as the browser does it. */
+export function readEvent(attribute: string, isHtml = false) {
 	const [, scope, kind, name = ""] = LYNX_EVENT.exec(attribute) ?? [];
 	if (scope === "global-") {
 		throw new Error(`"${attribute}" has no counterpart on a website yet`);
 	}
+	const isOwn = isHtml && name.startsWith("scroll");
 	return {
 		name,
 		stops: kind === "catch",
-		webName: `on${WEB_EVENTS[name] ?? name}${scope ? "capture" : ""}`,
+		webName: `on${(isOwn ? undefined : WEB_EVENTS[name]) ?? name}${scope ? "capture" : ""}`,
 	};
 }
 
@@ -24,6 +26,7 @@ type Handler = (event: { key?: string; isComposing?: boolean; stopPropagation():
 export function webProps(
 	props: Record<string, unknown>,
 	extra: Record<string, unknown> = {},
+	isHtml = false,
 ): Record<string, unknown> {
 	const result: Record<string, unknown> = {};
 	for (const [key, value] of Object.entries(props ?? {})) {
@@ -31,7 +34,7 @@ export function webProps(
 			result[key] = value;
 			continue;
 		}
-		const { name, stops, webName } = readEvent(key);
+		const { name, stops, webName } = readEvent(key, isHtml);
 		const handler = value as Handler;
 		if (name === "tap") for (const key in extra) result[key] ??= extra[key];
 		if (name === "confirm") {

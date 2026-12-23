@@ -26,6 +26,14 @@ You write `<view>` and `<text>` instead of `<div>` and `<p>`. On the phone Svelt
 - **Your server stays your server.** `+page.server.js`, form actions, `+server.js` and `hooks.server.js` run on your SvelteKit server, for the website and for the phone. `load` in `+page.js` runs on the phone.
 - **The website is not a second app.** Lynx has browser versions of its elements, and Sveltynx uses them. The page you get is the one the phone shows.
 
+## Limits to know first
+
+- **Heavy JavaScript stops the screen.** Svelte runs on the thread that draws, so a long loop stops scrolling and taps. Keep such work on your server, or do it in small steps. See [Heavy work](/guides/heavy-work/).
+- **Desktop is pre-alpha and very broken.** It is an experiment. See [Desktop](/guides/desktop/).
+- **Packages that need a DOM do not run on the phone.** There is no `document`.
+
+[What is missing](/reference/what-is-missing/) has the whole list.
+
 ## How it relates to other projects
 
 ### SvelteKit

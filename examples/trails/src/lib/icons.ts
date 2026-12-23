@@ -1,5 +1,4 @@
 /** Lines on a 24 by 24 grid, for `<Icon path={...} />`. */
-export const arrowLeft = ["M19 12H5", "M12 5l-7 7 7 7"];
 export const camera = [
 	"M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3z",
 	"M12 16a3 3 0 1 0 0-6 3 3 0 0 0 0 6z",

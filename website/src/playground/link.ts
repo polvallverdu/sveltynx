@@ -6,6 +6,8 @@
 /** The most code a link can hold, in bytes. A small link can unpack to far more. */
 export const LIMIT = 200_000;
 
+export const isTooLong = (code: string) => new Blob([code]).size > LIMIT;
+
 export class LinkError extends Error {}
 
 async function pack(code: string): Promise<string> {

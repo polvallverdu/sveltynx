@@ -6,7 +6,7 @@ description: An experiment that opens your app as a Mac or Windows window. It is
 import { Aside } from '@astrojs/starlight/components';
 
 <Aside type="danger" title="Pre-alpha: expect it to break">
-Desktop is an experiment, not a feature. It runs on [Lynxtron](https://lynxjs.org/next/lynxtron/introduction), which is itself in beta and not ready for production. Many things are broken or untried, its commands and files will change without notice, and nothing here is covered by the version number. Do not ship an app with it.
+Desktop is an experiment, not a feature, and it is very broken. It runs on [Lynxtron](https://lynxjs.org/next/lynxtron/introduction), which is itself in beta and not ready for production. Its commands and files will change without notice, and nothing here is covered by the version number. Do not ship an app with it.
 </Aside>
 
 `sveltynx desktop` builds the same pages as your phone app and opens them in a desktop window. As on the phone, the controls are the system's own where possible: AppKit on macOS and WinUI 3 on Windows. Linux is not started. On a desktop without its own controls, the page draws look-alike ones.
@@ -50,6 +50,5 @@ These were seen working on one Mac and one Windows PC, mostly with scripted clic
 - **Most native modules** were not tried in an app: sign-in, updates, sensors, camera and others.
 - **The Windows controls** were last seen drawing blank in a screen capture while the display slept; nobody has confirmed them on a screen since.
 - **Linux** is not started.
-- **Speed** was only measured on debug runtimes: a window opened in 120 to 150 ms on a Mac, using about 150 MB of memory.
 
 The working notes, with screenshots, are in [`experiments/desktop/README.md`](https://github.com/polvallverdu/sveltynx/blob/main/experiments/desktop/README.md) and [`packages/desktop/README.md`](https://github.com/polvallverdu/sveltynx/blob/main/packages/desktop/README.md).
