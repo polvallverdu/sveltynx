@@ -20,7 +20,7 @@ final class Screen: LynxUI<UIView> {
 		controller.screen = self
 	}
 
-	override func createView() -> UIView? { ScreenContent() }
+	override func createView() -> UIView? { UIView() }
 
 	override func shouldHitTest(_ point: CGPoint, with event: UIEvent?) -> Bool {
 		!isLeaving && takesTouches && super.shouldHitTest(point, with: event)
@@ -99,7 +99,6 @@ final class ScreenController: UIViewController {
 	/// Lynx's background ends with the page. This one goes on under the keyboard, in the same color.
 	func followBackground() {
 		guard isViewLoaded, screen?.isLeaving == false else { return }
-		(screen?.view() as? ScreenContent)?.followKeyboard()
 		let isLonger = view.bounds.height > (screen?.view().bounds.height ?? 0) + 1
 		if isLonger { keepBackground() } else { view.backgroundColor = nil }
 	}
@@ -127,31 +126,9 @@ private final class ScreenFrame: UIView {
 	override func layoutSubviews() {}
 }
 
-/// What Lynx draws of a screen. It is cut off at its end, but not at the top of the keyboard.
-private final class ScreenContent: UIView {
-	private var cuts = false
-
-	/// Lynx sets this again with any update.
-	override var clipsToBounds: Bool {
-		get { super.clipsToBounds }
-		set {
-			cuts = newValue
-			super.clipsToBounds = newValue && keyboardBelow == 0
-		}
-	}
-
-	func followKeyboard() { clipsToBounds = cuts }
-}
-
 /// Holds the navigation controller, and tells the stack when it is in a window.
 final class StackView: UIView {
 	weak var stack: ScreenStack?
-
-	/// The navigation controller inside does this, and goes on under the keyboard.
-	override var clipsToBounds: Bool {
-		get { false }
-		set {}
-	}
 
 	override func didMoveToWindow() {
 		super.didMoveToWindow()
