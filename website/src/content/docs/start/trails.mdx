@@ -1,0 +1,66 @@
+---
+title: "Example app: Trails"
+description: A hiking recorder and journal for Android, iOS and the web. What it shows, and which file shows it.
+---
+
+import { Aside } from '@astrojs/starlight/components';
+import { Image } from 'astro:assets';
+import hike from '../../../assets/trails/hike.webp';
+import record from '../../../assets/trails/record.webp';
+import share from '../../../assets/trails/share.webp';
+import website from '../../../assets/trails/website.webp';
+import widget from '../../../assets/trails/widget.webp';
+import Trails from '../../../components/Trails.astro';
+
+Trails records a hike and keeps it in a journal. It is one Sveltynx app for Android, iOS and the web, with a map, the GPS, a database and a home screen widget. <Trails />
+
+<div class="sx-shots">
+<Image src={hike} width={300} alt="A hike in light colors: its route in yellow on a map, the distance and the climb in numbers, and the profile of the climb with a slider under it." />
+<Image src={record} width={300} alt="Recording a hike in dark colors: the route so far on a map, the distance in large numbers, the time, pace and climb, and a Pause button." />
+<Image src={share} width={300} alt="Publishing a hike: the route, a switch that hides the start and the end, a Publish button and a button that sends a GPX file." />
+<Image src={widget} width={300} alt="An Android home screen with a widget that shows how far the user walked in the last seven days." />
+</div>
+
+These are from an Android emulator. The same pages in a browser, in a wide window:
+
+<Image src={website} width={960} class="sx-wide" alt="The journal in a browser: the distance of the last seven days, a bar for each of the last eight weeks, and four hikes with their photos in two columns." />
+
+## What it does
+
+- **Journal.** Your hikes, and how far you walked in the last eight weeks. They are in a database on the phone, so it works without a connection. Five example hikes are there from the start.
+- **Hike.** The route on a map, the climb, the photos and the voice notes. The slider walks along the route.
+- **Record.** It draws your route while you walk, also with the screen off or the app closed. Photos and voice notes are pinned to the map. If the app ends in the middle of a hike, it asks whether to go on.
+- **Share.** It publishes a hike as a page on the website, without its start and end if you like, or sends the route as a GPX file.
+- **Around the app.** A widget with the distance of the last seven days, the recording in a notification or on an iPhone's lock screen, and "Start a hike" in the menu of the app's icon.
+
+At a desk, choose **Simulate a hike** on the record screen. It walks a made-up route, sixty times as fast.
+
+## Which file shows what
+
+| What | File | Read more |
+| ---- | ---- | --------- |
+| Screens, and a `load` that reads the phone's database | <Trails file="src/routes/+page.ts" /> | [Data and your server](/guides/data-and-your-server/) |
+| The database, on the phone and in the browser | <Trails file="src/lib/db.ts" /> | [SQLite](/guides/sqlite/) |
+| The map, the route and the markers | <Trails file="src/lib/map/RouteMap.svelte" /> | [Maps](/guides/maps/) |
+| Following the GPS, and the made-up walk | <Trails file="src/lib/sources.ts" /> | [Background tasks](/guides/background-tasks/#follow-the-location-in-the-background) |
+| What runs while the app is closed | <Trails file="src/tasks.ts" /> | [Background tasks](/guides/background-tasks/) |
+| One recording for the whole app, in a class with `$state` | <Trails file="src/lib/recorder.svelte.ts" /> | |
+| The recording in a notification and on the lock screen | <Trails file="src/lib/progress.ts" /> | [Widgets and Live Activities](/guides/widgets/) |
+| The home screen widget | <Trails file="src/lib/week.ts" /> | [Widgets and Live Activities](/guides/widgets/) |
+| "Start a hike" in the menu of the icon | <Trails file="src/routes/+layout.svelte" /> | [The home screen](/guides/home-screen/#quick-actions) |
+| Taking a photo | <Trails file="src/routes/record/photo/+page.svelte" /> | [Camera](/guides/camera/) |
+| Recording a voice note | <Trails file="src/lib/voice.svelte.ts" /> | [Sound](/guides/sound/#recording) |
+| Keeping the screen on, and asking for the location | <Trails file="src/routes/record/+page.svelte" /> | [Native modules](/guides/native-modules/) |
+| The system's question before something is lost | <Trails file="src/routes/hikes/[id]/+page.svelte" /> | [Dialogs](/guides/dialogs/) |
+| The profile of the climb, with a slider | <Trails file="src/lib/components/Climb.svelte" /> | [Slider](/components/slider/) |
+| Sending a hike with its photos to the server | <Trails file="src/routes/hikes/[id]/share/+page.svelte" /> | [Forms](/guides/forms/) |
+| The published page, drawn by the server | <Trails file="src/routes/h/[id]/+page.svelte" /> | [Data and your server](/guides/data-and-your-server/) |
+| Kilometers or miles | <Trails file="src/lib/format.ts" /> | [Languages and regions](/guides/languages/) |
+| Colors for light and dark | <Trails file="src/theme.json" /> | [Theming](/guides/theming/) |
+| The name, the icon, permissions, the widget and the kind of map | <Trails file="sveltynx.config.js" /> | [sveltynx.config.js](/reference/config/) |
+
+The map needs no account and no key: MapLibre draws it, with maps from [OpenFreeMap](https://openfreemap.org).
+
+<Aside>
+The hikes are invented, and their places are real. The routes and maps are © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright). The photos in the picture of the website are from Wikimedia Commons: [a valley](https://commons.wikimedia.org/wiki/File:Estany_de_Sant_Maurici,_Lleida.jpg) by Jolaus and [a cross](https://commons.wikimedia.org/wiki/File:Creu_de_Sant_Miquel,_Montserrat,_2023.jpg) by DimiTalen (CC0), [beech trunks](https://commons.wikimedia.org/wiki/File:Fageda_d%27en_Jord%C3%A0_%283909959766%29.jpg) by Felipe Gabaldón and [a village by the sea](https://commons.wikimedia.org/wiki/File:Calella_de_Palafrugell_-_53619347398.jpg) by Jorge Franganillo ([CC BY 2.0](https://creativecommons.org/licenses/by/2.0)). They are cropped.
+</Aside>

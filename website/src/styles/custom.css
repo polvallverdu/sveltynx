@@ -247,6 +247,48 @@ h1#_top {
 	}
 }
 
+/* A shadow at the edge where a table goes on. The page's color covers it at the ends. */
+.sl-markdown-content table {
+	background:
+		linear-gradient(to right, var(--sx-bg) 30%, transparent) left / 2.5rem 100% no-repeat local,
+		linear-gradient(to left, var(--sx-bg) 30%, transparent) right / 2.5rem 100% no-repeat local,
+		linear-gradient(to right, var(--sx-table-edge), transparent) left / 0.75rem 100% no-repeat
+		scroll,
+		linear-gradient(to left, var(--sx-table-edge), transparent) right / 0.75rem 100% no-repeat
+		scroll;
+	--sx-table-edge: rgba(255, 255, 255, 0.18);
+}
+:root[data-theme="light"] .sl-markdown-content table {
+	--sx-table-edge: rgba(9, 9, 11, 0.16);
+}
+/* Name, type, default and what it does: long types break, so the last column fits on a computer. */
+@media (min-width: 50.01rem) {
+	.sl-markdown-content :is(th, td):nth-child(4):last-child {
+		min-width: 15rem;
+	}
+	.sl-markdown-content td:nth-child(2):nth-last-child(3) {
+		min-width: 11rem;
+		max-width: 13rem;
+	}
+	.sl-markdown-content :is(td:nth-child(2):nth-last-child(3), td:nth-child(4):last-child) code {
+		overflow-wrap: anywhere;
+	}
+}
+
+/* Without a mouse the copy button is always there, and it must not cover the first words. */
+@media (hover: none) {
+	.expressive-code .frame:is(.has-title, .is-terminal) .copy {
+		inset-block-start: 0.2rem;
+	}
+	.expressive-code .frame .copy button {
+		width: 2rem !important;
+		height: 2rem !important;
+	}
+	.expressive-code .frame:not(.has-title, .is-terminal) pre {
+		margin-inline-end: 3rem;
+	}
+}
+
 /* Buttons of the home page's hero and elsewhere. */
 .sl-link-button {
 	border-radius: var(--sx-radius-lg) !important;
@@ -304,6 +346,29 @@ h1#_top {
 	margin-top: var(--sx-space-2);
 	font-size: var(--sl-text-sm);
 	color: var(--sx-muted-fg);
+}
+
+/* Pictures of a phone, side by side. */
+.sx-shots {
+	display: grid;
+	grid-template-columns: repeat(4, minmax(0, 1fr));
+	gap: var(--sx-space-3);
+}
+.sx-shots img,
+img.sx-wide {
+	margin: 0;
+	width: 100%;
+	height: auto;
+	border: 1px solid var(--sx-border);
+	border-radius: var(--sx-radius-lg);
+}
+img.sx-wide {
+	margin-block: var(--sx-space-4);
+}
+@media (max-width: 40rem) {
+	.sx-shots {
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+	}
 }
 
 img.phone {
