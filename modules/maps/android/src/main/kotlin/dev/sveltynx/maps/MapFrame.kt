@@ -63,6 +63,9 @@ class MapFrame(
 	private val parsedLines = Parsed { parseLines(it[0]) }
 	private val longerLines = Parsed { longer(parsedLines(it[0]), it[1]) }
 	private val parsedShapes = Parsed { parseShapes(it[0], it[1]) }
+	private val parsedUi = Parsed { JSONObject(it[0] ?: "{}") }
+	private val parsedProperties = Parsed { JSONObject(it[0] ?: "{}") }
+	private val parsedPadding = Parsed { JSONObject(it[0] ?: "{}") }
 	private var engine: MapEngine? = null
 	private var state = MapState()
 	private var movedCamera: String? = null
@@ -75,9 +78,9 @@ class MapFrame(
 			markers = parsedMarkers(markers),
 			lines = longerLines(polylines, lineEnds),
 			shapes = parsedShapes(polygons, circles),
-			ui = JSONObject(ui ?: "{}"),
-			properties = JSONObject(properties ?: "{}"),
-			padding = JSONObject(padding ?: "{}"),
+			ui = parsedUi(ui),
+			properties = parsedProperties(properties),
+			padding = parsedPadding(padding),
 			dark = dark,
 			style = mapStyle,
 			mapId = mapId,
