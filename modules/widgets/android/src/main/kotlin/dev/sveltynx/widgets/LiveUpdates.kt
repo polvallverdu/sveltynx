@@ -1,6 +1,7 @@
 package dev.sveltynx.widgets
 
 import android.annotation.SuppressLint
+import android.app.ActivityManager
 import android.app.Notification
 import android.app.NotificationChannel
 import android.app.NotificationManager
@@ -26,6 +27,7 @@ internal object LiveUpdates {
 	private const val TAG = "sveltynx-live-activity"
 	/** The notification of `LocationService` in `@sveltynx/location`. */
 	private const val LOCATION_ID = 0x5e17
+	private const val LOCATION_SERVICE = "dev.sveltynx.location.LocationService"
 
 	/** Shows or updates it. False if its template is not there, or notifications are off. */
 	@SuppressLint("MissingPermission")
@@ -52,6 +54,8 @@ internal object LiveUpdates {
 				text?.let(::setContentText)
 				setOngoing(true)
 				setOnlyAlertOnce(true)
+				// In the place of a service's notification, which Android would show ten seconds later.
+				setForegroundServiceBehavior(Notification.FOREGROUND_SERVICE_IMMEDIATE)
 				setContentIntent(tap)
 				color?.let(::setColor)
 				// What makes it a Live Update. The methods for them came with Android 16 QPR1 (36.1), the
@@ -84,6 +88,7 @@ internal object LiveUpdates {
 				setOngoing(true)
 				setOnlyAlertOnce(true)
 				setContentIntent(tap)
+				setForegroundServiceBehavior(NotificationCompat.FOREGROUND_SERVICE_IMMEDIATE)
 				setCategory(NotificationCompat.CATEGORY_PROGRESS)
 				color?.let(::setColor)
 				(parts["shortText"] as? String)?.let(::setSubText)
@@ -97,7 +102,7 @@ internal object LiveUpdates {
 			}.build()
 		}
 		// The service's own notification is changed by its number. Without the service, it is one like others.
-		if (parts["replaces"] == "location" && isRunning(context, LOCATION_ID)) {
+		if (parts["replaces"] == "location" && followsLocation(context)) {
 			manager.cancel(TAG, activity.id.hashCode())
 			manager.notify(LOCATION_ID, notification)
 		} else {
@@ -106,10 +111,23 @@ internal object LiveUpdates {
 		return true
 	}
 
-	private fun isRunning(context: Context, service: Int) = context.getSystemService(NotificationManager::class.java)
-		.activeNotifications.any { it.id == service && it.tag == null }
+	/**
+	 * Whether the service was started. Its notification may come seconds later, as Android holds those of
+	 * new services back, and looking for that one would show two.
+	 */
+	@Suppress("DEPRECATION") // It still tells an app about its own services.
+	private fun followsLocation(context: Context) = context.getSystemService(ActivityManager::class.java)
+		.getRunningServices(Int.MAX_VALUE).any { it.service.packageName == context.packageName && it.service.className == LOCATION_SERVICE }
 
-	fun end(context: Context, id: String) = NotificationManagerCompat.from(context).cancel(TAG, id.hashCode())
+	private fun isLocationShown(context: Context) = context.getSystemService(NotificationManager::class.java)
+		.activeNotifications.any { it.id == LOCATION_ID && it.tag == null }
+
+	fun end(context: Context, id: String) {
+		val manager = NotificationManagerCompat.from(context)
+		manager.cancel(TAG, id.hashCode())
+		// Left behind if Android refused the service. That of a running service stays.
+		manager.cancel(LOCATION_ID)
+	}
 
 	/** Whether Android 16 would show it as a Live Update. */
 	fun canPromote(context: Context): Boolean = Build.VERSION.SDK_INT >= 36 && try {
@@ -134,7 +152,7 @@ internal object LiveUpdates {
 	fun isShown(context: Context, activity: Store.Activity): Boolean = Build.VERSION.SDK_INT < 23 ||
 		context.getSystemService(NotificationManager::class.java).activeNotifications
 			.any { it.tag == TAG && it.id == activity.id.hashCode() } ||
-		(parts(context, activity)?.get("replaces") == "location" && isRunning(context, LOCATION_ID))
+		(parts(context, activity)?.get("replaces") == "location" && isLocationShown(context))
 
 	/** What the layout's `android` part says, with the activity's props. Nothing without the template. */
 	private fun parts(context: Context, activity: Store.Activity): Map<*, *>? {

@@ -224,9 +224,12 @@ class LocationService : Service() {
 			.setContentIntent(open)
 			.apply { service.stringOrNull("notificationColor")?.let { runCatching { setColor(Color.parseColor(it)) } } }
 			.build()
+		// A Live Activity that took this one's place before the service got here keeps it.
+		val shown = if (Build.VERSION.SDK_INT < 26) null else manager.activeNotifications
+			.firstOrNull { it.id == ID && it.tag == null && it.notification.channelId != CHANNEL }?.notification
 		val type = if (Build.VERSION.SDK_INT >= 29) ServiceInfo.FOREGROUND_SERVICE_TYPE_LOCATION else 0
 		try {
-			ServiceCompat.startForeground(this, ID, notification, type)
+			ServiceCompat.startForeground(this, ID, shown ?: notification, type)
 		} catch (refused: Exception) {
 			// Android refuses one from the background, as after a reboot without the background permission.
 			Log.w("sveltynx", "The location service could not start", refused)

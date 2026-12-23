@@ -144,11 +144,12 @@ private class MapLibreEngine(
 	}
 
 	override fun update(state: MapState) {
+		val previous = this.state
 		this.state = state
-		apply(state)
+		apply(state, previous)
 	}
 
-	private fun apply(state: MapState) {
+	private fun apply(state: MapState, previous: MapState? = null) {
 		val map = map ?: return
 		if (state.style != styleUrl) {
 			styleUrl = state.style
@@ -166,19 +167,23 @@ private class MapLibreEngine(
 			}
 		}
 		val ui = state.ui
-		map.uiSettings.apply {
-			isCompassEnabled = ui.optBoolean("compassEnabled", true)
-			isScrollGesturesEnabled = ui.optBoolean("scrollGesturesEnabled", true)
-			isZoomGesturesEnabled = ui.optBoolean("zoomGesturesEnabled", true)
-			isRotateGesturesEnabled = ui.optBoolean("rotationGesturesEnabled", true)
-			isTiltGesturesEnabled = ui.optBoolean("tiltGesturesEnabled", true)
-			isDoubleTapGesturesEnabled = ui.optBoolean("zoomGesturesEnabled", true)
+		if (ui !== previous?.ui) {
+			map.uiSettings.apply {
+				isCompassEnabled = ui.optBoolean("compassEnabled", true)
+				isScrollGesturesEnabled = ui.optBoolean("scrollGesturesEnabled", true)
+				isZoomGesturesEnabled = ui.optBoolean("zoomGesturesEnabled", true)
+				isRotateGesturesEnabled = ui.optBoolean("rotationGesturesEnabled", true)
+				isTiltGesturesEnabled = ui.optBoolean("tiltGesturesEnabled", true)
+				isDoubleTapGesturesEnabled = ui.optBoolean("zoomGesturesEnabled", true)
+			}
 		}
 		val properties = state.properties
-		map.setMinZoomPreference(if (properties.has("minZoomPreference")) properties.getDouble("minZoomPreference") - MAPLIBRE_ZOOM_OFFSET else 0.0)
-		map.setMaxZoomPreference(if (properties.has("maxZoomPreference")) properties.getDouble("maxZoomPreference") - MAPLIBRE_ZOOM_OFFSET else 25.5)
+		if (properties !== previous?.properties) {
+			map.setMinZoomPreference(if (properties.has("minZoomPreference")) properties.getDouble("minZoomPreference") - MAPLIBRE_ZOOM_OFFSET else 0.0)
+			map.setMaxZoomPreference(if (properties.has("maxZoomPreference")) properties.getDouble("maxZoomPreference") - MAPLIBRE_ZOOM_OFFSET else 25.5)
+		}
 		val padding = state.padding
-		if (padding.length() > 0 || drawn.padding.length() > 0) {
+		if (padding !== previous?.padding && (padding.length() > 0 || (previous?.padding?.length() ?: 0) > 0)) {
 			map.moveCamera(
 				CameraUpdateFactory.paddingTo(
 					padding.optDouble("start", 0.0) * density,

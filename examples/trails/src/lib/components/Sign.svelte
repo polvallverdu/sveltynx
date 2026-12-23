@@ -15,5 +15,5 @@
 		{@render children()}
 	</view>
 	<!-- Its first pixel lies over the plate, so no line shows between them. -->
-	<Shape viewBox="0 0 16 40" path="M0 0H1L16 20L1 40H0Z" fill class="-ml-px h-full w-4 text-primary" />
+	<Shape viewBox="0 0 16 40" path="M0 0H1L16 20L1 40H0Z" fill class="-ml-px w-4 shrink-0 self-stretch text-primary" />
 </view>
