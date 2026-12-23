@@ -6,6 +6,7 @@ import UIKit
 final class ScreenHeader: LynxUI<UIView> {
 	private var options: [String: Any] = [:]
 	private weak var screen: Screen?
+	private var told: (height: CGFloat, isInset: Bool)?
 
 	override func createView() -> UIView? {
 		let view = HeaderAnchor()
@@ -39,9 +40,13 @@ final class ScreenHeader: LynxUI<UIView> {
 	private func apply() {
 		let inWindow = view().window != nil
 		let found = inWindow ? enclosingScreen() : nil
-		if let old = screen, old !== found { old.controller.setHeader(shown: false) }
+		if let old = screen, old !== found {
+			old.controller.insetsChanged = nil
+			old.controller.setHeader(shown: false)
+		}
 		screen = found
 		guard let controller = found?.controller else { return }
+		controller.insetsChanged = { [weak self] in self?.measure() }
 
 		let item = controller.navigationItem
 		item.title = options["title"] as? String
@@ -69,7 +74,28 @@ final class ScreenHeader: LynxUI<UIView> {
 		}
 		item.leftBarButtonItems = leading
 		item.leftItemsSupplementBackButton = true
+		// iOS 26 does not give the bar's own color to its glass buttons.
+		if #available(iOS 26, *) {
+			for button in (item.leftBarButtonItems ?? []) + (item.rightBarButtonItems ?? []) where button.style != .prominent {
+				button.tintColor = controller.barTint
+			}
+		}
 		controller.setHeader(shown: options["hidden"] as? Bool != true)
+		DispatchQueue.main.async { [weak self] in self?.measure() }
+	}
+
+	/// Tells the page how much room to keep free, as the bar's height is UIKit's to choose.
+	private func measure() {
+		guard let controller = screen?.controller, controller.showsHeader, controller.isViewLoaded,
+			let page = controller.navigationController?.parent?.view
+		else { return }
+		let height = controller.view.safeAreaInsets.top - page.safeAreaInsets.top
+		let isInset = controller.titleScroll != nil
+		guard height > 0, height != told?.height || isInset != told?.isInset else { return }
+		// A large title changes the height all the time, and the scroll view knows it already.
+		if isInset, told?.isInset == true { return }
+		told = (height, isInset)
+		emit("measure", ["height": height, "inset": isInset])
 	}
 
 	private func buttons(_ raw: Any?) -> [UIBarButtonItem] {
@@ -143,7 +169,21 @@ extension ScreenController {
 			// iOS 26 fades out what scrolls to the top, where a transparent bar shows it.
 			if #available(iOS 26, *) { scroll.topEdgeEffect.isHidden = isBarTransparent }
 			guard !isBarTransparent else { return setContentScrollView(nil, for: .top) }
+			if navigationItem.largeTitleDisplayMode == .always, titleScroll !== scroll {
+				// Lynx's list places its rows itself, and something else can be above a scroll view.
+				// The title stays large there.
+				guard !(scroll is UICollectionView), scroll.convert(scroll.bounds, to: view).minY < 1 else {
+					return setContentScrollView(nil, for: .top)
+				}
+				titleScroll = scroll
+				scroll.contentInsetAdjustmentBehavior = .always
+				scroll.alwaysBounceVertical = true
+				if scroll.contentOffset.y <= 0 { scroll.contentOffset.y = -scroll.adjustedContentInset.top }
+			}
+			// The page keeps the home indicator free by itself.
+			if let titleScroll { titleScroll.contentInset.bottom = -titleScroll.safeAreaInsets.bottom }
 			setContentScrollView(scroll, for: .top)
+			insetsChanged?()
 		}
 	}
 }

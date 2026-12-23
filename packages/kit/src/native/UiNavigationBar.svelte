@@ -1,3 +1,8 @@
+<script module>
+	// How high UIKit made its bar the last time, so the next page starts with the right space.
+	const heights = $state({ small: 44, large: 96 });
+</script>
+
 <script>
 	import { device } from 'sveltynx/device';
 	import ComposeHost from './ComposeHost.svelte';
@@ -20,6 +25,8 @@
 		...(menu && { menu: menu.map(compose) })
 	});
 	let open = $state();
+	// A large title gets smaller as the page scrolls. The scroll view itself keeps its space free then.
+	let inset = $state(true);
 
 	// The phone answers with an id, as it cannot keep a function.
 	const actions = $derived.by(() => {
@@ -53,10 +60,14 @@
 		style="position: absolute; width: 1px; height: 1px"
 		onpress={(event) => actions.found.get(event.detail.id)?.()}
 		onback={() => onBack?.()}
+		onmeasure={({ detail }) => {
+			inset = detail.inset;
+			if (!inset) heights[large ? 'large' : 'small'] = detail.height;
+		}}
 	></native-screen-header>
-	{#if !transparent}
+	{#if !transparent && !(large && inset)}
 		<!-- The page starts under the bar, and scrolls behind it. -->
-		<view style="height: {large ? 96 : 44}px; margin-top: var(--safe-top); flex-shrink: 0"></view>
+		<view style="height: {large ? heights.large : heights.small}px; margin-top: var(--safe-top); flex-shrink: 0"></view>
 	{/if}
 {:else if isGlass()}
 	<GlassNavigationBar {title} {onBack} {items} {leadingItems} class={className} />

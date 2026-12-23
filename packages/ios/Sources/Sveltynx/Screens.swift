@@ -72,8 +72,17 @@ final class ScreenController: UIViewController {
 	/// Whether only the bar's buttons show, over the page.
 	var isBarTransparent = false
 	var barTint: UIColor?
+	/// Hears of the room that the bar takes.
+	var insetsChanged: (() -> Void)?
+	/// The scroll view that a large title gets smaller with. UIKit keeps the bar's room free in it.
+	weak var titleScroll: UIScrollView?
 
 	override func loadView() { view = ScreenFrame() }
+
+	override func viewSafeAreaInsetsDidChange() {
+		super.viewSafeAreaInsetsDidChange()
+		insetsChanged?()
+	}
 
 	override func viewDidLoad() {
 		super.viewDidLoad()
