@@ -11,6 +11,8 @@ final class Screen: LynxUI<UIView> {
 	let controller: ScreenController
 	/// Whether Lynx finds this screen under a finger.
 	var takesTouches = true
+	private var isLeaving = false
+	private var removed: [(child: LynxUI<UIView>, index: Int)] = []
 
 	override init(view: UIView?) {
 		controller = ScreenController()
@@ -21,7 +23,35 @@ final class Screen: LynxUI<UIView> {
 	override func createView() -> UIView? { UIView() }
 
 	override func shouldHitTest(_ point: CGPoint, with event: UIEvent?) -> Bool {
-		takesTouches && super.shouldHitTest(point, with: event)
+		!isLeaving && takesTouches && super.shouldHitTest(point, with: event)
+	}
+
+	override func willRemove(_ child: LynxUI<UIView>) {
+		// Lynx can remove a child with a z-index separately from its screen, in the same update.
+		if let index = view().subviews.firstIndex(of: child.view()) {
+			if isLeaving {
+				child.detachManagedLayersFromView()
+				return
+			}
+			if removed.isEmpty {
+				DispatchQueue.main.async { [weak self] in self?.removed.removeAll() }
+			}
+			removed.append((child, index))
+		}
+		super.willRemove(child)
+	}
+
+	/// Keeps the outgoing screen whole while UIKit animates it.
+	func leave() {
+		isLeaving = true
+		controller.keepBackground()
+		let content = view()
+		for (child, index) in removed.reversed() where child.view().superview == nil {
+			content.insertSubview(child.view(), at: min(index, content.subviews.count))
+			child.backgroundManager?.applyEffect(true)
+			child.detachManagedLayersFromView()
+		}
+		removed.removeAll()
 	}
 
 	/// Tells Svelte that the user left, so it takes the screen out of its tree.
@@ -45,13 +75,33 @@ final class ScreenController: UIViewController {
 		screen?.backgroundManager?.applyEffect(true)
 	}
 
-	/// Paints what Lynx's background layer shows, for a screen that is leaving.
-	func keepBackground() {
-		view.backgroundColor = screen?.backgroundManager?.backgroundColor
+	/// What Lynx's background layer shows, if that is not see-through.
+	var background: UIColor? {
+		guard let color = screen?.backgroundManager?.backgroundColor, color.cgColor.alpha > 0 else { return nil }
+		return color
+	}
+
+	/// Paints the background on the view itself, for a screen that is leaving.
+	func keepBackground() { view.backgroundColor = background }
+
+	/// The screen that the user looks at. A tab has screens of its own, inside another one.
+	static func visible(in controller: UIViewController) -> ScreenController? {
+		for child in controller.children.reversed() {
+			let top = (child as? UINavigationController)?.topViewController ?? child
+			guard top.viewIfLoaded?.isOnScreen == true else { continue }
+			if let screen = visible(in: top) ?? (top as? ScreenController) { return screen }
+		}
+		return nil
 	}
 }
 
 extension UIView {
+	/// Whether it is in a window, and nothing around it is hidden.
+	fileprivate var isOnScreen: Bool {
+		guard window != nil else { return false }
+		return sequence(first: self, next: \.superview).allSatisfy { !$0.isHidden && $0.alpha > 0 }
+	}
+
 	/// The controller that shows this view, for another one that goes inside.
 	var nearestController: UIViewController? {
 		var responder: UIResponder? = self
@@ -132,9 +182,7 @@ final class ScreenStack: LynxUI<StackView>, UINavigationControllerDelegate, UIGe
 	}
 
 	override func willRemove(_ subComponent: LynxUI<UIView>) {
-		// Lynx takes the screen's background layer away right after this. The screen may still be
-		// sliding out, so its frame gets the same color.
-		(subComponent as? Screen)?.controller.keepBackground()
+		(subComponent as? Screen)?.leave()
 		requestSync()
 	}
 

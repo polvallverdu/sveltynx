@@ -25,14 +25,18 @@ interface Progress {
 
 const activity = createLiveActivity<Progress>("Recording", (now) => {
 	const time = (size: number) => {
-		const style = { size, weight: "semibold" } as const;
+		const style = { size, weight: "semibold", lines: 1 } as const;
 		return when(now.since, timer(now.since, style), text(now.time, style));
 	};
 	const distance = (size: number) => text(now.distance, { size, weight: "bold", color: YELLOW });
 	const status = text(now.status, { color: "secondary" });
 	return {
 		banner: column({ padding: 16, spacing: 4 }, [
-			row({ spacing: 8 }, [text(now.distance, { size: 32, weight: "bold" }), spacer(), time(32)]),
+			row({ spacing: 8 }, [
+				text(now.distance, { size: 24, weight: "bold", lines: 1 }),
+				spacer(),
+				time(24),
+			]),
 			status,
 		]),
 		compactLeading: distance(14),

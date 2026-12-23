@@ -14,6 +14,7 @@
 	import { camera, microphone } from '#lib/icons.ts';
 	import { voice } from '#lib/voice.svelte.ts';
 	import { Icon } from '@sveltynx/kit/components';
+	import { device } from 'sveltynx/device';
 	import type { PageProps } from './$types';
 
 	let { data }: PageProps = $props();
@@ -85,7 +86,7 @@
 			</view>
 		{/if}
 		{#if recorder.here}
-			<view class="absolute bottom-4 right-4 flex flex-col items-end gap-3 lg:bottom-12">
+			<view class="absolute right-4 flex flex-col items-end gap-3 {device.platform === 'ios' ? 'bottom-14' : 'bottom-4 lg:bottom-12'}">
 				<button class="{round} w-14 {voice.isOn ? 'w-32 gap-2' : ''}" aria-label={voice.isOn ? 'Stop the voice note' : 'Record a voice note'} ontap={talk}>
 					{#if voice.isOn}
 						<view class="h-4 w-4 bg-destructive"></view>
