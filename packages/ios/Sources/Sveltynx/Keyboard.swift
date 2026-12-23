@@ -100,9 +100,9 @@ final class Keyboard {
 		let covered = tracker.bounds.height
 		let next = covered <= page.safeAreaInsets.bottom + 1 ? 0 : covered
 		if scrolls.values.contains(where: { $0.scroll?.isTracking == true }) {
-			// Zero comes with the notification, and takes the page's edge with it.
-			guard next > 0, next != height else { return }
-			height = next
+			// The guide rests on the home indicator. The keyboard is only gone once the finger lets go.
+			guard covered > 0, covered != height else { return }
+			height = covered
 			controller?.keyboardMoved(isNew: false)
 			drawUnder()
 		} else if next != height, UIView.inheritedAnimationDuration > 0 {
