@@ -17,7 +17,7 @@
 	];
 	const items = [
 		{ label: 'Add', systemImage: 'plus', icon: plus, onPress: () => (pressed = 'Add') },
-		{ label: 'More', systemImage: 'ellipsis', icon: plus, menu: [{ label: 'Copy', onPress: () => (pressed = 'Copy') }] }
+		{ label: 'More', systemImage: 'ellipsis', icon: plus, menu: [{ label: 'Copy', onPress: () => (pressed = 'Copy') }, { label: 'Delete', systemImage: 'trash', destructive: true, onPress: () => (pressed = 'Delete') }] }
 	];
 </script>
 

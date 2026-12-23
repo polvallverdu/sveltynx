@@ -1,7 +1,11 @@
-<!-- Fields in the places where the keyboard matters: over a list, down a form, at the end of a chat. -->
+<!-- Fields where the keyboard matters: over a list, down a form, by the system's choices, in a sheet, at the end of a chat. -->
 <script lang="ts">
 	import { List } from '@sveltynx/kit/components';
+	import Button from '#lib/components/ui/Button.svelte';
 	import Header from '#lib/components/ui/Header.svelte';
+	import Segments from '#lib/components/ui/Segments.svelte';
+	import Select from '#lib/components/ui/Select.svelte';
+	import Sheet from '#lib/components/ui/Sheet.svelte';
 	import type { PageProps } from './$types';
 
 	let { params }: PageProps = $props();
@@ -11,6 +15,12 @@
 	let story = $state('');
 	let message = $state('');
 	let sent = $state<string[]>([]);
+	const days = ['Day', 'Week', 'Month'].map((label) => ({ value: label.toLowerCase(), label }));
+	const fruits = ['Apple', 'Pear', 'Cherry'].map((label) => ({ value: label.toLowerCase(), label }));
+	let day = $state('week');
+	let fruit = $state<string>();
+	let name = $state('');
+	let open = $state(false);
 	const found = $derived(rows.filter(({ id }) => `Row ${id}`.includes(query)));
 	const field = 'h-12 rounded-lg border border-input px-3 text-foreground';
 </script>
@@ -41,6 +51,27 @@
 				<text class="text-foreground">The end of the form</text>
 			</view>
 		</scroll-view>
+	{:else if params.kind === 'choices'}
+		<scroll-view scroll-orientation="vertical" class="flex-1">
+			<view class="flex flex-col gap-4 p-4">
+				<text class="text-foreground">Chosen: {day}, {fruit ?? 'nothing'}, {name || 'no name'}</text>
+				<input class={field} placeholder="First" />
+				<Segments items={days} bind:value={day} />
+				<Select items={fruits} bind:value={fruit} label="Fruit" />
+				<Select items={fruits} value="pear" label="Cannot change" disabled />
+				<input class={field} placeholder="Last" />
+				<Button variant="secondary" ontap={() => (open = true)}>Open the sheet</Button>
+			</view>
+		</scroll-view>
+		<Sheet bind:open title="Name it">
+			{#snippet children(close)}
+				<view class="flex flex-col gap-4">
+					<input class={field} placeholder="Name" bind:value={name} />
+					<Select items={fruits} bind:value={fruit} label="Fruit in the sheet" />
+					<Button ontap={close}>Save</Button>
+				</view>
+			{/snippet}
+		</Sheet>
 	{:else}
 		<scroll-view scroll-orientation="vertical" class="flex-1">
 			{#each rows.slice(0, 20) as row (row.id)}{@render line(row)}{/each}
