@@ -70,3 +70,10 @@ export const theme = {
 /** Opens an address in the app that handles it, such as the browser or the mail app. */
 export const openUrl = (url: string): Promise<boolean> =>
 	call("phone", "openUrl", url) as Promise<boolean>;
+
+/**
+ * Opens this app's page in the phone's settings, where the user can give a permission that the phone
+ * no longer asks for. Gives true when the user is back in the app, and false if it did not open.
+ */
+export const openSettings = async (): Promise<boolean> =>
+	(await call("phone", "openSettings")) === true;

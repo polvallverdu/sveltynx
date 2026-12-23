@@ -76,3 +76,8 @@ export const theme = {
 export async function openUrl(url: string): Promise<boolean> {
 	return browser?.open(url, "_blank") != null;
 }
+
+/** A page cannot open the browser's settings. */
+export async function openSettings(): Promise<boolean> {
+	return false;
+}

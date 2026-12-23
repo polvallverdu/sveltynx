@@ -61,6 +61,9 @@ function read(bytes: ArrayBuffer): string | Base64 {
 	return isWhole ? text : { base64: toBase64(new Uint8Array(bytes)) };
 }
 
+/** The methods of `SveltynxModule` that answer. The others only do something. */
+const ANSWERS = new Set(["openUrl", "openSettings"]);
+
 const calls: {
 	[Name in keyof Calls]: (
 		...args: Parameters<Calls[Name]>
@@ -120,8 +123,8 @@ const calls: {
 		const module = NativeModules.Sveltynx;
 		// Lynx Explorer and the web preview do not have it.
 		if (typeof module?.[method] !== "function") return undefined;
-		if (method !== "openUrl") return void module[method](...args);
-		return new Promise((resolve) => module.openUrl?.(...args, resolve));
+		if (!ANSWERS.has(method)) return void module[method](...args);
+		return new Promise((resolve) => module[method]?.(...args, resolve));
 	},
 };
 

@@ -5,6 +5,7 @@ import UIKit
 @objc(SveltynxModule)
 final class SveltynxModule: NSObject, LynxModule {
 	private weak var controller: SveltynxViewController?
+	private var onReturn: LynxCallbackBlock?
 
 	@objc static var name: String { "Sveltynx" }
 
@@ -15,6 +16,7 @@ final class SveltynxModule: NSObject, LynxModule {
 			"keepHistory": "keepHistory:",
 			"setColorScheme": "setColorScheme:",
 			"openUrl": "openUrl:callback:",
+			"openSettings": "openSettings:",
 			"hotUpdated": "hotUpdated:",
 		]
 	}
@@ -53,5 +55,22 @@ final class SveltynxModule: NSObject, LynxModule {
 			guard let target = URL(string: url) else { return callback(false) }
 			UIApplication.shared.open(target, options: [:]) { callback($0) }
 		}
+	}
+
+	/// This app's page in the settings. It answers when the user is back, so the page can look again.
+	@objc func openSettings(_ callback: @escaping LynxCallbackBlock) {
+		DispatchQueue.main.async {
+			guard let settings = URL(string: UIApplication.openSettingsURLString) else { return callback(false) }
+			self.onReturn = callback
+			NotificationCenter.default.addObserver(
+				self, selector: #selector(self.cameBack), name: UIApplication.willEnterForegroundNotification, object: nil)
+			UIApplication.shared.open(settings, options: [:], completionHandler: nil)
+		}
+	}
+
+	@objc private func cameBack() {
+		NotificationCenter.default.removeObserver(self)
+		onReturn?(true)
+		onReturn = nil
 	}
 }
