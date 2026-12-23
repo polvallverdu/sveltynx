@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { goto, invalidate } from '$app/navigation';
 	import { alert, confirm } from '@sveltynx/dialogs';
-	import BackButton from '#lib/components/BackButton.svelte';
+	import Header from '#lib/components/ui/Header.svelte';
 	import HikeView from '#lib/components/HikeView.svelte';
 	import VoiceNote from '#lib/components/VoiceNote.svelte';
 	import { deleteHike, HIKES, renameHike } from '#lib/db.ts';
@@ -45,7 +45,7 @@
 {#if hike}
 	<HikeView {hike} {addressOf}>
 		{#snippet over()}
-			<BackButton class="absolute left-4 top-3 z-10" />
+			<Header title={hike.title} back="/" transparent />
 		{/snippet}
 		{#snippet heading()}
 			<input

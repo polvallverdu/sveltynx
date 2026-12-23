@@ -4,7 +4,7 @@
 	import { alert } from '@sveltynx/dialogs';
 	import { isAvailableAsync, Share } from '@sveltynx/sharing';
 	import { device } from 'sveltynx/device';
-	import BackButton from '#lib/components/BackButton.svelte';
+	import Header from '#lib/components/ui/Header.svelte';
 	import Sign from '#lib/components/Sign.svelte';
 	import StatusBar from '#lib/components/StatusBar.svelte';
 	import Switch from '#lib/components/ui/Switch.svelte';
@@ -85,7 +85,7 @@
 {#if hike}
 	<view class="relative h-full">
 		<StatusBar />
-		<BackButton class="absolute left-4 top-3 z-10" />
+		<Header title="Share" back="/hikes/{hike.id}" transparent />
 		<scroll-view scroll-orientation="vertical" class="h-full">
 			<view class="flex flex-col lg:h-screen lg:flex-row">
 				<RouteMap

@@ -106,10 +106,11 @@ Buttons and fields are `rounded-lg`, cards are `rounded-xl`, and dialogs and she
 
 ## Native controls
 
-On Android, `Button`, `Switch`, `Checkbox`, `Progress` and `Spinner` use Material 3's own, from [Jetpack Compose](/components/jetpack-compose/). On iOS, they use [SwiftUI controls](/components/swift-ui/), and `Tabs` uses a UIKit tab bar. These controls take colors from `src/theme.json` and switch with light and dark. The website draws the cross-platform versions.
+On Android, `Header`, `Button`, `Switch`, `Checkbox`, `Progress` and `Spinner` use Material 3's own, from [Jetpack Compose](/components/jetpack-compose/). On iOS, they use [SwiftUI controls](/components/swift-ui/), and `Header` and `Tabs` are UIKit's bars. These controls take colors from `src/theme.json` and switch with light and dark. The website draws the cross-platform versions.
 
 | Component | On Android | On iOS |
 | --------- | ---------- | ------ |
+| `Header` | Top app bar | Navigation bar |
 | `Button` | Filled, tonal, outlined or text Material button | SwiftUI Button, including glass on iOS 26 and later |
 | `Switch` | Material Switch | SwiftUI Toggle |
 | `Checkbox` | Material Checkbox | SwiftUI button-style Toggle with a checkmark symbol |

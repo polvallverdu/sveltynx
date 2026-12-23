@@ -3,10 +3,9 @@ title: Header
 description: The top of a screen.
 ---
 
-import { Aside } from '@astrojs/starlight/components';
 import Demo from '../../../components/Demo.astro';
 
-The top of a screen. Put it above a `<scroll-view>`, so it stays where it is.
+The top of a screen. On the phone it is the system's own bar: UIKit's navigation bar on iOS and Material's top app bar on Android, with its buttons, its back gesture and its touch feedback. The website has a bar drawn with HTML and CSS. Put it above a `<scroll-view>`, so it stays where it is.
 
 Copy it into your app with `bunx sveltynx add Header`. It is yours from then on. See [`sveltynx add`](/components/sveltynx-add/).
 
@@ -22,13 +21,47 @@ import Header from '#lib/components/ui/Header.svelte';
 
 | Prop | Type | Default | What it does |
 | ---- | ---- | ------- | ------------ |
-| `title` | `string` | required | The heading. Large without `back`, smaller with it |
+| `title` | `string` | required | The heading |
 | `back` | `string` |  | Shows an arrow that leads back. This is where it goes if no screen is under this one |
-| `start` | `Snippet` |  | Comes before the title, such as a button that opens the menu |
-| `actions` | `Snippet` |  | Drawn at the end, such as a button |
-| `class` | `string` | `""` | Added to its classes |
+| `items` | `Item[]` | `[]` | Buttons at the end |
+| `leadingItems` | `Item[]` | `[]` | Buttons before the title, such as one that opens the menu |
+| `large` | `boolean` | `false` | A larger title, on a line of its own |
+| `transparent` | `boolean` | `false` | The bar floats over the top of the page and takes no room. Only its buttons show |
+| `tint` | `string` | the text's color | The color of the buttons, on iOS |
+| `native` | `boolean` | `controls.native` | `false` draws the bar with HTML and CSS on the phone too |
+| `start` | `Snippet` |  | Your own elements before the title. The bar is then drawn, not the system's |
+| `actions` | `Snippet` |  | Your own elements at the end. The bar is then drawn, not the system's |
+| `class` | `string` | `""` | Added to its classes. The bar of iOS has none |
+
+An `Item` has:
+
+| Member | What it is |
+| ------ | ---------- |
+| `label` | What it says, or what a screen reader says when it shows an icon |
+| `icon` | Lines on a 24 by 24 grid, as [`Icon`](/components/icon/) takes them, for Android and the website |
+| `systemImage` | The name of an SF Symbol, for iOS |
+| `href` or `onPress` | The page it opens, or what it does |
+| `menu` | More items, which the button opens in a menu |
+| `disabled`, `destructive` | How it looks and whether it can be pressed |
+
+## Over a map or a photo
+
+With `transparent` the page goes up to the top edge and only the buttons show, each on a surface of its own. What is between them still gets the touches. Its parent needs `position: relative`.
+
+```svelte
+<view class="relative h-full">
+	<Header title="Map" back="/" transparent />
+	<MapView class="h-full w-full" />
+</view>
+```
+
+## Your own look
+
+The system's bar takes only a title and buttons. For something else, such as a picture in the bar, give it a `start` or `actions` snippet, or `native={false}`. The bar is then the one drawn in `Header.svelte`, which you can change as you like. To draw all copied components this way, set `controls.native = false` once, from `@sveltynx/kit/components`.
 
 ## Good to know
 
-- Its top margin is `--safe-top`, so it clears the status bar and the notch.
-- The arrow calls `history.back()` when `history.length` is more than 1. The screen under keeps its scroll and what was typed. Otherwise it follows the link in `back`.
+- It clears the status bar and the notch. On iOS what scrolls also shows behind the bar.
+- The arrow calls `history.back()` when `history.length` is more than 1. The screen under keeps its scroll and what was typed. Otherwise it goes to the address in `back`.
+- Its colors come from `src/theme.json`. Its font is the phone's own.
+- On Android, `large` keeps its height while the page scrolls.

@@ -107,6 +107,8 @@ import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.graphics.vector.addPathNodes
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
@@ -637,9 +639,14 @@ private fun Tabs(model: ComposeModel, modifier: Modifier) {
 	}
 }
 
+/** A round button of a bar. One that floats over a map or a photo has a surface of its own. */
+@Composable
+private fun RoundButton(floats: Boolean, enabled: Boolean, press: () -> Unit, icon: @Composable () -> Unit) =
+	if (floats) FilledTonalIconButton(press, enabled = enabled, content = icon) else IconButton(press, enabled = enabled, content = icon)
+
 /** A button of the bar at the top: an icon, or else its label. With a `menu`, it opens that. */
 @Composable
-private fun BarItem(item: Map<*, *>, model: ComposeModel) {
+private fun BarItem(item: Map<*, *>, model: ComposeModel, floats: Boolean) {
 	var open by remember { mutableStateOf(false) }
 	val menu = item.maps("menu")
 	val press = {
@@ -650,7 +657,9 @@ private fun BarItem(item: Map<*, *>, model: ComposeModel) {
 		// A menu without an icon of its own is Material's three dots.
 		val icon = iconOf(item) ?: Icons.Filled.MoreVert.takeIf { menu.isNotEmpty() }
 		if (icon != null) {
-			IconButton(onClick = press, enabled = enabled) { Icon(icon, item.string("label")) }
+			RoundButton(floats, enabled, press) { Icon(icon, item.string("label")) }
+		} else if (floats) {
+			FilledTonalButton(onClick = press, enabled = enabled) { Text(item.string("label").orEmpty()) }
 		} else {
 			TextButton(onClick = press, enabled = enabled) { Text(item.string("label").orEmpty()) }
 		}
@@ -681,21 +690,31 @@ private fun Bar(model: ComposeModel, modifier: Modifier) {
 	val props = model.props
 	val container = color(props["containerColor"]) ?: Color.Transparent
 	val colors = TopAppBarDefaults.topAppBarColors(containerColor = container, scrolledContainerColor = container)
-	val title = @Composable { Text(props.string("title").orEmpty(), maxLines = 1, overflow = TextOverflow.Ellipsis) }
+	val floats = props.flag("transparent")
+	val title = @Composable {
+		Text(props.string("title").orEmpty(), Modifier.semantics { heading() }, maxLines = 1, overflow = TextOverflow.Ellipsis)
+	}
 	val leading = @Composable {
 		Row(verticalAlignment = Alignment.CenterVertically) {
 			if (props.flag("back")) {
-				IconButton(onClick = { model.send("back", emptyMap()) }) {
+				RoundButton(floats, true, { model.send("back", emptyMap()) }) {
 					Icon(Icons.AutoMirrored.Filled.ArrowBack, props.string("backLabel") ?: "Back")
 				}
 			}
-			for (item in props.maps("leadingItems")) BarItem(item, model)
+			for (item in props.maps("leadingItems")) BarItem(item, model, floats)
 		}
 	}
-	val actions: @Composable RowScope.() -> Unit = { for (item in props.maps("items")) BarItem(item, model) }
+	val actions: @Composable RowScope.() -> Unit = { for (item in props.maps("items")) BarItem(item, model, floats) }
 	// The page keeps clear of the status bar itself.
 	val insets = WindowInsets(0, 0, 0, 0)
-	if (props.flag("large")) {
+	if (floats) {
+		// Material's bar keeps every touch. This one leaves those between its buttons to what is under it.
+		Row(modifier.fillMaxWidth().height(64.dp).padding(horizontal = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+			leading()
+			Spacer(Modifier.weight(1f))
+			actions()
+		}
+	} else if (props.flag("large")) {
 		LargeTopAppBar(
 			title = title,
 			modifier = modifier,

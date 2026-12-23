@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { device } from 'sveltynx/device';
-	import BackButton from '#lib/components/BackButton.svelte';
+	import Header from '#lib/components/ui/Header.svelte';
 	import HikeView from '#lib/components/HikeView.svelte';
 	import { distance, height, inWords } from '#lib/format.ts';
 	import { makeHike } from '#lib/hike.ts';
@@ -30,7 +30,7 @@
 <HikeView {hike} {addressOf}>
 	{#snippet over()}
 		<!-- A browser has its own. -->
-		{#if device.platform !== 'web'}<BackButton class="absolute left-4 top-3 z-10" />{/if}
+		{#if device.platform !== 'web'}<Header title={hike.title} back="/" transparent />{/if}
 	{/snippet}
 	{#snippet heading()}
 		<text role="heading" aria-level="1" class="font-sign text-[34px] leading-10 text-foreground">{hike.title}</text>

@@ -1,5 +1,6 @@
 <script lang="ts">
 	import HikeEntry from '#lib/components/HikeEntry.svelte';
+	import Header from '#lib/components/ui/Header.svelte';
 	import Sign from '#lib/components/Sign.svelte';
 	import Weeks from '#lib/components/Weeks.svelte';
 	import { clock, distance, height, inWords, liveDistance } from '#lib/format.ts';
@@ -21,11 +22,7 @@
 
 <view class="flex h-full flex-col">
 	<!-- `sticky` is for the website, where the browser scrolls the whole page. -->
-	<view class="sticky top-0 z-10 border-b border-border bg-background" style="padding-top: var(--safe-top)">
-		<view class="mx-auto flex h-14 w-full flex-col justify-center px-5 lg:h-20 lg:max-w-6xl lg:px-8">
-			<text role="heading" aria-level="1" class="font-sign text-2xl text-foreground">Trails</text>
-		</view>
-	</view>
+	<Header title="Trails" class="sticky top-0 z-10 border-b border-border px-5 lg:px-[max(2rem,calc(50vw-34rem))]" />
 	<scroll-view scroll-orientation="vertical" class="min-h-0 flex-1">
 		<view class="mx-auto flex w-full flex-col gap-7 pb-8 pt-4 lg:max-w-6xl lg:px-8">
 			<view class="flex flex-row justify-between gap-4 px-5 lg:px-0">

@@ -115,6 +115,11 @@ export interface NavigationBarProps {
 	leadingItems?: readonly BarItem[];
 	/** The color of the buttons, on iOS. */
 	tint?: string;
+	/**
+	 * The bar floats over the top of the page, such as over a map or a photo, and takes no room there.
+	 * Only its buttons show.
+	 */
+	transparent?: boolean;
 	class?: string;
 }
 

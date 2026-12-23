@@ -1,6 +1,5 @@
 <script lang="ts">
 	import { enhance } from '$app/forms';
-	import { Icon } from '@sveltynx/kit/components';
 	import Button from '#lib/components/ui/Button.svelte';
 	import Dialog from '#lib/components/ui/Dialog.svelte';
 	import Header from '#lib/components/ui/Header.svelte';
@@ -14,13 +13,11 @@
 </script>
 
 <view class="flex h-full flex-col">
-	<Header title="Note" back="/">
-		{#snippet actions()}
-			<Button size="icon" variant="ghost" aria-label="Delete" ontap={() => (asking = true)}>
-				{#snippet icon()}<Icon path={trash} class="text-destructive" />{/snippet}
-			</Button>
-		{/snippet}
-	</Header>
+	<Header
+		title="Note"
+		back="/"
+		items={[{ label: 'Delete', icon: trash, systemImage: 'trash', destructive: true, onPress: () => (asking = true) }]}
+	/>
 	<scroll-view scroll-orientation="vertical" class="flex-1">
 		<NoteForm note={data.note} {form} />
 		<text class="px-4 text-sm text-muted-foreground">Last change: {when(data.note.changed)}</text>

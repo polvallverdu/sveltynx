@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { getDrawer, Icon, List } from '@sveltynx/kit/components';
+	import { getDrawer, List } from '@sveltynx/kit/components';
 	import { device } from 'sveltynx/device';
 	import Button from '#lib/components/ui/Button.svelte';
 	import Header from '#lib/components/ui/Header.svelte';
@@ -32,20 +32,11 @@
 </script>
 
 <view class="flex h-full flex-col">
-	<Header title="Notes">
-		{#snippet start()}
-			{#if drawer}
-				<Button size="icon" variant="ghost" class="-ml-3" ontap={() => (drawer.open = true)} aria-label="Menu">
-					{#snippet icon()}<Icon path={menu} class="text-foreground" />{/snippet}
-				</Button>
-			{/if}
-		{/snippet}
-		{#snippet actions()}
-			<Button size="icon" variant="ghost" href="/notes/new" aria-label="New note">
-				{#snippet icon()}<Icon path={plus} class="text-foreground" />{/snippet}
-			</Button>
-		{/snippet}
-	</Header>
+	<Header
+		title="Notes"
+		leadingItems={drawer ? [{ label: 'Menu', icon: menu, systemImage: 'line.3.horizontal', onPress: () => (drawer.open = true) }] : []}
+		items={[{ label: 'New note', icon: plus, systemImage: 'square.and.pencil', href: '/notes/new' }]}
+	/>
 	{#if notes.length}
 		<List items={notes} class="flex-1" estimatedHeight={70} onend={more}>
 			{#snippet row(note)}<NoteRow {note} />{/snippet}
