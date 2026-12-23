@@ -5,7 +5,8 @@ import UIKit
 @objc(SveltynxModule)
 final class SveltynxModule: NSObject, LynxModule {
 	private weak var controller: SveltynxViewController?
-	private var onReturn: LynxCallbackBlock?
+	/// The calls of `openSettings` that wait until the user is back.
+	private var waiting: [LynxCallbackBlock] = []
 
 	@objc static var name: String { "Sveltynx" }
 
@@ -61,16 +62,24 @@ final class SveltynxModule: NSObject, LynxModule {
 	@objc func openSettings(_ callback: @escaping LynxCallbackBlock) {
 		DispatchQueue.main.async {
 			guard let settings = URL(string: UIApplication.openSettingsURLString) else { return callback(false) }
-			self.onReturn = callback
+			self.waiting.append(callback)
+			// The settings are on their way already, and iOS refuses to open them once more.
+			guard self.waiting.count == 1 else { return }
 			NotificationCenter.default.addObserver(
 				self, selector: #selector(self.cameBack), name: UIApplication.willEnterForegroundNotification, object: nil)
-			UIApplication.shared.open(settings, options: [:], completionHandler: nil)
+			UIApplication.shared.open(settings, options: [:]) { isOpen in
+				if !isOpen { self.answer(false) }
+			}
 		}
 	}
 
-	@objc private func cameBack() {
+	@objc private func cameBack() { answer(true) }
+
+	/// Answers every call that waits for the settings.
+	private func answer(_ opened: Bool) {
 		NotificationCenter.default.removeObserver(self)
-		onReturn?(true)
-		onReturn = nil
+		let callbacks = waiting
+		waiting = []
+		for callback in callbacks { callback(opened) }
 	}
 }
