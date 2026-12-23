@@ -1,5 +1,6 @@
 <script>
 	import { flushSync, untrack } from 'svelte';
+	import { device } from 'sveltynx/device';
 	import { listChange } from './changes.js';
 	import { Row } from './row.svelte.js';
 
@@ -90,6 +91,7 @@
 	list-type="single"
 	span-count={1}
 	lower-threshold-item-count={5}
+	preload-buffer-count={device.platform === 'ios' && device.keyboard ? Math.ceil(360 / estimatedHeight) : undefined}
 	onscrolltolower={() => onend?.()}
 	update-list-info={change}
 >

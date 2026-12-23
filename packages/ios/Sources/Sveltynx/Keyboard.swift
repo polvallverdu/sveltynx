@@ -29,6 +29,7 @@ final class Keyboard {
 	/// Scroll views that showed their end when the keyboard came, such as a chat. They keep to it.
 	private var atEnd: [UIScrollView] = []
 	private var mustReveal = false
+	private var count = 0
 
 	private struct Place {
 		let layer: CALayer
@@ -122,7 +123,10 @@ final class Keyboard {
 		height = next
 		mustReveal = next > 0
 		follow(for: motion?.duration ?? 0.1)
-		controller?.keyboardMoved(isNew: isNew)
+		// UIKit tells of the keyboard inside an animation of its own, which would move some of it twice.
+		UIView.performWithoutAnimation { controller?.keyboardMoved(isNew: isNew) }
+		// UIKit commits before this turn of the run loop ends. The page must not be seen at its new place first.
+		step()
 	}
 
 	@objc private func edited(_ note: Notification) {
@@ -168,10 +172,12 @@ final class Keyboard {
 
 	private func step() {
 		guard let page = controller?.view else { return }
-		page.layoutIfNeeded()
-		drawUnder()
-		for scroll in atEnd where height > 0 && !scroll.isTracking { scroll.contentOffset.y = scroll.endOffset }
-		if mustReveal { reveal() }
+		UIView.performWithoutAnimation {
+			page.layoutIfNeeded()
+			drawUnder()
+			for scroll in atEnd where height > 0 && !scroll.isTracking { scroll.contentOffset.y = scroll.endOffset }
+			if mustReveal { reveal() }
+		}
 		let now = places()
 		defer { before = now }
 		// The phone was turned, which has a movement of its own.
@@ -199,16 +205,33 @@ final class Keyboard {
 	}
 
 	private func add(_ motion: CABasicAnimation, to layer: CALayer, _ key: String, _ from: NSValue, _ to: NSValue) {
-		guard let copy = motion.copy() as? CABasicAnimation else { return }
+		let copy = Self.alike(motion)
 		copy.keyPath = key
 		copy.fromValue = from
 		copy.toValue = to
-		copy.byValue = nil
 		copy.isAdditive = true
-		copy.beginTime = 0
-		copy.delegate = nil
-		copy.isRemovedOnCompletion = true
-		layer.add(copy, forKey: nil)
+		// Each has a name of its own, as the next one adds to those that still run.
+		count += 1
+		layer.add(copy, forKey: "sveltynx.keyboard.\(count)")
+	}
+
+	/// The same movement, without what UIKit keeps in its own.
+	private static func alike(_ motion: CABasicAnimation) -> CABasicAnimation {
+		let copy: CABasicAnimation
+		if let spring = motion as? CASpringAnimation {
+			let same = CASpringAnimation()
+			same.mass = spring.mass
+			same.stiffness = spring.stiffness
+			same.damping = spring.damping
+			same.initialVelocity = spring.initialVelocity
+			copy = same
+		} else {
+			copy = CABasicAnimation()
+		}
+		copy.duration = motion.duration
+		copy.timingFunction = motion.timingFunction
+		if #available(iOS 15, *) { copy.preferredFrameRateRange = motion.preferredFrameRateRange }
+		return copy
 	}
 
 	/// Where everything of the page is, without what a text field has inside.
