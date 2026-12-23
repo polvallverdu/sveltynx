@@ -10,7 +10,7 @@
 	import Switch from '#lib/components/ui/Switch.svelte';
 	import { HIKES, setPublished } from '#lib/db.ts';
 	import { addressOf } from '#lib/files.ts';
-	import { distance, inWords } from '#lib/format.ts';
+	import { inWords, near } from '#lib/format.ts';
 	import { sendGpx } from '#lib/gpx.ts';
 	import RouteMap from '#lib/map/RouteMap.svelte';
 	import { HIDDEN, toPublish, withoutEnds } from '#lib/publish.ts';
@@ -121,7 +121,7 @@
 							{#if !hidesEnds}
 								Everyone with the link sees where it starts and ends.
 							{:else if shown}
-								What is less than {inWords(distance(HIDDEN))} from the start or the end, photos too, stays on this {device.platform === 'web' ? 'computer' : 'phone'}, as many hikes start at home.
+								What is less than {inWords(near(HIDDEN))} from the start or the end, photos too, stays on this {device.platform === 'web' ? 'computer' : 'phone'}, as many hikes start at home.
 							{:else}
 								This hike is too short for that: nothing would be left to show.
 							{/if}

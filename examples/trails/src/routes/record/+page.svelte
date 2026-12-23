@@ -79,7 +79,7 @@
 		<Header title="Record" back="/" transparent />
 		{#if recorder.simulated && recorder.status !== 'idle'}
 			<!-- With large text it takes two lines, next to the way back. -->
-			<view class="absolute left-20 right-0 top-3 flex flex-row justify-end" style="margin-top: var(--safe-top)">
+			<view class="absolute left-20 right-0 top-3 z-10 flex flex-row justify-end" style="margin-top: var(--safe-top)">
 				<text class="bg-foreground px-4 py-2 font-strong text-base text-background">Simulated, 60 times as fast</text>
 			</view>
 		{/if}

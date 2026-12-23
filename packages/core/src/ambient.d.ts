@@ -51,6 +51,8 @@ declare module "svelte/elements" {
 		alt?: string | null | undefined;
 		/** The most lines a `<text>` has. What is longer ends in three dots. */
 		"text-maxline"?: string | number | null | undefined;
+		/** `false` lets touches through to what is under the element, on the phone. */
+		"user-interaction-enabled"?: boolean | null | undefined;
 		/** Lets the user select a `<text>`. */
 		"text-selection"?: boolean | null | undefined;
 	}

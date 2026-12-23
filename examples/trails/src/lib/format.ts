@@ -60,6 +60,13 @@ export function height(meters: number): Measure {
 	};
 }
 
+/** For a few hundred meters. Feet are rounded down, so that this never says more than it is. */
+export function near(meters: number): Measure {
+	const { tag, miles } = region();
+	const far = miles ? Math.floor((meters * FEET_PER_METER) / 50) * 50 : Math.round(meters);
+	return { value: far.toLocaleString(tag), unit: miles ? "ft" : "m" };
+}
+
 const two = (value: number) => String(value).padStart(2, "0");
 
 /** `3:07`, in hours and minutes. */
