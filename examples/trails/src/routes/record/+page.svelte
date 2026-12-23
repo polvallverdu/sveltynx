@@ -12,6 +12,7 @@
 	import RouteMap from '#lib/map/RouteMap.svelte';
 	import { recorder } from '#lib/recorder.svelte.ts';
 	import { camera, microphone } from '#lib/icons.ts';
+	import { mayUse } from '#lib/permission.ts';
 	import { voice } from '#lib/voice.svelte.ts';
 	import { Icon } from '@sveltynx/kit/components';
 	import { device } from 'sveltynx/device';
@@ -30,20 +31,16 @@
 
 	const round = 'flex h-14 flex-row items-center justify-center rounded-full border border-input bg-background active:opacity-80';
 
-	async function talk() {
-		if (voice.isOn) await voice.stop();
-		else if (!(await voice.start())) {
-			await alert('Trails cannot hear you', 'Allow the microphone in the settings to record voice notes.');
-		}
-	}
+	const talk = () => (voice.isOn ? voice.stop() : voice.start());
 
 	async function start(simulated: boolean) {
 		if (!simulated) {
-			const { granted } = await requestForegroundPermissionsAsync();
-			if (!granted) {
-				await alert('Trails cannot see where you are', 'Allow the location in the settings to record a hike, or simulate one.');
-				return;
-			}
+			const isAllowed = await mayUse(
+				requestForegroundPermissionsAsync,
+				'Trails cannot see where you are',
+				'Allow the location to record a hike, or simulate one.'
+			);
+			if (!isAllowed) return;
 		}
 		try {
 			await recorder.start({ simulated });

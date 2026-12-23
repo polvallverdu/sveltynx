@@ -19,7 +19,7 @@ that folder, use https://sveltynx.polv.dev/llms.txt.
 | `onclick` | `ontap`. `onclick` works on the website only |
 | A page or a `<div class="overflow-auto">` that scrolls | `<view class="flex h-full flex-col">` with `<scroll-view scroll-orientation="vertical" class="flex-1">` in it. For long lists, `List` from `@sveltynx/kit/components` |
 | `padding-top: var(--safe-top)` inside a `<scroll-view>`, which scrolls away | `Header` above it, or a strip with `height: var(--safe-top)` over it, as in the docs' "Under the status bar" |
-| `document`, `window`, `<svelte:window>`, `bind:clientWidth`, and packages that need the DOM, such as bits-ui and shadcn-svelte | `device`, `theme` and `openUrl` from `sveltynx/device`. Components come from `bunx sveltynx add` |
+| `document`, `window`, `<svelte:window>`, `bind:clientWidth`, and packages that need the DOM, such as bits-ui and shadcn-svelte | `device`, `theme`, `openUrl` and `openSettings` from `sveltynx/device`. Components come from `bunx sveltynx add` |
 | `transition:`, `in:`, `out:`, `animate:`, `{@html}` | CSS `transition` and `@keyframes`, `{#if}`, and `<text>` |
 | `<select>`, `<input type="checkbox">`, `bind:checked` on an input | `Select`, `Checkbox` and `Switch`: `bunx sveltynx add Select Checkbox Switch` |
 | `react-native`, `expo-camera` | `@sveltynx/camera` and so on, with Expo's function names. Expo's hooks are classes. After `bun add` of one with native code, run `bun run android` or `bun run ios` again |
