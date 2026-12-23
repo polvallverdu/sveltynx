@@ -36,7 +36,7 @@
 		</view>
 		<Card title="A card" description="The same components, in other colors.">
 			<view class="mt-3 flex flex-col gap-3">
-				<!-- `native={false}` draws them, so they follow the class on a phone too. -->
+				<!-- Drawn ones follow the class. The phone's own take their colors from src/theme.json. -->
 				<Switch label="A switch" bind:checked={on} native={false} />
 				<Button native={false}>A button</Button>
 			</view>
