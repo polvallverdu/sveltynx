@@ -101,11 +101,17 @@ final class ScreenHeader: LynxUI<UIView> {
 		emit("measure", ["height": height, "inset": isInset])
 	}
 
+	/// An SF Symbol, or the path that the other platforms draw.
+	private func image(_ spec: [String: Any]) -> UIImage? {
+		(spec["systemImage"] as? String).flatMap { UIImage(systemName: $0) }
+			?? (spec["path"] as? String).flatMap(SVGPath.parse).map(IconView.image)
+	}
+
 	private func buttons(_ raw: Any?) -> [UIBarButtonItem] {
 		(raw as? [[String: Any]] ?? []).map { spec in
 			let id = spec["id"] as? String ?? ""
 			let title = spec["label"] as? String
-			let image = (spec["systemImage"] as? String).flatMap { UIImage(systemName: $0) }
+			let image = image(spec)
 			let button: UIBarButtonItem
 			if let entries = spec["menu"] as? [[String: Any]] {
 				button = UIBarButtonItem(title: image == nil ? title : nil, image: image, menu: menu(entries))
@@ -123,7 +129,7 @@ final class ScreenHeader: LynxUI<UIView> {
 	private func menu(_ entries: [[String: Any]]) -> UIMenu {
 		UIMenu(children: entries.map { entry in
 			let id = entry["id"] as? String ?? ""
-			let image = (entry["systemImage"] as? String).flatMap { UIImage(systemName: $0) }
+			let image = image(entry)
 			if let nested = entry["menu"] as? [[String: Any]] {
 				return UIMenu(title: entry["label"] as? String ?? "", image: image, children: menu(nested).children)
 			}

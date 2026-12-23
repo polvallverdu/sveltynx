@@ -14,7 +14,8 @@
 	import { isGlass } from './controls.svelte.js';
 
 	// `items` are the buttons on the right: { label, systemImage, icon, onPress, menu }. `systemImage`
-	// is an SF Symbol for iOS, and `icon` a path for the other platforms. A `menu` is a list of the same.
+	// is an SF Symbol for iOS, and `icon` a path for the other platforms, and for iOS without a symbol. A
+	// `menu` is a list of the same.
 	let { title = '', large = false, onBack, items = [], leadingItems = [], tint, transparent = false, class: className = '' } = $props();
 
 	const FLOATS = 'position: absolute; top: 0; left: 0; right: 0; z-index: 10';
@@ -37,7 +38,9 @@
 				const id = `${prefix}${index}`;
 				if (item.onPress) found.set(id, item.onPress);
 				const { onPress, icon, menu, ...rest } = item;
-				return { ...rest, id, ...(menu && { menu: name(menu, `${id}.`) }) };
+				// As in `Icon`: a path that starts with `m` starts from the corner.
+				const path = icon && [icon].flat().map((line) => `M0 0${line}`).join('');
+				return { ...rest, id, ...(path && { path }), ...(menu && { menu: name(menu, `${id}.`) }) };
 			});
 		return { items: name(items, 'i'), leadingItems: name(leadingItems, 'l'), found };
 	});

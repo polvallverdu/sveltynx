@@ -94,7 +94,7 @@ export interface BarItem {
 	label: string;
 	/** An SF Symbol, for iOS. */
 	systemImage?: string;
-	/** A path on a 24 by 24 grid, as `Icon` takes it, for Android and the website. */
+	/** A path on a 24 by 24 grid, as `Icon` takes it. iOS draws it if there is no `systemImage`. */
 	icon?: string | string[];
 	onPress?: () => void;
 	/** Opens a menu of these in place of `onPress`. */

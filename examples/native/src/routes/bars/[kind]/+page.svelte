@@ -10,6 +10,11 @@
 	const rows = Array.from({ length: 30 }, (_, index) => index + 1);
 	let pressed = $state('Nothing pressed');
 	const plus = 'M12 5v14M5 12h14';
+	// Without an SF Symbol, iOS draws the path.
+	const drawn = [
+		{ label: 'Add', icon: plus, onPress: () => (pressed = 'Add') },
+		{ label: 'More', icon: ['M4 6h16', 'M4 12h16', 'M4 18h16'], menu: [{ label: 'Copy', icon: plus, onPress: () => (pressed = 'Copy') }] }
+	];
 	const items = [
 		{ label: 'Add', systemImage: 'plus', icon: plus, onPress: () => (pressed = 'Add') },
 		{ label: 'More', systemImage: 'ellipsis', icon: plus, menu: [{ label: 'Copy', onPress: () => (pressed = 'Copy') }] }
@@ -26,7 +31,7 @@
 		{:else if kind === 'none'}
 			<view style="height: var(--safe-top)"></view>
 		{:else}
-			<NavigationBar title="Bar: {kind}" large={kind === 'large'} tint={kind === 'tinted' ? '#d0312d' : undefined} onBack={() => history.back()} {items} />
+			<NavigationBar title="Bar: {kind}" large={kind === 'large'} tint={kind === 'tinted' ? '#d0312d' : undefined} onBack={() => history.back()} items={kind === 'small' ? drawn : items} />
 		{/if}
 		<view class="flex flex-col gap-3 p-4">
 			<text class="text-foreground">{pressed}</text>
