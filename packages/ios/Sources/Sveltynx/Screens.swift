@@ -11,6 +11,8 @@ final class Screen: LynxUI<UIView> {
 	let controller: ScreenController
 	/// Whether Lynx finds this screen under a finger.
 	var takesTouches = true
+	private var isLeaving = false
+	private var removed: [(child: LynxUI<UIView>, index: Int)] = []
 
 	override init(view: UIView?) {
 		controller = ScreenController()
@@ -21,7 +23,35 @@ final class Screen: LynxUI<UIView> {
 	override func createView() -> UIView? { UIView() }
 
 	override func shouldHitTest(_ point: CGPoint, with event: UIEvent?) -> Bool {
-		takesTouches && super.shouldHitTest(point, with: event)
+		!isLeaving && takesTouches && super.shouldHitTest(point, with: event)
+	}
+
+	override func willRemove(_ child: LynxUI<UIView>) {
+		// Lynx can remove a child with a z-index separately from its screen, in the same update.
+		if let index = view().subviews.firstIndex(of: child.view()) {
+			if isLeaving {
+				child.detachManagedLayersFromView()
+				return
+			}
+			if removed.isEmpty {
+				DispatchQueue.main.async { [weak self] in self?.removed.removeAll() }
+			}
+			removed.append((child, index))
+		}
+		super.willRemove(child)
+	}
+
+	/// Keeps the outgoing screen whole while UIKit animates it.
+	func leave() {
+		isLeaving = true
+		controller.keepBackground()
+		let content = view()
+		for (child, index) in removed.reversed() where child.view().superview == nil {
+			content.insertSubview(child.view(), at: min(index, content.subviews.count))
+			child.backgroundManager?.applyEffect(true)
+			child.detachManagedLayersFromView()
+		}
+		removed.removeAll()
 	}
 
 	/// Tells Svelte that the user left, so it takes the screen out of its tree.
@@ -132,9 +162,7 @@ final class ScreenStack: LynxUI<StackView>, UINavigationControllerDelegate, UIGe
 	}
 
 	override func willRemove(_ subComponent: LynxUI<UIView>) {
-		// Lynx takes the screen's background layer away right after this. The screen may still be
-		// sliding out, so its frame gets the same color.
-		(subComponent as? Screen)?.controller.keepBackground()
+		(subComponent as? Screen)?.leave()
 		requestSync()
 	}
 
