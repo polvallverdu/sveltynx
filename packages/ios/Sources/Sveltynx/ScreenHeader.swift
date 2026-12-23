@@ -60,14 +60,15 @@ final class ScreenHeader: LynxUI<UIView> {
 		// Without its own look, the bar has the system's: see-through at the top, and blurred over what scrolls.
 		let look = controller.isBarTransparent ? UINavigationBarAppearance() : nil
 		look?.configureWithTransparentBackground()
+		// The title is still what the next screen's button back says.
+		item.titleView = controller.isBarTransparent ? UIView() : nil
 		item.standardAppearance = look
 		item.scrollEdgeAppearance = look
 		item.compactAppearance = look
 		item.rightBarButtonItems = buttons(options["items"]).reversed()
 		var leading = buttons(options["leadingItems"])
 		// The first screen has nobody to go back to, so the system shows no button for it.
-		let isFirst = controller.navigationController?.viewControllers.first === controller
-		if options["back"] as? Bool == true, isFirst {
+		if options["back"] as? Bool == true, controller.isFirst {
 			let back = UIBarButtonItem(
 				image: UIImage(systemName: "chevron.backward"),
 				primaryAction: UIAction { [weak self] _ in self?.emit("back") }
@@ -167,11 +168,17 @@ extension ScreenController {
 	func tintBar() {
 		guard let navigation = navigationController else { return }
 		navigation.navigationBar.tintColor = barTint
-		// The button back belongs to the screen it leads to. On iOS 26 its glass has a color of its own.
-		guard #available(iOS 26, *), let index = navigation.viewControllers.firstIndex(of: self), index > 0 else { return }
+		// The button back belongs to the screen it leads to.
+		guard let index = navigation.viewControllers.firstIndex(of: self), index > 0 else { return }
 		let previous = navigation.viewControllers[index - 1].navigationItem
-		guard previous.backBarButtonItem?.tintColor != barTint else { return }
-		let back = UIBarButtonItem(title: previous.title, style: .plain, target: nil, action: nil)
+		// Over a map there is room for the arrow, not for the other screen's title.
+		let mode: UINavigationItem.BackButtonDisplayMode = isBarTransparent ? .minimal : .default
+		if previous.backButtonDisplayMode != mode { previous.backButtonDisplayMode = mode }
+		let label = isBarTransparent ? "" : previous.title
+		// On iOS 26 its glass has a color of its own.
+		guard #available(iOS 26, *), previous.backBarButtonItem?.tintColor != barTint || previous.backBarButtonItem?.title != label
+		else { return }
+		let back = UIBarButtonItem(title: label, style: .plain, target: nil, action: nil)
 		back.tintColor = barTint
 		previous.backBarButtonItem = barTint == nil ? nil : back
 	}

@@ -72,6 +72,8 @@ final class ScreenController: UIViewController {
 	/// Whether only the bar's buttons show, over the page.
 	var isBarTransparent = false
 	var barTint: UIColor?
+	/// Whether no other screen is under this one.
+	var isFirst = false
 	/// Hears of the room that the bar takes.
 	var insetsChanged: (() -> Void)?
 	/// The scroll view that a large title gets smaller with. UIKit keeps the bar's room free in it.
@@ -240,8 +242,13 @@ final class ScreenStack: LynxUI<StackView>, UINavigationControllerDelegate, UIGe
 		// Only a change of the top screen moves. When one below it goes, the top one stays as it is.
 		let animate = !shown.isEmpty && wanted.last !== shown.last
 		shown = wanted
-		if let top = wanted.last { header(in: top)?.apply() }
+		for (index, screen) in wanted.enumerated() {
+			// Another screen can come under one that is open already, and then the system's button leads back.
+			screen.controller.isFirst = index == 0
+			header(in: screen)?.apply()
+		}
 		navigation.setViewControllers(wanted.map(\.controller), animated: animate)
+		wanted.last?.controller.tintBar()
 	}
 
 	private func header(in ui: LynxUI<UIView>) -> ScreenHeader? {

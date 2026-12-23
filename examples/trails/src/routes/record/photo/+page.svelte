@@ -60,7 +60,7 @@
 		</view>
 	{/if}
 	<StatusBar />
-	<Header title="Photo" back="/record" transparent />
+	<Header title="Photo" back="/record" transparent tint="#ffffff" />
 	{#if allowed && !problem}
 		<view class="absolute bottom-0 left-0 right-0 flex flex-col items-center pb-[calc(32px+var(--safe-bottom))]">
 			<button
