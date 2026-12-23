@@ -72,8 +72,19 @@ final class ScreenController: UIViewController {
 	/// Whether only the bar's buttons show, over the page.
 	var isBarTransparent = false
 	var barTint: UIColor?
+	/// Whether no other screen is under this one.
+	var isFirst = false
+	/// Hears of the room that the bar takes.
+	var insetsChanged: (() -> Void)?
+	/// The scroll view that a large title gets smaller with. UIKit keeps the bar's room free in it.
+	weak var titleScroll: UIScrollView?
 
 	override func loadView() { view = ScreenFrame() }
+
+	override func viewSafeAreaInsetsDidChange() {
+		super.viewSafeAreaInsetsDidChange()
+		insetsChanged?()
+	}
 
 	override func viewDidLoad() {
 		super.viewDidLoad()
@@ -231,7 +242,19 @@ final class ScreenStack: LynxUI<StackView>, UINavigationControllerDelegate, UIGe
 		// Only a change of the top screen moves. When one below it goes, the top one stays as it is.
 		let animate = !shown.isEmpty && wanted.last !== shown.last
 		shown = wanted
+		for (index, screen) in wanted.enumerated() {
+			// Another screen can come under one that is open already, and then the system's button leads back.
+			screen.controller.isFirst = index == 0
+			header(in: screen)?.apply()
+		}
 		navigation.setViewControllers(wanted.map(\.controller), animated: animate)
+		wanted.last?.controller.tintBar()
+	}
+
+	private func header(in ui: LynxUI<UIView>) -> ScreenHeader? {
+		// A stack inside, as in tabs, has headers of its own.
+		if ui is ScreenStack { return nil }
+		return ui as? ScreenHeader ?? ui.children.lazy.compactMap { ($0 as? LynxUI<UIView>).flatMap(self.header) }.first
 	}
 
 	// MARK: The user's side

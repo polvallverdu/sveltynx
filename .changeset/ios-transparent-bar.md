@@ -1,6 +1,6 @@
 ---
-"@sveltynx/kit": minor
-"@sveltynx/ios": minor
+'@sveltynx/kit': minor
+'@sveltynx/ios': minor
 ---
 
-`transparent` of `NavigationBar` lets the bar's buttons float over the page on iOS, as over a map or a photo. `tint` belongs to its own screen now, and the bar stays right when a swipe back is cancelled.
+`NavigationBar` on iOS: `transparent` lets the buttons float over the page, as over a map or a photo. A `large` title gets smaller as the page scrolls, `tint` belongs to its own screen, and the page keeps free what UIKit says the bar takes. The bar comes and goes along with its screen, also in a swipe back that is not finished.

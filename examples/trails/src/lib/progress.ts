@@ -25,7 +25,7 @@ interface Progress {
 
 const activity = createLiveActivity<Progress>("Recording", (now) => {
 	const time = (size: number) => {
-		const style = { size, weight: "semibold", lines: 1 } as const;
+		const style = { size, weight: "semibold", lines: 1, align: "end" } as const;
 		return when(now.since, timer(now.since, style), text(now.time, style));
 	};
 	const distance = (size: number) => text(now.distance, { size, weight: "bold", color: YELLOW });

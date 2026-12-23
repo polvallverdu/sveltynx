@@ -52,6 +52,8 @@ struct SveltynxDraw: View {
 
 	var body: some View {
 		element.modifier(SveltynxStyle(node: node, axis: axis))
+			// SwiftUI would offer a spacer as much as the text beside it, and cut the text off.
+			.layoutPriority(node["t"].string == "spacer" && node["size"].number == nil ? -1 : 0)
 	}
 
 	private var children: [SveltynxJSON] { node["c"].list }
@@ -93,6 +95,8 @@ struct SveltynxDraw: View {
 				.tint(sveltynxColor(node["color"]) ?? .accentColor)
 		case "timer":
 			timer.font(font).foregroundColor(sveltynxColor(node["color"]) ?? .primary).monospacedDigit()
+				.lineLimit(node["lines"].number.map { Int($0) })
+				.multilineTextAlignment(textAlignment)
 		default:
 			EmptyView()
 		}

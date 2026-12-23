@@ -30,6 +30,8 @@ final class Keyboard {
 	private var atEnd: [UIScrollView] = []
 	private var mustReveal = false
 	private var count = 0
+	/// The screen that slides away together with the keyboard, as it was with the keyboard open.
+	private var picture: UIView?
 
 	private struct Place {
 		let layer: CALayer
@@ -89,9 +91,39 @@ final class Keyboard {
 		guard next != height else { return }
 		let duration = info[UIResponder.keyboardAnimationDurationUserInfoKey] as? Double ?? 0
 		let curve = info[UIResponder.keyboardAnimationCurveUserInfoKey] as? UInt ?? 7
+		let isSliding = picture != nil || (next == 0 && keepPicture())
 		change(to: next) { move in
-			guard duration > 0 else { return }
+			// The keyboard goes sideways with its screen, and the other screen has never had it.
+			guard duration > 0, !isSliding else { return }
 			UIView.animate(withDuration: duration, delay: 0, options: .init(rawValue: curve << 16), animations: move)
+		}
+		// The user did not finish the swipe back. Svelte needs a moment to lay out the page as it was.
+		if next > 0, picture != nil { dropPicture(after: 0.1) }
+	}
+
+	/// Covers a screen that is on its way out with a picture of itself, as its page falls down now.
+	private func keepPicture() -> Bool {
+		func transition(_ parent: UIViewController) -> UIViewControllerTransitionCoordinator? {
+			parent.children.lazy.compactMap { $0.transitionCoordinator ?? transition($0) }.first
+		}
+		guard let controller, let coordinator = transition(controller),
+			let screen = coordinator.view(forKey: .from) ?? coordinator.viewController(forKey: .from)?.viewIfLoaded,
+			let picture = screen.snapshotView(afterScreenUpdates: false)
+		else { return false }
+		picture.isUserInteractionEnabled = false
+		screen.addSubview(picture)
+		self.picture = picture
+		coordinator.animate(alongsideTransition: nil) { [weak self] in
+			// The keyboard comes back by itself after a swipe that was not finished.
+			self?.dropPicture(after: $0.isCancelled ? 0.6 : 0)
+		}
+		return true
+	}
+
+	private func dropPicture(after delay: TimeInterval) {
+		DispatchQueue.main.asyncAfter(deadline: .now() + delay) { [weak self, weak picture] in
+			picture?.removeFromSuperview()
+			if self?.picture === picture { self?.picture = nil }
 		}
 	}
 

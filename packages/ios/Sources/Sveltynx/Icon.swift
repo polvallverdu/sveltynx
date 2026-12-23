@@ -66,6 +66,18 @@ final class IconView: UIView {
 	var line: CGFloat? { didSet { update() } }
 	var isFilled = false { didSet { update() } }
 
+	/// An icon for UIKit's own controls, which give it their color.
+	static func image(of path: CGPath) -> UIImage {
+		UIGraphicsImageRenderer(size: CGSize(width: icon, height: icon)).image { drawing in
+			let context = drawing.cgContext
+			context.addPath(path)
+			context.setLineWidth(2)
+			context.setLineCap(.round)
+			context.setLineJoin(.round)
+			context.strokePath()
+		}.withRenderingMode(.alwaysTemplate)
+	}
+
 	override init(frame: CGRect) {
 		super.init(frame: frame)
 		shape.lineCap = .round

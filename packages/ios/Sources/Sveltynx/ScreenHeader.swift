@@ -6,11 +6,14 @@ import UIKit
 final class ScreenHeader: LynxUI<UIView> {
 	private var options: [String: Any] = [:]
 	private weak var screen: Screen?
+	private var told: (height: CGFloat, isInset: Bool)?
 
 	override func createView() -> UIView? {
 		let view = HeaderAnchor()
 		view.isHidden = true
-		view.moved = { [weak self] in self?.apply() }
+		view.moved = { [weak self] in
+			if self?.view().window != nil { self?.apply() } else { DispatchQueue.main.async { self?.apply() } }
+		}
 		return view
 	}
 
@@ -36,12 +39,17 @@ final class ScreenHeader: LynxUI<UIView> {
 		context?.eventEmitter?.send(LynxDetailEvent(name: name, targetSign: sign, detail: detail))
 	}
 
-	private func apply() {
-		let inWindow = view().window != nil
-		let found = inWindow ? enclosingScreen() : nil
-		if let old = screen, old !== found { old.controller.setHeader(shown: false) }
+	/// The stack calls this before it moves to the screen, so the bar comes along with it. A screen
+	/// under another one is in no window either, and keeps its bar for when the user comes back.
+	func apply() {
+		let found = enclosingScreen()
+		if let old = screen, old !== found {
+			old.controller.insetsChanged = nil
+			old.controller.setHeader(shown: false)
+		}
 		screen = found
 		guard let controller = found?.controller else { return }
+		controller.insetsChanged = { [weak self] in self?.measure() }
 
 		let item = controller.navigationItem
 		item.title = options["title"] as? String
@@ -52,14 +60,15 @@ final class ScreenHeader: LynxUI<UIView> {
 		// Without its own look, the bar has the system's: see-through at the top, and blurred over what scrolls.
 		let look = controller.isBarTransparent ? UINavigationBarAppearance() : nil
 		look?.configureWithTransparentBackground()
+		// The title is still what the next screen's button back says.
+		item.titleView = controller.isBarTransparent ? UIView() : nil
 		item.standardAppearance = look
 		item.scrollEdgeAppearance = look
 		item.compactAppearance = look
 		item.rightBarButtonItems = buttons(options["items"]).reversed()
 		var leading = buttons(options["leadingItems"])
 		// The first screen has nobody to go back to, so the system shows no button for it.
-		let isFirst = controller.navigationController?.viewControllers.first === controller
-		if options["back"] as? Bool == true, isFirst {
+		if options["back"] as? Bool == true, controller.isFirst {
 			let back = UIBarButtonItem(
 				image: UIImage(systemName: "chevron.backward"),
 				primaryAction: UIAction { [weak self] _ in self?.emit("back") }
@@ -69,14 +78,41 @@ final class ScreenHeader: LynxUI<UIView> {
 		}
 		item.leftBarButtonItems = leading
 		item.leftItemsSupplementBackButton = true
+		// iOS 26 does not give the bar's own color to its glass buttons.
+		if #available(iOS 26, *) {
+			for button in (item.leftBarButtonItems ?? []) + (item.rightBarButtonItems ?? []) where button.style != .prominent && button.tintColor == nil {
+				button.tintColor = controller.barTint
+			}
+		}
 		controller.setHeader(shown: options["hidden"] as? Bool != true)
+		DispatchQueue.main.async { [weak self] in self?.measure() }
+	}
+
+	/// Tells the page how much room to keep free, as the bar's height is UIKit's to choose.
+	private func measure() {
+		guard let controller = screen?.controller, controller.showsHeader, controller.isViewLoaded,
+			let page = controller.navigationController?.parent?.view
+		else { return }
+		let height = controller.view.safeAreaInsets.top - page.safeAreaInsets.top
+		let isInset = controller.titleScroll != nil
+		guard height > 0, height != told?.height || isInset != told?.isInset else { return }
+		// A large title changes the height all the time, and the scroll view knows it already.
+		if isInset, told?.isInset == true { return }
+		told = (height, isInset)
+		emit("measure", ["height": height, "inset": isInset])
+	}
+
+	/// An SF Symbol, or the path that the other platforms draw.
+	private func image(_ spec: [String: Any]) -> UIImage? {
+		(spec["systemImage"] as? String).flatMap { UIImage(systemName: $0) }
+			?? (spec["path"] as? String).flatMap(SVGPath.parse).map(IconView.image)
 	}
 
 	private func buttons(_ raw: Any?) -> [UIBarButtonItem] {
 		(raw as? [[String: Any]] ?? []).map { spec in
 			let id = spec["id"] as? String ?? ""
 			let title = spec["label"] as? String
-			let image = (spec["systemImage"] as? String).flatMap { UIImage(systemName: $0) }
+			let image = image(spec)
 			let button: UIBarButtonItem
 			if let entries = spec["menu"] as? [[String: Any]] {
 				button = UIBarButtonItem(title: image == nil ? title : nil, image: image, menu: menu(entries))
@@ -87,6 +123,7 @@ final class ScreenHeader: LynxUI<UIView> {
 			button.accessibilityLabel = title
 			button.isEnabled = spec["disabled"] as? Bool != true
 			if spec["prominent"] as? Bool == true { button.style = .done }
+			if spec["destructive"] as? Bool == true { button.tintColor = .systemRed }
 			return button
 		}
 	}
@@ -94,7 +131,7 @@ final class ScreenHeader: LynxUI<UIView> {
 	private func menu(_ entries: [[String: Any]]) -> UIMenu {
 		UIMenu(children: entries.map { entry in
 			let id = entry["id"] as? String ?? ""
-			let image = (entry["systemImage"] as? String).flatMap { UIImage(systemName: $0) }
+			let image = image(entry)
 			if let nested = entry["menu"] as? [[String: Any]] {
 				return UIMenu(title: entry["label"] as? String ?? "", image: image, children: menu(nested).children)
 			}
@@ -129,7 +166,23 @@ extension ScreenController {
 	}
 
 	/// The stack has one bar, and each screen a color for its buttons.
-	func tintBar() { navigationController?.navigationBar.tintColor = barTint }
+	func tintBar() {
+		guard let navigation = navigationController else { return }
+		navigation.navigationBar.tintColor = barTint
+		// The button back belongs to the screen it leads to.
+		guard let index = navigation.viewControllers.firstIndex(of: self), index > 0 else { return }
+		let previous = navigation.viewControllers[index - 1].navigationItem
+		// Over a map there is room for the arrow, not for the other screen's title.
+		let mode: UINavigationItem.BackButtonDisplayMode = isBarTransparent ? .minimal : .default
+		if previous.backButtonDisplayMode != mode { previous.backButtonDisplayMode = mode }
+		let label = isBarTransparent ? "" : previous.title
+		// On iOS 26 its glass has a color of its own.
+		guard #available(iOS 26, *), previous.backBarButtonItem?.tintColor != barTint || previous.backBarButtonItem?.title != label
+		else { return }
+		let back = UIBarButtonItem(title: label, style: .plain, target: nil, action: nil)
+		back.tintColor = barTint
+		previous.backBarButtonItem = barTint == nil ? nil : back
+	}
 
 	/// The bar blurs and fades what scrolls behind it, which UIKit does for a scroll view it knows of.
 	func followScroll() {
@@ -143,7 +196,27 @@ extension ScreenController {
 			// iOS 26 fades out what scrolls to the top, where a transparent bar shows it.
 			if #available(iOS 26, *) { scroll.topEdgeEffect.isHidden = isBarTransparent }
 			guard !isBarTransparent else { return setContentScrollView(nil, for: .top) }
+			if navigationItem.largeTitleDisplayMode == .always, titleScroll !== scroll {
+				// Lynx's list places its rows itself, and something else can be above a scroll view.
+				// The title stays large there.
+				guard !(scroll is UICollectionView), scroll.convert(scroll.bounds, to: view).minY < 1 else {
+					return setContentScrollView(nil, for: .top)
+				}
+				titleScroll = scroll
+				scroll.contentInsetAdjustmentBehavior = .always
+				scroll.alwaysBounceVertical = true
+				setContentScrollView(scroll, for: .top)
+				if scroll.contentOffset.y <= 0 {
+					// The title is small until the page is pulled down that far.
+					scroll.contentOffset.y = -scroll.adjustedContentInset.top - 60
+					navigationController?.view.layoutIfNeeded()
+					scroll.contentOffset.y = -scroll.adjustedContentInset.top
+				}
+			}
+			// The page keeps the home indicator free by itself.
+			if let titleScroll { titleScroll.contentInset.bottom = -titleScroll.safeAreaInsets.bottom }
 			setContentScrollView(scroll, for: .top)
+			insetsChanged?()
 		}
 	}
 }
