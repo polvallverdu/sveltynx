@@ -20,6 +20,7 @@
     "border": "#d5ddd8",
     "input": "#c3cdc7",
     "ring": "#171b19",
+    "glass": "rgba(242, 245, 243, 0.9)",
     "ridge": "#c3cdc7"
   },
   "dark": {
@@ -41,6 +42,7 @@
     "border": "#29312d",
     "input": "#3a4540",
     "ring": "#ffcb05",
+    "glass": "rgba(17, 21, 19, 0.9)",
     "ridge": "#3a4540"
   }
 }
