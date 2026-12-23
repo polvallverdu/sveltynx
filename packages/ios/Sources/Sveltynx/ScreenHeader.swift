@@ -47,7 +47,14 @@ final class ScreenHeader: LynxUI<UIView> {
 		item.title = options["title"] as? String
 		item.largeTitleDisplayMode = options["large"] as? Bool == true ? .always : .never
 		controller.navigationController?.navigationBar.prefersLargeTitles = true
-		if let tint = controlColor(options["tint"]) { controller.navigationController?.navigationBar.tintColor = tint }
+		controller.barTint = controlColor(options["tint"])
+		controller.isBarTransparent = options["transparent"] as? Bool == true
+		// Without its own look, the bar has the system's: see-through at the top, and blurred over what scrolls.
+		let look = controller.isBarTransparent ? UINavigationBarAppearance() : nil
+		look?.configureWithTransparentBackground()
+		item.standardAppearance = look
+		item.scrollEdgeAppearance = look
+		item.compactAppearance = look
 		item.rightBarButtonItems = buttons(options["items"]).reversed()
 		var leading = buttons(options["leadingItems"])
 		// The first screen has nobody to go back to, so the system shows no button for it.
@@ -117,8 +124,12 @@ extension ScreenController {
 		showsHeader = shown
 		guard let navigation = navigationController, navigation.topViewController === self else { return }
 		navigation.setNavigationBarHidden(!shown, animated: false)
+		tintBar()
 		followScroll()
 	}
+
+	/// The stack has one bar, and each screen a color for its buttons.
+	func tintBar() { navigationController?.navigationBar.tintColor = barTint }
 
 	/// The bar blurs and fades what scrolls behind it, which UIKit does for a scroll view it knows of.
 	func followScroll() {
@@ -129,6 +140,9 @@ extension ScreenController {
 		}
 		DispatchQueue.main.async { [self] in
 			guard isViewLoaded, let scroll = find(view) else { return }
+			// iOS 26 fades out what scrolls to the top, where a transparent bar shows it.
+			if #available(iOS 26, *) { scroll.topEdgeEffect.isHidden = isBarTransparent }
+			guard !isBarTransparent else { return setContentScrollView(nil, for: .top) }
 			setContentScrollView(scroll, for: .top)
 		}
 	}

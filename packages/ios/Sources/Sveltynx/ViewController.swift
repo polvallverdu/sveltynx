@@ -272,6 +272,8 @@ open class SveltynxViewController: UIViewController {
 		guard force || size != laidOut else { return }
 		laidOut = size
 		lynxView.frame = CGRect(origin: .zero, size: size)
+		// What goes on under the keyboard is below its end.
+		lynxView.clipsToBounds = keyboardHeight == 0
 		lynxView.updateViewport(withPreferredLayoutWidth: size.width, preferredLayoutHeight: size.height, needLayout: true)
 	}
 

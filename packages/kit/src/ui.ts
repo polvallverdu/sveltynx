@@ -115,6 +115,11 @@ export interface NavigationBarProps {
 	leadingItems?: readonly BarItem[];
 	/** The color of the buttons, on iOS. */
 	tint?: string;
+	/**
+	 * On iOS, only the buttons show, over a map or a photo. The page starts at the top of the
+	 * screen then, and not under the bar.
+	 */
+	transparent?: boolean;
 	class?: string;
 }
 

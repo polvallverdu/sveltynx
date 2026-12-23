@@ -10,7 +10,7 @@
 
 	// `items` are the buttons on the right: { label, systemImage, icon, onPress, menu }. `systemImage`
 	// is an SF Symbol for iOS, and `icon` a path for the other platforms. A `menu` is a list of the same.
-	let { title = '', large = false, onBack, items = [], leadingItems = [], tint, class: className = '' } = $props();
+	let { title = '', large = false, onBack, items = [], leadingItems = [], tint, transparent = false, class: className = '' } = $props();
 
 	const back = 'M15 5l-7 7 7 7';
 	const compose = ({ onPress, icon, systemImage, menu, ...item }) => ({
@@ -49,13 +49,15 @@
 {:else if device.platform === 'ios'}
 	<native-screen-header
 		flatten={false}
-		options={{ title, large, tint, back: !!onBack, items: actions.items, leadingItems: actions.leadingItems }}
+		options={{ title, large, tint, transparent, back: !!onBack, items: actions.items, leadingItems: actions.leadingItems }}
 		style="position: absolute; width: 1px; height: 1px"
 		onpress={(event) => actions.found.get(event.detail.id)?.()}
 		onback={() => onBack?.()}
 	></native-screen-header>
-	<!-- The page starts under the bar, and scrolls behind it. -->
-	<view style="height: {large ? 96 : 44}px; margin-top: var(--safe-top); flex-shrink: 0"></view>
+	{#if !transparent}
+		<!-- The page starts under the bar, and scrolls behind it. -->
+		<view style="height: {large ? 96 : 44}px; margin-top: var(--safe-top); flex-shrink: 0"></view>
+	{/if}
 {:else if isGlass()}
 	<GlassNavigationBar {title} {onBack} {items} {leadingItems} class={className} />
 {:else if device.platform === 'android'}

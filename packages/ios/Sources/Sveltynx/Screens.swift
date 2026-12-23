@@ -20,7 +20,7 @@ final class Screen: LynxUI<UIView> {
 		controller.screen = self
 	}
 
-	override func createView() -> UIView? { UIView() }
+	override func createView() -> UIView? { ScreenContent() }
 
 	override func shouldHitTest(_ point: CGPoint, with event: UIEvent?) -> Bool {
 		!isLeaving && takesTouches && super.shouldHitTest(point, with: event)
@@ -69,6 +69,9 @@ final class ScreenController: UIViewController {
 	weak var screen: Screen?
 	/// Whether a `<native-screen-header>` asked for the navigation bar on this screen.
 	var showsHeader = false
+	/// Whether only the bar's buttons show, over the page.
+	var isBarTransparent = false
+	var barTint: UIColor?
 
 	override func loadView() { view = ScreenFrame() }
 
@@ -80,9 +83,23 @@ final class ScreenController: UIViewController {
 		screen?.backgroundManager?.applyEffect(true)
 	}
 
+	/// Each screen says whether it has the bar, so it comes and goes with the screen. UIKit calls this
+	/// for the screen that stays too, when the user does not finish a swipe back.
+	override func viewWillAppear(_ animated: Bool) {
+		super.viewWillAppear(animated)
+		navigationController?.setNavigationBarHidden(!showsHeader, animated: animated)
+		if let transitionCoordinator {
+			transitionCoordinator.animate(alongsideTransition: { [weak self] _ in self?.tintBar() })
+		} else {
+			tintBar()
+		}
+		followScroll()
+	}
+
 	/// Lynx's background ends with the page. This one goes on under the keyboard, in the same color.
 	func followBackground() {
 		guard isViewLoaded, screen?.isLeaving == false else { return }
+		(screen?.view() as? ScreenContent)?.followKeyboard()
 		let isLonger = view.bounds.height > (screen?.view().bounds.height ?? 0) + 1
 		if isLonger { keepBackground() } else { view.backgroundColor = nil }
 	}
@@ -110,9 +127,31 @@ private final class ScreenFrame: UIView {
 	override func layoutSubviews() {}
 }
 
+/// What Lynx draws of a screen. It is cut off at its end, but not at the top of the keyboard.
+private final class ScreenContent: UIView {
+	private var cuts = false
+
+	/// Lynx sets this again with any update.
+	override var clipsToBounds: Bool {
+		get { super.clipsToBounds }
+		set {
+			cuts = newValue
+			super.clipsToBounds = newValue && keyboardBelow == 0
+		}
+	}
+
+	func followKeyboard() { clipsToBounds = cuts }
+}
+
 /// Holds the navigation controller, and tells the stack when it is in a window.
 final class StackView: UIView {
 	weak var stack: ScreenStack?
+
+	/// The navigation controller inside does this, and goes on under the keyboard.
+	override var clipsToBounds: Bool {
+		get { false }
+		set {}
+	}
 
 	override func didMoveToWindow() {
 		super.didMoveToWindow()
@@ -219,13 +258,6 @@ final class ScreenStack: LynxUI<StackView>, UINavigationControllerDelegate, UIGe
 	}
 
 	// MARK: The user's side
-
-	/// Each screen says whether it has the bar, so it comes and goes with the screen.
-	func navigationController(_ navigation: UINavigationController, willShow controller: UIViewController, animated: Bool) {
-		let shown = (controller as? ScreenController)?.showsHeader ?? false
-		navigation.setNavigationBarHidden(!shown, animated: animated)
-		(controller as? ScreenController)?.followScroll()
-	}
 
 	/// Runs when the user has left a screen for good, so a held back gesture does not count until
 	/// the user lets go. What Svelte took away itself is no longer in `shown` by now.
