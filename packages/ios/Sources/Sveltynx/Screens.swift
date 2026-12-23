@@ -157,7 +157,7 @@ final class StackView: UIView {
  `UINavigationController` the same, so the system moves between them and handles swiping back.
  */
 final class ScreenStack: LynxUI<StackView>, UINavigationControllerDelegate, UIGestureRecognizerDelegate {
-	private let navigation = UINavigationController()
+	private let navigation = UINavigationController(navigationBarClass: ScreenBar.self, toolbarClass: nil)
 	/// The screens the navigation controller has, as it was last told.
 	private var shown: [Screen] = []
 	private var syncing = false

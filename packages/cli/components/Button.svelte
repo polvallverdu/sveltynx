@@ -66,17 +66,24 @@
 
 	const c = $derived(tokens[scheme.current]);
 	// Android's own button, from Jetpack Compose. Material's roles, in the colors of theme.json.
-	type Look = { as: typeof compose.Button; roles: Record<string, string>; tint: string };
+	type Look = { as: typeof compose.Button; roles: Record<string, string>; tint: string; label?: string };
 	const looks: Record<Exclude<keyof typeof boxes, 'glass'>, Look> = $derived({
-		default: { as: compose.Button, tint: c.primary, roles: { primary: c.primary, onPrimary: c['primary-foreground'] } },
+		default: {
+			as: compose.Button,
+			tint: c.primary,
+			label: c['primary-foreground'],
+			roles: { primary: c.primary, onPrimary: c['primary-foreground'] }
+		},
 		secondary: {
 			as: compose.FilledTonalButton,
-			tint: c.secondary,
+			// SwiftUI writes the label in it, on a pale shade of it.
+			tint: c['secondary-foreground'],
 			roles: { secondaryContainer: c.secondary, onSecondaryContainer: c['secondary-foreground'] }
 		},
 		destructive: {
 			as: compose.Button,
 			tint: c.destructive,
+			label: c['destructive-foreground'],
 			roles: { primary: c.destructive, onPrimary: c['destructive-foreground'] }
 		},
 		outline: {
@@ -101,6 +108,8 @@
 	const swiftSizes = { default: 'large', sm: 'regular', lg: 'extraLarge', icon: 'large' } as const;
 	// The label takes the width the button is given, so a wide button is wide to the finger too.
 	const stretch = swift.frame({ maxWidth: Infinity });
+	// SwiftUI writes white on any color.
+	const ink = $derived(look?.label && !disabled ? swift.foregroundStyle(look.label) : undefined);
 	// The heights of `sizes`.
 	const heights = { default: 48, sm: 40, lg: 56, icon: 48 };
 	// Lynx lets a flex item shrink below its content, which would break the label inside a word.
@@ -131,11 +140,11 @@
 			]}
 		>
 			{#if children && systemImage}
-				<swiftUI.Label {systemImage} modifiers={[stretch]}>{@render children()}</swiftUI.Label>
+				<swiftUI.Label {systemImage} modifiers={[stretch, ink]}>{@render children()}</swiftUI.Label>
 			{:else if children}
-				<swiftUI.Text modifiers={[stretch]}>{@render children()}</swiftUI.Text>
+				<swiftUI.Text modifiers={[stretch, ink]}>{@render children()}</swiftUI.Text>
 			{:else if systemImage}
-				<swiftUI.Image systemName={systemImage} />
+				<swiftUI.Image systemName={systemImage} modifiers={[ink]} />
 			{/if}
 		</swiftUI.Button>
 	</swiftUI.Host>

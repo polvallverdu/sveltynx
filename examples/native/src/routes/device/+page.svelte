@@ -1,10 +1,18 @@
 <script lang="ts">
 	import * as Device from '@sveltynx/device';
-	import { device } from 'sveltynx/device';
+	import { device, openSettings } from 'sveltynx/device';
+	import Button from '#lib/components/ui/Button.svelte';
 	import Checks from '#lib/Checks.svelte';
 	import { equal, fails } from '#lib/checks.ts';
 
 	const note = (value: unknown) => console.info(`CHECK NOTE ${JSON.stringify(value)}`);
+	let answers = $state('');
+	/** Each call has its own answer, also when it asks again before the user is back. */
+	async function ask(name: string) {
+		const opened = await openSettings();
+		answers += ` ${name}: ${opened}`;
+	}
+
 	const checks = {
 		'knows the phone': () => {
 			note({
@@ -79,4 +87,7 @@
 	};
 </script>
 
-<Checks title="device" {checks} />
+<Checks title="device" {checks}>
+	<text class="text-foreground">Settings:{answers || ' not opened'}</text>
+	<Button variant="outline" ontap={() => { ask('first'); ask('second'); }}>Open the settings twice</Button>
+</Checks>

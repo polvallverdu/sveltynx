@@ -145,6 +145,22 @@ final class ScreenHeader: LynxUI<UIView> {
 	}
 }
 
+/// Over a map, only the buttons of a transparent bar take touches, as on the other platforms.
+final class ScreenBar: UINavigationBar {
+	var isSeeThrough = false
+
+	override func hitTest(_ point: CGPoint, with event: UIEvent?) -> UIView? {
+		let found = super.hitTest(point, with: event)
+		guard isSeeThrough else { return found }
+		var view = found
+		while let one = view, one !== self {
+			if one is UIControl { return found }
+			view = one.superview
+		}
+		return nil
+	}
+}
+
 /// Tells the header when Lynx has put it in a screen, and when it takes it away.
 private final class HeaderAnchor: UIView {
 	var moved: (() -> Void)?
@@ -169,6 +185,7 @@ extension ScreenController {
 	func tintBar() {
 		guard let navigation = navigationController else { return }
 		navigation.navigationBar.tintColor = barTint
+		(navigation.navigationBar as? ScreenBar)?.isSeeThrough = isBarTransparent
 		// The button back belongs to the screen it leads to.
 		guard let index = navigation.viewControllers.firstIndex(of: self), index > 0 else { return }
 		let previous = navigation.viewControllers[index - 1].navigationItem
