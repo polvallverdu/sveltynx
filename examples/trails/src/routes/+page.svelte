@@ -28,15 +28,15 @@
 	</view>
 	<scroll-view scroll-orientation="vertical" class="min-h-0 flex-1">
 		<view class="mx-auto flex w-full flex-col gap-7 pb-8 pt-4 lg:max-w-6xl lg:px-8">
-			<view class="flex flex-row justify-between px-5 lg:px-0">
-				<view class="flex flex-col">
+			<view class="flex flex-row flex-wrap justify-between gap-x-4 gap-y-3 px-5 lg:px-0">
+				<view class="flex max-w-full shrink-0 flex-col">
 					<text class="text-base text-muted-foreground">Last 7 days</text>
-					<view class="mt-1 flex flex-row items-baseline gap-1.5">
-						<text class="font-sign text-[64px] leading-none text-foreground">{thisWeek.value}</text>
-						<text class="font-sign text-[28px] leading-none text-foreground">{thisWeek.unit}</text>
+					<view class="mt-1 flex flex-row flex-wrap items-baseline gap-1.5">
+						<text class="shrink-0 font-sign text-[64px] leading-none text-foreground">{thisWeek.value}</text>
+						<text class="shrink-0 font-sign text-[28px] leading-none text-foreground">{thisWeek.unit}</text>
 					</view>
 				</view>
-				<Weeks {weeks} class="pb-2" />
+				<Weeks {weeks} class="ml-auto shrink-0 pb-2" />
 			</view>
 			<view class="flex flex-col gap-8 lg:grid lg:grid-cols-2 lg:gap-x-8 lg:gap-y-12">
 				{#each data.hikes as hike (hike.id)}
@@ -54,8 +54,8 @@
 	</scroll-view>
 	<view class="sticky bottom-0 flex flex-row justify-center border-t border-border bg-background px-5 pb-[calc(12px+var(--safe-bottom))] pt-3">
 		<a href="/record" class="flex-1 active:opacity-80 lg:max-w-md">
-			<Sign class="h-14">
-				<text class="font-sign text-2xl text-primary-foreground">
+			<Sign class="min-h-14">
+				<text class="py-2 text-center font-sign text-2xl text-primary-foreground">
 					{#if recorder.status === 'idle'}
 						Start a hike
 					{:else}
