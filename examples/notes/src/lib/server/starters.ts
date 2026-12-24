@@ -1,6 +1,6 @@
+import { glance } from "../text.ts";
 import type { Database } from "./db.ts";
-import { type Owner, save } from "./save.ts";
-import { label } from "./schema.ts";
+import { label, note, noteLabel } from "./schema.ts";
 
 /** What a guest finds. Each one shows something that the app can do, and can be deleted. */
 const LABELS = [
@@ -51,20 +51,28 @@ The stall with the olives closes at one.`,
 	},
 ];
 
-export async function addStarters(db: Database, owner: Owner): Promise<void> {
-	const labels = LABELS.map((it) => ({ ...it, id: crypto.randomUUID(), userId: owner.id }));
-	await db.insert(label).values(labels);
+/** In one go, as a guest waits for it, and each question to the database takes time. */
+export async function addStarters(db: Database, userId: string): Promise<void> {
+	const labels = LABELS.map((it) => ({ ...it, id: crypto.randomUUID(), userId }));
 	const now = Date.now();
-	for (const [index, { title, body, pinned, label: name }] of NOTES.entries()) {
-		await save(db, owner, {
-			id: crypto.randomUUID(),
-			base: 0,
-			edit: crypto.randomUUID(),
-			sent: [],
-			at: now - index * 60_000,
-			text: { title, body },
-			pinned,
-			labels: labels.filter((it) => it.name === name).map(({ id }) => id),
-		});
-	}
+	const notes = NOTES.map(({ title, body, pinned }, index) => ({
+		id: crypto.randomUUID(),
+		userId,
+		title,
+		body,
+		glance: glance({ title, body }),
+		pinned,
+		edit: crypto.randomUUID(),
+		changed: now - index * 60_000,
+	}));
+	const marks = NOTES.flatMap(({ label: name }, index) => {
+		const labelId = labels.find((it) => it.name === name)?.id;
+		const noteId = notes[index]?.id;
+		return labelId && noteId ? [{ noteId, labelId }] : [];
+	});
+	await db.batch([
+		db.insert(label).values(labels),
+		db.insert(note).values(notes),
+		db.insert(noteLabel).values(marks),
+	]);
 }

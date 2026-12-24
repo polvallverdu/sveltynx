@@ -9,6 +9,7 @@ import { forget, list, read, search } from "./notes.ts";
 import { keep, open, removeAll } from "./pictures.ts";
 import { save } from "./save.ts";
 import { label, note, session, user } from "./schema.ts";
+import { addStarters } from "./starters.ts";
 
 const uuid = () => crypto.randomUUID();
 const change = (id: string, body: string, more: Partial<Change> = {}): Change => ({
@@ -310,4 +311,21 @@ test("an account gets what the guest had, also when both have a label with one n
 	expect(await open(db, { bucket: files }, ana, picture.id, true)).not.toBeNull();
 	expect((await read(db, bob, his))?.labels).toEqual([bobs]);
 	expect(await db.select().from(label)).toHaveLength(3);
+});
+
+test("a guest starts with notes that are like any other", async () => {
+	const { db, add } = database();
+	const guest = await add("guest", true);
+	await addStarters(db, guest.id);
+	const rows = await list(db, guest, { place: "notes" });
+	expect(rows.map((row) => row.title)).toEqual([
+		"A good place to start",
+		"Saturday market",
+		"Night train to Lisbon",
+		"Words that sound like what they are: murmur, crisp, puddle, hush.",
+	]);
+	expect(rows.map((row) => row.labels.length)).toEqual([0, 1, 1, 0]);
+	expect(await search(db, guest, "olives")).toHaveLength(1);
+	const id = rows[1]?.id ?? "";
+	expect(await save(db, guest, change(id, "sold out", { base: 1 }))).toMatchObject({ version: 2 });
 });

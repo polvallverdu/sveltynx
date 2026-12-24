@@ -74,7 +74,7 @@ export const tryIt = form(async () => {
 	if (locals.user) redirect(303, "/");
 	await countNew("guests");
 	const guest = await attempt((headers) => auth().api.signInAnonymous({ headers }));
-	if (guest) await addStarters(connect(env.DB), { id: guest.user.id, isAnonymous: true });
+	if (guest) await addStarters(connect(env.DB), guest.user.id);
 	redirect(303, "/");
 });
 
