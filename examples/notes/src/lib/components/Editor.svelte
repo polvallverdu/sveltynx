@@ -3,11 +3,11 @@ A page of the notebook. What is about a line stands in the margin: the box to ti
 whether the note is saved. Every key goes to the outbox, so there is nothing to save by hand.
 -->
 <script lang="ts">
-	import { showActionSheet } from '@sveltynx/dialogs';
+	import { showActionSheet, showMenu } from '@sveltynx/dialogs';
 	import { ImpactFeedbackStyle, impactAsync } from '@sveltynx/haptics';
 	import { launchCameraAsync, launchImageLibraryAsync, requestCameraPermissionsAsync } from '@sveltynx/image-picker';
 	import { Share } from '@sveltynx/sharing';
-	import { Button, Checkbox, Header, Icon, Image, ScrollView, Text, View } from '@sveltynx/kit/components';
+	import { Button, Checkbox, Header, Image, ScrollView, Text, View } from '@sveltynx/kit/components';
 	import { type Snippet, untrack } from 'svelte';
 	import { device } from 'sveltynx/device';
 	import { goto } from '$app/navigation';
@@ -19,7 +19,6 @@ whether the note is saved. Every key goes to the outbox, so there is nothing to 
 	import { say } from '#lib/notice.svelte.ts';
 	import { toFile } from '#lib/files.ts';
 	import { type Block, parse, plain, write } from '#lib/text.ts';
-	import LabelSheet from './LabelSheet.svelte';
 	import Marked from './Marked.svelte';
 	import PlainEditor from './PlainEditor.svelte';
 
@@ -44,7 +43,6 @@ whether the note is saved. Every key goes to the outbox, so there is nothing to 
 	let at = $state<number>();
 	/** A line that was just made gets the cursor. */
 	let fresh = $state<number>();
-	let isLabeling = $state(false);
 	let isAdding = $state(false);
 
 	// Another device wrote in it, and nothing was written here since.
@@ -188,6 +186,19 @@ whether the note is saved. Every key goes to the outbox, so there is nothing to 
 	}
 	const togglePin = () => outbox?.change(note, { pinned: !note.pinned });
 
+	/** The phone's own menu, where each label can be on or off. */
+	async function chooseLabels(event: Event) {
+		const all = labels.current ?? [];
+		const items = all.map(({ id, name }) => ({ text: name, checked: note.labels.includes(id) }));
+		const index = await showMenu(event, [...items, { text: 'Change labels…' }]);
+		if (index === null) return;
+		const label = all[index];
+		if (!label) return void goto('/labels');
+		const isOn = note.labels.includes(label.id);
+		const next = isOn ? note.labels.filter((it) => it !== label.id) : [...note.labels, label.id];
+		outbox?.change(note, { labels: next });
+	}
+
 	async function shareIt() {
 		const message = plain({ title, body: text() });
 		if (!message) return say('There is nothing to share yet');
@@ -252,7 +263,7 @@ whether the note is saved. Every key goes to the outbox, so there is nothing to 
 						<Text class="text-[15px] text-foreground">
 							This note was written on two devices at the same time. Both texts are kept.
 						</Text>
-						<a href="/notes/{note.twinOf}" class="py-1"><Text class="font-strong text-[15px] text-primary underline">Open the other one</Text></a>
+						<Button href="/notes/{note.twinOf}" variant="ghost" size="sm">Open the other one</Button>
 					</View>
 				{/if}
 			</View>
@@ -299,9 +310,7 @@ whether the note is saved. Every key goes to the outbox, so there is nothing to 
 						{@attach focus(line.key)}
 					/>
 					{#if at === line.key || !line.text}
-						<button type="button" aria-label="Remove the line" class="flex h-11 w-11 items-center justify-center" ontap={() => remove(index)}>
-							<Icon path={icons.close} size={16} class="text-muted-foreground" />
-						</button>
+						<Button variant="ghost" size="icon" aria-label="Remove the line" systemImage="xmark" ontap={() => remove(index)}>×</Button>
 					{/if}
 				{:else if line.kind === 'picture'}
 					{@render margin()}
@@ -342,10 +351,9 @@ whether the note is saved. Every key goes to the outbox, so there is nothing to 
 		<Button variant="ghost" systemImage="camera" disabled={isAdding} ontap={addPhoto}>
 			{isAdding ? 'Adding…' : 'Photo'}
 		</Button>
-		<Button variant="ghost" systemImage="tag" ontap={() => (isLabeling = true)}>Labels</Button>
+		<Button variant="ghost" systemImage="tag" ontap={chooseLabels}>Labels</Button>
 	</View>
 </View>
-<LabelSheet bind:open={isLabeling} chosen={note.labels} onchange={(labels) => outbox?.change(note, { labels })} />
 
 <style>
 	/* On the phone a field is as high as its text by itself. */

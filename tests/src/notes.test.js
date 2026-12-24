@@ -119,14 +119,17 @@ test("a guest writes, ticks, labels, searches, deletes and takes it back", async
 	await page.getByRole("checkbox").first().click();
 	await said(page, "Saved");
 
-	await page.getByText("Labels", { exact: true }).click();
-	const sheet = page.getByRole("dialog");
-	await sheet.getByText("Home", { exact: true }).click();
-	await sheet.getByRole("textbox").fill("Urgent");
-	await sheet.getByRole("radio", { name: "Pink" }).click();
-	await sheet.getByText("Add", { exact: true }).click();
-	await sheet.getByText("Urgent", { exact: true }).waitFor();
-	await sheet.getByText("Done", { exact: true }).click();
+	const address = page.url().replace("?new", "");
+	const labels = page.getByRole("button", { name: "Labels", exact: true });
+	await labels.click();
+	await page.getByText("Change labels…").click();
+	await page.waitForURL(`${url}/labels`);
+	await page.getByRole("textbox", { name: "A new label" }).fill("Urgent");
+	await page.getByRole("button", { name: "Add", exact: true }).click();
+	await page.getByRole("button", { name: "Change Urgent" }).waitFor();
+	await page.goto(address, { waitUntil: "networkidle" });
+	await labels.click();
+	await page.getByRole("menuitemcheckbox", { name: "Urgent" }).click();
 	await said(page, "Saved");
 
 	await page.reload({ waitUntil: "networkidle" });
@@ -145,8 +148,8 @@ test("a guest writes, ticks, labels, searches, deletes and takes it back", async
 	await page.getByRole("textbox", { name: "Search everything" }).fill("plumb");
 	await page.getByText("Saturday market").waitFor({ state: "detached" });
 	await row.click();
-
-	await page.getByRole("button", { name: "More" }).click();
+	await page.waitForURL(address);
+	await page.getByRole("button", { name: "More" }).filter({ visible: true }).click();
 	await page.getByText("Delete", { exact: true }).click();
 	await page.getByText("It is in the bin").waitFor();
 	await page.getByText("Undo", { exact: true }).click();
@@ -233,13 +236,11 @@ test("nobody reaches the note or the picture of another, and deleting an account
 	await bob.context.close();
 });
 
-test("what is written without a connection goes out later, also after the page was closed", async () => {
+test("what is written without a connection goes out later, also after the browser crashed", async () => {
 	const { context, page } = await visit();
 	const email = await signUp(page);
 	const address = await write(page, "On the plane", "before");
 	await context.setOffline(true);
-	// A page that closes is online again for a moment.
-	await context.route("**/saveNote*", (route) => route.abort());
 	await text(page).last().fill("before, and in the air");
 	await said(page, "not sent yet");
 	// Notes that were seen open, and new ones too.
@@ -248,6 +249,8 @@ test("what is written without a connection goes out later, also after the page w
 	await page.getByRole("link", { name: "New note" }).click();
 	await title(page).fill("A new one up here");
 	await said(page, "not sent yet");
+	// It ends in the middle. A page that closes in peace has its connection back for a moment.
+	await page.goto("chrome://crash").catch(() => {});
 	await page.close();
 
 	const elsewhere = await visit();
@@ -256,7 +259,6 @@ test("what is written without a connection goes out later, also after the page w
 	assert.equal(await text(elsewhere.page).last().inputValue(), "before");
 
 	await context.setOffline(false);
-	await context.unroute("**/saveNote*");
 	const next = await context.newPage();
 	await next.goto(address, { waitUntil: "networkidle" });
 	assert.equal(await text(next).last().inputValue(), "before, and in the air");

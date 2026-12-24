@@ -30,7 +30,8 @@ export function toNative(
 	filename?: string,
 	preserveWhitespace = false,
 ): { code: string; map?: object } {
-	if (!/bind:|<svelte:head|\$app\/state|[^\s>}][ \t]*\n\s*[^\s<]/.test(source)) return { code: source };
+	if (!/bind:|<svelte:head|\$app\/state|[^\s>}][ \t]*\n\s*[^\s<]/.test(source))
+		return { code: source };
 	const ast: AST.Root = parse(source, { modern: true, filename });
 	const code = new MagicString(source);
 	const text = ({ start, end }: Span) => source.slice(start, end);

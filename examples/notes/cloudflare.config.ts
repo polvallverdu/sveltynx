@@ -12,12 +12,15 @@ const HAS_GITHUB = false;
  */
 export default defineConfig({
 	worker: {
-		name: "notes",
+		name: "sveltynx-notes",
 		compatibilityDate: "2026-12-01",
-		// domains: ["notes.example.com"],
+		// Your own domain, once it is in your Cloudflare account. Without one the website is at
+		// sveltynx-notes.<your name>.workers.dev.
+		domains: process.env.NOTES_DOMAIN ? [process.env.NOTES_DOMAIN] : [],
+		previewUrls: false,
 		env: {
-			DB: bindings.d1({ name: "notes", id: DATABASE_ID }),
-			PICTURES: bindings.r2({ name: "notes-pictures" }),
+			DB: bindings.d1({ name: "sveltynx-notes", id: DATABASE_ID }),
+			PICTURES: bindings.r2({ name: "sveltynx-notes-pictures" }),
 			// Makes photos smaller.
 			IMAGES: bindings.images(),
 			// How often one visitor can ask for something in a minute, sign in, and add a picture. The
@@ -26,7 +29,10 @@ export default defineConfig({
 			SIGN_INS: bindings.rateLimit({ namespace: "7402", simple: { limit: 10, period: 60 } }),
 			UPLOADS: bindings.rateLimit({ namespace: "7403", simple: { limit: 20, period: 60 } }),
 			// Turns passwords into what is kept of them. It is in the other Worker: see `helper/`.
-			PASSWORDS: bindings.durableObject({ worker: "notes-helper", exportName: "Passwords" }),
+			PASSWORDS: bindings.durableObject({
+				worker: "sveltynx-notes-helper",
+				exportName: "Passwords",
+			}),
 			BETTER_AUTH_SECRET: bindings.secret(),
 			GITHUB_CLIENT_ID: HAS_GITHUB && bindings.secret(),
 			GITHUB_CLIENT_SECRET: HAS_GITHUB && bindings.secret(),

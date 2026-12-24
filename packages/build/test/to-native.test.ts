@@ -51,7 +51,7 @@ test("reads `page` from the component's own screen", () => {
 });
 
 test("a text over several lines of the file is one on the screen, as in a browser", () => {
-	const source = "<text class=\"a\n\tb\">\n\tone\n\t\ttwo {name}\n\tthree\n</text>";
+	const source = '<text class="a\n\tb">\n\tone\n\t\ttwo {name}\n\tthree\n</text>';
 	expect(toNative(source).code).toBe('<text class="a\n\tb"> one two {name} three </text>');
 	expect(toNative(source, undefined, true).code).toBe(source);
 	const kept = `<svelte:options preserveWhitespace />${source}`;

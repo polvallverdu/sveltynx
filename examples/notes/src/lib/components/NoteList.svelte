@@ -140,7 +140,18 @@
 			...(view.place === 'bin' && rows.length
 				? [{ label: 'Empty the bin', icon: icons.trash, systemImage: 'trash.slash', onPress: () => void emptyBin() }]
 				: []),
-			{ label: 'Settings', icon: icons.settings, systemImage: 'gearshape', href: '/settings' }
+			{ label: 'Settings', icon: icons.settings, systemImage: 'gearshape', href: '/settings' },
+			{
+				label: 'More',
+				icon: icons.more,
+				systemImage: 'ellipsis',
+				menu: [
+					{ label: 'All notes', systemImage: 'note.text', onPress: () => view.show('notes') },
+					{ label: 'Archive', systemImage: 'archivebox', onPress: () => view.show('archive') },
+					{ label: 'Bin', systemImage: 'trash', onPress: () => view.show('bin') },
+					{ label: 'Labels', systemImage: 'tag', onPress: () => void goto('/labels') }
+				]
+			}
 		]}
 	/>
 	<form
@@ -164,9 +175,7 @@
 			class="h-12 min-w-0 flex-1 bg-transparent px-3.5 text-[17px] text-foreground"
 		/>
 		{#if view.text}
-			<button type="button" aria-label="Clear" class="flex h-12 w-12 items-center justify-center" ontap={() => (view.text = '')}>
-				<Icon path={icons.close} size={18} class="text-muted-foreground" />
-			</button>
+			<Button variant="ghost" size="sm" ontap={() => (view.text = '')}>Clear</Button>
 		{/if}
 	</form>
 	{#if !isSearching}
@@ -184,8 +193,6 @@
 							onchoose={() => view.show('notes', view.label === label.id ? undefined : label.id)}
 						/>
 					{/each}
-					<Chip text="Archive" href="/?place=archive" isOn={view.place === 'archive'} onchoose={() => view.show('archive')} />
-					<Chip text="Bin" href="/?place=bin" isOn={view.place === 'bin'} onchoose={() => view.show('bin')} />
 				</View>
 			</ScrollView>
 		</View>
@@ -240,9 +247,6 @@
 	</View>
 
 	<View class="sticky bottom-0 flex flex-row justify-end border-t border-border bg-background px-4 pb-[calc(10px+var(--safe-bottom))] pt-2.5">
-		<Button href="/notes/new" systemImage="square.and.pencil">
-			{#snippet icon()}<Icon path={icons.pen} size={20} class="text-primary-foreground" />{/snippet}
-			New note
-		</Button>
+		<Button href="/notes/new" systemImage="square.and.pencil">New note</Button>
 	</View>
 </View>

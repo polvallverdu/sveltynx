@@ -56,9 +56,9 @@
 					<Button type="submit" disabled={form.pending > 0}>{isNew ? 'Make the account' : 'Sign in'}</Button>
 				</form>
 				<GitHub />
-				<a href={isNew ? '/sign-in' : '/sign-up'} class="py-2">
-					<Text class="text-base text-primary underline">{isNew ? 'I have an account' : 'I have no account yet'}</Text>
-				</a>
+				<Button href={isNew ? '/sign-in' : '/sign-up'} variant="ghost">
+					{isNew ? 'I have an account' : 'I have no account yet'}
+				</Button>
 			</View>
 		</View>
 	</ScrollView>
