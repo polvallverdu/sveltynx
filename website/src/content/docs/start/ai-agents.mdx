@@ -14,6 +14,8 @@ You do nothing. `bun create sveltynx` makes two files:
 - `AGENTS.md` says what the app is, the usual mistakes with the right form next to each, how to check the work, and where the docs are. Codex, Cursor, GitHub Copilot and others read it.
 - `CLAUDE.md` has one line, which brings `AGENTS.md` into Claude Code.
 
+An agent can make the app too. Without a terminal `bun create sveltynx my-app` asks nothing, and [every piece is an option](/start/create-an-app/#without-questions), such as `--sign-in` or `--map`. `AGENTS.md` then says where each piece is, and what to be careful with.
+
 They are yours. Add what an agent has to know about your own app.
 
 The docs are in `node_modules/@sveltynx/cli/docs`, as markdown, with an index in `README.md`. They are those of the version you have installed, and work offline. They are not part of the app you ship.

@@ -186,7 +186,7 @@ describe("what an agent is told", () => {
 		const search = skill.match(/^grep .*$/m)?.[0].replace(" src ", " ") ?? "";
 		const find = (...folders: string[]) =>
 			spawnSync("sh", ["-c", `${search} ${folders.join(" ")}`], { cwd: root, encoding: "utf8" });
-		expect(find("packages/create/dist/template/src", "packages/cli/components").stdout).toBe("");
+		expect(find("packages/create/dist", "packages/cli/components").stdout).toBe("");
 		const wrong = fs.mkdtempSync(path.join(website, ".tmp-"));
 		try {
 			fs.writeFileSync(path.join(wrong, "a.svelte"), "<div>\n<view onclick={go}>\n<p>");
@@ -206,5 +206,14 @@ test("the page about commands has the help of the commands", () => {
 		const { stdout } = spawnSync("node", [path.join(root, file), "--help"], { encoding: "utf8" });
 		expect(stdout.trim().length).toBeGreaterThan(50);
 		expect(commands).toContain(stdout.trim());
+	}
+});
+
+test("the page about the website as an app has the files of a new app", () => {
+	const page = fs.readFileSync(path.join(website, "src/content/docs/guides/pwa.mdx"), "utf8");
+	const text = page.replace(/^ {3}/gm, "");
+	for (const file of ["src/service-worker/index.ts", "src/lib/new-version.ts"]) {
+		const code = fs.readFileSync(path.join(root, "packages/create/pieces/pwa/all", file), "utf8");
+		expect(text).toContain(code.trim());
 	}
 });

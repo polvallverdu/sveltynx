@@ -6,3 +6,5 @@ build
 .env.*
 !.env.example
 *.log
+# The accounts of src/lib/server/accounts.ts #? sign-in
+.data #? sign-in

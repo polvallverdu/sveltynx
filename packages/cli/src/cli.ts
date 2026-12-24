@@ -5,7 +5,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
 import { addComponents } from "./add.js";
-import { connectPhones, runAndroid, syncAndroid } from "./android.js";
+import { buildAndroid, connectPhones, runAndroid, syncAndroid } from "./android.js";
 import { buildForStore, checkStore, createKey } from "./android-store.js";
 import { type ResolvedConfig, readConfig } from "./config.js";
 import { prepareMacRuntime } from "./desktop-macos.js";
@@ -28,6 +28,7 @@ const HELP = `sveltynx <command>
   android             Builds the app, installs it on a phone or emulator, and starts dev
     --release         The app as users get it. It does not start dev
     --device <id>     Which one, if several are connected. "adb devices" lists them
+    --build           Only builds it, without a phone. It says where the file is
     --store           Only builds it, signed for Google Play, into store/
   ios                 Builds the app, installs it in the iOS Simulator, and starts dev
     --release         The app as users get it. It does not start dev
@@ -302,6 +303,7 @@ async function main(): Promise<void> {
 		options: {
 			release: { type: "boolean", default: false },
 			package: { type: "boolean", default: false },
+			build: { type: "boolean", default: false },
 			store: { type: "boolean", default: false },
 			unsigned: { type: "boolean", default: false },
 			upload: { type: "boolean", default: false },
@@ -318,6 +320,9 @@ async function main(): Promise<void> {
 	if (values.help || !command) return console.log(HELP);
 	if (command === "add") return addComponents(root, names, values.force);
 	if (command === "theme") return runTheme(root, names[0], values.check);
+	if (values.build && command !== "android") {
+		throw new Error("--build is for android. On a Mac there is: sveltynx ios --store --unsigned");
+	}
 	const config = await readConfig(root);
 	if (command === "key") return createKey(root, config);
 	if (["dev", "build", "android", "ios", "desktop"].includes(command)) await sync();
@@ -549,6 +554,7 @@ async function main(): Promise<void> {
 		await finish(rspeedy("build"));
 		describeBundle(root, config);
 		if (key) return buildForStore(root, config, key);
+		if (values.build) return buildAndroid(root, values.release);
 		const { release, device } = values;
 		const ports = runningPorts(root);
 		if (release || ports) return runAndroid(root, config, { release, device, ports });

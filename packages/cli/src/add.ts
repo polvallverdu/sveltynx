@@ -1,7 +1,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { checkTheme } from "./theme.js";
+import { checkTheme, isWithoutTailwind } from "./theme.js";
 
 const SOURCE = fileURLToPath(new URL("../components", import.meta.url));
 
@@ -91,6 +91,11 @@ export function addComponents(root: string, names: string[], force: boolean): vo
 		console.log(`copied  ${path.relative(root, to)}`);
 	}
 	sayMissing(root, wanted);
+	if (isWithoutTailwind(root)) {
+		console.log(
+			"\nThey get their look from Tailwind classes, and the app does not have Tailwind. Add it, or give them a <style>",
+		);
+	}
 	const problems = checkTheme(root);
 	if (problems.length) {
 		console.log(

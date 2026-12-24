@@ -1,0 +1,55 @@
+# Checks every change, builds the website, and builds the Android app as users get it. The app is at the
+# end of the run's page, under "Artifacts", to install on a phone. It is signed for trying it out only.
+name: CI
+on:
+  pull_request:
+  push:
+    branches: [main]
+permissions:
+  contents: read
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: oven-sh/setup-bun@v2 #? bun
+      - uses: pnpm/action-setup@v6 #? pnpm
+        with: #? pnpm
+          version: 10 #? pnpm
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm #? npm
+          cache: pnpm #? pnpm
+          cache: yarn #? yarn
+      - run: __CLEAN_INSTALL__
+      - run: bun run check
+      - run: bun run build
+  android:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: oven-sh/setup-bun@v2 #? bun
+      - uses: pnpm/action-setup@v6 #? pnpm
+        with: #? pnpm
+          version: 10 #? pnpm
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm #? npm
+          cache: pnpm #? pnpm
+          cache: yarn #? yarn
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: 21
+      - uses: gradle/actions/setup-gradle@v6
+      - run: __CLEAN_INSTALL__
+      - run: bunx sveltynx android --build --release
+      - uses: actions/upload-artifact@v7
+        with:
+          name: android
+          path: android/app/build/outputs/apk/release/app-release.apk

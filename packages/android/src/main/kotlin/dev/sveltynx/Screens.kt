@@ -12,6 +12,8 @@ import androidx.fragment.app.Fragment
 import androidx.fragment.app.FragmentActivity
 import androidx.fragment.app.FragmentManager
 import androidx.fragment.app.FragmentTransaction
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
 import com.lynx.tasm.behavior.LynxContext
 import com.lynx.tasm.behavior.LynxProp
 import com.lynx.tasm.behavior.ui.LynxBaseUI
@@ -127,6 +129,14 @@ class ScreenStack(context: LynxContext) : UIGroup<AndroidView>(context) {
 		}
 	}
 
+	/**
+	 * Android takes no new screens while the app is in the background. One that Svelte opened there,
+	 * such as for a tap on a notification, shows when the app is back.
+	 */
+	private val onStart = LifecycleEventObserver { _, event ->
+		if (event == Lifecycle.Event.ON_START) requestSync()
+	}
+
 	/** Whether going back is about this stack. The stacks of the other tabs are not. */
 	@LynxProp(name = "active", defaultBoolean = true)
 	fun setActive(value: Boolean) {
@@ -150,11 +160,13 @@ class ScreenStack(context: LynxContext) : UIGroup<AndroidView>(context) {
 			override fun onAttachedToWindow() {
 				super.onAttachedToWindow()
 				activity.onBackPressedDispatcher.addCallback(onBack)
+				activity.lifecycle.addObserver(onStart)
 				requestSync()
 			}
 
 			override fun onDetachedFromWindow() {
 				onBack.remove()
+				activity.lifecycle.removeObserver(onStart)
 				gesture?.stop()
 				gesture = null
 				host?.let {
