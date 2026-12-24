@@ -1,11 +1,12 @@
 import { fail, redirect } from "@sveltejs/kit";
+import { PHOTO_SIZE } from "#lib/publish.ts";
 import { cleanJpeg } from "#lib/server/jpeg.ts";
 import { isCalm, visitorOf, whyNot } from "#lib/server/limits.ts";
 import { isSample, readHike } from "#lib/server/read-hike.ts";
 import { publish, unpublish } from "#lib/server/store.ts";
 import type { Actions, PageServerLoad } from "./$types";
 
-/** Bytes. The app makes photos of about 400 kB. */
+/** Bytes. The app makes photos of about 300 kB. */
 const BIGGEST_PHOTO = 2_000_000;
 /** Of the hike and its photos. A Worker has 128 MB of memory for all that it does at once. */
 const BIGGEST_HIKE = 16_000_000;
@@ -42,7 +43,7 @@ export const actions = {
 		const photo = async (name: string) => {
 			const file = form.get(name);
 			if (!(file instanceof File) || file.size > BIGGEST_PHOTO) return undefined;
-			return cleanJpeg(new Uint8Array(await file.arrayBuffer()));
+			return cleanJpeg(new Uint8Array(await file.arrayBuffer()), PHOTO_SIZE);
 		};
 		const [id, key] = [form.get("id"), form.get("key")].map((value) => String(value ?? ""));
 		const done = await publish(hike, names, photo, id && key ? { id, key } : undefined);

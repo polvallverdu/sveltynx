@@ -43,7 +43,7 @@ it down. Anyone can publish, so there are limits:
 
 - A page is gone after 30 days. Publishing it again starts them anew.
 - One visitor can publish 20 times a day, and send 6 forms a minute. All hikes together have 4 GB.
-- A hike has 20 photos at most, and 16 MB with them. The camera makes photos of 1600 pixels.
+- A hike has 20 photos at most, and 16 MB with them. The camera makes photos of 1280 pixels.
 - The server takes everything but the picture out of a photo, such as the place where it was taken.
 - Search engines are told to leave the pages out.
 - Each page has "Report this page". When three visitors have reported it, nobody sees it any more.

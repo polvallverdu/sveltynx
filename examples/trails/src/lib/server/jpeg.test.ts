@@ -13,14 +13,14 @@ test("a photo loses the place where it was taken, and still stands upright", () 
 	expect(textOf(photo).split(PLACE)).toHaveLength(3);
 	expect(textOf(photo)).toContain("GPSLatitude");
 
-	const clean = cleanJpeg(photo);
+	const clean = cleanJpeg(photo, 1280);
 	for (const left of [PLACE, "GPS", "42", "MPF", "Example", "http"]) {
 		expect(textOf(clean)).not.toContain(left);
 	}
 	// Turned by 90 degrees: the tag, its type, one of them, and 6.
 	expect(textOf(clean)).toContain("\x01\x12\0\x03\0\0\0\x01\0\x06");
 	expect(textOf(clean).match(/\xff\xd8\xff/g)).toHaveLength(1);
-	expect(cleanJpeg(clean as Uint8Array)).toEqual(clean as Uint8Array);
+	expect(cleanJpeg(clean as Uint8Array, 1280)).toEqual(clean as Uint8Array);
 });
 
 test("the picture itself stays as it was", () => {
@@ -28,7 +28,7 @@ test("the picture itself stays as it was", () => {
 		const text = textOf(bytes);
 		return text.slice(text.indexOf("\xff\xdb"), text.indexOf("\xff\xd9") + 2);
 	};
-	expect(picture(cleanJpeg(photo) as Uint8Array)).toBe(picture(photo));
+	expect(picture(cleanJpeg(photo, 1280) as Uint8Array)).toBe(picture(photo));
 });
 
 test("takes nothing but whole JPEGs", () => {
@@ -40,7 +40,7 @@ test("takes nothing but whole JPEGs", () => {
 		new Uint8Array([0xff, 0xd8, ...html]),
 		photo.subarray(0, 1200),
 	]) {
-		expect(cleanJpeg(wrong)).toBeUndefined();
+		expect(cleanJpeg(wrong, 1280)).toBeUndefined();
 	}
 	// As small as a file, and as large as 96 screens in the memory.
 	expect(cleanJpeg(photo, 80)).toBeUndefined();

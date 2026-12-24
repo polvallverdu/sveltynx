@@ -65,9 +65,9 @@ function skipScan(bytes: Uint8Array, at: number): number {
 /**
  * The parts of the photo that draw it. Phones hide more after its end, such as a film or a second
  * photo with its own place, and that goes too. Undefined if it is no JPEG, or one with a side longer
- * than `longest`, which would fill the memory of whoever looks at it.
+ * than `longest` pixels, which would fill the memory of whoever looks at it.
  */
-export function cleanJpeg(bytes: Uint8Array, longest = 8192): Uint8Array | undefined {
+export function cleanJpeg(bytes: Uint8Array, longest: number): Uint8Array | undefined {
 	if (bytes[0] !== 0xff || bytes[1] !== START) return undefined;
 	const kept: Uint8Array[] = [];
 	let orientation = 1;

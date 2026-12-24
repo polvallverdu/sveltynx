@@ -130,7 +130,7 @@ The view has methods, through `bind:this`:
 
 | Method | What it does |
 | ------ | ------------ |
-| `takePictureAsync({ quality, maxSize, base64, mirror })` | A JPEG with `uri`, `width` and `height`. It stands as the phone stood, and does not say where it was taken. `maxSize` is the most pixels of its longer side, such as 1600 for a photo that goes to a server. `mirror` keeps a front camera's photo as the preview showed it |
+| `takePictureAsync({ quality, maxSize, base64, mirror })` | A JPEG with `uri`, `width` and `height`. It stands as the phone stood, and does not say where it was taken. `maxSize` is the most pixels of its longer side, such as 1280 for a photo that goes to a server. `mirror` keeps a front camera's photo as the preview showed it |
 | `recordAsync({ maxDuration, maxFileSize })` | Records until `stopRecording()`, a limit, or the camera going off, and then gives `{ uri }` of an MP4 (a MOV on iOS). Needs `mode="video"` |
 | `stopRecording()` | Ends the recording, whose promise then has the film |
 | `focusAsync({ x, y })` | Focuses on a place of the view, in pixels from its top left corner. `false` if the camera could not |

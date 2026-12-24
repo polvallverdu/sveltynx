@@ -4,6 +4,7 @@
 	import { Header, Text, View } from '@sveltynx/kit/components';
 	import Sign from '#lib/components/Sign.svelte';
 	import StatusBar from '#lib/components/StatusBar.svelte';
+	import { PHOTO_SIZE } from '#lib/publish.ts';
 	import { recorder } from '#lib/recorder.svelte.ts';
 	import { onMount } from 'svelte';
 	import { device, openSettings } from 'sveltynx/device';
@@ -27,8 +28,7 @@
 		if (!camera || !isReady) return;
 		isReady = false;
 		try {
-			// Large enough for a tablet, and small enough to publish twenty of them.
-			const { uri } = await camera.takePictureAsync({ quality: 0.8, maxSize: 1600 });
+			const { uri } = await camera.takePictureAsync({ quality: 0.8, maxSize: PHOTO_SIZE });
 			await recorder.add('photo', uri);
 			history.back();
 		} catch (error) {

@@ -25,6 +25,11 @@ export const isOnline = (published: Published | undefined, now = Date.now()) =>
 export const DAYS = 30;
 export const MOST_PHOTOS = 20;
 export const MOST_POINTS = 2000;
+/**
+ * Pixels of a photo's longer side. A phone keeps every picture of a page in memory as it is, at 4 bytes a
+ * pixel, and Android gives an app about 150 MB for them. Twenty of these take 74 MB.
+ */
+export const PHOTO_SIZE = 1280;
 export const LONGEST_TITLE = 200;
 
 /** Why someone reports a page. */
