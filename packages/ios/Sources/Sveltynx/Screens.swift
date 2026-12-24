@@ -69,6 +69,8 @@ final class ScreenController: UIViewController {
 	weak var screen: Screen?
 	/// Whether a `<native-screen-header>` asked for the navigation bar on this screen.
 	var showsHeader = false
+	/// The one that has the bar now.
+	weak var header: ScreenHeader?
 	/// Whether only the bar's buttons show, over the page.
 	var isBarTransparent = false
 	var barTint: UIColor?
