@@ -9,12 +9,6 @@ set -euo pipefail
 app="$1"
 port="${2:-5391}"
 repo="$(cd "$(dirname "$0")/../../.." && pwd)"
-# On the shared build machine, heavy builds wait for a free slot, and Gradle for its lock.
-shared=/home/agent/projects/sveltynx-agents
-heavy=()
-lock=()
-[ -x "$shared/heavy.sh" ] && heavy=("$shared/heavy.sh")
-[ -e "$shared/gradle.lock" ] && lock=(flock "$shared/gradle.lock")
 
 cd "$repo/examples/$app"
 case "$app" in
@@ -24,9 +18,9 @@ case "$app" in
 esac
 
 # The phone's bundle and the website, whose server the app talks to.
-"${heavy[@]}" bunx sveltynx build
+bunx sveltynx build
 # The name, icon, colors and server that `sveltynx android` writes, then Gradle.
-"${heavy[@]}" "${lock[@]}" bun -e '
+bun -e '
 	const cli = process.argv[1] + "/packages/cli/dist";
 	const { readConfig } = await import(cli + "/config.js");
 	const { environment, gradle, syncAndroid } = await import(cli + "/android.js");
