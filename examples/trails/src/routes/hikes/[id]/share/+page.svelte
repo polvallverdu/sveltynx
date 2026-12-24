@@ -9,18 +9,19 @@
 	import StatusBar from '#lib/components/StatusBar.svelte';
 	import { HIKES, setPublished } from '#lib/db.ts';
 	import { addressOf } from '#lib/files.ts';
-	import { inWords, near } from '#lib/format.ts';
+	import { date, inWords, near } from '#lib/format.ts';
 	import { sendGpx } from '#lib/gpx.ts';
 	import RouteMap from '#lib/map/RouteMap.svelte';
-	import { HIDDEN, toPublish, withoutEnds } from '#lib/publish.ts';
+	import { DAYS, HIDDEN, isOnline, MOST_PHOTOS, toPublish, withoutEnds } from '#lib/publish.ts';
 	import { samples } from '#lib/samples/photos.ts';
 	import type { PageProps } from './$types';
 
 	let { data }: PageProps = $props();
 
 	const hike = $derived(data.hike);
-	const published = $derived(hike?.published);
-	let hidesEnds = $derived(published?.hidesEnds ?? true);
+	const before = $derived(hike?.published);
+	const published = $derived(isOnline(before) ? before : undefined);
+	let hidesEnds = $derived(before?.hidesEnds ?? true);
 	let isBusy = $state(false);
 
 	/** What others will see. */
@@ -30,17 +31,18 @@
 		if (!hike || !shown) return cancel();
 		isBusy = true;
 		// The names on the phone say nothing to others.
-		const names = shown.photos.map(({ name }, index) => (samples[name] ? name : `photo-${index + 1}.jpg`));
-		const photos = shown.photos.map((photo, index) => ({ ...photo, name: names[index] ?? '' }));
+		const all = shown.photos.slice(0, MOST_PHOTOS);
+		const names = all.map(({ name }, index) => (samples[name] ? name : `photo-${index + 1}.jpg`));
+		const photos = all.map((photo, index) => ({ ...photo, name: names[index] ?? '' }));
 		formData.set('hike', JSON.stringify(toPublish({ ...shown, title: hike.title, photos })));
-		for (const [index, { name }] of shown.photos.entries()) {
+		for (const [index, { name }] of all.entries()) {
 			if (!samples[name]) formData.set(names[index] ?? '', await fileOf(addressOf(name)));
 		}
 		return async ({ result }) => {
 			isBusy = false;
 			if (result.type !== 'success') return explain(result);
-			const { id, key } = result.data as { id: string; key: string };
-			await setPublished(hike.id, { id, key, url: `${action.origin}/h/${id}`, hidesEnds });
+			const { id, key, until } = result.data as { id: string; key: string; until: number };
+			await setPublished(hike.id, { id, key, until, url: `${action.origin}/h/${id}`, hidesEnds });
 			await invalidate(HIKES);
 		};
 	};
@@ -104,9 +106,17 @@
 								{#if published}
 									{published.url}
 								{:else}
-									It gets a page on the website. Anyone with the link can see the route, the times and the photos. You can take it down again.
+									It gets a page on the website for {DAYS} days. Anyone with the link can see the route, the times and the photos, and search engines leave it out. You can take it down at any time.
 								{/if}
 							</Text>
+							{#if published}
+								<Text class="text-base text-muted-foreground">The page goes away on {date(published.until)}. Publish it again for {DAYS} more days.</Text>
+							{:else if before}
+								<Text class="text-base text-muted-foreground">Its last page went away after {DAYS} days.</Text>
+							{/if}
+							{#if (shown?.photos.length ?? 0) > MOST_PHOTOS}
+								<Text class="text-base text-muted-foreground">Only the first {MOST_PHOTOS} photos go along.</Text>
+							{/if}
 						</View>
 
 						{#if published}

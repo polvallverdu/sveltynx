@@ -1,15 +1,18 @@
 <script lang="ts">
 	import { device } from 'sveltynx/device';
-	import { Header, Text } from '@sveltynx/kit/components';
+	import { Header, Text, View } from '@sveltynx/kit/components';
 	import HikeView from '#lib/components/HikeView.svelte';
-	import { distance, height, inWords } from '#lib/format.ts';
+	import { date, distance, height, inWords } from '#lib/format.ts';
 	import { makeHike } from '#lib/hike.ts';
+	import type { PublishedHike } from '#lib/publish.ts';
 	import { samples } from '#lib/samples/photos.ts';
 	import type { PageProps } from './$types';
 
-	let { data }: PageProps = $props();
+	let { data, params }: PageProps = $props();
 
-	const hike = $derived(makeHike({ ...data.hike, id: '' }, data.hike.points));
+	// The numbers are those of the whole route. The one that is sent has fewer points.
+	const sent: PublishedHike = $derived(JSON.parse(data.hike));
+	const hike = $derived({ ...makeHike({ ...sent, id: '' }, sent.points), meters: sent.meters, ascent: sent.ascent });
 	const about = $derived(`${inWords(distance(hike.meters))}, ${inWords(height(hike.ascent))} up`);
 	const addressOf = (name: string) => `${data.address}/${name}`;
 	const cover = $derived(hike.cover && new URL(samples[hike.cover]?.src ?? addressOf(hike.cover), data.address).href);
@@ -36,8 +39,12 @@
 		<Text role="heading" aria-level="1" class="font-sign text-[34px] leading-10 text-foreground">{hike.title}</Text>
 	{/snippet}
 	{#snippet end()}
-		<a href="/" class="mx-5 active:opacity-70 lg:mx-10">
-			<Text class="text-base text-muted-foreground">Recorded with Trails. Open the journal</Text>
-		</a>
+		<View class="flex flex-col gap-3 border-t border-border px-5 pt-6 lg:mx-10 lg:px-0">
+			<Text class="text-base text-muted-foreground">Recorded with Trails by someone without an account. This page goes away on {date(data.until)}.</Text>
+			<View class="flex flex-row flex-wrap gap-x-6 gap-y-3">
+				<a href="/" class="active:opacity-70"><Text class="font-strong text-base text-foreground">Try Trails</Text></a>
+				<a href="/h/{params.id}/report" class="active:opacity-70"><Text class="text-base text-muted-foreground">Report this page</Text></a>
+			</View>
+		</View>
 	{/snippet}
 </HikeView>

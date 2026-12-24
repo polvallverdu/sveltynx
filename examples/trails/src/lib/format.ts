@@ -100,6 +100,10 @@ export const day = (time: number) =>
 		month: "short",
 	});
 
+/** `23 January`, for a day that is weeks away. */
+export const date = (time: number) =>
+	new Date(time).toLocaleDateString(region().tag, { day: "numeric", month: "long" });
+
 export const longDay = (time: number) =>
 	new Date(time).toLocaleString(region().tag, {
 		weekday: "long",

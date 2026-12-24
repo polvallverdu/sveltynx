@@ -74,6 +74,9 @@ const SAMPLES: Sample[] = [
 	},
 ];
 
+/** Whether a hike came with the app. */
+export const isSample = (id: string) => SAMPLES.some((sample) => sample.id === id);
+
 /** The hikes a new journal starts with. */
 export function sampleHikes(now = new Date()): Hike[] {
 	return SAMPLES.map(({ id, title, daysAgo, start, points, photos }) => {

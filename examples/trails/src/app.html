@@ -7,7 +7,7 @@
 		<link rel="icon" href="%sveltekit.assets%/_sveltynx/favicon.png" />
 		<link rel="apple-touch-icon" href="%sveltekit.assets%/_sveltynx/apple-touch-icon.png" />
 		<link rel="manifest" href="%sveltekit.assets%/_sveltynx/manifest.webmanifest" />
-		<script>
+		<script nonce="%sveltekit.nonce%">
 			// Before the first paint, so a dark page does not flash white. `theme` does the rest.
 			const choice = localStorage.getItem("sveltynx:color-scheme") ?? "system";
 			const isDark = matchMedia("(prefers-color-scheme: dark)").matches;

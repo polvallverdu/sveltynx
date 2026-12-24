@@ -6,6 +6,7 @@
 	import VoiceNote from '#lib/components/VoiceNote.svelte';
 	import { deleteHike, HIKES, renameHike } from '#lib/db.ts';
 	import { addressOf } from '#lib/files.ts';
+	import { isOnline } from '#lib/publish.ts';
 	import type { PageProps } from './$types';
 
 	let { data }: PageProps = $props();
@@ -24,7 +25,7 @@
 
 	async function remove() {
 		if (!hike) return;
-		if (hike.published) {
+		if (isOnline(hike.published)) {
 			// Its key goes with the hike, and nobody else can take the page down.
 			await alert('This hike is on the website', 'Take it down first. Nobody could do that later.');
 			return goto(`/hikes/${hike.id}/share`);
@@ -58,7 +59,7 @@
 		{/snippet}
 		<View class="flex flex-row px-5 lg:px-10">
 			<a href="/hikes/{hike.id}/share" class="h-12 items-center justify-center bg-secondary px-6 active:opacity-80">
-				<Text class="font-sign text-xl text-secondary-foreground">{hike.published ? 'Published' : 'Share'}</Text>
+				<Text class="font-sign text-xl text-secondary-foreground">{isOnline(hike.published) ? 'Published' : 'Share'}</Text>
 			</a>
 		</View>
 		{#if hike.notes.length}

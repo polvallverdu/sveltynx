@@ -27,7 +27,8 @@
 		if (!camera || !isReady) return;
 		isReady = false;
 		try {
-			const { uri } = await camera.takePictureAsync({ quality: 0.8 });
+			// Large enough for a tablet, and small enough to publish twenty of them.
+			const { uri } = await camera.takePictureAsync({ quality: 0.8, maxSize: 1600 });
 			await recorder.add('photo', uri);
 			history.back();
 		} catch (error) {

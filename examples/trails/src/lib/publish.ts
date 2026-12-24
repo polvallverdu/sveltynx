@@ -1,7 +1,10 @@
 import { type Hike, makeHike, metersBetween, type Point } from "./hike.ts";
 
 /** What the website gets of a hike. Its voice notes stay on the phone. */
-export type PublishedHike = Pick<Hike, "title" | "startedAt" | "simulated" | "points" | "photos">;
+export type PublishedHike = Pick<
+	Hike,
+	"title" | "startedAt" | "simulated" | "meters" | "ascent" | "points" | "photos"
+>;
 
 /** Where a hike is on the website. Only who has the `key` can change it or take it down. */
 export interface Published {
@@ -10,7 +13,27 @@ export interface Published {
 	key: string;
 	/** Whether its page leaves out the start and the end. */
 	hidesEnds: boolean;
+	/** When the page goes away by itself, in milliseconds. */
+	until: number;
 }
+
+/** Whether the page is still there, as far as the phone can tell. */
+export const isOnline = (published: Published | undefined, now = Date.now()) =>
+	published !== undefined && published.until > now;
+
+/** What a page can have, and for how many days it is there. The app says so, and the server insists. */
+export const DAYS = 30;
+export const MOST_PHOTOS = 20;
+export const MOST_POINTS = 2000;
+export const LONGEST_TITLE = 200;
+
+/** Why someone reports a page. */
+export const REASONS = [
+	{ value: "private", label: "It shows someone's home or private life" },
+	{ value: "harmful", label: "It is offensive or against the law" },
+	{ value: "spam", label: "It is advertising, or not a hike" },
+] as const;
+export type Reason = (typeof REASONS)[number]["value"];
 
 /** Meters around the start and the end that can be left out, as many hikes start at home. */
 export const HIDDEN = 300;
@@ -44,22 +67,26 @@ export function withoutEnds(hike: Hike, hidden = HIDDEN): Hike | undefined {
 	);
 }
 
-export const toPublish = ({
-	title,
-	startedAt,
-	simulated,
-	points,
-	photos,
-}: Hike): PublishedHike => ({
-	title,
-	startedAt,
-	simulated,
+/** Leaves out points at equal distances. A line on a map looks the same with a few of 10,000. */
+function thin(points: readonly Point[], most: number): Point[] {
+	const step = (points.length - 1) / (most - 1);
+	if (step <= 1) return [...points];
+	return Array.from({ length: most }, (_, index) => points[Math.round(index * step)] as Point);
+}
+
+/** The numbers are those of the whole route, as the journal has them. */
+export const toPublish = (hike: Hike): PublishedHike => ({
+	title: hike.title.slice(0, LONGEST_TITLE),
+	startedAt: hike.startedAt,
+	simulated: hike.simulated,
+	meters: hike.meters,
+	ascent: hike.ascent,
 	// Five digits are a meter.
-	points: points.map(([latitude, longitude, elevation, seconds]) => [
+	points: thin(hike.points, MOST_POINTS).map(([latitude, longitude, elevation, seconds]) => [
 		Number(latitude.toFixed(5)),
 		Number(longitude.toFixed(5)),
 		Math.round(elevation),
 		Math.round(seconds),
 	]),
-	photos,
+	photos: hike.photos.slice(0, MOST_PHOTOS),
 });

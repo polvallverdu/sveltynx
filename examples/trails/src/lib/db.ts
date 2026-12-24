@@ -1,5 +1,6 @@
 import { error } from "@sveltejs/kit";
 import { openDatabaseAsync, type SQLiteDatabase } from "@sveltynx/sqlite";
+import { device } from "sveltynx/device";
 import { browser } from "$app/env";
 import { forget } from "./files.ts";
 import type { Hike, HikeSummary } from "./hike.ts";
@@ -15,6 +16,8 @@ type FullRow = Row & { points: string; photos: string; notes: string; published:
 const SUMMARY = "id, title, startedAt, seconds, meters, ascent, profile, cover, simulated";
 
 let opening: Promise<SQLiteDatabase> | undefined;
+/** False in a browser that gives no place for files, such as some private windows. */
+let isKept = true;
 
 /** The journal is a file on the phone. On the website SQLite runs in the browser. */
 export function database(): Promise<SQLiteDatabase> {
@@ -26,8 +29,31 @@ export function database(): Promise<SQLiteDatabase> {
 	return opening;
 }
 
+/** Whether the journal is still here tomorrow. */
+export async function keepsJournal(): Promise<boolean> {
+	if (browser) await database();
+	return isKept;
+}
+
+async function openFile(): Promise<SQLiteDatabase> {
+	try {
+		return await openDatabaseAsync("trails.db");
+	} catch (problem) {
+		// Another tab may have it for a moment. That is no reason to start an empty one.
+		if (device.platform !== "web" || (await hasPlace())) throw problem;
+		isKept = false;
+		return openDatabaseAsync(":memory:");
+	}
+}
+
+const hasPlace = () =>
+	navigator.storage?.getDirectory?.().then(
+		() => true,
+		() => false,
+	) ?? false;
+
 async function open(): Promise<SQLiteDatabase> {
-	const db = await openDatabaseAsync("trails.db");
+	const db = await openFile();
 	// The task that records in the background has a connection of its own, and the two may meet.
 	await db.execAsync("PRAGMA journal_mode = WAL; PRAGMA busy_timeout = 5000");
 	const version = await db.getFirstAsync<{ user_version: number }>("PRAGMA user_version");

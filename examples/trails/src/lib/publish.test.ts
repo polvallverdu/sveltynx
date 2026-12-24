@@ -1,7 +1,7 @@
 /// <reference types="bun" />
 import { expect, test } from "bun:test";
 import { makeHike, metersBetween, type Point } from "./hike.ts";
-import { toPublish, withoutEnds } from "./publish.ts";
+import { MOST_POINTS, toPublish, withoutEnds } from "./publish.ts";
 import { readHike } from "./server/read-hike.ts";
 
 // A step of 11 meters each 10 seconds, 1.1 km in all.
@@ -58,7 +58,8 @@ test("a wait at the door, and passing it again, do not show where it is", () => 
 });
 
 test("the website reads what the app sends, and nothing else", () => {
-	const sent = JSON.parse(JSON.stringify(toPublish(hike)));
+	const named = hike.photos.map((one, index) => ({ ...one, name: `photo-${index + 1}.jpg` }));
+	const sent = JSON.parse(JSON.stringify(toPublish({ ...hike, photos: named })));
 	expect(readHike(sent)).toEqual(sent);
 	for (const wrong of [
 		null,
@@ -72,9 +73,28 @@ test("the website reads what the app sends, and nothing else", () => {
 			],
 		},
 		{ ...sent, points: [...sent.points, [999, 2, 3, 4]] },
+		{ ...sent, meters: "far" },
 		{ ...sent, photos: [{ ...sent.photos[0], name: "../../secret" }] },
+		{ ...sent, photos: [{ ...sent.photos[0], name: "hike.json" }] },
+		{ ...sent, photos: [{ ...sent.photos[0], name: "constructor" }] },
+		{ ...sent, photos: [sent.photos[0], sent.photos[0]] },
 	]) {
 		expect(readHike(wrong)).toBeUndefined();
 	}
 	expect(readHike({ ...sent, more: "<script>" })).toEqual(sent);
+});
+
+test("a hike of ten hours fits a page, from its first point to its last", () => {
+	const long = Array.from(
+		{ length: 12_000 },
+		(_, step): Point => [41 + step / 100_000, 2, 100 + (step % 700), step * 3],
+	);
+	const whole = makeHike({ ...hike, photos: [] }, long);
+	const sent = toPublish(whole);
+	expect(sent.points).toHaveLength(MOST_POINTS);
+	expect(sent.points[0]).toEqual([41, 2, 100, 0]);
+	expect(sent.points.at(-1)?.[3]).toBe(11_999 * 3);
+	expect([sent.meters, sent.ascent]).toEqual([whole.meters, whole.ascent]);
+	expect(JSON.stringify(sent).length).toBeLessThan(80_000);
+	expect(readHike(sent)).toEqual(sent);
 });
