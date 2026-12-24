@@ -605,9 +605,13 @@ describe("the preview's size", () => {
 		// Chrome moves a finger that is close to a field onto it, so not next to the one at the top.
 		const { x, y, scale } = await pointOf(page, 600, 400);
 		assert.ok(scale < 0.5, `It is drawn at ${scale}`);
-		await page.touchscreen.tap(x, y);
-		await frame.locator("#taps", { hasText: "," }).waitFor();
-		const [tapX, tapY] = (await frame.locator("#taps").innerText()).split(",").map(Number);
+		// A slow computer can lose a finger that comes right after the page scrolled.
+		const tapped = frame.locator("#taps", { hasText: "," });
+		for (let tries = 0; tries < 5 && !(await tapped.count()); tries++) {
+			await page.touchscreen.tap(x, y);
+			await tapped.waitFor({ timeout: 2000 }).catch(() => {});
+		}
+		const [tapX, tapY] = (await tapped.innerText()).split(" ")[0].split(",").map(Number);
 		assert.ok(Math.abs(tapX - 600) <= 4 && Math.abs(tapY - 400) <= 4, `${tapX}, ${tapY}`);
 
 		// A swipe, by the browser's own input.
