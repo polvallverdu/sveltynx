@@ -602,12 +602,13 @@ describe("the preview's size", () => {
 				() => document.documentElement.scrollWidth > document.documentElement.clientWidth,
 			);
 		assert.equal(await isWider(), false, "The page does not scroll sideways");
-		const { x, y, scale } = await pointOf(page, 600, 15);
+		// Chrome moves a finger that is close to a field onto it, so not next to the one at the top.
+		const { x, y, scale } = await pointOf(page, 600, 400);
 		assert.ok(scale < 0.5, `It is drawn at ${scale}`);
 		await page.touchscreen.tap(x, y);
 		await frame.locator("#taps", { hasText: "," }).waitFor();
 		const [tapX, tapY] = (await frame.locator("#taps").innerText()).split(",").map(Number);
-		assert.ok(Math.abs(tapX - 600) <= 4 && Math.abs(tapY - 15) <= 4, `${tapX}, ${tapY}`);
+		assert.ok(Math.abs(tapX - 600) <= 4 && Math.abs(tapY - 400) <= 4, `${tapX}, ${tapY}`);
 
 		// A swipe, by the browser's own input.
 		const rows = await pointOf(page, ...(await middleOf(frame, "#rows")));
