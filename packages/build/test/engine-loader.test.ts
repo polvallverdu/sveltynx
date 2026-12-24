@@ -43,6 +43,8 @@ test("adds the globals that a package looks up by name", () => {
 		'getGlobal("document");',
 		'"URL" in options;',
 		'getGlobal("toString");',
+		'Object.defineProperty(globalThis, "crypto", { value: crypto });',
+		'Reflect.set(globalThis, "crypto", crypto);',
 	]) {
 		expect(load(source)).toBe(source);
 	}

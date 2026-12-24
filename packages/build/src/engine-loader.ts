@@ -76,9 +76,11 @@ function namesIn(node: AnyNode, source: string): string[] {
 	const isGlobalThis = (item: AnyNode) => item.type === "Identifier" && item.name === "globalThis";
 	let names: AnyNode[] = [];
 	if (node.type === "CallExpression") {
+		const callee = source.slice(node.callee.start, node.callee.end);
+		// Whoever defines a global does not look it up. Our own `crypto` does so, and would ask for itself.
 		const isLookup =
-			/global/i.test(source.slice(node.callee.start, node.callee.end)) ||
-			node.arguments.some(isGlobalThis);
+			!/\b(?:defineProperty|Reflect\.set)$/.test(callee) &&
+			(/global/i.test(callee) || node.arguments.some(isGlobalThis));
 		if (isLookup) names = node.arguments;
 	} else if (node.type === "BinaryExpression" && node.operator === "in") {
 		if (isGlobalThis(node.right)) names = [node.left];
