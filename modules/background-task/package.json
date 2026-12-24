@@ -1,6 +1,6 @@
 {
   "name": "@sveltynx/background-task",
-  "version": "0.0.0",
+  "version": "0.1.0",
   "description": "Runs a task now and then while the app is closed, with the functions of expo-background-task",
   "license": "MIT",
   "type": "module",

@@ -1,6 +1,6 @@
 {
   "name": "@sveltynx/build",
-  "version": "0.0.0",
+  "version": "0.1.0",
   "description": "Builds Svelte apps into Lynx bundles with Rspeedy",
   "license": "MIT",
   "type": "module",

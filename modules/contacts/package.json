@@ -1,6 +1,6 @@
 {
   "name": "@sveltynx/contacts",
-  "version": "0.0.0",
+  "version": "0.1.0",
   "description": "Read and write the contacts of the phone, with the functions of expo-contacts",
   "license": "MIT",
   "type": "module",

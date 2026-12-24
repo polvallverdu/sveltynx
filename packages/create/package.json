@@ -1,6 +1,6 @@
 {
   "name": "create-sveltynx",
-  "version": "0.0.0",
+  "version": "0.1.0",
   "description": "Starts a Sveltynx app: bun create sveltynx my-app",
   "license": "MIT",
   "type": "module",

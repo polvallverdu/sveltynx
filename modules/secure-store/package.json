@@ -1,6 +1,6 @@
 {
   "name": "@sveltynx/secure-store",
-  "version": "0.0.0",
+  "version": "0.1.0",
   "description": "Keeps secrets in the Keychain and the Android Keystore, with the functions of expo-secure-store",
   "license": "MIT",
   "type": "module",

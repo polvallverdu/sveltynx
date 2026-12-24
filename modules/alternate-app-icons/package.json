@@ -1,6 +1,6 @@
 {
   "name": "@sveltynx/alternate-app-icons",
-  "version": "0.0.0",
+  "version": "0.1.0",
   "description": "Lets the user choose the app's icon, with the functions of expo-alternate-app-icons",
   "license": "MIT",
   "type": "module",

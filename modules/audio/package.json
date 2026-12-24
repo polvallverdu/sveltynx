@@ -1,6 +1,6 @@
 {
   "name": "@sveltynx/audio",
-  "version": "0.0.0",
+  "version": "0.1.0",
   "description": "Sound for the app: players with the API of expo-audio, on Media3, AVFoundation and the browser",
   "license": "MIT",
   "type": "module",
