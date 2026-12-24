@@ -87,8 +87,8 @@ It is open to everyone, so there are limits. They are in `src/lib/server/limits.
 | Text of a note           | 50,000 letters               | 50,000         |
 | Deleted                  | 30 days after the last visit | when you do it |
 
-All together make 1,000 guests, 500 accounts and 500 MB of photos in a day. One address can ask 300 things in a
-minute, and try to sign in 10 times. The bin is emptied after 30 days.
+All together make 1,000 guests, 500 accounts and 500 MB of photos in a day. One address can make 20 guests or accounts
+in a day, ask 300 things in a minute, and try to sign in 10 times. The bin is emptied after 30 days.
 
 The app never sends an email. So nobody can give you a new password, and nobody checks that an address is yours.
 

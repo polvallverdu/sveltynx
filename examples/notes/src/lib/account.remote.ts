@@ -2,10 +2,11 @@ import { env } from "cloudflare:workers";
 import { invalid, redirect } from "@sveltejs/kit";
 import { isAPIError } from "better-auth/api";
 import * as v from "valibot";
+import { BETTER_AUTH_SECRET } from "$app/env/private";
 import { command, form, getRequestEvent, query } from "$app/server";
 import { auth } from "./server/auth.ts";
 import { connect } from "./server/db.ts";
-import { count } from "./server/limits.ts";
+import { count, DAILY, PER_ADDRESS } from "./server/limits.ts";
 import { addStarters } from "./server/starters.ts";
 import { address, isAllowed, signedIn } from "./server/visitor.ts";
 
@@ -15,6 +16,23 @@ const Password = v.pipe(
 	v.minLength(10, "Take at least 10 letters"),
 	v.maxLength(128, "That is too long"),
 );
+
+/**
+ * Counts a new guest or account, for the limits of a day. The address is only kept as a hash that
+ * changes each day, and not for long.
+ */
+async function countNew(what: "guests" | "accounts"): Promise<void> {
+	if (!(await isAllowed(env.SIGN_INS, address()))) invalid("Too many tries. Wait a minute");
+	const db = connect(env.DB);
+	const day = new Date().toISOString().slice(0, 10);
+	const text = new TextEncoder().encode(`${day} ${address()} ${BETTER_AUTH_SECRET}`);
+	const hash = btoa(
+		String.fromCharCode(...new Uint8Array(await crypto.subtle.digest("SHA-256", text))),
+	);
+	const isFine =
+		(await count(db, `new ${hash}`, 1, PER_ADDRESS)) && (await count(db, what, 1, DAILY[what]));
+	if (!isFine) invalid("That is all for today. Come back tomorrow");
+}
 
 /** Runs a part of Better Auth, and says in the form what it does not like. */
 async function attempt<Answer>(run: (headers: Headers) => Promise<Answer>): Promise<Answer> {
@@ -43,8 +61,7 @@ export const signUp = form(
 		_password: Password,
 	}),
 	async ({ name, email, _password: password }) => {
-		if (!(await count(connect(env.DB), "accounts")))
-			invalid("Too many new accounts today. Come back tomorrow");
+		await countNew("accounts");
 		const body = { name, email, password };
 		await attempt((headers) => auth().api.signUpEmail({ body, headers }));
 		redirect(303, "/");
@@ -55,11 +72,9 @@ export const signUp = form(
 export const tryIt = form(async () => {
 	const { locals } = getRequestEvent();
 	if (locals.user) redirect(303, "/");
-	const db = connect(env.DB);
-	if (!(await count(db, "guests")))
-		invalid("Too many guests today. Make an account, or come back tomorrow");
+	await countNew("guests");
 	const guest = await attempt((headers) => auth().api.signInAnonymous({ headers }));
-	if (guest) await addStarters(db, { id: guest.user.id, isAnonymous: true });
+	if (guest) await addStarters(connect(env.DB), { id: guest.user.id, isAnonymous: true });
 	redirect(303, "/");
 });
 

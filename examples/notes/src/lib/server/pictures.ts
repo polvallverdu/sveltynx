@@ -1,6 +1,6 @@
 import { and, eq, inArray, lt, sql, sum } from "drizzle-orm";
 import type { Database } from "./db.ts";
-import { count, DAY, DAYS, LARGEST_PICTURE, limitsOf } from "./limits.ts";
+import { count, DAILY, DAY, DAYS, LARGEST_PICTURE, limitsOf } from "./limits.ts";
 import { type Owner, Refused } from "./save.ts";
 import { notePicture, picture } from "./schema.ts";
 
@@ -53,7 +53,7 @@ export async function keep(db: Database, { bucket, images }: Stores, owner: Owne
 		throw new Refused("The picture could not be read. Try another one");
 	}
 	const size = bytes.reduce((all, { byteLength }) => all + byteLength, 0);
-	if (!(await count(db, "pictures", size))) {
+	if (!(await count(db, "pictures", size, DAILY.pictures))) {
 		throw new Refused("Too many pictures were added today. Try it again tomorrow");
 	}
 

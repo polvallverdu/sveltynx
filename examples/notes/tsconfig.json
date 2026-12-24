@@ -1,5 +1,5 @@
 {
   "extends": "$app/tsconfig",
   "compilerOptions": { "types": ["$app/types", "bun"] },
-  "include": ["src", "test", "scripts", "cloudflare.config.ts", ".cloudflare/types"]
+  "include": ["src", "test", "helper", "scripts", "cloudflare.config.ts", ".cloudflare/types"]
 }

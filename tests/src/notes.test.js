@@ -6,7 +6,7 @@ import { after, before, test } from "node:test";
 import { fileURLToPath } from "node:url";
 import { launch } from "./browser.js";
 
-const PORT = 5196;
+const PORT = 5186;
 const url = `http://localhost:${PORT}`;
 const example = fileURLToPath(new URL("../../examples/notes", import.meta.url));
 const photo = fileURLToPath(
@@ -155,6 +155,12 @@ test("a guest writes, ticks, labels, searches, deletes and takes it back", async
 	await page.getByText("Undo", { exact: true }).click();
 	await page.getByRole("textbox", { name: "Search everything" }).fill("");
 	await row.waitFor();
+
+	// Nobody could come back to the notes of a guest, so signing out asks first.
+	await page.getByRole("link", { name: "Settings" }).filter({ visible: true }).click();
+	await page.getByRole("button", { name: "Sign out", exact: true }).click();
+	await page.getByRole("alertdialog").getByText("Delete them", { exact: true }).click();
+	await page.waitForURL(`${url}/welcome`);
 	assert.deepEqual(errors, []);
 	await context.close();
 });
