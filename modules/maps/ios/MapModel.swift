@@ -1,4 +1,5 @@
 import CoreLocation
+import Sveltynx
 import UIKit
 
 /// Zoom levels are Google's in the API. MapLibre's tiles are twice as wide, so it is one lower there.
@@ -233,5 +234,43 @@ final class MapTapDelegate: NSObject, UIGestureRecognizerDelegate {
 		_ gesture: UIGestureRecognizer, shouldRecognizeSimultaneouslyWith other: UIGestureRecognizer
 	) -> Bool {
 		true
+	}
+}
+
+/// The pictures of markers, which both maps load the same way.
+@MainActor final class MarkerIcons {
+	enum Icon {
+		/// The marker is not drawn yet, or a pin would show for a moment.
+		case loading
+		case picture(UIImage)
+		/// The marker has no picture, or it could not be loaded.
+		case pin
+	}
+
+	private var icons: [String: Icon] = [:]
+	private let loaded: (String) -> Void
+
+	/// `loaded` gets the address of each picture that has loaded, or failed to.
+	init(loaded: @escaping (String) -> Void) { self.loaded = loaded }
+
+	func icon(of marker: MarkerData) -> Icon {
+		guard let address = marker.icon else { return .pin }
+		if let icon = icons[address] { return icon }
+		guard let url = URL(string: currentAddress(address)) else {
+			icons[address] = .pin
+			return .pin
+		}
+		icons[address] = .loading
+		Task {
+			let data = url.isFileURL ? try? Data(contentsOf: url) : try? await URLSession.shared.data(from: url).0
+			icons[address] = data.flatMap { UIImage(data: $0) }.map { .picture(sized($0)) } ?? .pin
+			loaded(address)
+		}
+		return .loading
+	}
+
+	private func sized(_ image: UIImage) -> UIImage {
+		let size = CGSize(width: 32, height: 32 * image.size.height / max(image.size.width, 1))
+		return UIGraphicsImageRenderer(size: size).image { _ in image.draw(in: CGRect(origin: .zero, size: size)) }
 	}
 }
