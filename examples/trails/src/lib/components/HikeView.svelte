@@ -27,6 +27,8 @@
 	let { hike, addressOf, heading, children, end, over }: Props = $props();
 
 	let at = $state.raw<Point>();
+	/** Where Tailwind's `lg:` starts. */
+	const wide = $derived(device.window.width >= 1024);
 
 	// The route is there before the map is, and also without JavaScript.
 	const outline = $derived.by(() => {
@@ -56,47 +58,50 @@
 						<Shape viewBox="0 0 100 100" path={outline} strokeWidth={4} class="h-80 w-80 text-foreground" />
 					</View>
 				{/if}
-				<!-- On a phone the page scrolls from the map. A mouse can do both. -->
+				<!-- On a phone the page scrolls from the map. A wide window has the map next to the page, and a
+				     mouse can do both. -->
 				<RouteMap
 					points={hike.points}
 					photos={hike.photos}
 					notes={hike.notes ?? []}
 					{at}
-					still={device.platform !== 'web'}
+					still={device.platform !== 'web' && !wide}
 					padding={{ top: device.safeArea.top }}
 					class="h-full w-full"
 				/>
 			</View>
-			<View class="flex flex-col gap-8 pb-12 pt-6 lg:h-full lg:w-[520px] lg:overflow-y-auto lg:pt-12">
-				<View class="flex flex-col px-5 lg:px-10">
-					<Text class="text-base text-muted-foreground">{longDay(hike.startedAt)}</Text>
-					{@render heading()}
-					{#if hike.simulated}
-						<Text class="mt-1 text-base text-muted-foreground">Simulated. Nobody walked this one.</Text>
-					{/if}
-				</View>
-				<View class="flex flex-row flex-wrap gap-y-6 px-5 lg:px-10">
-					<Stat label="Distance" measure={distance(hike.meters)} class="w-1/2" />
-					<Stat label="Climbed" measure={height(hike.ascent)} class="w-1/2" />
-					<Stat label="Walking" measure={duration(hike.seconds)} class="w-1/2" />
-					<Stat label="Pace" measure={pace(hike.seconds, hike.meters)} class="w-1/2" />
-				</View>
-				<View class="px-5 lg:px-10"><Climb points={hike.points} bind:at /></View>
-				{@render children?.()}
-				{#each hike.photos as photo (photo.name)}
-					{@const sample = samples[photo.name]}
-					<View class="flex flex-col lg:px-10">
-						<Image
-							src={sample?.src ?? addressOf(photo.name)}
-							class="aspect-[3/2] w-full"
-							alt={photo.caption || 'A photo of the hike'}
-						/>
-						{#if photo.caption}<Text class="px-5 pt-3 text-lg text-foreground lg:px-0">{photo.caption}</Text>{/if}
-						{#if sample}<Text class="px-5 text-sm text-muted-foreground lg:px-0">Photo: {sample.credit}</Text>{/if}
+			<ScrollView class="lg:h-full lg:w-[520px]">
+				<View class="flex flex-col gap-8 pb-12 pt-6 lg:pt-[calc(24px+var(--safe-top))]">
+					<View class="flex flex-col px-5 lg:px-10">
+						<Text class="text-base text-muted-foreground">{longDay(hike.startedAt)}</Text>
+						{@render heading()}
+						{#if hike.simulated}
+							<Text class="mt-1 text-base text-muted-foreground">Simulated. Nobody walked this one.</Text>
+						{/if}
 					</View>
-				{/each}
-				{@render end?.()}
-			</View>
+					<View class="flex flex-row flex-wrap gap-y-6 px-5 lg:px-10">
+						<Stat label="Distance" measure={distance(hike.meters)} class="w-1/2" />
+						<Stat label="Climbed" measure={height(hike.ascent)} class="w-1/2" />
+						<Stat label="Walking" measure={duration(hike.seconds)} class="w-1/2" />
+						<Stat label="Pace" measure={pace(hike.seconds, hike.meters)} class="w-1/2" />
+					</View>
+					<View class="px-5 lg:px-10"><Climb points={hike.points} bind:at /></View>
+					{@render children?.()}
+					{#each hike.photos as photo (photo.name)}
+						{@const sample = samples[photo.name]}
+						<View class="flex flex-col lg:px-10">
+							<Image
+								src={sample?.src ?? addressOf(photo.name)}
+								class="aspect-[3/2] w-full"
+								alt={photo.caption || 'A photo of the hike'}
+							/>
+							{#if photo.caption}<Text class="px-5 pt-3 text-lg text-foreground lg:px-0">{photo.caption}</Text>{/if}
+							{#if sample}<Text class="px-5 text-sm text-muted-foreground lg:px-0">Photo: {sample.credit}</Text>{/if}
+						</View>
+					{/each}
+					{@render end?.()}
+				</View>
+			</ScrollView>
 		</View>
 	</ScrollView>
 </View>

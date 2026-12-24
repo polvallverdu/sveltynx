@@ -19,7 +19,7 @@
 	/>
 	<ScrollView class="flex-1">
 		<NoteForm note={data.note} {form} />
-		<Text class="px-4 text-sm text-muted-foreground">Last change: {when(data.note.changed)}</Text>
+		<Text class="mx-auto w-full max-w-2xl px-4 text-sm text-muted-foreground">Last change: {when(data.note.changed)}</Text>
 	</ScrollView>
 </View>
 

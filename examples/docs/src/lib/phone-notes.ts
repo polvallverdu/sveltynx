@@ -102,11 +102,6 @@ export function phoneNotes(source: string): PhoneNotes {
 				) {
 					add(`bind:${attribute.name} stops the phone's build.`, attribute.start);
 				}
-				if (attribute.name !== "class") continue;
-				const text = JSON.stringify(attribute.value) ?? "";
-				if (/[\s"](sm|md|lg|xl|2xl):/.test(text)) {
-					add("Classes such as md: do nothing on a phone.", attribute.start);
-				}
 			}
 			walk(node.fragment, inside);
 			return;

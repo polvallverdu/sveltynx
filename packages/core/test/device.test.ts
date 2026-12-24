@@ -33,3 +33,14 @@ test("says that the settings did not open", async () => {
 	expect(await openSettings()).toBe(false);
 	expect(await web.openSettings()).toBe(false);
 });
+
+test("the size of the window is reactive, and nothing on the server", async () => {
+	const { device } = await import("../src/device/native.js");
+	const { updateGlobalProps } = await import("../src/shell.js");
+	expect(device.window).toEqual({ width: 0, height: 0 });
+	updateGlobalProps({ window: { width: 1280, height: 800 } });
+	// Another part of the news leaves it as it is.
+	updateGlobalProps({ keyboard: true });
+	expect(device.window).toEqual({ width: 1280, height: 800 });
+	expect(web.device.window).toEqual({ width: 0, height: 0 });
+});

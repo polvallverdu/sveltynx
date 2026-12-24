@@ -87,10 +87,31 @@
 			};
 		});
 	});
+	// Rows can get lower with a wider window. The engine measures them again, and fills what that
+	// leaves empty only when the list itself changes.
+	const size = $derived(`${device.window.width} ${device.window.height}`);
+	let list;
+	let isFirst = true;
+	$effect(() => {
+		void size;
+		if (isFirst) {
+			isFirst = false;
+			return;
+		}
+		const timer = setTimeout(() => {
+			// The same value once more, which has the engine look for empty space.
+			__SetAttribute(list.native, 'span-count', 1);
+			__FlushElementTree();
+		}, 50);
+		return () => clearTimeout(timer);
+	});
 </script>
 
 <!-- `rows` goes first: the engine can ask for rows as soon as it has `update-list-info`. -->
 <list
+	{@attach (node) => {
+		list = node;
+	}}
 	rows={source}
 	class={className}
 	{style}

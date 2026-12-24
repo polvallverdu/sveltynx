@@ -21,7 +21,7 @@
 </script>
 
 <ScrollView class="h-full">
-	<View class="screen flex flex-col px-6" class:desktop={device.platform === 'desktop'}>
+	<View class="screen mx-auto flex w-full max-w-md flex-col px-6" class:desktop={device.platform === 'desktop'}>
 		<Image src={logo} class="h-16 w-16" />
 		<Text class="mt-4 text-3xl font-bold text-foreground" role="heading" aria-level="1">Notes</Text>
 		<Text class="mb-6 mt-1 text-base text-muted-foreground">A new name makes a new account.</Text>

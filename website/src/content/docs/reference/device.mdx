@@ -8,6 +8,7 @@ import { device, openSettings, openUrl, theme } from 'sveltynx/device';
 
 device.platform; // "android", "ios" or "web"
 device.safeArea.top; // pixels under the status bar
+device.window.width; // the width of the app's window, in pixels
 device.keyboard; // whether the keyboard is open
 theme.current; // "light" or "dark"
 theme.choice = 'dark'; // or "light", or "system". It is remembered
@@ -15,7 +16,7 @@ openUrl('mailto:hi@example.com');
 openSettings(); // this app's page in the phone's settings
 ```
 
-The same import works on the phone and on the website. Reading `safeArea`, `keyboard`, `theme.current` and `theme.choice` in a component or an `$effect` updates it when they change.
+The same import works on the phone and on the website. Reading `window`, `safeArea`, `keyboard`, `theme.current` and `theme.choice` in a component or an `$effect` updates it when they change.
 
 ## `device`
 
@@ -23,6 +24,7 @@ The same import works on the phone and on the website. Reading `safeArea`, `keyb
 | ------ | ---- | ---------- |
 | `platform` | `"android"`, `"ios"` or `"web"` | Where the app runs. It is `"web"` on the website |
 | `safeArea` | `{ top, right, bottom, left }` | How far the status bar, the notch and the home line reach into the page, in pixels. All `0` on the website, where a browser keeps its page inside these. Use CSS's `env()` there |
+| `window` | `{ width, height }` | The size of the app's window in the pixels of CSS, with what the keyboard covers. It changes when the phone turns and when the user resizes the window. The numbers are those that `@media (min-width: 640px)` asks for. On the server both are `0`. See [Large screens](/guides/large-screens/#in-code) |
 | `keyboard` | `boolean` | Whether the on-screen keyboard is open. The page ends above it. Always `false` on the website |
 
 For styles, `--safe-top`, `--safe-right`, `--safe-bottom` and `--safe-left` have the same numbers. See [Styling](/guides/styling/#safe-area).

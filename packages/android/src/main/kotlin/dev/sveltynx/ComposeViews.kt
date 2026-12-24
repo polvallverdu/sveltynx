@@ -74,6 +74,8 @@ import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
+import androidx.compose.material3.NavigationRail
+import androidx.compose.material3.NavigationRailItem
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedCard
 import androidx.compose.material3.OutlinedIconButton
@@ -274,6 +276,7 @@ internal fun Node(model: ComposeModel, scope: Any?) {
 		"SearchBar" -> Search(model, modifier)
 		"DropdownMenu" -> Menu(model, modifier)
 		"NavigationBar" -> Tabs(model, modifier)
+		"NavigationRail" -> Rail(model, modifier)
 		"TopAppBar" -> Bar(model, modifier)
 		else -> More(model, modifier, enabled, press)
 	}
@@ -626,6 +629,31 @@ private fun Tabs(model: ComposeModel, modifier: Modifier) {
 	) {
 		props.maps("items").forEachIndexed { index, item ->
 			NavigationBarItem(
+				selected = index == selected,
+				onClick = {
+					selected = index
+					model.send("select", mapOf("index" to index))
+				},
+				icon = { Icon(iconOf(item) ?: Icons.Filled.Info, null) },
+				label = item.string("label")?.let { { Text(it, maxLines = 1) } },
+				enabled = !item.flag("disabled"),
+			)
+		}
+	}
+}
+
+/** The tabs at the side of a wide window. */
+@Composable
+private fun Rail(model: ComposeModel, modifier: Modifier) {
+	val props = model.props
+	var selected by chosen(props.number("selected")?.toInt() ?: 0)
+	NavigationRail(
+		modifier = modifier,
+		containerColor = color(props["containerColor"]) ?: MaterialTheme.colorScheme.surface,
+		windowInsets = WindowInsets(0, 0, 0, 0),
+	) {
+		props.maps("items").forEachIndexed { index, item ->
+			NavigationRailItem(
 				selected = index == selected,
 				onClick = {
 					selected = index

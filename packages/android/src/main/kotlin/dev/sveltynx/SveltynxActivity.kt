@@ -22,6 +22,7 @@ import androidx.fragment.app.FragmentActivity
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.withStarted
 import com.lynx.react.bridge.JavaOnlyArray
+import com.lynx.tasm.LynxColorScheme
 import com.lynx.tasm.LynxError
 import com.lynx.tasm.LynxView
 import com.lynx.tasm.LynxViewBuilder
@@ -32,6 +33,7 @@ import com.lynx.tasm.provider.LynxResourceCallback
 import com.lynx.tasm.provider.LynxResourceProvider
 import com.lynx.tasm.provider.LynxResourceRequest
 import com.lynx.tasm.provider.LynxResourceResponse
+import com.lynx.tasm.utils.DisplayMetricsHolder
 import java.io.File
 import java.io.IOException
 import java.net.URL
@@ -63,12 +65,15 @@ open class SveltynxActivity : FragmentActivity() {
 	private var ready = false
 	private var link: String? = null
 	private var loading: Job? = null
+	private var density = 0f
+	private var toldSize: Map<String, Double>? = null
 
 	override fun onCreate(savedInstanceState: Bundle?) {
 		installSplashScreen().setKeepOnScreenCondition { !ready }
 		enableEdgeToEdge()
 		// The fragments belong to Svelte's tree, which starts again, so Android must not restore them.
 		super.onCreate(null)
+		density = resources.displayMetrics.density
 		history = savedInstanceState?.getString("history")
 		// A `sveltynx-dev://` link is for the development app, not for the page.
 		val isForDev = intent.data?.scheme == "sveltynx-dev"
@@ -77,10 +82,16 @@ open class SveltynxActivity : FragmentActivity() {
 			// Otherwise Android gives the focus to the first field of the page.
 			isFocusable = true
 			isFocusableInTouchMode = true
-			// With a hardware keyboard it would turn the whole page gray.
-			if (Build.VERSION.SDK_INT >= 26) defaultFocusHighlightEnabled = false
+			hideFocus()
 		}
 		setContentView(root)
+		root.addOnLayoutChangeListener { _, left, top, right, bottom, oldLeft, oldTop, oldRight, oldBottom ->
+			// `onConfigurationChanged` told it before the layout, unless Android had no news of the size. Not
+			// in the middle of the layout, where Lynx's own would get lost.
+			if (right - left != oldRight - oldLeft || bottom - top != oldBottom - oldTop) root.post {
+				if (toldSize != windowSize()) view?.updateGlobalProps(props())
+			}
+		}
 
 		keyboard = Keyboard(root, { view }) { view?.updateGlobalProps(props()) }
 		ViewCompat.setOnApplyWindowInsetsListener(root) { _, all ->
@@ -147,7 +158,8 @@ open class SveltynxActivity : FragmentActivity() {
 				registerModule("SveltynxModules", LynxModules::class.java, freshModules)
 			}
 			.setFontScale(resources.configuration.fontScale)
-			.build(this)
+			.setColorScheme(systemColors)
+			.let { PageView(this, it) }
 			.also(freshModules::attach)
 		fresh.addLynxViewClient(object : LynxViewClient() {
 			private var error = ""
@@ -226,20 +238,34 @@ open class SveltynxActivity : FragmentActivity() {
 	/** `light`, `dark` or `system`. */
 	private val colorSchemeChoice get() = storage().getString(SveltynxModule.COLOR_SCHEME, null) ?: "system"
 
+	private val isSystemDark
+		get() = resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK == Configuration.UI_MODE_NIGHT_YES
+
 	internal val isDark: Boolean
-		get() = when (colorSchemeChoice) {
-			"system" -> resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK == Configuration.UI_MODE_NIGHT_YES
-			else -> colorSchemeChoice == "dark"
-		}
+		get() = if (colorSchemeChoice == "system") isSystemDark else colorSchemeChoice == "dark"
+
+	/** For `@media (prefers-color-scheme)`, which on the website does not hear of the app's choice either. */
+	private val systemColors get() = if (isSystemDark) LynxColorScheme.DARK else LynxColorScheme.LIGHT
 
 	private fun props(): Map<String, Any?> = mapOf(
 		"platform" to "android",
 		"locale" to resources.configuration.locales[0].toLanguageTag(),
 		"safeArea" to insets + ("bottom" to (keyboard.bottom / resources.displayMetrics.density).toInt()),
+		"window" to windowSize().also { toldSize = it },
 		"keyboard" to keyboard.isOpen,
 		"colorSchemeChoice" to colorSchemeChoice,
 		"colorScheme" to if (isDark) "dark" else "light",
 	)
+
+	/** In the units of CSS, as `@media (min-width)` counts them. */
+	private fun windowSize(): Map<String, Double> {
+		val metrics = resources.displayMetrics
+		// The app's own part of the screen, also next to another app. It is new before the layout is.
+		val size = if (Build.VERSION.SDK_INT >= 30) windowManager.currentWindowMetrics.bounds
+		else if (root.width > 0) Rect(0, 0, root.width, root.height)
+		else Rect(0, 0, metrics.widthPixels, metrics.heightPixels)
+		return mapOf("width" to size.width().toDouble() / metrics.density, "height" to size.height().toDouble() / metrics.density)
+	}
 
 	/** Where an element is in the window, or null if it is not there any more. */
 	internal fun frameOf(element: Int): Rect? {
@@ -256,12 +282,27 @@ open class SveltynxActivity : FragmentActivity() {
 			SystemBarStyle.light(Color.TRANSPARENT, Color.TRANSPARENT)
 		}
 		enableEdgeToEdge(bars, bars)
+		view?.updateColorScheme(systemColors)
 		view?.updateGlobalProps(props())
 	}
 
 	override fun onConfigurationChanged(configuration: Configuration) {
 		super.onConfigurationChanged(configuration)
+		followDensity()
 		updateProps()
+	}
+
+	/**
+	 * On another display, such as a phone's in a dock, or after a change of the display size in the
+	 * settings, the same length has other pixels. Lynx keeps those it gave to what is there already, so
+	 * the page starts again, at the screens that were open. Android does that to an app by itself.
+	 */
+	private fun followDensity() {
+		val now = resources.displayMetrics.density
+		if (now == density) return
+		density = now
+		DisplayMetricsHolder.updateOrInitDisplayMetrics(this)
+		if (view != null) reload()
 	}
 
 	override fun onNewIntent(intent: Intent) {
@@ -287,6 +328,15 @@ open class SveltynxActivity : FragmentActivity() {
 
 	override fun onKeyUp(keyCode: Int, event: KeyEvent): Boolean =
 		keyCode == KeyEvent.KEYCODE_MENU && dev?.onMenuKey() == true || super.onKeyUp(keyCode, event)
+
+	/** Android gives it no meaning of its own. It closes what is open, and never the app. */
+	override fun onKeyDown(keyCode: Int, event: KeyEvent): Boolean {
+		if (keyCode != KeyEvent.KEYCODE_ESCAPE || !onBackPressedDispatcher.hasEnabledCallbacks()) {
+			return super.onKeyDown(keyCode, event)
+		}
+		if (event.repeatCount == 0) onBackPressedDispatcher.onBackPressed()
+		return true
+	}
 
 	override fun onResume() {
 		super.onResume()

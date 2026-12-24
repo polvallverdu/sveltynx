@@ -305,6 +305,12 @@ export declare const NavigationBar: Component<
 	Record<string, never>,
 	"selected"
 >;
+/** The tabs at the side of a wide window, from its start to its end. It takes what `NavigationBar` does. */
+export declare const NavigationRail: Component<
+	NavigationBarProps,
+	Record<string, never>,
+	"selected"
+>;
 /** The bar at the top. The page keeps it clear of the status bar: `var(--safe-top)`. */
 export declare const TopAppBar: Component<TopAppBarProps>;
 

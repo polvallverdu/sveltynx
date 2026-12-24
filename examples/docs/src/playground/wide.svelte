@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { Header, ScrollView, Text, View } from '@sveltynx/kit/components';
+	import { device } from 'sveltynx/device';
 
 	const trips = [
 		{ name: 'Lisbon', days: 4, plan: ['Tram 28 to Graça', 'Tiles at the museum', 'Boat to Cacilhas'] },
@@ -9,24 +10,20 @@
 		{ name: 'Dakar', days: 4, plan: ['Island of Gorée', 'Pink lake', 'Music at night'] }
 	];
 
-	let width = $state(0);
 	let open = $state<number>();
 	let done = $state<Record<string, boolean>>({});
 
-	const isWide = $derived(width >= 700);
+	const isWide = $derived(device.window.width >= 700);
 	// Beside the list there is always a trip. In one column the list comes first.
 	const shown = $derived(open ?? (isWide ? 0 : undefined));
 	const trip = $derived(shown === undefined ? undefined : trips[shown]);
 </script>
 
 <!--
-	Choose Phone, Tablet and Desktop next to the result. The page asks how wide it is, and shows one
-	column or two. What you opened and ticked stays.
+	Choose Phone, Tablet and Desktop next to the result. `device.window` says how wide the
+	window is, on a phone, a tablet and the website, and the page shows one column or two. What you opened and ticked stays.
 -->
-<View
-	class="flex h-full flex-row bg-background"
-	onlayoutchange={(event: { detail: { width: number } }) => (width = event.detail.width)}
->
+<View class="flex h-full flex-row bg-background">
 	{#if isWide || !trip}
 		<View
 			class="flex flex-col {isWide ? 'border-r border-border' : 'flex-1'}"

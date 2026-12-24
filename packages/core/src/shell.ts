@@ -22,6 +22,8 @@ export interface ShellProps {
 	/** The language tag that `Intl` takes when it is given none. */
 	locale: string;
 	safeArea: { top: number; right: number; bottom: number; left: number };
+	/** The app's window in the units of CSS, with what the keyboard covers. */
+	window: { width: number; height: number };
 	/** Whether the on-screen keyboard is open. */
 	keyboard: boolean;
 	colorScheme: "light" | "dark";

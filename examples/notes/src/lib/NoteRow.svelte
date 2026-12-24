@@ -12,7 +12,7 @@
 
 <a
 	href="/notes/{note.id}"
-	class="flex flex-col border-b border-border px-4 py-3 active:bg-secondary"
+	class="flex flex-col border-b border-border px-4 py-3 hover:bg-secondary active:bg-secondary md:px-8 md:py-4"
 >
 	<View class="flex flex-row items-center gap-2">
 		{#if note.pinned}<Icon path={pin} size={16} class="text-primary" />{/if}

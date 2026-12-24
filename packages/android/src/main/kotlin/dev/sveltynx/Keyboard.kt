@@ -103,7 +103,9 @@ internal class Keyboard(
 		var around = root.findFocus()?.parent
 		while (around != null && around !is ScreenFrame) around = around.parent
 		if (around == null) return 0
-		page()?.lynxContext?.lynxUIOwner?.findLynxUIByIdSelector(TAB_BAR)?.let { if (it.height > 0) tabs = it.height }
+		// In a wide window the tabs are at the side, without this name.
+		val bar = page()?.lynxContext?.lynxUIOwner?.findLynxUIByIdSelector(TAB_BAR) ?: return 0
+		if (bar.height > 0) tabs = bar.height
 		return tabs
 	}
 }

@@ -17,6 +17,10 @@ interface Browser {
 	};
 	localStorage: { getItem(key: string): string | null; setItem(key: string, value: string): void };
 	open(url: string, target: string): unknown;
+	readonly innerWidth: number;
+	readonly innerHeight: number;
+	addEventListener(type: "resize", listener: () => void): void;
+	removeEventListener(type: "resize", listener: () => void): void;
 }
 const browser = (globalThis as { document?: unknown }).document
 	? (globalThis as unknown as Browser)
@@ -44,6 +48,11 @@ const subscribe = createSubscriber((changed) => {
 	};
 });
 
+const subscribeToSize = createSubscriber((changed) => {
+	browser?.addEventListener("resize", changed);
+	return () => browser?.removeEventListener("resize", changed);
+});
+
 export const device = {
 	platform: "web" as "android" | "ios" | "web",
 	hasDesktopElement: (_tag: string): boolean => false,
@@ -52,6 +61,11 @@ export const device = {
 	/** A browser keeps its page inside these, so CSS's `env()` is the one to use where it does not. */
 	get safeArea() {
 		return { top: 0, right: 0, bottom: 0, left: 0 };
+	},
+	/** The server does not know the size, so both numbers are 0 there. */
+	get window(): { readonly width: number; readonly height: number } {
+		subscribeToSize();
+		return { width: browser?.innerWidth ?? 0, height: browser?.innerHeight ?? 0 };
 	},
 	keyboard: false as boolean,
 };

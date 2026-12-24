@@ -4,6 +4,38 @@ import { LynxTemplatePlugin } from "@lynx-js/template-webpack-plugin";
 
 const NAME = "sveltynx:main-thread";
 
+interface Rule {
+	type: string;
+	prelude?: { value: string };
+	rules?: Rule[];
+}
+
+/**
+ * Whether a stylesheet has rules for some windows only, as `@media (min-width: 640px)`. Lynx reads
+ * them only from a bundle of another form, which an app without them does not need.
+ *
+ * A `rem` in such a rule is 16 pixels in every browser, whatever the page says. Lynx takes the size of
+ * the page's text, which is 14, so the rule gets pixels.
+ */
+export function readConditions(cssMap: Record<string, Rule[]>): boolean {
+	let found = false;
+	const read = (rules: Rule[]) => {
+		for (const { type, prelude, rules: inside } of rules) {
+			if (type !== "MediaRule" && type !== "SupportsRule") continue;
+			found = true;
+			if (type === "MediaRule" && prelude) {
+				prelude.value = prelude.value.replace(
+					/(\d*\.?\d+)r?em\b/g,
+					(_, size: string) => `${Number(size) * 16}px`,
+				);
+			}
+			if (inside) read(inside);
+		}
+	};
+	for (const rules of Object.values(cssMap)) read(rules);
+	return found;
+}
+
 /**
  * Makes the main thread's entries run, and marks their files for the template plugin, which puts
  * marked files in the part of the bundle the engine compiles to bytecode.
@@ -44,7 +76,13 @@ export class MainThreadPlugin {
 			LynxTemplatePlugin.getLynxTemplatePluginHooks(compilation as never).beforeEncode.tap(
 				NAME,
 				(args) => {
-					Object.assign(args.encodeData.sourceContent.config, { enableCSSInlineVariables: true });
+					const { config } = args.encodeData.sourceContent;
+					Object.assign(config, { enableCSSInlineVariables: true });
+					// In development always, as a style that is added later goes into the running app.
+					const hasConditions = readConditions(args.encodeData.css.cssMap as never);
+					if (hasConditions || compiler.options.mode === "development") {
+						Object.assign(config, { enableCSSRule: true });
+					}
 					// Without this an error has a place in the bytecode instead of a line.
 					if (compiler.options.mode === "development") {
 						Object.assign(args.encodeData.compilerOptions, { debugInfoOutside: false });

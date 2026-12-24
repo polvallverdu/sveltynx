@@ -32,7 +32,7 @@
 	};
 </script>
 
-<form method="POST" action="?/save" use:enhance={save} class="flex flex-col gap-4 p-4">
+<form method="POST" action="?/save" use:enhance={save} class="mx-auto flex w-full max-w-2xl flex-col gap-4 p-4 md:py-8">
 	<Input name="title" label="Title" bind:value={title} error={form?.errors?.title} />
 	<Textarea name="body" label="Note" bind:value={body} error={form?.errors?.body} />
 	<Switch name="pinned" label="Keep at the top" bind:checked={pinned} />

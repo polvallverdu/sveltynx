@@ -2,19 +2,20 @@
 <script>
 	import '#platform/controls.css';
 
-	let { items, active, open, icon, class: className = '' } = $props();
+	// `rail` puts it at the side of a wide window.
+	let { items, active, open, icon, rail = false, class: className = '' } = $props();
 </script>
 
 <view
-	class="sveltynx-tabbar {className}"
+	class="{rail ? 'sveltynx-tabrail' : 'sveltynx-tabbar'} {className}"
 	role={open ? 'tablist' : undefined}
-	style="padding-bottom: var(--safe-bottom)"
+	style={rail ? undefined : 'padding-bottom: var(--safe-bottom)'}
 >
 	{#each items as item (item.href)}
 		{@const on = active === item.href}
 		<a
 			href={item.href}
-			class="sveltynx-tabbar-tab"
+			class={rail ? 'sveltynx-tabrail-tab' : 'sveltynx-tabbar-tab'}
 			role={open ? 'tab' : undefined}
 			aria-label={item.label}
 			aria-selected={open ? on : undefined}

@@ -121,11 +121,8 @@ Left from this part:
 
 ## Known problems
 
-- On Android, an element that gets `display: none` after it was drawn leaves its text on the screen
-  (Lynx Explorer 4.3.0). That includes Tailwind's `hidden`. `{#if}` works.
 - Lynx's own `<svg>` library has no build for x86_64 emulators, so it draws nothing there. `Icon` is
   an element of ours and works everywhere.
-- Rules in `@media` do nothing on the phone.
 - Moving APNG pictures have not been tried on Android.
 - Lynx's Tailwind preset is for Tailwind 3. Tailwind 4 is untested.
 

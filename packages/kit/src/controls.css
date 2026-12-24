@@ -74,6 +74,10 @@
 	width: 3rem;
 	height: 3rem;
 }
+/* From a keyboard. What Android puts over what has the focus cannot be seen on a dark button. */
+.sveltynx-button:focus {
+	opacity: 0.85;
+}
 .sveltynx-button:active {
 	opacity: 0.8;
 	transform: scale(0.95);
@@ -492,6 +496,27 @@
 .sveltynx-tabbar-edge {
 	border-top: 1px solid var(--border);
 	background-color: var(--background);
+}
+/* The tabs at the side of a wide window. */
+.sveltynx-tabrail {
+	display: flex;
+	flex-direction: column;
+	box-sizing: border-box;
+	width: calc(80px + var(--safe-left));
+	height: 100%;
+	padding: var(--safe-top) 0 var(--safe-bottom) var(--safe-left);
+	background-color: var(--background);
+}
+.sveltynx-tabrail-tab {
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	justify-content: center;
+	gap: 0.25rem;
+	height: 4rem;
+}
+.sveltynx-tabrail-tab:active {
+	opacity: 0.7;
 }
 .sveltynx-tabbar-tab {
 	display: flex;

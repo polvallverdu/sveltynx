@@ -32,7 +32,8 @@ that folder, use https://sveltynx.polv.dev/llms.txt.
 | `swiftUI.Host`, `compose.Host` or a color passed to a control | The same controls. `@sveltynx/kit/ui`, `/swift-ui` and `/jetpack-compose` are for a whole tree of the system's views |
 | `react-native`, `expo-camera` | `@sveltynx/camera` and so on, with Expo's function names. Expo's hooks are classes. After `bun add` of one with native code, run `bun run android` or `bun run ios` again |
 | `$lib/x`, `$app/environment`, `$env/...` | `#lib/x.ts` with the file's extension, `$app/env`, and `src/env.ts` with `$app/env/private` |
-| `class="hidden"`, `sm:` and `md:`, `bg-primary/50`, `oklch()` | `{#if}`, flex, a color of its own in `src/theme.json`, `#rrggbb`. Then run `bunx sveltynx theme` |
+| `bg-primary/50`, `oklch()` | A color of its own in `src/theme.json`, `#rrggbb`. Then run `bunx sveltynx theme` |
+| Another page for tablets, or a width measured by hand | `sm:`, `md:` and `lg:`, which work on the phone too, and `device.window.width` from `sveltynx/device`. Read `guides/large-screens.md` |
 | `query.live`, or a `fetch` that reads an answer in parts | `query` with `refresh()`, or a `WebSocket`. `query`, `query.batch`, `command`, `form` and `prerender` of `*.remote.ts` work. Read `guides/remote-functions.md` |
 | Compiler options for the phone in a file of their own | `sveltekit({ compilerOptions, experimental })` in `vite.config.js`. The phone's build reads it |
 | A long loop, or sorting thousands of items, on the phone | Do it on the server, in SQLite, or in steps with `setTimeout`. Svelte runs on the UI thread, so long JavaScript stops scrolling. Read `guides/heavy-work.md` |

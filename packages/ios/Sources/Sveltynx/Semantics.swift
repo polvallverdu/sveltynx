@@ -16,7 +16,9 @@ final class Semantics {
 	weak var view: SemanticView?
 	weak var ui: LynxUI<UIView>?
 
-	var role: String?
+	var role: String? {
+		didSet { if isControl, let view { Pointer.follow(view) } }
+	}
 	var roleDescription: String?
 	var valueText: String?
 	var isChecked = false

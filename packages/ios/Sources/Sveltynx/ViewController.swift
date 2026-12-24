@@ -26,6 +26,7 @@ open class SveltynxViewController: UIViewController {
 	/// What Lynx draws in.
 	var pageView: UIView? { lynxView }
 	private var laidOut = CGSize.zero
+	private var toldSize = CGSize.zero
 	private var ready = false
 	private let updates = Updates.shared
 	private let pictures = Pictures()
@@ -77,9 +78,7 @@ open class SveltynxViewController: UIViewController {
 	open override func viewDidAppear(_ animated: Bool) {
 		super.viewDidAppear(animated)
 		updateProps()
-		#if DEBUG
 		becomeFirstResponder()
-		#endif
 	}
 
 	// MARK: Loading
@@ -108,14 +107,30 @@ open class SveltynxViewController: UIViewController {
 		lifecycle = nil
 	}
 
-	#if DEBUG
-	open override var canBecomeFirstResponder: Bool { true }
+	/// For the keys of an iPad's keyboard, and in development for the shake that opens the menu.
+	open override var canBecomeFirstResponder: Bool {
+		#if DEBUG
+		return true
+		#else
+		return UIDevice.current.userInterfaceIdiom == .pad
+		#endif
+	}
 
+	#if DEBUG
 	open override func motionEnded(_ motion: UIEvent.EventSubtype, with event: UIEvent?) {
 		super.motionEnded(motion, with: event)
 		if motion == .motionShake { devClient?.showMenu() }
 	}
 	#endif
+
+	/// Escape on a keyboard closes a dialog or a sheet of the page, as it does the system's own.
+	open override var keyCommands: [UIKeyCommand]? {
+		guard BackHandler.isActive else { return super.keyCommands }
+		let command = UIKeyCommand(input: UIKeyCommand.inputEscape, modifierFlags: [], action: #selector(escape))
+		return (super.keyCommands ?? []) + [command]
+	}
+
+	@objc private func escape() { BackHandler.back() }
 
 	/// Shows the app from the start, from the development server's address or from the app itself.
 	func load(server: String?) {
@@ -143,6 +158,7 @@ open class SveltynxViewController: UIViewController {
 			builder.frame = self.view.bounds
 			builder.fontScale = UIFontMetrics.default.scaledValue(for: 1)
 			builder.screenSize = UIScreen.main.bounds.size
+			builder.colorScheme = self.systemColors
 		}
 		freshModules.attach(fresh)
 		fresh.layoutWidthMode = .exact
@@ -213,10 +229,16 @@ open class SveltynxViewController: UIViewController {
 				"bottom": keyboard ? 0 : Int(insets.bottom.rounded()),
 				"left": Int(insets.left.rounded()),
 			],
+			"window": windowSize(),
 			"keyboard": keyboard,
 			"colorSchemeChoice": chosen,
 			"colorScheme": chosen == "system" ? system : chosen,
 		]
+	}
+
+	/// In points, as `@media (min-width)` counts them. The keyboard does not change it.
+	private func windowSize() -> [String: Any] {
+		["width": Double(view.bounds.width), "height": Double(view.bounds.height)]
 	}
 
 	/// What the phone is set to, whatever the app chose for itself.
@@ -224,6 +246,9 @@ open class SveltynxViewController: UIViewController {
 		let style = view.window?.windowScene?.screen.traitCollection.userInterfaceStyle ?? UIScreen.main.traitCollection.userInterfaceStyle
 		return style == .dark ? .dark : .light
 	}
+
+	/// For `@media (prefers-color-scheme)`, which on the website does not hear of the app's choice either.
+	private var systemColors: LynxColorScheme { systemStyle() == .dark ? .dark : .light }
 
 	static var interfaceStyle: UIUserInterfaceStyle {
 		switch Storage.colorScheme {
@@ -236,6 +261,7 @@ open class SveltynxViewController: UIViewController {
 	func updateProps() {
 		let style = Self.interfaceStyle
 		if view.window?.overrideUserInterfaceStyle != style { view.window?.overrideUserInterfaceStyle = style }
+		lynxView?.updateColorScheme(systemColors)
 		lynxView?.updateGlobalProps(with: shellProps())
 	}
 
@@ -267,6 +293,9 @@ open class SveltynxViewController: UIViewController {
 		laidOut = size
 		lynxView.frame = CGRect(origin: .zero, size: size)
 		lynxView.updateViewport(withPreferredLayoutWidth: size.width, preferredLayoutHeight: size.height, needLayout: true)
+		guard force || view.bounds.size != toldSize else { return }
+		toldSize = view.bounds.size
+		lynxView.updateGlobalProps(with: ["window": windowSize()])
 	}
 
 	open override func traitCollectionDidChange(_ previous: UITraitCollection?) {

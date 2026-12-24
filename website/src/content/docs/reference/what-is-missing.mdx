@@ -21,6 +21,7 @@ This page was checked against the code on `main` on 23 December 2026.
 - **Parts of [widgets and Live Activities](/guides/widgets/).** Live Activities started or updated by a push, on iOS and Android. Android 16's Live Update chip, which the emulator does not show. Widget buttons that run code, settings the user picks, and scrolling lists.
 - **Parts of [maps](/guides/maps/) and the [web view](/guides/web-view/).** Google's map has never run: it needs a Google Cloud key. Google's map on iOS, Street View and Look Around, and dragging markers. With MapLibre: taps on the map's own places, traffic and map types. How much MapLibre adds to the app's size, and scrolling on a real phone.
 - **Copied components that are still drawn on the phone though it has its own.** `RadioGroup`, `Toggle`, `Dialog`, `Sheet`, `Stepper`, `Accordion` and `Drawer`. The [universal](/components/universal/), [SwiftUI](/components/swift-ui/) and [Jetpack Compose](/components/jetpack-compose/) sets have the system's.
+- **Parts of [large screens](/guides/large-screens/).** Tried on Android's tablet emulator, with a mouse and a keyboard. Not tried on a real tablet, a foldable, a Chromebook or a Samsung phone in DeX, nor on an iPad: what an iPad needs is written, and only checked by reading. `Tabs` on an iPad is UIKit's bar at the bottom, and not the one at the top that newer iPads have. Nothing hears a right click or a keyboard shortcut. The website's `Tabs` stays at the bottom at every width. A display with another density starts an Android page again, at the screens that were open, and what was typed is lost.
 - **Parts of `Intl`.** `Segmenter` and `DurationFormat`, and a few options on Android. See [Languages and regions](/guides/languages/#what-does-not-work).
 - **`pushState`.**
 - **Answers that come in parts.** The phone's `fetch` gives an answer when it is whole. So [`query.live`](/guides/remote-functions/#what-does-not-work) does not work, and a page waits for the promises that its server `load` streams.
@@ -32,9 +33,8 @@ This page was checked against the code on `main` on 23 December 2026.
 
 ## Known problems
 
-- On Android, an element that gets `display: none` after it was drawn leaves its text on the screen (Lynx Explorer 4.3.0). That includes Tailwind's `hidden`. `{#if}` works.
 - Lynx's own `<svg>` has no build for x86_64 emulators, so it draws nothing there. `Icon` works everywhere.
-- Rules in `@media` do nothing on the phone.
+- A font size in `vw` that a rule in `@media` replaces, such as `text-[8vw] sm:text-4xl`, leaves the space of the old size around the text when the window crosses that width, until the text changes or the page opens again.
 - Lynx's Tailwind preset is for Tailwind 3. Tailwind 4 is untested.
 - Svelte's renderer API is experimental. Its version is pinned.
 

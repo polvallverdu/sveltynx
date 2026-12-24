@@ -1,11 +1,15 @@
 package dev.sveltynx
 
 import android.content.Context
+import android.graphics.Rect
 import android.os.Bundle
+import android.view.KeyEvent
 import android.view.MotionEvent
+import android.view.PointerIcon
 import android.view.View
 import android.view.ViewGroup
 import android.view.accessibility.AccessibilityEvent
+import android.view.accessibility.AccessibilityManager
 import android.widget.EditText
 import androidx.core.view.AccessibilityDelegateCompat
 import androidx.core.view.ViewCompat
@@ -23,6 +27,7 @@ import com.lynx.tasm.behavior.ui.text.AndroidText
 import com.lynx.tasm.behavior.ui.text.UIText
 import com.lynx.tasm.behavior.ui.view.AndroidView
 import com.lynx.tasm.behavior.ui.view.UIView
+import com.lynx.tasm.event.EventsListener
 import com.lynx.tasm.event.LynxTouchEvent
 
 /**
@@ -42,7 +47,7 @@ internal class Semantics(private val ui: LynxUI<*>) {
 	private val isControl get() = role in CONTROLS
 	/** Such a thing is one stop for a screen reader, with all the text inside. */
 	val isWhole get() = isControl || role in WHOLE
-	private val canTap get() = !disabled && ui.events?.containsKey("tap") == true
+	val canTap get() = !disabled && ui.events?.containsKey("tap") == true
 
 	/** Gives false for what is none of its business. */
 	fun set(name: String, props: StylesDiffMap): Boolean {
@@ -84,7 +89,7 @@ internal class Semantics(private val ui: LynxUI<*>) {
 			changed = false
 			// The screen reader goes into a dialog when it opens, and says its name.
 			if (role in DIALOGS) ViewCompat.setAccessibilityPaneTitle(view, ui.accessibilityLabel)
-			if (isControl && view.isAttachedToWindow) {
+			if (isControl && view.isAttachedToWindow && view.isListenedTo) {
 				val event = AccessibilityEvent.obtain(AccessibilityEvent.TYPE_WINDOW_CONTENT_CHANGED)
 				// A switch says "on" by itself when it is tapped, and would say "enabled" before that.
 				if (value != null) event.contentChangeTypes = AccessibilityEvent.CONTENT_CHANGE_TYPE_STATE_DESCRIPTION
@@ -120,7 +125,10 @@ internal class Semantics(private val ui: LynxUI<*>) {
 		}
 	}
 
-	/** What a double tap does while a screen reader is on. */
+	/** A button or a link that does something. It gets a hand from a mouse, and the focus from a keyboard. */
+	val isPressable get() = isControl && canTap
+
+	/** What a double tap does while a screen reader is on, and Enter on a keyboard. */
 	fun tap(): Boolean {
 		if (!canTap) return false
 		val view = ui.view
@@ -128,7 +136,7 @@ internal class Semantics(private val ui: LynxUI<*>) {
 		val inside = LynxTouchEvent.Point(view.width / 2f, view.height / 2f)
 		val inWindow = LynxTouchEvent.Point(at[0] + inside.x, at[1] + inside.y)
 		ui.lynxContext.eventEmitter.sendTouchEvent(LynxTouchEvent(ui.sign, "tap", inWindow, inWindow, inside))
-		view.sendAccessibilityEvent(AccessibilityEvent.TYPE_VIEW_CLICKED)
+		if (view.isListenedTo) view.sendAccessibilityEvent(AccessibilityEvent.TYPE_VIEW_CLICKED)
 		return true
 	}
 
@@ -164,6 +172,14 @@ internal class Semantics(private val ui: LynxUI<*>) {
 		if (role in DIALOGS) {
 			dialogs += ui.view
 			cover()
+			// With a finger nothing has the focus until it is touched.
+			ui.view.run {
+				post {
+					if (isInTouchMode || findFocus() != null || requestFocus()) return@post
+					// Nothing in it can have it, and the button that opened it should not.
+					rootView.findFocus()?.clearFocus()
+				}
+			}
 		}
 		if (role in ANNOUNCED && !isAnnounced) {
 			// Lynx can put a new view in twice.
@@ -178,8 +194,12 @@ internal class Semantics(private val ui: LynxUI<*>) {
 
 	/** Keeps a screen reader in the last dialog: everything around it is out of reach. */
 	private fun cover() {
-		for ((view, importance) in covered) view.importantForAccessibility = importance
+		for ((view, importance) in covered) {
+			view.importantForAccessibility = importance
+		}
 		covered.clear()
+		for ((group, focusability) in withoutFocus) group.descendantFocusability = focusability
+		withoutFocus.clear()
 		var view: View = dialogs.lastOrNull() ?: return
 		while (view.id != android.R.id.content) {
 			val parent = view.parent as? ViewGroup ?: return
@@ -187,6 +207,11 @@ internal class Semantics(private val ui: LynxUI<*>) {
 				if (other === view) continue
 				covered[other] = other.importantForAccessibility
 				other.importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS
+				// Nor does a keyboard's Tab lead there.
+				if (other is ViewGroup) {
+					withoutFocus[other] = other.descendantFocusability
+					other.descendantFocusability = ViewGroup.FOCUS_BLOCK_DESCENDANTS
+				}
 			}
 			view = parent
 		}
@@ -203,6 +228,7 @@ internal class Semantics(private val ui: LynxUI<*>) {
 		/** The open ones, with the last on top, and how what is around them was before. */
 		val dialogs = mutableListOf<View>()
 		val covered = mutableMapOf<View, Int>()
+		val withoutFocus = mutableMapOf<ViewGroup, Int>()
 
 		/** Lynx puts another element around one with a shadow. */
 		val LynxBaseUI.real get() = (this as? UIShadowProxy)?.child ?: this
@@ -235,6 +261,13 @@ internal class Semantics(private val ui: LynxUI<*>) {
 		val DESCRIPTIONS = mapOf("link" to R.string.sveltynx_link, "tab" to R.string.sveltynx_tab)
 	}
 }
+
+/** Android throws at an event for nobody. */
+private val View.isListenedTo get() = context.getSystemService(AccessibilityManager::class.java).isEnabled
+
+private val PRESS_KEYS = setOf(
+	KeyEvent.KEYCODE_ENTER, KeyEvent.KEYCODE_NUMPAD_ENTER, KeyEvent.KEYCODE_SPACE, KeyEvent.KEYCODE_DPAD_CENTER,
+)
 
 internal interface HasSemantics {
 	val semantics: Semantics
@@ -272,6 +305,27 @@ internal open class SemanticView(context: LynxContext, params: Any?) : UIView(co
 	override fun onPropsUpdated() {
 		mAccessibilityElementStatus = semantics.update()
 		super.onPropsUpdated()
+		followFocus()
+	}
+
+	override fun setEvents(events: Map<String, EventsListener>?) {
+		super.setEvents(events)
+		followFocus()
+	}
+
+	/** Not in touch mode, where a tap would take the focus out of a field. */
+	private fun followFocus() {
+		val wanted = semantics.isPressable
+		if (mView.isFocusable != wanted) mView.isFocusable = wanted
+	}
+
+	/** Lynx knows `:hover` and `:focus`, and on Android sets only `:active` itself. */
+	private fun setState(state: Int, isOn: Boolean) {
+		val before = pseudoStatus
+		val now = if (isOn) before or state else before and state.inv()
+		if (now == before) return
+		lynxContext.eventEmitter.onPseudoStatusChanged(sign, before, now)
+		onPseudoStatusChanged(before, now)
 	}
 
 	private class Box(context: Context, private val ui: SemanticView) : AndroidView(context), HasSemantics {
@@ -291,6 +345,47 @@ internal open class SemanticView(context: LynxContext, params: Any?) : UIView(co
 				event.rawX >= at[0] && event.rawX < at[0] + it.width &&
 					event.rawY >= at[1] && event.rawY < at[1] + it.height
 			}
+		}
+
+		override fun onHoverEvent(event: MotionEvent): Boolean {
+			// A finger that explores the screen for a screen reader hovers too.
+			if (event.getToolType(0) != MotionEvent.TOOL_TYPE_FINGER) when (event.actionMasked) {
+				MotionEvent.ACTION_HOVER_ENTER -> ui.setState(LynxTouchEvent.kPseudoStateHover, true)
+				MotionEvent.ACTION_HOVER_EXIT -> ui.setState(LynxTouchEvent.kPseudoStateHover, false)
+			}
+			return super.onHoverEvent(event)
+		}
+
+		override fun onResolvePointerIcon(event: MotionEvent, index: Int): PointerIcon? =
+			if (semantics.isPressable) PointerIcon.getSystemIcon(context, PointerIcon.TYPE_HAND)
+			else super.onResolvePointerIcon(event, index)
+
+		override fun onFocusChanged(gained: Boolean, direction: Int, from: Rect?) {
+			super.onFocusChanged(gained, direction, from)
+			ui.setState(LynxTouchEvent.kPseudoStateFocus, gained)
+			if (gained) showInList()
+			else ui.setState(LynxTouchEvent.kPseudoStateActive, false)
+		}
+
+		// Enter and Space, as Android's own buttons take them: they press on the way down, and tap on
+		// the way up.
+		override fun onKeyDown(keyCode: Int, event: KeyEvent): Boolean {
+			if (keyCode !in PRESS_KEYS || !event.hasNoModifiers() || !semantics.isPressable) {
+				return super.onKeyDown(keyCode, event)
+			}
+			if (event.repeatCount == 0) {
+				event.startTracking()
+				ui.setState(LynxTouchEvent.kPseudoStateActive, true)
+			}
+			return true
+		}
+
+		override fun onKeyUp(keyCode: Int, event: KeyEvent): Boolean {
+			if (keyCode !in PRESS_KEYS || !semantics.isPressable) return super.onKeyUp(keyCode, event)
+			ui.setState(LynxTouchEvent.kPseudoStateActive, false)
+			// A press that began on another screen is not one of this button.
+			if (event.isTracking && !event.isCanceled) semantics.tap()
+			return true
 		}
 
 		override fun onAttachedToWindow() {
