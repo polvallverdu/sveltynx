@@ -1,32 +1,54 @@
 {
-  "name": "@sveltynx-internal/example-notes",
+  "name": "notes",
+  "version": "0.0.1",
   "private": true,
   "type": "module",
+  "workspaces": [
+    "helper"
+  ],
   "imports": {
     "#lib/*": "./src/lib/*"
   },
   "scripts": {
+    "predev": "bun scripts/migrate.ts",
     "dev": "sveltynx dev",
+    "preandroid": "bun scripts/migrate.ts",
     "android": "sveltynx android",
+    "preios": "bun scripts/migrate.ts",
     "ios": "sveltynx ios",
     "build": "sveltynx build",
-    "check": "svelte-kit sync && svelte-check"
+    "preview": "bun scripts/migrate.ts && vite preview",
+    "check": "svelte-kit sync && svelte-check",
+    "test": "bun test",
+    "migration": "drizzle-kit generate",
+    "helper": "cd helper && cf dev -- --persist-to ../.cloudflare/state"
   },
   "devDependencies": {
     "@lynx-js/tailwind-preset": "^0.6.0",
-    "@sveltejs/adapter-node": "^6.0.7",
-    "@sveltejs/kit": "catalog:",
-    "@sveltejs/vite-plugin-svelte": "catalog:",
-    "@sveltynx/cli": "workspace:^",
-    "@sveltynx/desktop": "workspace:^",
-    "@sveltynx/dialogs": "workspace:^",
-    "@sveltynx/kit": "workspace:^",
+    "@sveltejs/adapter-cloudflare": "^10.1.0",
+    "@sveltejs/kit": "~3.5.3",
+    "@sveltejs/vite-plugin-svelte": "^7.3.3",
+    "@sveltynx/cli": "^0.1.1",
+    "@sveltynx/dialogs": "^0.1.1",
+    "@sveltynx/file-system": "^0.1.1",
+    "@sveltynx/haptics": "^0.1.1",
+    "@sveltynx/image-picker": "^0.1.1",
+    "@sveltynx/kit": "^0.1.1",
+    "@sveltynx/quick-actions": "^0.1.1",
+    "@sveltynx/sharing": "^0.1.1",
+    "@sveltynx/web-browser": "^0.1.1",
+    "@types/bun": "^1.3.0",
+    "better-auth": "^1.7.32",
+    "cf": "^1.4.0",
+    "drizzle-kit": "^0.31.11",
+    "drizzle-orm": "^0.45.4",
     "postcss": "^8.5.0",
-    "svelte": "catalog:",
+    "svelte": "~5.61.1",
     "svelte-check": "^4.8.1",
-    "sveltynx": "workspace:^",
+    "sveltynx": "^0.1.1",
     "tailwindcss": "^3.4.19",
-    "typescript": "catalog:",
-    "vite": "catalog:"
+    "typescript": "^6.0.3",
+    "valibot": "^1.6.0",
+    "vite": "^8.4.4"
   }
 }

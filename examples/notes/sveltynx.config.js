@@ -3,10 +3,21 @@ import { defineConfig } from "@sveltynx/cli";
 export default defineConfig({
 	name: "Notes",
 	id: "dev.sveltynx.notes",
+	// "sveltynx-notes://notes/new" starts a note.
 	scheme: "sveltynx-notes",
-	// Where the released app finds its server. While developing it is this computer.
+	// The address of the website, for a released app. Development finds it by itself.
 	server: process.env.NOTES_SERVER,
 	icon: "icon.png",
-	splash: { background: "#ffffff", darkBackground: "#0a0a0a" },
-	updates: true,
+	iconBackground: "#ffef5c",
+	splash: { background: "#ffffff", darkBackground: "#11131f" },
+	// A long press on the app's icon.
+	quickActions: {
+		actions: [{ id: "new", title: "New note", icon: "pen", params: { href: "/notes/new" } }],
+		icons: { pen: { foregroundImage: "icon.png", backgroundColor: "#ffef5c" } },
+	},
+	ios: {
+		infoPlist: {
+			NSCameraUsageDescription: "Notes puts the photos that you take in your note.",
+		},
+	},
 });

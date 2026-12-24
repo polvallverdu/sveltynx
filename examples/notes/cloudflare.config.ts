@@ -1,0 +1,31 @@
+import { bindings, defineConfig } from "cf/config";
+
+/** The id that `cf d1 create` prints goes here. */
+export const DATABASE_ID = "00000000-0000-4000-8000-000000000000";
+
+/**
+ * What the website uses at Cloudflare. On your own computer all of it is imitated, and the ids mean
+ * nothing. To put it on your account, read "On Cloudflare" in the README.
+ */
+export default defineConfig({
+	worker: {
+		name: "notes",
+		compatibilityDate: "2026-12-01",
+		// domains: ["notes.example.com"],
+		env: {
+			DB: bindings.d1({ name: "notes", id: DATABASE_ID }),
+			PICTURES: bindings.r2({ name: "notes-pictures" }),
+			// Makes photos smaller.
+			IMAGES: bindings.images(),
+			// How often one visitor can ask for something in a minute, sign in, and add a picture. The
+			// numbers in `namespace` have to be the only ones of their kind in your account.
+			REQUESTS: bindings.rateLimit({ namespace: "7401", simple: { limit: 300, period: 60 } }),
+			SIGN_INS: bindings.rateLimit({ namespace: "7402", simple: { limit: 10, period: 60 } }),
+			UPLOADS: bindings.rateLimit({ namespace: "7403", simple: { limit: 20, period: 60 } }),
+			// Turns passwords into what is kept of them. It is in the other Worker: see `helper/`.
+			PASSWORDS: bindings.durableObject({ worker: "notes-helper", exportName: "Passwords" }),
+			BETTER_AUTH_SECRET: bindings.secret(),
+		},
+		observability: { enabled: true },
+	},
+});

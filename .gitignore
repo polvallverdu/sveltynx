@@ -15,3 +15,6 @@ test-results
 /website/public/demos
 # The docs as markdown, which the build of @sveltynx/cli makes from website/src/content/docs.
 /packages/cli/docs
+# What Cloudflare's tools build, and the database of `vite dev` on this computer.
+.cloudflare
+.wrangler

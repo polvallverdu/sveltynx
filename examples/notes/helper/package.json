@@ -1,0 +1,11 @@
+{
+  "name": "notes-helper",
+  "private": true,
+  "type": "module",
+  "devDependencies": {
+    "better-auth": "^1.7.32",
+    "cf": "^1.4.0",
+    "drizzle-orm": "^0.45.4",
+    "wrangler": "^4.177.0"
+  }
+}

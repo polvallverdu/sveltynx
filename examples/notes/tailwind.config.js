@@ -12,6 +12,12 @@ export default {
 	theme: {
 		extend: {
 			colors: Object.fromEntries(Object.keys(theme.light).map((name) => [name, `var(--${name})`])),
+			// Lynx takes one font file for a family, so each weight is a family of its own.
+			fontFamily: {
+				sans: "Atkinson",
+				strong: "Atkinson Bold",
+				digits: "Atkinson Mono",
+			},
 			borderRadius: {
 				DEFAULT: "var(--radius-xs)",
 				...Object.fromEntries(radii.slice(1).map((name) => [name, `var(--radius-${name})`])),

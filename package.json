@@ -8,6 +8,7 @@
       "packages/*",
       "modules/*",
       "examples/*",
+      "examples/notes/helper",
       "website",
       "tests"
     ],

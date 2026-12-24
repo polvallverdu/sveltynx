@@ -1,57 +1,57 @@
 <script lang="ts">
 	import '../app.css';
-	import { page } from '$app/state';
-	import { Icon, Tabs, Text, View } from '@sveltynx/kit/components';
+	import * as QuickActions from '@sveltynx/quick-actions';
+	import { View } from '@sveltynx/kit/components';
+	import { onMount, untrack } from 'svelte';
 	import { device } from 'sveltynx/device';
-	import DesktopSidebar from '#lib/components/DesktopSidebar.svelte';
-	import Drawer from '#lib/components/ui/Drawer.svelte';
-	import Toaster from '#lib/components/ui/Toaster.svelte';
-	import { notes, plus, search, settings } from '#lib/icons.ts';
+	import { browser } from '$app/env';
+	import { goto } from '$app/navigation';
+	import { page } from '$app/state';
+	import { openOutbox, setApp, View as ListView } from '#lib/app.svelte.ts';
+	import NoteList from '#lib/components/NoteList.svelte';
+	import Notice from '#lib/components/Notice.svelte';
 	import type { LayoutProps } from './$types';
 
-	let open = $state(false);
 	let { data, children }: LayoutProps = $props();
 
-	const items = [
-		{ href: '/', label: 'Notes', icon: notes },
-		{ href: '/search', label: 'Search', icon: search },
-		{ href: '/settings', label: 'Settings', icon: settings }
-	];
+	// One for each person, so that nobody sends or sees what another one wrote on this device.
+	const user = $derived(data.user?.id);
+	const outbox = $derived(browser && user ? openOutbox(user) : undefined);
+	const view = new ListView(untrack(() => page.url.searchParams));
+	setApp({
+		view,
+		get outbox() {
+			return outbox;
+		}
+	});
+
+	const isApp = $derived(Boolean(user && page.route.id?.startsWith('/(app)')));
+	const isHome = $derived(page.route.id === '/(app)');
+	// On a phone every page is a screen of its own, and the list is one of them. In a wide window it
+	// stays next to the others. A website does both with its styles, as the server knows no window.
+	const hasSide = $derived(isApp && (device.platform === 'web' || device.window.width >= 768));
+
+	onMount(() => {
+		// "New note" in the menu of the app's icon.
+		const open = ({ params }: QuickActions.Action) => {
+			if (typeof params?.href === 'string') void goto(params.href);
+		};
+		if (QuickActions.initial) open(QuickActions.initial);
+		const actions = QuickActions.addListener(open);
+		return () => actions.remove();
+	});
 </script>
 
 <svelte:head><title>Notes</title></svelte:head>
 
-{#if device.platform === 'desktop' && (data.user || page.route.id === '/components' || page.route.id === '/login')}
-	<View class="flex h-full w-full flex-row">
-		<DesktopSidebar signedIn={Boolean(data.user)} />
-		<View class="min-h-0 min-w-0 flex-1">{@render children()}</View>
+<View class="flex h-full flex-row bg-background font-sans {isApp ? 'md:h-screen' : ''}">
+	{#if hasSide}
+		<View class="{isHome ? 'flex w-full' : 'hidden'} min-h-0 flex-col md:flex md:w-[380px] md:border-r md:border-border">
+			{#key user}<NoteList />{/key}
+		</View>
+	{/if}
+	<View class="{hasSide && isHome ? 'hidden md:flex' : 'flex'} min-h-0 min-w-0 flex-1 flex-col">
+		{@render children()}
 	</View>
-{:else if data.user || page.route.id === '/components'}
-	<Drawer bind:open>
-		{#snippet drawer()}
-			<Text class="px-6 pb-4 pt-6 text-3xl font-bold text-foreground">Notes</Text>
-			{#if !data.user}
-				<button class="mx-6 h-12 text-left text-foreground" ontap={() => (open = false)}><Text>Close drawer</Text></button>
-			{/if}
-			{#each (data.user ? [{ href: '/notes/new', label: 'New note', icon: plus }, ...items] : []) as item (item.href)}
-				<a href={item.href} class="flex h-14 flex-row items-center gap-4 px-6">
-					<Icon path={item.icon} class="text-muted-foreground" />
-					<Text class="text-base text-foreground">{item.label}</Text>
-				</a>
-			{/each}
-		{/snippet}
-		{#if data.user}
-			<Tabs {items}>
-				{#snippet icon(item, active)}
-					<Icon path={item.icon} class={active ? 'text-primary' : 'text-muted-foreground'} />
-				{/snippet}
-				{@render children()}
-			</Tabs>
-		{:else}
-			{@render children()}
-		{/if}
-	</Drawer>
-{:else}
-	{@render children()}
-{/if}
-<Toaster />
+	<Notice />
+</View>
