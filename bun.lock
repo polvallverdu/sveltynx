@@ -904,6 +904,9 @@
       "bin": {
         "create-sveltynx": "./index.js",
       },
+      "dependencies": {
+        "@clack/prompts": "^1.9.0",
+      },
     },
     "packages/desktop": {
       "name": "@sveltynx/desktop",

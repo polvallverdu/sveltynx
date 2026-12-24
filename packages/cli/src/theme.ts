@@ -44,9 +44,22 @@ export default {
 };
 `;
 
+/**
+ * Whether the app is without Tailwind: its `package.json` does not have it, and there is no config of
+ * it. Such an app gets the variables, and no Tailwind files.
+ */
+export function isWithoutTailwind(root: string): boolean {
+	const manifest = path.join(root, "package.json");
+	if (fs.existsSync(path.join(root, "tailwind.config.js")) || !fs.existsSync(manifest))
+		return false;
+	const { dependencies, devDependencies } = JSON.parse(fs.readFileSync(manifest, "utf8"));
+	return !{ ...dependencies, ...devDependencies }.tailwindcss;
+}
+
 /** Makes `src/theme.json`, and brings `app.css` and `tailwind.config.js` in line with it. */
 export function writeTheme(root: string, theme: Theme): string[] {
 	const done: string[] = [];
+	const isPlain = isWithoutTailwind(root);
 	const json = path.join(root, "src/theme.json");
 	fs.mkdirSync(path.dirname(json), { recursive: true });
 	fs.writeFileSync(json, `${JSON.stringify(theme, null, 2)}\n`);
@@ -54,9 +67,12 @@ export function writeTheme(root: string, theme: Theme): string[] {
 	const cssFile = path.join(root, "src/app.css");
 	const css = fs.existsSync(cssFile)
 		? fs.readFileSync(cssFile, "utf8")
-		: "@tailwind base;\n@tailwind components;\n@tailwind utilities;\n";
+		: isPlain
+			? ""
+			: "@tailwind base;\n@tailwind components;\n@tailwind utilities;\n";
 	fs.writeFileSync(cssFile, `${applyTheme(css, theme).trimEnd()}\n`);
 	done.push("src/app.css");
+	if (isPlain) return done;
 	const config = path.join(root, "tailwind.config.js");
 	if (!fs.existsSync(config) || !fs.readFileSync(config, "utf8").includes("theme.json")) {
 		fs.writeFileSync(config, TAILWIND);
@@ -77,6 +93,7 @@ export function checkTheme(root: string): string[] {
 		problems.push("src/app.css is not what src/theme.json makes. Run: sveltynx theme");
 	}
 	const config = path.join(root, "tailwind.config.js");
+	if (isWithoutTailwind(root)) return problems;
 	if (!fs.existsSync(config) || !fs.readFileSync(config, "utf8").includes("theme.json")) {
 		problems.push("tailwind.config.js does not read src/theme.json. Run: sveltynx theme");
 	}

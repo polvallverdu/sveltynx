@@ -1,0 +1,181 @@
+---
+title: The website as an app
+description: Install the website from the browser (a PWA), open it without a connection, and update it.
+---
+
+import { Aside } from '@astrojs/starlight/components';
+
+Your website can be an app too: a browser installs it, gives it an icon and a window of its own, and opens it without a connection. That is a PWA. It is for people who do not install the app from the store. The phone's app has nothing of this page in it.
+
+A new app gets it with `bun create sveltynx my-app --pwa`.
+
+## Installing
+
+Every new app can be installed, with that piece or without. The [icons and the manifest](/guides/home-screen/#on-the-website) come from `sveltynx.config.js`: the name, the icon, the colors of the splash screen, and the quick actions as shortcuts.
+
+- **Chrome and Edge** show a button to install it in the address bar, or in their menu. The website needs `https`. `localhost` works too.
+- **Safari on iPhone** has it in the share menu: *Add to Home Screen*. A website cannot ask for it.
+
+## What works offline
+
+| | Without a connection |
+| --- | --- |
+| A page with `prerender` | Opens, after one visit to any page of the website |
+| Links between such pages | Work |
+| What such a page keeps in the browser, as with [SQLite](/guides/sqlite/) | Works |
+| A page with a `load` on the server, also the starter's home page | Shows `static/offline.html`, which opens the page by itself when the connection is back |
+| Forms, `fetch` to your server, and a map's pictures | Fail. Say so in the page |
+
+So a page that needs nothing from the server gets this file:
+
+```ts title="src/routes/about/+page.ts"
+export const prerender = true;
+```
+
+SvelteKit then makes the page once, in the build. Such a page cannot have form actions, and its `+page.svelte` first runs in the build: ask for what is in the browser in `onMount`. In the phone's app the file changes nothing.
+
+## What it keeps
+
+The service worker keeps only what is the same for everybody: the built files, what is in `static`, and the pages with `prerender`. It keeps nothing that your server makes for one user: no other pages, no `__data.json`, no answers to forms, nothing of `/api`. So nobody finds the data of who used the browser before, and nobody sees old data and thinks it is new.
+
+If you change it, keep it so. A service worker cannot see whether an answer was made for a cookie.
+
+The browser downloads all built files at the first visit, also those of pages that nobody opened yet. Before compression that is 0.2 MB for a new app, and 3.1 MB with the map and SQLite.
+
+## Updates
+
+- Pages come from the server first, so a new version is there the next time somebody opens the website.
+- A window can stay open for days. SvelteKit notices a new version with the next answer of the server, when the window comes to the front, and each hour. The next link then loads the whole page anew, so that old pages do not ask a new server.
+- The new service worker waits until every window of the old version is closed. Until then the old files stay, as an open window may still need them.
+
+Nothing reloads by itself while somebody writes in a form.
+
+## In an app you have
+
+1. The manifest has to be in `src/app.html`: see [The home screen](/guides/home-screen/#on-the-website).
+
+2. Add the service worker. SvelteKit builds it and registers it. The phone's build does not look at it.
+
+   ```ts title="src/service-worker/index.ts"
+   /**
+    * Keeps the website's own files, so that it opens fast and without a connection. The phone's app does
+    * not have this: its files are in the app.
+    *
+    * It keeps only what is the same for everybody: the built files, `static`, and the pages with
+    * `prerender`. What the server makes for one user (its other pages, their data, forms, `/api`) always
+    * comes from the server, and is never kept.
+    */
+   import { version } from "$app/env";
+   import { assets, immutable, prerendered } from "$app/manifest";
+   import { self } from "$app/service-worker";
+
+   const CACHE = `app-${version}`;
+   /** A path of the website, which this file is at the root of. */
+   const at = (path: string) => new URL(path, location.href).pathname;
+   const OFFLINE = at("offline.html");
+
+   /** Files with a name that changes when they do. */
+   const built = new Set(immutable.map(({ path }) => at(path)));
+   const others = new Set([...assets, ...prerendered].map(({ path }) => at(path)));
+
+   self.addEventListener("install", (event) => {
+   	async function keep() {
+   		const cache = await caches.open(CACHE);
+   		await cache.addAll([...built]);
+   		// These keep their names, so ask the server whether the browser's copy is still right.
+   		await cache.addAll([...others].map((path) => new Request(path, { cache: "no-cache" })));
+   	}
+   	event.waitUntil(keep());
+   });
+
+   // This runs when no page of the version before is open any more, so nothing needs its files.
+   self.addEventListener("activate", (event) => {
+   	async function clean() {
+   		for (const name of await caches.keys()) if (name !== CACHE) await caches.delete(name);
+   	}
+   	event.waitUntil(clean());
+   });
+
+   self.addEventListener("fetch", (event) => {
+   	const { request } = event;
+   	const { origin, pathname } = new URL(request.url);
+   	if (request.method !== "GET" || origin !== location.origin) return;
+
+   	async function kept(path: string) {
+   		const cache = await caches.open(CACHE);
+   		return cache.match(path);
+   	}
+   	async function keptFirst() {
+   		return (await kept(pathname)) ?? fetch(request);
+   	}
+   	async function serverFirst() {
+   		try {
+   			return await fetch(request);
+   		} catch (error) {
+   			let answer = await kept(pathname);
+   			if (request.mode === "navigate") answer ??= await kept(OFFLINE);
+   			if (!answer) throw error;
+   			return answer;
+   		}
+   	}
+   	if (built.has(pathname)) event.respondWith(keptFirst());
+   	else if (request.mode === "navigate" || others.has(pathname)) event.respondWith(serverFirst());
+   });
+   ```
+
+3. A service worker has other types than a page, so it gets its own config, and the app's leaves it out.
+
+   ```json title="src/service-worker/tsconfig.json"
+   { "extends": "$app/tsconfig/service-worker" }
+   ```
+
+   ```json title="tsconfig.json"
+   {
+     "extends": "$app/tsconfig",
+     "include": ["src"],
+     "exclude": ["src/service-worker"]
+   }
+   ```
+
+   `svelte-check` does not check it then. Put `&& tsc -p src/service-worker` at the end of the `check` script. One file, `src/service-worker.ts`, works as well, but its types do not.
+
+4. Make `static/offline.html`: a small page with its styles in it, which says that there is no connection.
+
+5. Load a new version with the next link. Call this in the outermost `+layout.svelte`:
+
+   ```ts title="src/lib/new-version.ts"
+   import { beforeNavigate } from "$app/navigation";
+   import { updated } from "$app/state";
+
+   /**
+    * An installed website can stay open for days. When the server has a newer version, the next link
+    * loads that one, so that old pages do not ask a new server. For the outermost layout. In the phone's
+    * app it does nothing.
+    */
+   export function useNewVersion() {
+   	beforeNavigate(({ willUnload, to }) => {
+   		if (updated.current && !willUnload && to?.url) location.href = to.url.href;
+   	});
+   }
+   ```
+
+6. Give the pages that need no server their `prerender`.
+
+Try it in a build, not in `dev`, which keeps no built files: `bun run build` and `node build/index.js`. Then stop the server and open a page.
+
+## On an iPhone
+
+- There is no button to install and no way for the website to ask. People have to know the share menu.
+- The installed app does not share its data with Safari. Who was signed in in Safari signs in again.
+- Safari deletes what a website kept after 7 days in which nobody used it, the service worker too. It does not do that to a website on the home screen.
+- Safari does not show the manifest's shortcuts.
+
+The second and the third are from [WebKit's own pages](https://webkit.org/tracking-prevention/). We did not try this on an iPhone or in Safari.
+
+## Notifications
+
+`@sveltynx/notifications` can show one while a page is open, in a browser on a computer. Notifications from a server do not work on the website: `getDevicePushTokenAsync` throws there. In the phone's app both work: see [Notifications](/guides/notifications/).
+
+<Aside title="What has been tried">
+In Chrome on a computer: that it can be installed, that it opens offline after one visit, and an update from one version to the next with a window open. Those are tests that run for each change of Sveltynx.
+</Aside>
