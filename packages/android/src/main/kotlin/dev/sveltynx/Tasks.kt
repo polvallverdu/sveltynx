@@ -13,6 +13,7 @@ import com.lynx.tasm.LynxBackgroundRuntimeClient
 import com.lynx.tasm.LynxBackgroundRuntimeOptions
 import com.lynx.tasm.LynxError
 import com.lynx.tasm.TemplateBundle
+import com.lynx.tasm.TemplateBundleOption
 import com.lynx.tasm.TemplateData
 import java.net.HttpURLConnection
 import java.net.URL
@@ -160,7 +161,11 @@ internal class TaskRuntime private constructor(private val context: Context) {
 					ready.completeExceptionally(it)
 					return@post
 				}
-				val template = TemplateBundle.fromTemplate(bytes)
+				val template = TemplateBundle.fromTemplate(
+					bytes,
+					// It draws nothing, and Lynx crashes on a style sheet with "@media" here (lynx#11443).
+					TemplateBundleOption.Builder().setSkipCSS(true).build(),
+				)
 				fresh.evaluateTemplateBundle("/app-service.js", template, "/app-service.js")
 			}
 		}, "sveltynx-tasks").start()

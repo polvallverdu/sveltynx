@@ -126,7 +126,10 @@ public enum Tasks {
 				guard self.engine === fresh else { return }
 				switch loaded {
 				case .success(let data):
-					guard let bundle = LynxTemplateBundle(template: data) else {
+					// It draws nothing, and Lynx crashes on a style sheet with "@media" here (lynx#11443).
+					let option = LynxTemplateBundleOption()
+					option.skipCSS = true
+					guard let bundle = LynxTemplateBundle(template: data, option: option) else {
 						self.ready(failure: "The bundle could not be decoded")
 						return
 					}

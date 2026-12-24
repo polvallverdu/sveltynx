@@ -158,6 +158,7 @@ open class SveltynxViewController: UIViewController {
 		props["server"] = devClient?.website ?? Settings.server
 		#else
 		props["server"] = Settings.server
+			builder.colorScheme = self.systemColors
 		#endif
 		props["history"] = history as Any? ?? NSNull()
 		props["link"] = link as Any? ?? NSNull()
@@ -246,6 +247,9 @@ open class SveltynxViewController: UIViewController {
 
 	/// The page gets shorter above the keyboard, so what is at its end stays in sight.
 	func keyboardMoved(isNew: Bool) {
+	/// For `@media (prefers-color-scheme)`, which on the website does not hear of the app's choice either.
+	private var systemColors: LynxColorScheme { systemStyle() == .dark ? .dark : .light }
+
 		// The splash screen's color is behind the page, and the keyboard is see-through.
 		if isNew { view.backgroundColor = .systemBackground }
 		layoutLynx(force: false)
@@ -257,6 +261,7 @@ open class SveltynxViewController: UIViewController {
 	open override func viewDidLayoutSubviews() {
 		super.viewDidLayoutSubviews()
 		NotificationCenter.default.post(name: Self.interfaceGeometryDidChange, object: self)
+		lynxView?.updateColorScheme(systemColors)
 		layoutLynx(force: false)
 	}
 

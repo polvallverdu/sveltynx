@@ -21,6 +21,7 @@ import androidx.core.view.WindowInsetsCompat
 import androidx.fragment.app.FragmentActivity
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.withStarted
+import com.lynx.tasm.LynxColorScheme
 import com.lynx.react.bridge.JavaOnlyArray
 import com.lynx.tasm.LynxError
 import com.lynx.tasm.LynxView
@@ -147,6 +148,7 @@ open class SveltynxActivity : FragmentActivity() {
 				registerModule("SveltynxModules", LynxModules::class.java, freshModules)
 			}
 			.setFontScale(resources.configuration.fontScale)
+			.setColorScheme(systemColors)
 			.build(this)
 			.also(freshModules::attach)
 		fresh.addLynxViewClient(object : LynxViewClient() {
@@ -227,10 +229,13 @@ open class SveltynxActivity : FragmentActivity() {
 	private val colorSchemeChoice get() = storage().getString(SveltynxModule.COLOR_SCHEME, null) ?: "system"
 
 	internal val isDark: Boolean
-		get() = when (colorSchemeChoice) {
-			"system" -> resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK == Configuration.UI_MODE_NIGHT_YES
-			else -> colorSchemeChoice == "dark"
-		}
+		get() = if (colorSchemeChoice == "system") isSystemDark else colorSchemeChoice == "dark"
+
+	/** For `@media (prefers-color-scheme)`, which on the website does not hear of the app's choice either. */
+	private val systemColors get() = if (isSystemDark) LynxColorScheme.DARK else LynxColorScheme.LIGHT
+	private val isSystemDark
+		get() = resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK == Configuration.UI_MODE_NIGHT_YES
+
 
 	private fun props(): Map<String, Any?> = mapOf(
 		"platform" to "android",
@@ -271,6 +276,7 @@ open class SveltynxActivity : FragmentActivity() {
 		modules?.newIntent(intent)
 		val link = intent.dataString ?: return
 		// Android closed the app and starts it for this link, so there is no page yet.
+		view?.updateColorScheme(systemColors)
 		if (view == null) this.link = link
 		else view?.updateGlobalProps(mapOf("openedLink" to link, "openedAt" to System.nanoTime().toString()))
 	}

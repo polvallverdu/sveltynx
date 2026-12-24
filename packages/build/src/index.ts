@@ -346,6 +346,8 @@ export function sveltynx({ routes, tasks, devManifest }: Options = {}): RsbuildP
 							intermediate: path.posix.join(folder, name),
 							// As on the web, so a component's text looks the same on both.
 							enableCSSInheritance: true,
+							// Before 3.5 Lynx on Android keeps drawing the text of what gets "display: none".
+							targetSdkVersion: "3.5",
 						},
 					]);
 				}
