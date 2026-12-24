@@ -86,17 +86,27 @@
 		return look.Material && !icon ? found : undefined;
 	});
 
+	/** Those that `controls.css` gives the drawn one. */
+	const heights = { default: 48, sm: 40, lg: 56, icon: 48 };
 	const swiftVariants = {
 		default: 'borderedProminent', secondary: 'bordered', destructive: 'borderedProminent',
 		outline: 'bordered', ghost: 'plain', glass: 'glass'
 	};
 	const swiftSizes = { default: 'large', sm: 'regular', lg: 'extraLarge', icon: 'large' };
-	// The label takes the width the button is given, so a wide button is wide to the finger too.
-	const stretch = swift.frame({ maxWidth: Infinity });
+	// The label takes the width the button is given, so a wide button is wide to the finger too. Around
+	// `plain` SwiftUI puts nothing: without a height of its own it is as low as its words, and only they
+	// can be tapped.
+	const isPlain = $derived(swiftVariants[variant] === 'plain');
+	const touch = $derived(isPlain ? swift.contentShape(swift.shapes.rectangle()) : undefined);
+	const stretch = $derived([
+		swift.frame({ maxWidth: Infinity, ...(isPlain ? { minHeight: heights[size] } : {}) }),
+		touch
+	]);
+	const square = $derived(
+		isPlain ? [swift.frame({ minWidth: heights[size], minHeight: heights[size] }), touch] : undefined
+	);
 	// SwiftUI writes white on any color.
 	const ink = $derived(look.ink && !disabled ? swift.foregroundStyle(look.ink) : undefined);
-	/** Those that `controls.css` gives the drawn one. */
-	const heights = { default: 48, sm: 40, lg: 56, icon: 48 };
 </script>
 
 <!-- The system sizes the button. A class that makes it wider, such as w-full, stretches it. -->
@@ -118,7 +128,7 @@
 			{:else if children}
 				<SwiftText modifiers={[stretch, ink]}>{@render children()}</SwiftText>
 			{:else if systemImage}
-				<SwiftImage systemName={systemImage} modifiers={[ink]} />
+				<SwiftImage systemName={systemImage} modifiers={[square, ink]} />
 			{/if}
 		</SwiftButton>
 	</SwiftHost>

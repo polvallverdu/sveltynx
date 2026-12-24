@@ -142,6 +142,8 @@ export const multilineTextAlignment = (value: "leading" | "center" | "trailing")
 
 export const cornerRadius = (value: number) => modifier("cornerRadius", { value });
 export const clipShape = (shape: Shape) => modifier("clipShape", { shape });
+/** Where a tap counts. In a `plain` button, on its label: without it only what is drawn takes one. */
+export const contentShape = (shape: Shape) => modifier("contentShape", { shape });
 export const shadow = (options: { radius: number; x?: number; y?: number; color?: Color }) =>
 	modifier("shadow", options);
 

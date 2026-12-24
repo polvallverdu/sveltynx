@@ -14,7 +14,7 @@ A new app gets it with `bun create sveltynx my-app --pwa`.
 Every new app can be installed, with that piece or without. The [icons and the manifest](/guides/home-screen/#on-the-website) come from `sveltynx.config.js`: the name, the icon, the colors of the splash screen, and the quick actions as shortcuts.
 
 - **Chrome and Edge** show a button to install it in the address bar, or in their menu. The website needs `https`. `localhost` works too.
-- **Safari on iPhone** has it in the share menu: *Add to Home Screen*. A website cannot ask for it.
+- **Safari on iPhone** has it in the share sheet: *Add to Home Screen*, with *Open as Web App* on. In iOS 26 that is behind the button with the three dots, then *Share* and *View More*. A website cannot ask for it.
 
 ## What works offline
 
@@ -22,8 +22,9 @@ Every new app can be installed, with that piece or without. The [icons and the m
 | --- | --- |
 | A page with `prerender` | Opens, after one visit to any page of the website |
 | Links between such pages | Work |
+| A link to a page with a `load` on the server | Shows your `+error.svelte`, and its *Try again* works when the connection is back |
 | What such a page keeps in the browser, as with [SQLite](/guides/sqlite/) | Works |
-| A page with a `load` on the server, also the starter's home page | Shows `static/offline.html`, which opens the page by itself when the connection is back |
+| Opening a page with a `load` on the server, also the starter's home page | Shows `static/offline.html`, which opens the page by itself when the connection is back |
 | Forms, `fetch` to your server, and a map's pictures | Fail. Say so in the page |
 
 So a page that needs nothing from the server gets this file:
@@ -165,12 +166,14 @@ Try it in a build, not in `dev`, which keeps no built files: `bun run build` and
 
 ## On an iPhone
 
-- There is no button to install and no way for the website to ask. People have to know the share menu.
+- There is no button to install and no way for the website to ask. People have to know the share sheet.
+- A visit in Safari does not count for the installed app, which has its own service worker. It works offline after it was opened once from the home screen with a connection. Before that, iOS shows its own error.
 - The installed app does not share its data with Safari. Who was signed in in Safari signs in again.
+- An update comes as described above: with the next link when the app was open in the background, and at once when it was closed.
 - Safari deletes what a website kept after 7 days in which nobody used it, the service worker too. It does not do that to a website on the home screen.
 - Safari does not show the manifest's shortcuts.
 
-The second and the third are from [WebKit's own pages](https://webkit.org/tracking-prevention/). We did not try this on an iPhone or in Safari.
+The 7 days are from [WebKit's own pages](https://webkit.org/tracking-prevention/). We did not wait for them, and did not try the shortcuts.
 
 ## Notifications
 
@@ -178,4 +181,6 @@ The second and the third are from [WebKit's own pages](https://webkit.org/tracki
 
 <Aside title="What has been tried">
 In Chrome on a computer: that it can be installed, that it opens offline after one visit, and an update from one version to the next with a window open. Those are tests that run for each change of Sveltynx.
+
+In Safari of the iOS 26 Simulator, by hand: *Add to Home Screen*, the installed app without its server, a note that it keeps in SQLite, and an update with the app open. Not on an iPhone.
 </Aside>
