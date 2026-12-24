@@ -22,7 +22,7 @@ import { Button } from '@sveltynx/kit/components';
 | Prop | Type | Default | What it does |
 | ---- | ---- | ------- | ------------ |
 | `children` | `Snippet` |  | The text. It is drawn in a `<Text>`. A button with only an icon needs an `aria-label` |
-| `native` | `boolean` | `controls.native` | `false` draws it with CSS on the phone too. Otherwise the phone shows its own button, unless it is a link, `type="submit"` or has an `icon`, or on Android is `glass`. See [Theming](/guides/theming/#native-controls) |
+| `native` | `boolean` | `controls.native` | `false` draws it with CSS on the phone too. Otherwise the phone shows its own button, unless it has an `icon` or a `name`, or on Android is `glass`. See [Theming](/guides/theming/#native-controls) |
 | `icon` | `Snippet` |  | Drawn before the text. The platform's own button cannot show it, so a button with one is drawn with CSS |
 | `systemImage` | `string` |  | An SF Symbol. On iOS the system's button shows it in the place of `icon` |
 | `variant` | `"default"`, `"secondary"`, `"destructive"`, `"outline"`, `"ghost"` or `"glass"` | `"default"` | The look. `glass` is tinted and blurs what is behind it. See [Theming](/guides/theming/#glass) |
@@ -36,6 +36,7 @@ import { Button } from '@sveltynx/kit/components';
 
 ## Good to know
 
-- With `href` it is an `<a>`. Links and `type="submit"` are drawn with CSS on the phone too, as the system's button does neither. A drawn button shrinks a little while a finger is on it.
+- With `href` it is an `<a>` on the website, and on the phone the system's button that opens the page. With `type="submit"` it sends its form. `event.preventDefault()` in `ontap` stops both.
+- A `submit` with a `name` is drawn, as the name goes with what the form sends. A drawn button shrinks a little while a finger is on it.
 - Inside a `Host` of SwiftUI or Compose, use the button of that set: [`ui.Button`](/components/universal/) or the platform's.
 - The text color follows the look: on `primary` it is `primary-foreground`, and so on.

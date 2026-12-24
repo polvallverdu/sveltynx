@@ -1,4 +1,5 @@
 <script>
+	import { submit } from 'sveltynx/internal/defaults';
 	import ComposeButton from './ComposeButton.svelte';
 	import ComposeFilledTonalButton from './ComposeFilledTonalButton.svelte';
 	import ComposeHost from './ComposeHost.svelte';
@@ -11,6 +12,7 @@
 	import SwiftImage from './SwiftImage.svelte';
 	import SwiftLabel from './SwiftLabel.svelte';
 	import SwiftText from './SwiftText.svelte';
+	import { getRouter } from './router.js';
 	import { colors, system } from './theme.js';
 	import { fillMaxWidth, height, semantics } from '../jetpack-compose-modifiers.js';
 	import * as swift from '../swift-ui-modifiers.js';
@@ -45,6 +47,12 @@
 			stopPropagation() {}
 		};
 		ontap?.(event);
+		if (event.defaultPrevented) return;
+		if (href) void getRouter().goto(href, {}, 'link');
+		else if (type === 'submit') {
+			const form = host?.closest('form');
+			if (form) submit(form);
+		}
 	}
 	const c = $derived(colors());
 	/** Material's button for each variant, its roles, and SwiftUI's `tint` and color of the words. */
@@ -77,10 +85,11 @@
 			glass: { tint: c.foreground }
 		}[variant]
 	);
-	// The system's button is no link and sends no form. Neither can show a view of the page in it, so an
-	// `icon` is drawn here, unless iOS has a `systemImage` for it. Android has no button of glass.
+	// The system's button cannot show a view of the page in it, so an `icon` is drawn here, unless iOS has
+	// a `systemImage` for it. A button with a name is a part of what its form sends, so that one stays a
+	// `<button>` of the page. Android has no button of glass.
 	const whose = $derived.by(() => {
-		if (href || type !== 'button') return undefined;
+		if (type === 'submit' && rest.name) return undefined;
 		const found = system(native);
 		if (found === 'ios') return !icon || systemImage ? found : undefined;
 		return look.Material && !icon ? found : undefined;

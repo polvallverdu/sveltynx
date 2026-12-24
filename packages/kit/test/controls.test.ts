@@ -76,6 +76,17 @@ test("the system's button gives its handler an event, which says where it is", (
 	}
 });
 
+test("the system's button opens its link and sends its form, unless the handler says no", () => {
+	const button = read("src/native/Button.svelte");
+	const tap = button.slice(button.indexOf("function tap()"), button.indexOf("const c ="));
+	const order = ["ontap?.(event)", "defaultPrevented) return", "goto(href", "submit(form)"];
+	const places = order.map((words) => tap.indexOf(words));
+	expect(places.every((place) => place >= 0)).toBe(true);
+	expect(places).toEqual([...places].sort((a, b) => a - b));
+	// One with a name is a part of what the form sends, which only a button of the page is.
+	expect(button).toContain("if (type === 'submit' && rest.name) return undefined;");
+});
+
 test("a button of iOS without a box is as high as the others, and all of it takes a tap", () => {
 	const button = read("src/native/Button.svelte");
 	expect(button).toContain("ghost: 'plain'");
