@@ -135,7 +135,8 @@ export function phoneNotes(source: string): PhoneNotes {
 	walk(ast.fragment, "");
 
 	const script = ast.instance?.content as unknown as { start: number; end: number } | undefined;
-	const found = script && /\b(document|window)\./.exec(source.slice(script.start, script.end));
+	// `device.window` is ours, and there on the phone.
+	const found = script && /(?<![.\w$])(document|window)\./.exec(source.slice(script.start, script.end));
 	if (found) add(`A phone has no ${found[1]}.`, script.start + found.index);
 
 	return {

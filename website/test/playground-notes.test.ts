@@ -28,6 +28,11 @@ describe("what the playground says about a phone", () => {
 		expect(messages("<view transition:fade><text>a</text></view>")[0]).toMatch(/stops the phone's/);
 		expect(messages("<text>{@html a}</text>")[0]).toMatch(/stops the phone's/);
 	});
+	test("knows the app's window from the browser's, and that md: works", () => {
+		expect(messages("<script>const wide = device.window.width > 700</script>")).toEqual([]);
+		expect(messages("<script>const wide = window.innerWidth > 700</script>")).toHaveLength(1);
+		expect(messages(`<View class="flex md:flex-row" />`)).toEqual([]);
+	});
 	test("knows text in blocks, and text that a component gets", () => {
 		expect(messages("<Button>Save {count}</Button>")).toEqual([]);
 		expect(messages("<text>{#if a}Yes{:else}No{/if}</text>")).toEqual([]);
