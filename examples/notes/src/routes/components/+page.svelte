@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { goto } from '$app/navigation';
 	import { page } from '$app/state';
-	import { device } from 'sveltynx/device';
+	import { device, theme } from 'sveltynx/device';
 	import {
 		Button, Checkbox, controls, getDrawer, Icon, Progress, ScrollView, Spinner, Switch, Text, View
 	} from '@sveltynx/kit/components';
@@ -12,7 +12,7 @@
 	import * as swiftUI from '@sveltynx/kit/swift-ui';
 	import { hasAppKit } from '@sveltynx/kit/app-kit';
 	import { hasWinUI } from '@sveltynx/kit/win-ui';
-	import { accessibilityLabel, buttonBorderShape, buttonStyle, controlSize, frame } from '@sveltynx/kit/swift-ui/modifiers';
+	import { accessibilityLabel, buttonBorderShape, buttonStyle, controlSize, foregroundStyle, frame } from '@sveltynx/kit/swift-ui/modifiers';
 	import { alert } from '@sveltynx/dialogs';
 	import { ui } from '@sveltynx/kit/ui';
 	import ComposeGallery from '#lib/components/ComposeGallery.svelte';
@@ -160,11 +160,10 @@
 										onPress={openDrawer}
 										modifiers={[buttonStyle('glass'), controlSize('large')]}
 									/>
-									<swiftUI.Button
-										label="Show dialog"
-										onPress={showDialog}
-										modifiers={[buttonStyle('glassProminent'), controlSize('large')]}
-									/>
+									<!-- SwiftUI writes white on the accent color, which is nearly white in this app's dark. -->
+									<swiftUI.Button onPress={showDialog} modifiers={[buttonStyle('glassProminent'), controlSize('large')]}>
+										<swiftUI.Text modifiers={[foregroundStyle(theme.current === 'dark' ? '#18181b' : '#fafafa')]}>Show dialog</swiftUI.Text>
+									</swiftUI.Button>
 								</swiftUI.HStack>
 								<swiftUI.GlassEffectContainer spacing={40}>
 									<swiftUI.HStack spacing={4} modifiers={[buttonStyle('glass'), buttonBorderShape('circle'), controlSize('large')]}>

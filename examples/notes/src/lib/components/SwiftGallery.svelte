@@ -1,5 +1,6 @@
 <script lang="ts">
 	import * as swiftUI from '@sveltynx/kit/swift-ui';
+	import { ui } from '@sveltynx/kit/ui';
 	import { buttonStyle, font, foregroundStyle, padding } from '@sveltynx/kit/swift-ui/modifiers';
 
 	// More of SwiftUI than the page above shows.
@@ -93,7 +94,7 @@
 			<swiftUI.VStack spacing={12} modifiers={[padding({ all: 24 })]}>
 				<swiftUI.Text modifiers={[font({ style: 'title2' })]}>A bottom sheet</swiftUI.Text>
 				<swiftUI.Text modifiers={[foregroundStyle('secondary')]}>Drag it up, or down to close it.</swiftUI.Text>
-				<swiftUI.Button label="Close" onPress={() => (sheet = false)} modifiers={[buttonStyle('borderedProminent')]} />
+				<ui.Button label="Close" onPress={() => (sheet = false)} />
 			</swiftUI.VStack>
 		</swiftUI.BottomSheet>
 	</swiftUI.VStack>

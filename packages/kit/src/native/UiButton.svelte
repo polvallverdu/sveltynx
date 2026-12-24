@@ -12,7 +12,9 @@
 	import DesktopButton from './DesktopButton.svelte';
 	import { isDesktop } from './desktop.js';
 	import { isGlass } from './controls.svelte.js';
-	import { buttonStyle, disabled as off } from '../swift-ui-modifiers.js';
+	import SwiftText from './SwiftText.svelte';
+	import { colors } from './theme.js';
+	import { buttonStyle, disabled as off, foregroundStyle } from '../swift-ui-modifiers.js';
 
 	let { children, label, variant = 'filled', disabled = false, onPress, modifiers, class: className = '', style = '' } = $props();
 
@@ -20,10 +22,24 @@
 	const swift = { filled: 'borderedProminent', outlined: 'bordered', text: 'borderless' };
 	const material = { filled: ComposeButton, outlined: ComposeOutlinedButton, text: ComposeTextButton };
 	const Material = $derived(material[variant]);
+	const tinted = (list) => (Array.isArray(list) ? list.some(tinted) : list?.type === 'tint');
+	// SwiftUI writes white on the app's `primary`, which can be white itself in the dark. A button with
+	// a tint of its own, or one that is disabled, keeps the system's color.
+	const ink = $derived(
+		variant === 'filled' && !children && label && !disabled && !tinted(modifiers)
+			? colors()['primary-foreground']
+			: undefined
+	);
 </script>
 
 {#if device.platform === 'ios'}
-	<SwiftButton {label} {onPress} {children} modifiers={[buttonStyle(swift[variant]), off(disabled), modifiers]} />
+	{#if ink}
+		<SwiftButton {onPress} modifiers={[buttonStyle(swift[variant]), modifiers]}>
+			<SwiftText modifiers={[foregroundStyle(ink)]}>{label}</SwiftText>
+		</SwiftButton>
+	{:else}
+		<SwiftButton {label} {onPress} {children} modifiers={[buttonStyle(swift[variant]), off(disabled), modifiers]} />
+	{/if}
 {:else if isGlass()}
 	<GlassButton {label} {variant} {disabled} {onPress} {children} class={className} {style} />
 {:else if device.platform === 'android'}
