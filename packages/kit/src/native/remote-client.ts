@@ -6,6 +6,7 @@
 import { tick } from "svelte";
 import { fetch as send } from "sveltynx/globals/fetch";
 import { FormData } from "sveltynx/globals/form-data";
+import { query_map, refreshQueries, resetQueries } from "./remote-queries.js";
 import { getRouter, onRouter } from "./router.js";
 import type { AppError } from "./types.js";
 
@@ -22,24 +23,12 @@ export const encoders: Record<string, Coder> = {};
 export const decoders: Record<string, Coder> = {};
 export const app = { encoders, decoders };
 
-interface Query extends PromiseLike<unknown> {
-	refresh(): Promise<void>;
-	reset(): void;
-	start(): void;
-}
-type Entries = Map<string, Map<string, { resource: Query }>>;
-/** Every query that is on a screen, by its function and then its argument. */
-export const query_map: Entries = new Map();
+export { query_map };
 /** `query.live` is not on the phone, so this stays empty. */
-export const live_query_map: Entries = new Map();
+export const live_query_map = new Map<string, Map<string, never>>();
 /** On the website these hold what the server drew the page with. */
 export const query_responses: Record<string, unknown> = {};
 export const prerender_responses: Record<string, unknown> = {};
-
-const queries = () =>
-	[...query_map.values()].flatMap((entries) =>
-		[...entries.values()].map((entry) => entry.resource),
-	);
 
 onRouter({
 	connect({ loader }) {
@@ -50,21 +39,10 @@ onRouter({
 			decoders[name] = decode;
 		}
 	},
-	refresh() {
-		for (const query of queries()) void query.refresh();
-		// Those of a screen that closed meanwhile are gone. One that fails says so where it is shown.
-		const ready = (query: Query) => query.then(undefined, () => {});
-		return async () => void (await Promise.all(queries().map(ready)));
-	},
+	refresh: refreshQueries,
 	reset() {
-		const open = new Set(queries());
-		for (const query of open) query.reset();
-		return () =>
-			void tick()
-				.then(tick)
-				.then(() => {
-					for (const query of queries()) if (open.has(query)) query.start();
-				});
+		const start = resetQueries();
+		return () => void tick().then(tick).then(start);
 	},
 });
 

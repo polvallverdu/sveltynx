@@ -103,6 +103,12 @@
 			await refreshAll();
 			equal((await calls()).getItems, before + 1);
 		},
+		'and not for what only a function asked for': async () => {
+			if (device.platform === 'web') return;
+			await getStock(4);
+			await refreshAll();
+			equal(shown.stock, '10/3 20/3 30/3');
+		},
 		'query.live says that it is not on the phone': async () => {
 			if (device.platform !== 'web') await fails(() => getClock(), /does not work on the phone/);
 		},
