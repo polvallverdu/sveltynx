@@ -7,6 +7,7 @@
 <p align="center"><b>One Svelte app for iOS, Android and the web.</b><br />Write <code>+page.svelte</code> once. Phones draw it with native views, through <a href="https://lynxjs.org">Lynx</a>.<br />On the web it is your SvelteKit site.</p>
 
 <p align="center">
+  <a href="https://www.npmjs.com/package/sveltynx"><img alt="npm" src="https://img.shields.io/npm/v/sveltynx?style=flat-square&color=cb3837&logo=npm" /></a>
   <img alt="Alpha" src="https://img.shields.io/badge/status-alpha-f97316?style=flat-square" />
   <img alt="Svelte 5" src="https://img.shields.io/badge/Svelte-5-ff3e00?style=flat-square&logo=svelte&logoColor=white" />
   <img alt="Android" src="https://img.shields.io/badge/Android-3ddc84?style=flat-square&logo=android&logoColor=white" />
@@ -28,7 +29,7 @@
 <p align="center"><sub>One codebase: <a href="https://github.com/polvallverdu/sveltynx/tree/main/examples/trails">Trails</a> on an Android emulator, in Chrome and in the iOS Simulator.</sub></p>
 
 > [!WARNING]
-> **Sveltynx is an alpha.** Nothing is on npm yet. Expect bugs, and changes that break your app between versions. One Android phone has run it, and no real iPhone.
+> **Sveltynx is an alpha.** Expect bugs, and changes that break your app between versions. One Android phone has run it, and no real iPhone.
 > **Desktop is pre-alpha and unusable.** Do not build anything with it.
 
 ## This is a screen
