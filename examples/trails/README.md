@@ -3,6 +3,8 @@
 A hiking recorder and journal for Android, iOS and the web, from one codebase. It is the example app of
 [Sveltynx](https://github.com/polvallverdu/sveltynx), which runs SvelteKit apps as native apps.
 
+**[Try it in your browser](https://sveltynx-trails.polv.dev)**, without an account.
+
 - **Journal**: your hikes, and how far you walked in the last eight weeks. It is a database on the phone, so
   it works without a connection. Five example hikes are in it from the start.
 - **Hike**: the route on a map, the climb, the photos and the voice notes. Move the slider to walk along the
@@ -59,15 +61,15 @@ These steps need an account, and R2 has to be turned on in it.
 2. Make the database and the bucket:
 
    ```sh
-   bunx cf d1 create --name trails
-   bunx cf r2 buckets create --name trails-hikes
+   bunx cf d1 create --name sveltynx-trails
+   bunx cf r2 buckets create --name sveltynx-trails-hikes
    ```
 
    Write the `id` of the database into `cloudflare.config.ts`. The tables make themselves.
 3. Let the bucket delete what is older than 30 days. Without this the pages go, and their files stay:
 
    ```sh
-   bunx cf r2 buckets lifecycle replace trails-hikes --body "$(cat lifecycle.json)"
+   bunx cf r2 buckets lifecycle replace sveltynx-trails-hikes --body "$(cat lifecycle.json)"
    ```
 4. Build and deploy. `TRAILS_DOMAIN` is a domain of your account. Without it the website is on `workers.dev`:
 

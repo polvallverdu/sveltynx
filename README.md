@@ -21,6 +21,7 @@
   <a href="https://sveltynx.polv.dev/start/introduction/">Guide</a> ·
   <a href="https://sveltynx.polv.dev/playground/">Playground</a> ·
   <a href="https://github.com/polvallverdu/sveltynx/tree/main/examples/trails">Example app</a> ·
+  <a href="https://sveltynx-trails.polv.dev">Try it in your browser</a> ·
   <a href="https://sveltynx.polv.dev/reference/what-is-missing/">What is missing</a>
 </p>
 

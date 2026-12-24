@@ -3,11 +3,9 @@ title: Host on Cloudflare
 description: Your website, and the server of your app, on Cloudflare Workers with D1 and R2.
 ---
 
-import { Aside } from '@astrojs/starlight/components';
-
 A new app comes with a Node server. It can also run on [Cloudflare Workers](https://developers.cloudflare.com/workers/), where there is no server to look after, and small apps cost nothing. The website, the phone's `load` functions and forms, and the files of [updates](/guides/updates/) all come from there.
 
-[Trails](/start/trails/) is made this way. It keeps photos in R2 and facts about them in D1.
+[Trails](/start/trails/) is made this way, and runs at [sveltynx-trails.polv.dev](https://sveltynx-trails.polv.dev). It keeps photos in R2 and facts about them in D1.
 
 ## Change the adapter
 
@@ -110,10 +108,6 @@ Set `server: "http://localhost:4200"` for that build.
 
 ## Deploy
 
-<Aside type="caution" title="Not tried yet">
-The steps of this section need a Cloudflare account. They are from Cloudflare's documentation, and we have not run them.
-</Aside>
-
 Once:
 
 ```sh
@@ -142,7 +136,7 @@ If the domain is in your Cloudflare account, name it in the config, next to `nam
 domains: ["app.example.com"],
 ```
 
-Without one the address is `my-app.<your name>.workers.dev`.
+The deploy makes the DNS record and the certificate. Without a domain the address is `my-app.<your name>.workers.dev`.
 
 ### The address in the app
 
@@ -165,7 +159,7 @@ server: "https://app.example.com",
 
 These are of December 2026. [Cloudflare's page](https://developers.cloudflare.com/workers/platform/limits/) has the current ones.
 
-- **CPU time.** Waiting for D1 or R2 does not count. Drawing a page does: those of Trails took 1 to 4 ms on our computer. Hashing a password is the usual problem: Node's `scrypt` with its usual settings took 28 ms there. Do not make the hash weaker. Use the paid plan, or let another service sign people in.
+- **CPU time.** Waiting for D1 or R2 does not count. Drawing a page does. At Cloudflare the first page of Trails mostly took 3 to 8 ms, and 10 to 50 ms when a Worker had just started. None of these requests was refused, but Cloudflare can stop a Worker that is over the limit often. Hashing a password is the usual problem: Node's `scrypt` with its usual settings took 28 ms there. Do not make the hash weaker. Use the paid plan, or let another service sign people in.
 - **Memory.** `request.formData()` has the whole form in memory. Refuse a large `content-length` before you call it, and make photos smaller on the phone, with `maxSize` of [`takePictureAsync`](/guides/camera/). To send a file, return the `body` that R2 gives in a `Response`, and it is never in memory as a whole.
 - **Files.** There is no file system. `fs` does not work.
 - **Requests share a Worker, and also do not.** A variable of a module may be there for the next request, or not. Do not keep anything in one that matters.
