@@ -49,3 +49,11 @@ test("reads `page` from the component's own screen", () => {
 		`import { navigating, screenPage as __screenPage } from "$app/state"; const current = __screenPage();`,
 	);
 });
+
+test("a text over several lines of the file is one on the screen, as in a browser", () => {
+	const source = "<text class=\"a\n\tb\">\n\tone\n\t\ttwo {name}\n\tthree\n</text>";
+	expect(toNative(source).code).toBe('<text class="a\n\tb"> one two {name} three </text>');
+	expect(toNative(source, undefined, true).code).toBe(source);
+	const kept = `<svelte:options preserveWhitespace />${source}`;
+	expect(toNative(kept).code).toBe(kept);
+});

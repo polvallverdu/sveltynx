@@ -53,10 +53,14 @@ export function forRspack(code: string): string {
 export default function svelteLoader(this: LoaderContext, source: string): void {
 	try {
 		const elements = toElements(source, this.resourcePath, true);
-		const native = toNative(elements?.code ?? source, this.resourcePath);
+		const options = this.getOptions();
+		const native = toNative(
+			elements?.code ?? source,
+			this.resourcePath,
+			options.preserveWhitespace,
+		);
 		const map =
 			native.map && elements ? chain(native.map, elements.map) : (native.map ?? elements?.map);
-		const options = this.getOptions();
 		const result = compile(native.code, {
 			...options,
 			filename: this.resourcePath,

@@ -21,15 +21,31 @@ function visit(node: unknown, found: (node: Node) => void): void {
 /**
  * Rewrites what Svelte's renderer API refuses, so the component a website uses compiles for the
  * phone: `bind:value` on a field, and `<svelte:head>`, which a screen does not have. `page` from
- * `$app/state` becomes the page of the component's own screen, as several are open at once.
+ * `$app/state` becomes the page of the component's own screen, as several are open at once. A text
+ * that goes over several lines in the file is one on the screen, as in a browser: Lynx would keep the
+ * end of each line, and the tabs after it.
  */
-export function toNative(source: string, filename?: string): { code: string; map?: object } {
-	if (!/bind:|<svelte:head|\$app\/state/.test(source)) return { code: source };
+export function toNative(
+	source: string,
+	filename?: string,
+	preserveWhitespace = false,
+): { code: string; map?: object } {
+	if (!/bind:|<svelte:head|\$app\/state|[^\s>}][ \t]*\n\s*[^\s<]/.test(source)) return { code: source };
 	const ast: AST.Root = parse(source, { modern: true, filename });
 	const code = new MagicString(source);
 	const text = ({ start, end }: Span) => source.slice(start, end);
 
+	const keepsSpace = ast.options?.preserveWhitespace ?? preserveWhitespace;
 	visit(ast.fragment, (node) => {
+		if (node.type === "Fragment" && !keepsSpace) {
+			for (const child of node.nodes as Node[]) {
+				if (child.type !== "Text") continue;
+				for (const { 0: space, index } of text(child).matchAll(/[ \t]*\r?\n\s*/g)) {
+					const start = child.start + index;
+					code.update(start, start + space.length, " ");
+				}
+			}
+		}
 		if (node.type === "SvelteHead") code.remove(node.start, node.end);
 		if (node.type === "RegularElement" && (node.name === "input" || node.name === "textarea")) {
 			bindValue(node as unknown as AST.RegularElement);
