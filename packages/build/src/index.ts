@@ -92,13 +92,14 @@ export function sveltynx({ routes, tasks, devManifest }: Options = {}): RsbuildP
 			let app: AppOptions = chooseOptions();
 			if (routes) {
 				writeRoutes();
-				app = await readAppOptions(root, api.context.action === "dev");
+				const isDev = api.context.action === "dev";
+				app = await readAppOptions(root, isDev);
 				if (app.ignored.length) {
 					api.logger.warn(
 						`The phone's build does not use ${app.ignored.join(", ")} of sveltekit() in your Vite config. Only the website does.`,
 					);
 				}
-				fs.writeFileSync(publicEnv, await writePublicEnv(source));
+				fs.writeFileSync(publicEnv, await writePublicEnv(source, isDev));
 			}
 
 			/** Whether changed modules go into the running app: in development, on the phone. */
@@ -156,6 +157,19 @@ export function sveltynx({ routes, tasks, devManifest }: Options = {}): RsbuildP
 
 			api.modifyRspackConfig((config, { appendPlugins, rspack, environment }) => {
 				if (routes) {
+					// SvelteKit's `redirect()` asks the browser's `window` for the app's address.
+					const kit = path.join(path.dirname(fromApp.resolve("@sveltejs/kit/package.json")), "src");
+					config.resolve ??= {};
+					config.resolve.alias = {
+						...config.resolve.alias,
+						"#kit/internal$": path.join(kit, "exports/internal/shared.js"),
+					};
+					appendPlugins(
+						new rspack.NormalModuleReplacementPlugin(/^#internal$/, (resource) => {
+							if (!resource.context?.startsWith(kit)) return;
+							resource.request = fromApp.resolve("@sveltynx/kit/native/internal");
+						}),
+					);
 					addRemoteFunctions(
 						{
 							root,

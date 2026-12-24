@@ -10,3 +10,6 @@ declare module "#kit/form-utils" {
 	export function convert_formdata(id: string, data: unknown): Record<string, unknown>;
 	export function serialize_binary_form(data: unknown, meta: object): { blob: unknown };
 }
+
+/** SvelteKit's `exports/internal/shared.js`, which the build finds too. */
+declare module "#kit/internal" {}
