@@ -58,7 +58,7 @@ On iOS the switch is SwiftUI's and the bar is UIKit's. On Android both are Mater
 
 <img src=".github/readme/native.webp" alt="Four phones. The same page of controls on iOS with Liquid Glass and on Android with Material 3, and Trails recording a hike on both." />
 
-<p align="center"><sub>The same files on iOS and Android. Left: the phone's own controls. Right: the map and the GPS, while a hike is recorded.</sub></p>
+<p align="center"><sub>The same files on iOS and Android. Left: the phone's own controls. Right: a native map, while Trails records a simulated hike.</sub></p>
 
 ## What you get
 
