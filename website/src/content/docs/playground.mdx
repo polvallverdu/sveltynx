@@ -34,9 +34,9 @@ The result really has that width. Rules in `@media` and Tailwind's `md:` and `lg
 
 Changing the size does not start your code again: what you typed and opened in it stays. The size is in the address, so a reload and a shared link keep it.
 
-These are the **website build** at that width, and nothing more. **Tablet** is not an iPad or an Android tablet, and **Desktop** is not a Chromebook or a desktop app. None of them shows what the native app does on such a screen. In the native apps `@media`, `md:` and `lg:` do [nothing today](/reference/what-is-missing/).
+These are the **website build** at that width, and nothing more. **Tablet** is not an iPad or an Android tablet, and **Desktop** is not a Chromebook or a desktop app. None of them shows what the native app does on such a screen. In the native apps `@media`, `md:` and `lg:` go by the width of the app's window too. See [Large screens](/guides/large-screens/).
 
-The example **A layout for wide screens** has one column on a phone, and a list beside its details when there is room. It asks the page for its width with `onlayoutchange` in place of `md:`.
+The example **A layout for wide screens** has one column on a phone, and a list beside its details when there is room. It asks the page for its own width with `onlayoutchange`, where `md:` asks for the window's.
 
 ## What is only on a phone
 
