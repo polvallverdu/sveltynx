@@ -1,11 +1,8 @@
 <script lang="ts">
-	import Button from '#lib/components/ui/Button.svelte';
+	import { Button, Header, Select, Switch } from '@sveltynx/kit/components';
 	import DatePicker from '#lib/components/ui/DatePicker.svelte';
-	import Header from '#lib/components/ui/Header.svelte';
 	import Input from '#lib/components/ui/Input.svelte';
-	import Select from '#lib/components/ui/Select.svelte';
 	import Stepper from '#lib/components/ui/Stepper.svelte';
-	import Switch from '#lib/components/ui/Switch.svelte';
 	import Toaster, { toast } from '#lib/components/ui/Toaster.svelte';
 
 	const rooms = [

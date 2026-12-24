@@ -33,6 +33,18 @@ test("gives Sveltynx's module to what asks for Expo's", () => {
 	expect(change("expo-sqlite-other")).toBe("expo-sqlite-other");
 });
 
+test("gives the package's controls the colors of the app", () => {
+	const app = path.join(root, "themed");
+	const find = () => {
+		const [alias] = sveltynx().config({ root: app }).resolve.alias;
+		return alias && "@sveltynx/kit/theme".replace(alias.find, alias.replacement);
+	};
+	expect(find()).toBeUndefined();
+	fs.mkdirSync(path.join(app, "src"), { recursive: true });
+	fs.writeFileSync(path.join(app, "src/theme.json"), "{}");
+	expect(find()).toBe(path.join(app, "src/theme.json"));
+});
+
 test("puts the phone's bundle on the website", async () => {
 	const folder = path.join(root, "update");
 	fs.mkdirSync(path.join(folder, "files"), { recursive: true });

@@ -1,7 +1,6 @@
 <script lang="ts">
-	import { List } from '@sveltynx/kit/components';
+	import { Header, List } from '@sveltynx/kit/components';
 	import { readNotes } from '#lib/api.ts';
-	import Header from '#lib/components/ui/Header.svelte';
 	import Input from '#lib/components/ui/Input.svelte';
 	import NoteRow from '#lib/NoteRow.svelte';
 

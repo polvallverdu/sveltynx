@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { page } from '$app/state';
-	import Header from '#lib/components/ui/Header.svelte';
+	import { Header } from '@sveltynx/kit/components';
 </script>
 
 <view class="flex h-full flex-col">

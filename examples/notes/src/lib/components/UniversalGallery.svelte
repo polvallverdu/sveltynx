@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { BottomSheet, Button, Collapsible, Column, DateTimePicker, Host, Menu, Picker, Slider, Text } from '@sveltynx/kit/ui';
+	import { ui } from '@sveltynx/kit/ui';
 
 	// One file for every platform: SwiftUI on iOS, Material 3 on Android, HTML on the website.
 	const sizes = [
@@ -17,30 +17,30 @@
 	let said = $state('Nothing yet');
 </script>
 
-<Host>
-	<Column spacing={14} alignment="start">
-		<Text textStyle={{ fontSize: 17, fontWeight: 600 }}>Universal, the rest</Text>
-		<Picker label="Size" options={sizes} bind:value={size} />
-		<Picker label="Size" options={sizes} bind:value={fruit} variant="menu" />
-		<Slider bind:value={volume} />
-		<DateTimePicker label="When" mode="datetime" bind:value={when} />
-		<Collapsible label="More about this" bind:isExpanded={more}>
-			<Text>What it hides until it is opened.</Text>
-		</Collapsible>
-		<Button label="Open a sheet" variant="outlined" onPress={() => (sheet = true)} />
-		<Menu
+<ui.Host>
+	<ui.Column spacing={14} alignment="start">
+		<ui.Text textStyle={{ fontSize: 17, fontWeight: 600 }}>Universal, the rest</ui.Text>
+		<ui.Picker label="Size" options={sizes} bind:value={size} />
+		<ui.Picker label="Size" options={sizes} bind:value={fruit} variant="menu" />
+		<ui.Slider bind:value={volume} />
+		<ui.DateTimePicker label="When" mode="datetime" bind:value={when} />
+		<ui.Collapsible label="More about this" bind:isExpanded={more}>
+			<ui.Text>What it hides until it is opened.</ui.Text>
+		</ui.Collapsible>
+		<ui.Button label="Open a sheet" variant="outlined" onPress={() => (sheet = true)} />
+		<ui.Menu
 			label="Menu"
 			items={[
 				{ label: 'Copy', systemImage: 'doc.on.doc', icon: 'share', onPress: () => (said = 'Copied') },
 				{ label: 'Delete', systemImage: 'trash', icon: 'delete', destructive: true, onPress: () => (said = 'Deleted') }
 			]}
 		/>
-		<Text>{size} · {fruit} · {Math.round(volume * 100)}% · {new Date(when).toDateString()} · {said}</Text>
-		<BottomSheet bind:isPresented={sheet}>
-			<Column spacing={12}>
-				<Text textStyle={{ fontSize: 22, fontWeight: 600 }}>One sheet, three platforms</Text>
-				<Button label="Close" onPress={() => (sheet = false)} />
-			</Column>
-		</BottomSheet>
-	</Column>
-</Host>
+		<ui.Text>{size} · {fruit} · {Math.round(volume * 100)}% · {new Date(when).toDateString()} · {said}</ui.Text>
+		<ui.BottomSheet bind:isPresented={sheet}>
+			<ui.Column spacing={12}>
+				<ui.Text textStyle={{ fontSize: 22, fontWeight: 600 }}>One sheet, three platforms</ui.Text>
+				<ui.Button label="Close" onPress={() => (sheet = false)} />
+			</ui.Column>
+		</ui.BottomSheet>
+	</ui.Column>
+</ui.Host>

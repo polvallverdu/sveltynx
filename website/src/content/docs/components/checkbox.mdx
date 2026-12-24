@@ -3,15 +3,14 @@ title: Checkbox
 description: A box that is checked or not, with a label.
 ---
 
-import { Aside } from '@astrojs/starlight/components';
 import Demo from '../../../components/Demo.astro';
 
-A box that is checked or not, with a label. On Android it is Material's own checkbox, in your colors. On iOS and on the website it is drawn here.
+A box that is checked or not, with a label. On Android it is Material's checkbox, and on iOS a SwiftUI toggle with a checkmark.
 
-Copy it into your app with `bunx sveltynx add Checkbox`. It is yours from then on. See [`sveltynx add`](/components/sveltynx-add/).
+It is in the package, so there is nothing to copy, and it takes the colors of [`src/theme.json`](/guides/theming/) by itself.
 
 ```ts
-import Checkbox from '#lib/components/ui/Checkbox.svelte';
+import { Checkbox } from '@sveltynx/kit/components';
 ```
 
 ## Example
@@ -27,5 +26,5 @@ import Checkbox from '#lib/components/ui/Checkbox.svelte';
 | `name` | `string` |  | Its name in a form. The form gets `on` when it is checked, and nothing when it is not |
 | `disabled` | `boolean` | `false` | Dims it and stops taps |
 | `onchange` | `(checked: boolean) => void` |  | Called after a tap, with the new value |
-| `native` | `boolean` | `controls.native` | `false` draws it here on Android too, instead of Material's own. See [Theming](/guides/theming/#native-controls) |
+| `native` | `boolean` | `controls.native` | `false` draws it with CSS on the phone too. See [Theming](/guides/theming/#native-controls) |
 | `class` | `string` | `""` | Added to its classes |

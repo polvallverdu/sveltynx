@@ -11,6 +11,7 @@ bun run check      # looks for mistakes in the types
 ```
 
 - `src/routes` has the screens, as in any SvelteKit app. On the phone each one is a native screen.
+- Buttons, switches, bars and other controls come from `@sveltynx/kit/components`, in the colors of `src/theme.json`.
 - `src/lib/components/ui` has components that are yours to change. `bunx sveltynx add` lists more.
 - `src/theme.json` has the colors, for light and for dark. `bunx sveltynx theme` writes them to `src/app.css`.
 - `sveltynx.config.js` has the app's name, id and icon.

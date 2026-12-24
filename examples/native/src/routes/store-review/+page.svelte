@@ -2,7 +2,7 @@
 	import * as StoreReview from '@sveltynx/store-review';
 	import { device } from 'sveltynx/device';
 	import Checks from '#lib/Checks.svelte';
-	import Button from '#lib/components/ui/Button.svelte';
+	import { Button } from '@sveltynx/kit/components';
 	import { equal } from '#lib/checks.ts';
 
 	const isAndroid = device.platform === 'android';

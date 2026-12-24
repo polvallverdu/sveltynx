@@ -1,7 +1,7 @@
 <!-- The system's bar in each form, to see how one gives way to another. -->
 <script lang="ts">
 	import { Icon } from '@sveltynx/kit/components';
-	import { NavigationBar } from '@sveltynx/kit/ui';
+	import { ui } from '@sveltynx/kit/ui';
 	import type { PageProps } from './$types';
 
 	let { params }: PageProps = $props();
@@ -24,14 +24,14 @@
 <view class="flex h-full flex-col">
 	<scroll-view scroll-orientation="vertical" class="flex-1">
 		{#if kind === 'transparent'}
-			<NavigationBar transparent onBack={() => history.back()} {items} />
+			<ui.NavigationBar transparent onBack={() => history.back()} {items} />
 			<view class="h-80 w-full items-center justify-center bg-primary">
 				<Icon path={plus} class="h-32 w-32 text-primary-foreground" />
 			</view>
 		{:else if kind === 'none'}
 			<view style="height: var(--safe-top)"></view>
 		{:else}
-			<NavigationBar title="Bar: {kind}" large={kind === 'large'} tint={kind === 'tinted' ? '#d0312d' : undefined} onBack={() => history.back()} items={kind === 'small' ? drawn : items} />
+			<ui.NavigationBar title="Bar: {kind}" large={kind === 'large'} tint={kind === 'tinted' ? '#d0312d' : undefined} onBack={() => history.back()} items={kind === 'small' ? drawn : items} />
 		{/if}
 		<view class="flex flex-col gap-3 p-4">
 			<text class="text-foreground">{pressed}</text>

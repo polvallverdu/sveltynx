@@ -19,10 +19,11 @@ that folder, use https://sveltynx.polv.dev/llms.txt.
 | `onclick` | `ontap`. `onclick` works on the website only |
 | A page or a `<div class="overflow-auto">` that scrolls | `<view class="flex h-full flex-col">` with `<scroll-view scroll-orientation="vertical" class="flex-1">` in it. For long lists, `List` from `@sveltynx/kit/components` |
 | `padding-top: var(--safe-top)` inside a `<scroll-view>`, which scrolls away | `Header` above it, or a strip with `height: var(--safe-top)` over it, as in the docs' "Under the status bar" |
-| `document`, `window`, `<svelte:window>`, `bind:clientWidth`, and packages that need the DOM, such as bits-ui and shadcn-svelte | `device`, `theme`, `openUrl` and `openSettings` from `sveltynx/device`. Components come from `bunx sveltynx add` |
+| `document`, `window`, `<svelte:window>`, `bind:clientWidth`, and packages that need the DOM, such as bits-ui and shadcn-svelte | `device`, `theme`, `openUrl` and `openSettings` from `sveltynx/device`. Components come from `@sveltynx/kit/components`, and more from `bunx sveltynx add` |
 | `transition:`, `in:`, `out:`, `animate:`, `{@html}` | CSS `transition` and `@keyframes`, `{#if}`, and `<text>` |
-| `<select>`, `<input type="checkbox">`, `bind:checked` on an input | `Select`, `Checkbox` and `Switch`: `bunx sveltynx add Select Checkbox Switch` |
-| A top bar, a back button or a switch drawn by hand | `Header`, `Switch` and the others of `bunx sveltynx add`. They are the phone's own controls in your colors. `native={false}` draws one with CSS |
+| `<select>`, `<input type="checkbox">`, `bind:checked` on an input | `Select`, `Checkbox` and `Switch` from `@sveltynx/kit/components`: `<Switch bind:checked label="Wi-Fi" />` |
+| A top bar, a tab bar, a button or a switch drawn by hand | `Header`, `Tabs`, `Button`, `Switch`, `Checkbox`, `Segments`, `Select`, `Progress` and `Spinner` from `@sveltynx/kit/components`. They are the phone's own controls and take the colors of `src/theme.json` by themselves. `native={false}` draws one with CSS |
+| `swiftUI.Host`, `compose.Host` or a color passed to a control | The same controls. `@sveltynx/kit/ui`, `/swift-ui` and `/jetpack-compose` are for a whole tree of the system's views |
 | `react-native`, `expo-camera` | `@sveltynx/camera` and so on, with Expo's function names. Expo's hooks are classes. After `bun add` of one with native code, run `bun run android` or `bun run ios` again |
 | `$lib/x`, `$app/environment`, `$env/...` | `#lib/x.ts` with the file's extension, `$app/env`, and `src/env.ts` with `$app/env/private` |
 | `class="hidden"`, `sm:` and `md:`, `bg-primary/50`, `oklch()` | `{#if}`, flex, a color of its own in `src/theme.json`, `#rrggbb`. Then run `bunx sveltynx theme` |

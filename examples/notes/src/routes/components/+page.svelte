@@ -2,7 +2,7 @@
 	import { goto } from '$app/navigation';
 	import { page } from '$app/state';
 	import { device } from 'sveltynx/device';
-	import { getDrawer, Icon, ScrollView, View } from '@sveltynx/kit/components';
+	import { Button, Checkbox, controls, getDrawer, Icon, Progress, ScrollView, Spinner, Switch, View } from '@sveltynx/kit/components';
 	import * as compose from '@sveltynx/kit/jetpack-compose';
 	import {
 		background, fillMaxWidth, padding as composePadding, shapes, size, weight, width
@@ -12,8 +12,7 @@
 	import { hasWinUI } from '@sveltynx/kit/win-ui';
 	import { accessibilityLabel, buttonBorderShape, buttonStyle, controlSize, frame } from '@sveltynx/kit/swift-ui/modifiers';
 	import { alert } from '@sveltynx/dialogs';
-	import * as ui from '@sveltynx/kit/ui';
-	import { Column, controls, Host, NavigationBar, Row, Spacer, TabBar, Text } from '@sveltynx/kit/ui';
+	import { ui } from '@sveltynx/kit/ui';
 	import ComposeGallery from '#lib/components/ComposeGallery.svelte';
 	import UniversalGallery from '#lib/components/UniversalGallery.svelte';
 	import AppKitGallery from '#lib/components/AppKitGallery.svelte';
@@ -25,18 +24,13 @@
 	import Alert from '#lib/components/ui/Alert.svelte';
 	import Avatar from '#lib/components/ui/Avatar.svelte';
 	import Badge from '#lib/components/ui/Badge.svelte';
-	import Button from '#lib/components/ui/Button.svelte';
-	import Checkbox from '#lib/components/ui/Checkbox.svelte';
 	import Empty from '#lib/components/ui/Empty.svelte';
 	import Glass from '#lib/components/ui/Glass.svelte';
-	import Progress from '#lib/components/ui/Progress.svelte';
 	import RadioGroup from '#lib/components/ui/RadioGroup.svelte';
 	import Search from '#lib/components/ui/Search.svelte';
 	import Separator from '#lib/components/ui/Separator.svelte';
 	import Skeleton from '#lib/components/ui/Skeleton.svelte';
-	import Spinner from '#lib/components/ui/Spinner.svelte';
 	import Stepper from '#lib/components/ui/Stepper.svelte';
-	import Switch from '#lib/components/ui/Switch.svelte';
 	import Toggle from '#lib/components/ui/Toggle.svelte';
 
 	const info = ['M12 3a9 9 0 1 0 0 18a9 9 0 0 0 0-18', 'M12 11v5', 'M12 8h.01'];
@@ -133,7 +127,7 @@
 	{/if}
 	<ScrollView orientation="vertical" class="flex-1">
 		<!-- The system's bar on iOS, which the page scrolls behind. Drawn here on Android and the website. -->
-		<NavigationBar
+		<ui.NavigationBar
 			title="Components"
 			onBack={desktop ? undefined : back}
 			items={[
@@ -237,19 +231,19 @@
 				<!-- The same code on every platform: SwiftUI on iOS, Material on Android, HTML on the website. -->
 				<view class="flex flex-col gap-3">
 					<text class="text-sm font-medium text-muted-foreground" role="heading" aria-level="2">Universal</text>
-					<Host>
-						<Column spacing={12}>
-							<Row spacing={12} alignment="center">
+					<ui.Host>
+						<ui.Column spacing={12}>
+							<ui.Row spacing={12} alignment="center">
 								<ui.Button label="Filled" onPress={() => (result = 'Filled')} />
 								<ui.Button label="Outlined" variant="outlined" onPress={() => (result = 'Outlined')} />
 								<ui.Button label="Text" variant="text" onPress={() => (result = 'Text')} />
-							</Row>
+							</ui.Row>
 							<ui.Switch label="Wi-Fi" bind:value={wifi} />
 							<ui.Checkbox label="Remember this network" bind:value={remember} />
 							{#if desktop}
 								<!-- Drawn by Lynx in the system's look, so they scroll with the page. -->
 								<ui.Picker options={speeds} bind:value={uiSpeed} label="Speed" />
-								<Row spacing={12} alignment="center">
+								<ui.Row spacing={12} alignment="center">
 									<ui.Picker options={speeds} bind:value={uiSpeed} label="Speed" variant="menu" />
 									<ui.Menu
 										label="Actions"
@@ -258,20 +252,20 @@
 											{ label: 'Archive', onPress: () => (result = 'Archive') }
 										]}
 									/>
-								</Row>
+								</ui.Row>
 								<ui.Slider bind:value={uiLevel} />
 								<ui.TextInput bind:value={uiName} placeholder="Network name" aria-label="Network name" />
 								<ui.Collapsible label="Advanced" bind:isExpanded={uiMore}>
-									<Text>Speed {uiSpeed}, level {Math.round(uiLevel * 100)}%, name {uiName || 'none'}</Text>
+									<ui.Text>Speed {uiSpeed}, level {Math.round(uiLevel * 100)}%, name {uiName || 'none'}</ui.Text>
 								</ui.Collapsible>
 							{/if}
-							<Row spacing={8} alignment="center">
-								<Text>Network</Text>
-								<Spacer flexible />
-								<Text textStyle={{ color: '#8e8e93' }}>{wifi ? 'Connected' : 'Off'}</Text>
-							</Row>
-						</Column>
-					</Host>
+							<ui.Row spacing={8} alignment="center">
+								<ui.Text>Network</ui.Text>
+								<ui.Spacer flexible />
+								<ui.Text textStyle={{ color: '#8e8e93' }}>{wifi ? 'Connected' : 'Off'}</ui.Text>
+							</ui.Row>
+						</ui.Column>
+					</ui.Host>
 					<!-- Outside a Host, a view makes its own. -->
 					<ui.Button label="A button on its own" variant="outlined" onPress={() => (result = 'On its own')} />
 					{#if compose.available}
@@ -442,6 +436,6 @@
 		{/if}
 	</ScrollView>
 	{#if toolbarTabs || (!desktop && !page.data.user && (!swiftUI.available || !drawer?.open))}
-		<TabBar items={tabs} {active} floating={floatsTabs} onSelect={(href) => (active = href)} />
+		<ui.TabBar items={tabs} {active} floating={floatsTabs} onSelect={(href) => (active = href)} />
 	{/if}
 </View>

@@ -1,19 +1,14 @@
 <script lang="ts">
-	import { Icon } from '@sveltynx/kit/components';
+	import { Button, Checkbox, Icon, Progress, Segments, Switch } from '@sveltynx/kit/components';
 	import Alert from '#lib/components/ui/Alert.svelte';
 	import Avatar from '#lib/components/ui/Avatar.svelte';
 	import Badge from '#lib/components/ui/Badge.svelte';
-	import Button from '#lib/components/ui/Button.svelte';
 	import Card from '#lib/components/ui/Card.svelte';
-	import Checkbox from '#lib/components/ui/Checkbox.svelte';
 	import Glass from '#lib/components/ui/Glass.svelte';
 	import Input from '#lib/components/ui/Input.svelte';
-	import Progress from '#lib/components/ui/Progress.svelte';
 	import RadioGroup from '#lib/components/ui/RadioGroup.svelte';
-	import Segments from '#lib/components/ui/Segments.svelte';
 	import Separator from '#lib/components/ui/Separator.svelte';
 	import Skeleton from '#lib/components/ui/Skeleton.svelte';
-	import Switch from '#lib/components/ui/Switch.svelte';
 	import Toggle from '#lib/components/ui/Toggle.svelte';
 
 	const info = ['M12 3a9 9 0 1 0 0 18a9 9 0 0 0 0-18', 'M12 11v5', 'M12 8h.01'];

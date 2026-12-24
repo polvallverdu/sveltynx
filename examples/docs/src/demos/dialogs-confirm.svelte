@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { confirm } from '@sveltynx/dialogs';
-	import Button from '#lib/components/ui/Button.svelte';
+	import { Button } from '@sveltynx/kit/components';
 
 	let notes = $state(['Milk', 'Bread']);
 

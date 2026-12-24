@@ -134,7 +134,9 @@ export function writeEntry(source: string, server: string): { code: string; fold
 		`[${values.map((value) => value ?? "undefined").join(", ")}]`;
 	return {
 		folders,
-		code: `${lines.join("\n")}
+		// The look of the package's controls comes first, so that the classes of the app win.
+		code: `import "@sveltynx/kit/native/controls.css";
+${lines.join("\n")}
 import { start } from "@sveltynx/kit/native";
 
 start({

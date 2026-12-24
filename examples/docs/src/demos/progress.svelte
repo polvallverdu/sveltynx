@@ -1,5 +1,5 @@
 <script lang="ts">
-	import Progress from '#lib/components/ui/Progress.svelte';
+	import { Progress } from '@sveltynx/kit/components';
 
 	let sent = $state(60);
 </script>

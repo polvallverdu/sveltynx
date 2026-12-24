@@ -1,6 +1,6 @@
 <script lang="ts">
 	import HikeEntry from '#lib/components/HikeEntry.svelte';
-	import Header from '#lib/components/ui/Header.svelte';
+	import { Header } from '@sveltynx/kit/components';
 	import Sign from '#lib/components/Sign.svelte';
 	import Weeks from '#lib/components/Weeks.svelte';
 	import { clock, distance, height, inWords, liveDistance } from '#lib/format.ts';

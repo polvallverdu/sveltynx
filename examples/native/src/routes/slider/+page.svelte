@@ -1,7 +1,6 @@
 <script lang="ts">
-	import { Slider } from '@sveltynx/kit/components';
+	import { Button, Slider } from '@sveltynx/kit/components';
 	import { theme } from 'sveltynx/device';
-	import Button from '#lib/components/ui/Button.svelte';
 	import Checks from '#lib/Checks.svelte';
 	import { equal } from '#lib/checks.ts';
 

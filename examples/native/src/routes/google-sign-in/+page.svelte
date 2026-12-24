@@ -2,7 +2,7 @@
 <script lang="ts">
 	import { GoogleSignin, isErrorWithCode, isSuccessResponse, type SignInSilentlyResponse } from '@sveltynx/google-sign-in';
 	import { device } from 'sveltynx/device';
-	import Button from '#lib/components/ui/Button.svelte';
+	import { Button } from '@sveltynx/kit/components';
 	import Checks from '#lib/Checks.svelte';
 	import { equal, fails } from '#lib/checks.ts';
 

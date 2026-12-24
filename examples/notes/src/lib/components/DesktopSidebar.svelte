@@ -3,7 +3,7 @@
 	import { page } from '$app/state';
 	import * as appKit from '@sveltynx/kit/app-kit';
 	import * as winUI from '@sveltynx/kit/win-ui';
-	import { Button } from '@sveltynx/kit/ui';
+	import { ui } from '@sveltynx/kit/ui';
 	import { theme } from 'sveltynx/device';
 
 	let { signedIn }: { signedIn: boolean } = $props();
@@ -87,7 +87,7 @@
 		</view>
 		{#if signedIn}
 			<view class="mb-3 px-2">
-				<Button label="New Note" variant="outlined" style="width: 100%;" onPress={() => void goto('/notes/new')} />
+				<ui.Button label="New Note" variant="outlined" style="width: 100%;" onPress={() => void goto('/notes/new')} />
 			</view>
 		{/if}
 		<view role="navigation" aria-label="Notes sidebar" class="gap-0.5">

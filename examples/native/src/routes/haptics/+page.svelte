@@ -1,6 +1,6 @@
 <script lang="ts">
 	import * as Haptics from '@sveltynx/haptics';
-	import Button from '#lib/components/ui/Button.svelte';
+	import { Button } from '@sveltynx/kit/components';
 	import Checks from '#lib/Checks.svelte';
 
 	const { ImpactFeedbackStyle: Impact, NotificationFeedbackType: Notice, AndroidHaptics } = Haptics;

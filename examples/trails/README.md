@@ -62,7 +62,7 @@ take it down. A website for many people should also limit how much one visitor c
 | Native questions before something is lost   | `src/routes/hikes/[id]/+page.svelte`                                                 | `@sveltynx/dialogs`                     |
 | The climb with a native slider              | `src/lib/components/Climb.svelte`                                                    | `Shape` and `Slider` of `@sveltynx/kit` |
 | The hills at the bottom of each photo       | `src/lib/components/Ridge.svelte`                                                    | `Shape` of `@sveltynx/kit`              |
-| A native switch                             | `src/lib/components/ui/Switch.svelte`                                                | `bunx sveltynx add switch`              |
+| A native switch                             | `src/routes/record/+page.svelte`                                                     | `Switch` of `@sveltynx/kit`             |
 | Kilometers or miles                         | `src/lib/format.ts`                                                                  | `@sveltynx/localization`                |
 | Colors, light and dark                      | `src/theme.json`, then `bunx sveltynx theme`                                         | `@sveltynx/cli`                         |
 | The app's name, icon and permissions        | `sveltynx.config.js`                                                                 | `@sveltynx/cli`                         |

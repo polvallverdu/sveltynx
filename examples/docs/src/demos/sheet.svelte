@@ -1,5 +1,5 @@
 <script lang="ts">
-	import Button from '#lib/components/ui/Button.svelte';
+	import { Button } from '@sveltynx/kit/components';
 	import Sheet from '#lib/components/ui/Sheet.svelte';
 
 	let open = $state(false);

@@ -1,34 +1,42 @@
 ---
 title: Universal components
-description: One set of components that is SwiftUI on iOS, Material 3 on Android and HTML on the website.
+description: A tree of the system's own views, SwiftUI on iOS and Material 3 on Android, written once.
 ---
 
-`@sveltynx/kit/ui` is one set of components for every platform, after Expo UI: SwiftUI on iOS, Jetpack Compose's Material 3 on Android and HTML on the website. The same props mean the same everywhere.
+`ui` from `@sveltynx/kit/ui` is a set of the system's own views, after Expo UI: SwiftUI on iOS, Jetpack Compose's Material 3 on Android and HTML on the website. You put them in a `ui.Host`, where the system lays them out as one tree. The same props mean the same everywhere.
+
+## Which `Switch`?
+
+For a page, use the one from [`@sveltynx/kit/components`](/components/sveltynx-add/): `<Switch bind:checked label="Wi-Fi" />`. It stands between the views of your page, has the colors of your theme and works in a form. The same goes for `Button`, `Checkbox`, `Slider` and `Text`, and `Header` and `Tabs` are the bars.
+
+`ui` is one layer lower. Use it when a whole part of a screen should be laid out by SwiftUI and Compose, with the system's spacing and the system's colors, or for a view that only it has: `ui.Menu`, `ui.DateTimePicker`, `ui.BottomSheet` and `ui.Collapsible`. Everything in it is under the one name `ui`, as with `swiftUI` and `compose`, so your editor offers the page's `Switch` and `Text` when you type those.
+
+## A tree
 
 ```svelte
 <script>
-	import { BottomSheet, Button, Column, DateTimePicker, Host, Picker, Slider, Text } from '@sveltynx/kit/ui';
+	import { ui } from '@sveltynx/kit/ui';
 	let size = $state('medium');
 	let volume = $state(0.4);
 	let when = $state(Date.now());
 	let sheet = $state(false);
 </script>
 
-<Host>
-	<Column spacing={12}>
-		<Picker
+<ui.Host>
+	<ui.Column spacing={12}>
+		<ui.Picker
 			label="Size"
 			options={[{ value: 'small', label: 'Small' }, { value: 'medium', label: 'Medium' }]}
 			bind:value={size}
 		/>
-		<Slider bind:value={volume} />
-		<DateTimePicker label="When" mode="datetime" bind:value={when} />
-		<Button label="More" onPress={() => (sheet = true)} />
-		<BottomSheet bind:isPresented={sheet}>
-			<Text>What the sheet shows.</Text>
-		</BottomSheet>
-	</Column>
-</Host>
+		<ui.Slider bind:value={volume} />
+		<ui.DateTimePicker label="When" mode="datetime" bind:value={when} />
+		<ui.Button label="More" onPress={() => (sheet = true)} />
+		<ui.BottomSheet bind:isPresented={sheet}>
+			<ui.Text>What the sheet shows.</ui.Text>
+		</ui.BottomSheet>
+	</ui.Column>
+</ui.Host>
 ```
 
 - `Host` starts a tree. Put views that belong together in one, in a `Row` or a `Column` with a `Spacer` between them. A view outside a `Host` makes its own.
@@ -39,7 +47,7 @@ description: One set of components that is SwiftUI on iOS, Material 3 on Android
 - `BottomSheet` shows its children while `isPresented` is true, which binds.
 - `Collapsible` takes a `label` and binds `isExpanded`.
 - `Menu` takes `items` (`{ label, onPress, systemImage, icon, destructive }`) and a `label`, or children that open it.
-- `NavigationBar` is the system's bar on iOS, Material's top app bar on Android and a header on the website. `transparent` lets it float over a map or a photo. [`Header`](/components/header/) is this bar in your theme's colors, and what a new app uses.
+- `NavigationBar` is the system's bar on iOS, Material's top app bar on Android and a header on the website. `transparent` lets it float over a map or a photo. [`Header`](/components/header/) is this bar in your theme's colors, and what a page uses.
 - `TabBar` takes `items` (`{ href, label, systemImage, iconPath }`), the `active` one and `onSelect`. It is the system's tab bar on iOS and Material's navigation bar on Android.
 
 ## Liquid Glass on Android
@@ -47,7 +55,7 @@ description: One set of components that is SwiftUI on iOS, Material 3 on Android
 By default Android gets Material 3. Set `controls.style` to `glass` and the same components are drawn after iOS in place of it:
 
 ```js
-import { controls } from '@sveltynx/kit/ui';
+import { controls } from '@sveltynx/kit/components';
 
 controls.style = 'glass';
 controls.background = '#f8f9ff'; // the color of your page, which the bars fade into
@@ -78,6 +86,6 @@ The glass blurs what is behind it on Android 12 and later. Before that it is a t
 </ScrollView>
 ```
 
-They lay out with CSS, as the elements do. `Row` and `Column` from `@sveltynx/kit/ui` are something else: SwiftUI and Compose lay those out, and only their own views go inside them.
+They lay out with CSS, as the elements do. `ui.Row` and `ui.Column` are something else: SwiftUI and Compose lay those out, and only their own views go inside them.
 
 When a component of this set is not enough, use the platform's own: [SwiftUI](/components/swift-ui/) and [Jetpack Compose](/components/jetpack-compose/).

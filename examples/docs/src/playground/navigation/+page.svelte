@@ -1,5 +1,5 @@
 <script lang="ts">
-	import Header from '#lib/components/ui/Header.svelte';
+	import { Header } from '@sveltynx/kit/components';
 
 	const places = ['Lisbon', 'Oslo', 'Kyoto', 'Quito', 'Hobart', 'Dakar', 'Tromsø', 'Cusco', 'Riga'];
 	let visits = $state(0);

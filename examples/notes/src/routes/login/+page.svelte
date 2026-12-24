@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { enhance, type SubmitFunction } from '$app/forms';
 	import { device } from 'sveltynx/device';
-	import Button from '#lib/components/ui/Button.svelte';
+	import { Button } from '@sveltynx/kit/components';
 	import Input from '#lib/components/ui/Input.svelte';
 	import logo from '#lib/assets/logo.png';
 	import type { PageProps } from './$types';

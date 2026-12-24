@@ -2,7 +2,7 @@
 	import { File, Paths } from '@sveltynx/file-system';
 	import * as Sharing from '@sveltynx/sharing';
 	import Checks from '#lib/Checks.svelte';
-	import Button from '#lib/components/ui/Button.svelte';
+	import { Button } from '@sveltynx/kit/components';
 	import { equal, fails } from '#lib/checks.ts';
 
 	let said = $state('Nothing shared yet');

@@ -27,12 +27,15 @@ export interface TabHostProps<Item extends TabItem> {
 	children: Snippet;
 }
 
+/** A tap on the phone, and a click on the website. */
+export type TapEvent = Event & { currentTarget: EventTarget & HTMLElement };
+
 /** Svelte calls a component. The editor reads a component with a type parameter as a class. */
 type GenericComponent = (...args: Parameters<Component>) => ReturnType<Component>;
 
 /**
  * What is under the tabs, without a look: it keeps the screens of each tab on the phone and finds the
- * active tab on the website. Copy `Tabs` with `sveltynx add tabs` to get a bar.
+ * active tab on the website. `Tabs` is this with a bar.
  *
  * `--tab-bar-height` is the bar's height on the website, `65px` at first.
  */
@@ -145,13 +148,203 @@ export interface BlurProps {
  */
 export declare const Blur: Component<BlurProps>;
 
-/**
- * Whether the copied-in components use the platform's own controls where it has them: Material's on
- * Android and SwiftUI's on iOS. Set `controls.native = false` once, in the outermost layout,
- * for an app that draws all of them. A component's own `native` prop wins.
- */
+/** How the controls look. Set it once, in the outermost layout, before the first page. */
 export declare const controls: {
+	/**
+	 * Whether `Button`, `Switch`, `Header` and the others are the platform's own: Material's on Android
+	 * and SwiftUI's on iOS. `false` draws all of them as on the website. A component's own `native`
+	 * prop wins.
+	 */
 	native: boolean;
+	/**
+	 * How Android looks. `native` is Material 3. `glass` is after iOS: translucent surfaces that blur the
+	 * page behind them, a centered title, round buttons that grow under the finger, menus that grow out
+	 * of their button and a tab bar that floats. It changes `Header`, and `Button`, `NavigationBar`,
+	 * `Menu` and `TabBar` of `@sveltynx/kit/ui`. iOS and the website keep their own look.
+	 */
+	style: "native" | "glass";
+	/** For glass: the color of the page as `#rrggbb`, which the bars fade into. Without it, white or black. */
+	background?: string;
+	/** For glass: the color of what is chosen or prominent, as `#rrggbb`. Without it, iOS's blue. */
+	accent?: string;
+};
+
+/*
+ * The controls. On the phone they are the platform's own, and on the website they are drawn with CSS.
+ * Everywhere they have the colors of the app's `src/theme.json`, light and dark.
+ */
+
+interface ControlProps {
+	/** `false` draws it as on the website, also where the platform has its own. */
+	native?: boolean;
+	/** Added to its classes. */
+	class?: string;
+}
+
+export interface ButtonProps
+	extends ControlProps,
+		Pick<HTMLAttributes<HTMLElement>, "id" | "role"> {
+	/** The text. An icon alone needs an `aria-label`. */
+	children?: Snippet;
+	ontap?: ((event: TapEvent) => unknown) | null | undefined;
+	/**
+	 * Comes before the text. The platform's button cannot show it, so the button is then drawn, except on
+	 * iOS with a `systemImage`.
+	 */
+	icon?: Snippet;
+	/** SF Symbol for the iOS button, in the place of `icon`. */
+	systemImage?: string;
+	/** Android has no button of glass, so `glass` is drawn there. */
+	variant?: "default" | "secondary" | "destructive" | "outline" | "ghost" | "glass";
+	size?: "default" | "sm" | "lg" | "icon";
+	/** `submit` sends the form it is in. It is drawn, as the platform's button cannot do that. */
+	type?: "button" | "submit";
+	/** Makes it a link, which is drawn. */
+	href?: string;
+	disabled?: boolean;
+	"aria-label"?: string;
+}
+
+/** A button or a link: SwiftUI's on iOS and Material's on Android. */
+export declare const Button: Component<ButtonProps>;
+
+export interface CheckedProps extends ControlProps {
+	/** Use `bind:checked`. */
+	checked?: boolean;
+	/** The text next to it, which a screen reader says too. */
+	label?: string;
+	/** Its name in a form, which gets `on` when it is checked. */
+	name?: string;
+	disabled?: boolean;
+	/** The user changed it. */
+	onchange?: (checked: boolean) => void;
+}
+
+/** An on and off switch: `<Switch bind:checked label="Wi-Fi" />`. */
+export declare const Switch: Component<CheckedProps, object, "checked">;
+
+/** A box that is checked or not. */
+export declare const Checkbox: Component<CheckedProps, object, "checked">;
+
+export interface HeaderItem {
+	/** What it says, or what a screen reader says when it shows an icon. */
+	label: string;
+	/** Lines on a 24 by 24 grid, as `Icon` takes them. iOS draws them if there is no `systemImage`. */
+	icon?: string | string[];
+	/** An SF Symbol, for iOS. */
+	systemImage?: string;
+	/** The page that it opens, in place of `onPress`. */
+	href?: string;
+	onPress?: () => void;
+	/** Opens a menu of these in place of `onPress`. */
+	menu?: readonly Omit<HeaderItem, "href">[];
+	disabled?: boolean;
+	destructive?: boolean;
+}
+
+export interface HeaderProps extends ControlProps {
+	title: string;
+	/** Shows an arrow that leads back. This is where it goes if no screen is under this one. */
+	back?: string;
+	/** Buttons at the end. */
+	items?: readonly HeaderItem[];
+	/** Buttons before the title, such as one that opens the menu. */
+	leadingItems?: readonly HeaderItem[];
+	/** A larger title, on a line of its own. */
+	large?: boolean;
+	/** The bar floats over a map or a photo and takes no room. Only its buttons show. */
+	transparent?: boolean;
+	/** The color of the buttons, on iOS. */
+	tint?: string;
+	/** Comes before the title. The system's bar takes only buttons, so with this the bar is drawn. */
+	start?: Snippet;
+	/** Comes at the end. As with `start`, the bar is then drawn. */
+	actions?: Snippet;
+}
+
+/**
+ * The top of a screen: UIKit's navigation bar on iOS and Material's top app bar on Android.
+ *
+ * `--header-title-font`, `--header-title-size` and `--header-title-weight` change the title where the
+ * bar is drawn: on the website, and with `start`, `actions` or `native={false}`.
+ */
+export declare const Header: Component<HeaderProps>;
+
+export interface ProgressProps extends ControlProps {
+	/** From 0 to 100. Leave it out when you do not know how far it is, and it moves by itself. */
+	value?: number;
+	/** What a screen reader says. */
+	"aria-label"?: string;
+}
+
+/** A bar that fills up. */
+export declare const Progress: Component<ProgressProps>;
+
+export interface SpinnerProps extends ControlProps {
+	size?: "sm" | "default" | "lg";
+	/** What a screen reader says. */
+	"aria-label"?: string;
+}
+
+/** Shows that something is loading. */
+export declare const Spinner: Component<SpinnerProps>;
+
+export interface Choice<Value extends string> {
+	value: Value;
+	label: string;
+}
+
+export interface SegmentsProps<Value extends string> extends ControlProps {
+	items: readonly Choice<Value>[];
+	/** Use `bind:value`. */
+	value?: Value;
+	/** The user chose another. */
+	onchange?: (value: Value) => void;
+}
+
+/** A few choices side by side, such as the parts of a page. */
+export declare const Segments: GenericComponent & {
+	new <Value extends string>(
+		options: ComponentConstructorOptions<SegmentsProps<Value>>,
+	): SvelteComponent<SegmentsProps<Value>>;
+};
+
+export interface SelectProps<Value extends string> extends SegmentsProps<Value> {
+	label?: string;
+	/** What it shows until something is chosen. */
+	placeholder?: string;
+	/** Its name in a form. */
+	name?: string;
+	disabled?: boolean;
+}
+
+/** A choice from a list: the system's menu on the phone, and a sheet on the website. */
+export declare const Select: GenericComponent & {
+	new <Value extends string>(
+		options: ComponentConstructorOptions<SelectProps<Value>>,
+	): SvelteComponent<SelectProps<Value>>;
+};
+
+export interface TabsItem extends TabItem {
+	/** An SF Symbol, for iOS. */
+	systemImage?: string;
+	/** Lines on a 24 by 24 grid for the system's bars, if the item's `icon` is not that already. */
+	iconPath?: string | readonly string[];
+}
+
+export interface TabsProps<Item extends TabsItem> extends ControlProps {
+	/** The tabs. An item can have more fields, for `icon` to use. */
+	items: readonly Item[];
+	children: Snippet;
+	/** Draws a tab's icon where the bar is drawn. The system's bars take lines: an `icon` or `iconPath` of the item. */
+	icon?: Snippet<[item: Item, active: boolean]>;
+}
+
+/** The tabs at the bottom of the app. Put it in the outermost layout, around its children. */
+export declare const Tabs: GenericComponent & {
+	new <Item extends TabsItem>(
+		options: ComponentConstructorOptions<TabsProps<Item>>,
+	): SvelteComponent<TabsProps<Item>>;
 };
 
 export interface SliderProps {

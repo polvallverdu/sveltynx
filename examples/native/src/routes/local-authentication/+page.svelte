@@ -2,7 +2,7 @@
 	import * as LocalAuthentication from '@sveltynx/local-authentication';
 	import { device } from 'sveltynx/device';
 	import Checks from '#lib/Checks.svelte';
-	import Button from '#lib/components/ui/Button.svelte';
+	import { Button } from '@sveltynx/kit/components';
 	import { equal, fails } from '#lib/checks.ts';
 
 	const { SecurityLevel } = LocalAuthentication;

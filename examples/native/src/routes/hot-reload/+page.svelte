@@ -4,7 +4,7 @@
 -->
 <script lang="ts">
 	import Checks from '#lib/Checks.svelte';
-	import Button from '#lib/components/ui/Button.svelte';
+	import { Button } from '@sveltynx/kit/components';
 	import { equal } from '#lib/checks.ts';
 	import Label from './Label.svelte';
 	import { loadedAt } from './state.ts';

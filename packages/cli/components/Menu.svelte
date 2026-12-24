@@ -2,7 +2,7 @@
 <script lang="ts">
 	import { dismiss, type MenuItem, showMenu } from '@sveltynx/dialogs';
 	import { type ComponentProps, onDestroy } from 'svelte';
-	import Button from './Button.svelte';
+	import { Button } from '@sveltynx/kit/components';
 
 	interface Item extends MenuItem {
 		onselect?: () => void;

@@ -2,7 +2,7 @@
 	import * as DevClient from '@sveltynx/dev-client';
 	import { device } from 'sveltynx/device';
 	import Checks from '#lib/Checks.svelte';
-	import Button from '#lib/components/ui/Button.svelte';
+	import { Button } from '@sveltynx/kit/components';
 	import { equal, fails, later } from '#lib/checks.ts';
 
 	let said = $state(0);

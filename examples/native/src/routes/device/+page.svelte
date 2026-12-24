@@ -1,7 +1,7 @@
 <script lang="ts">
 	import * as Device from '@sveltynx/device';
 	import { device, openSettings } from 'sveltynx/device';
-	import Button from '#lib/components/ui/Button.svelte';
+	import { Button } from '@sveltynx/kit/components';
 	import Checks from '#lib/Checks.svelte';
 	import { equal, fails } from '#lib/checks.ts';
 

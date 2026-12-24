@@ -3,15 +3,14 @@ title: Segments
 description: A few choices side by side, such as the parts of a page.
 ---
 
-import { Aside } from '@astrojs/starlight/components';
 import Demo from '../../../components/Demo.astro';
 
-A few choices side by side, such as the parts of a page. On the phone they are the system's own: the segmented control on iOS and Material's segmented buttons on Android, in the colors of `src/theme.json`. The website has the ones drawn with CSS.
+A few choices side by side, such as the parts of a page. On the phone they are the system's own: the segmented control on iOS and Material's segmented buttons on Android. The website has the ones drawn with CSS.
 
-Copy it into your app with `bunx sveltynx add Segments`. It is yours from then on. See [`sveltynx add`](/components/sveltynx-add/).
+It is in the package, so there is nothing to copy, and it takes the colors of [`src/theme.json`](/guides/theming/) by itself.
 
 ```ts
-import Segments from '#lib/components/ui/Segments.svelte';
+import { Segments } from '@sveltynx/kit/components';
 ```
 
 ## Example

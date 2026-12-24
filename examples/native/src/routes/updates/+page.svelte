@@ -1,7 +1,7 @@
 <script lang="ts">
 	import * as Updates from '@sveltynx/updates';
 	import Checks from '#lib/Checks.svelte';
-	import Button from '#lib/components/ui/Button.svelte';
+	import { Button } from '@sveltynx/kit/components';
 	import { equal } from '#lib/checks.ts';
 
 	const about = {

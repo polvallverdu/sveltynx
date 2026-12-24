@@ -3,15 +3,14 @@ title: Progress
 description: A bar that fills up, or moves while you do not know how far it is.
 ---
 
-import { Aside } from '@astrojs/starlight/components';
 import Demo from '../../../components/Demo.astro';
 
-A bar that fills up. Without a `value` it moves by itself.
+A bar that fills up: SwiftUI's on iOS and Material's on Android. Without a `value` it moves by itself.
 
-Copy it into your app with `bunx sveltynx add Progress`. It is yours from then on. See [`sveltynx add`](/components/sveltynx-add/).
+It is in the package, so there is nothing to copy, and it takes the colors of [`src/theme.json`](/guides/theming/) by itself.
 
 ```ts
-import Progress from '#lib/components/ui/Progress.svelte';
+import { Progress } from '@sveltynx/kit/components';
 ```
 
 ## Example
@@ -24,11 +23,11 @@ import Progress from '#lib/components/ui/Progress.svelte';
 | ---- | ---- | ------- | ------------ |
 | `value` | `number` |  | From 0 to 100. A number outside that is cut to it. Leave it out and the bar moves |
 | `aria-label` | `string` | `"Progress"` | What a screen reader says |
-| `native` | `boolean` | `controls.native` | `false` draws it here on Android too, instead of Material's own. See [Theming](/guides/theming/#native-controls) |
+| `native` | `boolean` | `controls.native` | `false` draws it with CSS on the phone too. See [Theming](/guides/theming/#native-controls) |
 | `class` | `string` | `""` | Added to its classes |
 
 ## Good to know
 
-- The bar is 8 pixels high. Change it with `class`, such as `h-1`.
+- The bar of the website is 8 pixels high. Change it with `class`, such as `h-1`.
 - A screen reader hears a `progressbar` and, with a `value`, such as "60%".
 - The bar jumps to a new `value`. It does not slide.

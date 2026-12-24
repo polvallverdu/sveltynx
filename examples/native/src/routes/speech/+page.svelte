@@ -2,7 +2,7 @@
 	import * as Speech from '@sveltynx/speech';
 	import { device } from 'sveltynx/device';
 	import Checks from '#lib/Checks.svelte';
-	import Button from '#lib/components/ui/Button.svelte';
+	import { Button } from '@sveltynx/kit/components';
 	import { equal, fails, later, waitFor } from '#lib/checks.ts';
 
 	let said = $state('');

@@ -1,5 +1,5 @@
 <script lang="ts">
-	import Header from '#lib/components/ui/Header.svelte';
+	import { Header } from '@sveltynx/kit/components';
 	import NoteForm from '#lib/NoteForm.svelte';
 	import type { PageProps } from './$types';
 

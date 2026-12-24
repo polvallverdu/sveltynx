@@ -212,6 +212,9 @@ export function sveltynx({ routes, tasks, devManifest }: Options = {}): RsbuildP
 					}
 					chain.resolve.alias.set("$app/env/public$", publicEnv);
 				}
+				// The colors of the app, for the controls of `@sveltynx/kit/components`.
+				const theme = path.join(source, "theme.json");
+				if (fs.existsSync(theme)) chain.resolve.alias.set("@sveltynx/kit/theme$", theme);
 
 				// The main thread's engine reads ES2019, so packages have to be compiled too. Rspeedy does
 				// that only for the app's own files.

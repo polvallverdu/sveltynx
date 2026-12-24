@@ -1,6 +1,5 @@
 <script lang="ts">
-	import { BackHandler } from '@sveltynx/kit/components';
-	import Button from '#lib/components/ui/Button.svelte';
+	import { BackHandler, Button } from '@sveltynx/kit/components';
 
 	let editing = $state(true);
 </script>

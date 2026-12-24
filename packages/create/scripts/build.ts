@@ -5,7 +5,7 @@ import path from "node:path";
 const here = path.resolve(import.meta.dir, "..");
 const root = path.resolve(here, "../..");
 const target = path.join(here, "dist/template");
-const COMPONENTS = ["Button", "Card", "Header", "Segments", "Tabs"];
+const COMPONENTS = ["Card"];
 
 const read = (file: string) => JSON.parse(fs.readFileSync(path.join(root, file), "utf8"));
 const { catalog } = read("package.json").workspaces as { catalog: Record<string, string> };

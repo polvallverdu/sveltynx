@@ -3,7 +3,7 @@
 	import * as QuickActions from '@sveltynx/quick-actions';
 	import { device } from 'sveltynx/device';
 	import { equal, fails } from '#lib/checks.ts';
-	import Button from '#lib/components/ui/Button.svelte';
+	import { Button } from '@sveltynx/kit/components';
 	import Checks from '#lib/Checks.svelte';
 
 	const isIos = device.platform === 'ios';

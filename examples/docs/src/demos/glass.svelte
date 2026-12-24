@@ -1,5 +1,5 @@
 <script lang="ts">
-	import Button from '#lib/components/ui/Button.svelte';
+	import { Button } from '@sveltynx/kit/components';
 	import Glass from '#lib/components/ui/Glass.svelte';
 
 	const colors = ['#ef4444', '#f59e0b', '#22c55e', '#3b82f6', '#a855f7', '#ec4899'];

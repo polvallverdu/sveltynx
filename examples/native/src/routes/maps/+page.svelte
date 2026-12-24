@@ -7,7 +7,7 @@
 		type Marker,
 		getPermissionsAsync
 	} from '@sveltynx/maps';
-	import Button from '#lib/components/ui/Button.svelte';
+	import { Button } from '@sveltynx/kit/components';
 	import Checks from '#lib/Checks.svelte';
 	import { equal, reportCheck, waitFor } from '#lib/checks.ts';
 

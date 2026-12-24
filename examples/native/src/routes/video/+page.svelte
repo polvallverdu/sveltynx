@@ -10,7 +10,7 @@
 	} from '@sveltynx/video';
 	import { device } from 'sveltynx/device';
 	import { equal, fails } from '#lib/checks.ts';
-	import Button from '#lib/components/ui/Button.svelte';
+	import { Button } from '@sveltynx/kit/components';
 	import Checks from '#lib/Checks.svelte';
 
 	// scripts/make-film.sh makes the film: each second has its colour and number, second 5 is cyan.

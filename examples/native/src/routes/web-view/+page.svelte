@@ -2,7 +2,7 @@
 	import { page } from '$app/state';
 	import { WebView, type WebViewProps } from '@sveltynx/web-view';
 	import { device } from 'sveltynx/device';
-	import Button from '#lib/components/ui/Button.svelte';
+	import { Button } from '@sveltynx/kit/components';
 	import Checks from '#lib/Checks.svelte';
 	import { equal, later, reportCheck, waitFor } from '#lib/checks.ts';
 

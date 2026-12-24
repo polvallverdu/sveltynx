@@ -1,8 +1,7 @@
 <script lang="ts">
 	import { theme } from 'sveltynx/device';
 	import Card from '#lib/components/ui/Card.svelte';
-	import Header from '#lib/components/ui/Header.svelte';
-	import Segments from '#lib/components/ui/Segments.svelte';
+	import { Header, Segments } from '@sveltynx/kit/components';
 
 	const looks = [
 		{ value: 'system', label: 'System' },

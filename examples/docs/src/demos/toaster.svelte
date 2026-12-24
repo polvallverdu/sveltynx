@@ -1,5 +1,5 @@
 <script lang="ts">
-	import Button from '#lib/components/ui/Button.svelte';
+	import { Button } from '@sveltynx/kit/components';
 	import { toast } from '#lib/components/ui/Toaster.svelte';
 </script>
 

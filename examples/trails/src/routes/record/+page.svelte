@@ -2,11 +2,9 @@
 	import { alert } from '@sveltynx/dialogs';
 	import { activateKeepAwakeAsync, deactivateKeepAwake } from '@sveltynx/keep-awake';
 	import { requestForegroundPermissionsAsync } from '@sveltynx/location';
-	import Header from '#lib/components/ui/Header.svelte';
 	import Sign from '#lib/components/Sign.svelte';
 	import StatusBar from '#lib/components/StatusBar.svelte';
 	import Stat from '#lib/components/Stat.svelte';
-	import Switch from '#lib/components/ui/Switch.svelte';
 	import { finish } from '#lib/finish.ts';
 	import { clock, height, liveDistance, pace } from '#lib/format.ts';
 	import RouteMap from '#lib/map/RouteMap.svelte';
@@ -14,7 +12,7 @@
 	import { camera, microphone } from '#lib/icons.ts';
 	import { mayUse } from '#lib/permission.ts';
 	import { voice } from '#lib/voice.svelte.ts';
-	import { Icon } from '@sveltynx/kit/components';
+	import { Header, Icon, Switch } from '@sveltynx/kit/components';
 	import { device } from 'sveltynx/device';
 	import type { PageProps } from './$types';
 

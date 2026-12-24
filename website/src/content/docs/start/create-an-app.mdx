@@ -70,8 +70,8 @@ Without `--id` the id is `com.example.` and the folder's name in lowercase lette
 </FileTree>
 
 - `src/routes` is SvelteKit's. On the phone each page is a native screen.
-- `src/lib/components/ui` holds the five components a new app starts with. `bunx sveltynx add` lists the rest. See [`sveltynx add`](/components/sveltynx-add/).
-- `package.json` has an import called `#lib`, so `#lib/components/ui/Button.svelte` is `src/lib/components/ui/Button.svelte`. It works for the phone and the website.
+- `src/lib/components/ui` is for the components you copy. It has `Card`, and `bunx sveltynx add` lists the rest. Buttons, switches and bars come from `@sveltynx/kit/components`. See [Where components come from](/components/sveltynx-add/).
+- `package.json` has an import called `#lib`, so `#lib/components/ui/Card.svelte` is `src/lib/components/ui/Card.svelte`. It works for the phone and the website.
 - The Xcode project in `ios/` is yours to change too. Its name, icon, colors and id come from `sveltynx.config.js`, through files that `sveltynx ios` writes to `.sveltynx/ios`.
 - The Android project in `android/` is yours to change. The name, icon and colors it uses come from `sveltynx.config.js`. See [Configuration](/reference/config/).
 

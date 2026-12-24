@@ -1,6 +1,5 @@
 <script lang="ts">
-	import { List } from '@sveltynx/kit/components';
-	import Header from '#lib/components/ui/Header.svelte';
+	import { Header, List } from '@sveltynx/kit/components';
 
 	interface Item {
 		id: number;

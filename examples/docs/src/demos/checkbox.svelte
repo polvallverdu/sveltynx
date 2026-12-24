@@ -1,5 +1,5 @@
 <script lang="ts">
-	import Checkbox from '#lib/components/ui/Checkbox.svelte';
+	import { Checkbox } from '@sveltynx/kit/components';
 
 	let agreed = $state(true);
 	let news = $state(false);

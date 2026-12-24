@@ -8,7 +8,7 @@ import { Aside } from '@astrojs/starlight/components';
 A form is SvelteKit's: a `<form method="POST">`, an action on the server, and `use:enhance` so the page does not reload. The phone has only text fields of its own, so a checkbox, a switch and a select come from components that you copy into your app.
 
 ```sh
-bunx sveltynx add Input Textarea Switch Select Toaster
+bunx sveltynx add Input Textarea Toaster
 ```
 
 ## A whole form
@@ -35,11 +35,8 @@ export const actions = {
 ```svelte title="src/routes/feedback/+page.svelte"
 <script lang="ts">
 	import { enhance, type SubmitFunction } from '$app/forms';
-	import Button from '#lib/components/ui/Button.svelte';
-	import Header from '#lib/components/ui/Header.svelte';
+	import { Button, Header, Select, Switch } from '@sveltynx/kit/components';
 	import Input from '#lib/components/ui/Input.svelte';
-	import Select from '#lib/components/ui/Select.svelte';
-	import Switch from '#lib/components/ui/Switch.svelte';
 	import Textarea from '#lib/components/ui/Textarea.svelte';
 	import { toast } from '#lib/components/ui/Toaster.svelte';
 	import type { PageProps } from './$types';

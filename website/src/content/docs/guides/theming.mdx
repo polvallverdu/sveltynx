@@ -5,7 +5,7 @@ description: One file for the colors and the radius, that the components and Tai
 
 import { Aside } from '@astrojs/starlight/components';
 
-An app has one theme: `src/theme.json`. It lists each color for light and for dark, and one radius. `sveltynx theme` writes it into `src/app.css` as CSS variables, and `tailwind.config.js` makes a class for each name. The components use those classes and pass theme colors to native controls.
+An app has one theme: `src/theme.json`. It lists each color for light and for dark, and one radius. `sveltynx theme` writes it into `src/app.css` as CSS variables, and `tailwind.config.js` makes a class for each name. The components you copy use those classes. The controls of `@sveltynx/kit/components` get the colors from the build, which reads the same file.
 
 ```json title="src/theme.json"
 {
@@ -106,7 +106,9 @@ Buttons and fields are `rounded-lg`, cards are `rounded-xl`, and dialogs and she
 
 ## Native controls
 
-On Android, `Header`, `Button`, `Switch`, `Checkbox`, `Segments`, `Select`, `Tabs`, `Progress` and `Spinner` use Material 3's own, from [Jetpack Compose](/components/jetpack-compose/). On iOS, they use [SwiftUI controls](/components/swift-ui/), and `Header` and `Tabs` are UIKit's bars. These controls take colors from `src/theme.json` and switch with light and dark. The website draws the cross-platform versions.
+The controls of `@sveltynx/kit/components` are the phone's own. You write no color for them: `<Switch bind:checked label="Wi-Fi" />` is all of it.
+
+On Android, `Header`, `Button`, `Switch`, `Checkbox`, `Segments`, `Select`, `Tabs`, `Progress` and `Spinner` use Material 3's own, from [Jetpack Compose](/components/jetpack-compose/). On iOS, they use [SwiftUI controls](/components/swift-ui/), and `Header` and `Tabs` are UIKit's bars. They take their colors from `src/theme.json` and switch with light and dark. The website draws them with CSS and the variables in `src/app.css`.
 
 | Component | On Android | On iOS |
 | --------- | ---------- | ------ |
@@ -120,7 +122,7 @@ On Android, `Header`, `Button`, `Switch`, `Checkbox`, `Segments`, `Select`, `Tab
 | `Progress` | LinearProgressIndicator | Linear ProgressView |
 | `Spinner` | CircularProgressIndicator | Circular ProgressView |
 
-Links and submit buttons use the cross-platform button. Android also uses it for the glass variant.
+A button that is a link or sends a form is drawn with CSS on the phone too. So is the glass variant on Android.
 
 To draw one yourself, give it `native={false}`. To draw all of them, as an app with its own look would, set it once in the outermost layout:
 

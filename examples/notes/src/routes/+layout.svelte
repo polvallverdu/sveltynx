@@ -1,11 +1,10 @@
 <script lang="ts">
 	import '../app.css';
 	import { page } from '$app/state';
-	import { Icon } from '@sveltynx/kit/components';
+	import { Icon, Tabs } from '@sveltynx/kit/components';
 	import { device } from 'sveltynx/device';
 	import DesktopSidebar from '#lib/components/DesktopSidebar.svelte';
 	import Drawer from '#lib/components/ui/Drawer.svelte';
-	import Tabs from '#lib/components/ui/Tabs.svelte';
 	import Toaster from '#lib/components/ui/Toaster.svelte';
 	import { notes, plus, search, settings } from '#lib/icons.ts';
 	import type { LayoutProps } from './$types';

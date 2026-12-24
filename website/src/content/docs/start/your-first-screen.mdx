@@ -8,7 +8,7 @@ import { Aside, Steps } from '@astrojs/starlight/components';
 You will build a reading list in an app made with `create-sveltynx`. The home screen lists books. A form adds one. A tap on a book opens a screen of its own.
 
 <Aside type="caution">
-`bun create sveltynx` works only after the first release. Everything below is checked against the template in the repository. A new app has the components `Button`, `Card`, `Header`, `Segments` and `Tabs`. Other components come from `sveltynx add`.
+`bun create sveltynx` works only after the first release. Everything below is checked against the template in the repository. `Button`, `Header`, `Tabs` and the other controls come from `@sveltynx/kit/components`. A new app also has a copy of `Card`, and `sveltynx add` copies more.
 </Aside>
 
 <Steps>
@@ -53,7 +53,7 @@ You will build a reading list in an app made with `create-sveltynx`. The home sc
 
    ```svelte title="src/routes/+page.svelte" stage="1"
    <script lang="ts">
-   	import Header from '#lib/components/ui/Header.svelte';
+   	import { Header } from '@sveltynx/kit/components';
    	import type { PageProps } from './$types';
 
    	let { data }: PageProps = $props();
@@ -109,8 +109,7 @@ You will build a reading list in an app made with `create-sveltynx`. The home sc
    ```svelte title="src/routes/+page.svelte" stage="2" ins={2-3,5,8-10,12-18,24-28}
    <script lang="ts">
    	import { enhance, type SubmitFunction } from '$app/forms';
-   	import Button from '#lib/components/ui/Button.svelte';
-   	import Header from '#lib/components/ui/Header.svelte';
+   	import { Button, Header } from '@sveltynx/kit/components';
    	import Input from '#lib/components/ui/Input.svelte';
    	import type { PageProps } from './$types';
 
@@ -152,8 +151,7 @@ You will build a reading list in an app made with `create-sveltynx`. The home sc
    ```svelte title="src/routes/+page.svelte" stage="3" ins={30,33}
    <script lang="ts">
    	import { enhance, type SubmitFunction } from '$app/forms';
-   	import Button from '#lib/components/ui/Button.svelte';
-   	import Header from '#lib/components/ui/Header.svelte';
+   	import { Button, Header } from '@sveltynx/kit/components';
    	import Input from '#lib/components/ui/Input.svelte';
    	import type { PageProps } from './$types';
 
@@ -206,7 +204,7 @@ You will build a reading list in an app made with `create-sveltynx`. The home sc
 
    ```svelte title="src/routes/books/[id]/+page.svelte" stage="3"
    <script lang="ts">
-   	import Header from '#lib/components/ui/Header.svelte';
+   	import { Header } from '@sveltynx/kit/components';
    	import type { PageProps } from './$types';
 
    	let { data }: PageProps = $props();

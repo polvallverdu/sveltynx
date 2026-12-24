@@ -1,7 +1,7 @@
 <script lang="ts">
 	import * as SecureStore from '@sveltynx/secure-store';
 	import Checks from '#lib/Checks.svelte';
-	import Button from '#lib/components/ui/Button.svelte';
+	import { Button } from '@sveltynx/kit/components';
 	import { equal, fails } from '#lib/checks.ts';
 
 	const locked = { requireAuthentication: true, authenticationPrompt: 'Open the safe' };

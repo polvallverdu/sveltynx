@@ -3,7 +3,7 @@
 	import * as ScreenOrientation from '@sveltynx/screen-orientation';
 	import { device } from 'sveltynx/device';
 	import Checks from '#lib/Checks.svelte';
-	import Button from '#lib/components/ui/Button.svelte';
+	import { Button } from '@sveltynx/kit/components';
 	import { equal, fails, waitFor } from '#lib/checks.ts';
 
 	const { Orientation, OrientationLock } = ScreenOrientation;

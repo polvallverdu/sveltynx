@@ -104,14 +104,21 @@ export function sveltynx() {
 		config({ root: own = process.cwd() }: { root?: string }) {
 			root = path.resolve(own);
 			const { ours, users } = modules(root);
+			const theme = path.join(root, "src/theme.json");
 			const config = {
 				// As in the phone's build, a package made for `expo-sqlite` gets `@sveltynx/sqlite`. It comes
 				// from the app, as that package does not have it.
 				resolve: {
-					alias: ours.map((name) => ({
-						find: new RegExp(`^expo-${name}(?=/|$)`),
-						replacement: `@sveltynx/${name}`,
-					})),
+					alias: [
+						...ours.map((name) => ({
+							find: new RegExp(`^expo-${name}(?=/|$)`),
+							replacement: `@sveltynx/${name}`,
+						})),
+						// The colors of the app, for the package's controls.
+						...(fs.existsSync(theme)
+							? [{ find: /^@sveltynx\/kit\/theme$/, replacement: theme }]
+							: []),
+					],
 					dedupe: ours.map((name) => `@sveltynx/${name}`),
 				},
 				// Vite has to read the kit to find the elements' stylesheet when it renders on the server, and

@@ -2,8 +2,7 @@
 <script lang="ts">
 	import { invalidateAll } from '$app/navigation';
 	import * as AuthSession from '@sveltynx/auth-session';
-	import Button from '#lib/components/ui/Button.svelte';
-	import Header from '#lib/components/ui/Header.svelte';
+	import { Button, Header } from '@sveltynx/kit/components';
 	import { ISSUER } from '#lib/login.ts';
 
 	let { data } = $props();

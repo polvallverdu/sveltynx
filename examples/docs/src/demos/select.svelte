@@ -1,5 +1,5 @@
 <script lang="ts">
-	import Select from '#lib/components/ui/Select.svelte';
+	import { Select } from '@sveltynx/kit/components';
 
 	const topics = [
 		{ value: 'bug', label: 'A bug' },

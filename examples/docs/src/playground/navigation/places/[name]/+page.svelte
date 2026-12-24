@@ -1,8 +1,7 @@
 <script lang="ts">
 	import { goto } from '$app/navigation';
 	import { page } from '$app/state';
-	import Button from '#lib/components/ui/Button.svelte';
-	import Header from '#lib/components/ui/Header.svelte';
+	import { Button, Header } from '@sveltynx/kit/components';
 
 	let liked = $state(false);
 </script>

@@ -2,10 +2,8 @@
 	import { enhance } from '$app/forms';
 	import { page } from '$app/state';
 	import { theme } from 'sveltynx/device';
-	import Button from '#lib/components/ui/Button.svelte';
+	import { Button, Header, Segments } from '@sveltynx/kit/components';
 	import Card from '#lib/components/ui/Card.svelte';
-	import Header from '#lib/components/ui/Header.svelte';
-	import Segments from '#lib/components/ui/Segments.svelte';
 	import { toast } from '#lib/components/ui/Toaster.svelte';
 
 	const looks = [

@@ -1,10 +1,6 @@
 <!-- Fields where the keyboard matters: over a list, down a form, by the system's choices, in a sheet, at the end of a chat. -->
 <script lang="ts">
-	import { List } from '@sveltynx/kit/components';
-	import Button from '#lib/components/ui/Button.svelte';
-	import Header from '#lib/components/ui/Header.svelte';
-	import Segments from '#lib/components/ui/Segments.svelte';
-	import Select from '#lib/components/ui/Select.svelte';
+	import { Button, Header, List, Segments, Select } from '@sveltynx/kit/components';
 	import Sheet from '#lib/components/ui/Sheet.svelte';
 	import type { PageProps } from './$types';
 

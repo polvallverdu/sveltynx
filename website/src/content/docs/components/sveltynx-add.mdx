@@ -1,67 +1,70 @@
 ---
-title: sveltynx add
-description: How components are copied into your app, and what is in the list.
+title: Where components come from
+description: The controls in the package, and the components you copy into your app.
 ---
 
 import { Aside, LinkCard, CardGrid } from '@astrojs/starlight/components';
 import Recording from '../../../components/Recording.astro';
 
-`sveltynx add` copies components into your app. From then on they are part of the app, to change as you like.
+An app has components from two places:
 
-```sh
-bunx sveltynx add                 # lists the components
-bunx sveltynx add Dialog Select   # copies two
-bunx sveltynx add all             # copies every one
-```
-
-They land in `src/lib/components/ui`, and you import them with the `#lib` alias:
+| From | Which | Why |
+| ---- | ----- | --- |
+| `@sveltynx/kit/components` | `Button`, `Switch`, `Checkbox`, `Header`, `Tabs`, `Segments`, `Select`, `Progress`, `Spinner`, and `View`, `List`, `Icon` and the rest [below](#from-sveltynxkitcomponents) | They are the phone's own controls, or work with the phone itself. You import them and they follow your theme |
+| `sveltynx add` | The twenty-one below, such as `Card`, `Dialog` and `Input` | They are drawn with CSS. The command copies them into your app, to change as you like |
 
 ```svelte
 <script lang="ts">
-	import Button from '#lib/components/ui/Button.svelte';
+	import { Button, Switch } from '@sveltynx/kit/components';
+	import Card from '#lib/components/ui/Card.svelte';
 </script>
 ```
 
+## Copy a component
+
+```sh
+bunx sveltynx add                 # lists the components
+bunx sveltynx add Dialog Sheet    # copies two
+bunx sveltynx add all             # copies every one
+```
+
+They land in `src/lib/components/ui`, and you import them with the `#lib` alias.
+
 - Names are not case sensitive.
-- A component that uses another brings it along. `Select` copies `Sheet` too.
+- A component that uses another brings it along. `Search` copies `Input` too.
 - `DatePicker` and `Menu` use a package with native code. If your app does not have it, the command says what to install.
 - A file that is there already is kept, and the command says `kept`. `--force` writes over it, so commit your own changes first.
-- A new app starts with `Button`, `Card`, `Header`, `Segments` and `Tabs`.
+- A new app starts with `Card`.
 
-They are drawn with `<view>`, `<text>` and Tailwind classes that use [your color variables](/guides/styling/#color-variables), such as `bg-primary` and `text-foreground`. `Dialog` and `Sheet` import `BackHandler` from `@sveltynx/kit/components`. `Tabs` and `Drawer` draw their look and use `TabHost` and `DrawerHost` from the same package, which keep the screens, the drag and the back button.
+They are drawn with `<view>`, `<text>` and Tailwind classes that use [your color variables](/guides/styling/#color-variables), such as `bg-primary` and `text-foreground`. `Dialog` and `Sheet` import `BackHandler` from `@sveltynx/kit/components`. `Drawer` draws its look and uses `DrawerHost` from the same package, which keeps the drag and the back button.
+
+<Aside type="note">
+Before the first release `sveltynx add` copied `Button`, `Switch`, `Header` and the other controls too. An app with those files keeps working. To move to the package, delete a file and change its import to `import { Switch } from '@sveltynx/kit/components'`. The props are the same.
+</Aside>
 
 <Recording name="components" platforms={["android", "ios"]} caption="The components page of the notes example, the same code on both phones" />
 
-## The thirty
+## The twenty-one
 
 <CardGrid>
 <LinkCard title="Accordion" description="Titles that open to show more." href="/components/accordion/" />
 <LinkCard title="Alert" description="A box with a message." href="/components/alert/" />
 <LinkCard title="Avatar" description="A picture, with initials behind it." href="/components/avatar/" />
 <LinkCard title="Badge" description="A small label." href="/components/badge/" />
-<LinkCard title="Button" description="A button or a link, in six looks." href="/components/button/" />
 <LinkCard title="Card" description="A box with a title." href="/components/card/" />
-<LinkCard title="Checkbox" description="A box that is checked or not." href="/components/checkbox/" />
 <LinkCard title="DatePicker" description="A field for a day or a time." href="/components/date-picker/" />
 <LinkCard title="Dialog" description="A box over the screen, with buttons." href="/components/dialog/" />
 <LinkCard title="Drawer" description="A menu that comes from the left." href="/components/drawer/" />
 <LinkCard title="Empty" description="What a page shows when there is nothing yet." href="/components/empty/" />
 <LinkCard title="Glass" description="A tinted surface that blurs." href="/components/glass/" />
-<LinkCard title="Header" description="The top of a screen: the system's own bar on the phone." href="/components/header/" />
 <LinkCard title="Input" description="A text field with a label and an error." href="/components/input/" />
 <LinkCard title="Menu" description="A button with a menu." href="/components/menu/" />
-<LinkCard title="Progress" description="A bar that fills up." href="/components/progress/" />
 <LinkCard title="RadioGroup" description="A list of choices, of which one is chosen." href="/components/radio-group/" />
 <LinkCard title="Search" description="A text field with a clear button." href="/components/search/" />
-<LinkCard title="Segments" description="A few choices side by side." href="/components/segments/" />
-<LinkCard title="Select" description="A choice from a list, in a sheet." href="/components/select/" />
 <LinkCard title="Separator" description="A thin line between things." href="/components/separator/" />
 <LinkCard title="Sheet" description="Slides up from the bottom edge." href="/components/sheet/" />
 <LinkCard title="Skeleton" description="A gray shape where something loads." href="/components/skeleton/" />
-<LinkCard title="Spinner" description="A ring that turns while something loads." href="/components/spinner/" />
 <LinkCard title="Stepper" description="A number with a minus and a plus." href="/components/stepper/" />
-<LinkCard title="Switch" description="An on and off switch." href="/components/switch/" />
-<LinkCard title="Tabs" description="The tabs at the bottom." href="/components/tabs/" />
 <LinkCard title="Textarea" description="A text field of several lines." href="/components/textarea/" />
 <LinkCard title="Toaster" description="Short messages with toast()." href="/components/toaster/" />
 <LinkCard title="Toggle" description="A button that stays pressed." href="/components/toggle/" />
@@ -69,7 +72,21 @@ They are drawn with `<view>`, `<text>` and Tailwind classes that use [your color
 
 ## From `@sveltynx/kit/components`
 
-These are not copied. They stay in the package, because they work with the router and the phone itself.
+These are not copied. The controls are the phone's own, in [the colors of your theme](/guides/theming/#native-controls), and the website draws them with CSS.
+
+<CardGrid>
+<LinkCard title="Button" description="A button or a link, in six looks." href="/components/button/" />
+<LinkCard title="Checkbox" description="A box that is checked or not." href="/components/checkbox/" />
+<LinkCard title="Header" description="The top of a screen: the system's own bar on the phone." href="/components/header/" />
+<LinkCard title="Progress" description="A bar that fills up." href="/components/progress/" />
+<LinkCard title="Segments" description="A few choices side by side." href="/components/segments/" />
+<LinkCard title="Select" description="A choice from a list, in the system's menu." href="/components/select/" />
+<LinkCard title="Spinner" description="A ring that turns while something loads." href="/components/spinner/" />
+<LinkCard title="Switch" description="An on and off switch." href="/components/switch/" />
+<LinkCard title="Tabs" description="The tabs at the bottom." href="/components/tabs/" />
+</CardGrid>
+
+The rest work with the router and the phone itself.
 
 <CardGrid>
 <LinkCard title="List" description="A long list." href="/components/list/" />

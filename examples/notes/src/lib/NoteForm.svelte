@@ -1,8 +1,7 @@
 <script lang="ts">
 	import { enhance, type SubmitFunction } from '$app/forms';
-	import Button from './components/ui/Button.svelte';
+	import { Button, Switch } from '@sveltynx/kit/components';
 	import Input from './components/ui/Input.svelte';
-	import Switch from './components/ui/Switch.svelte';
 	import Textarea from './components/ui/Textarea.svelte';
 	import { toast } from './components/ui/Toaster.svelte';
 

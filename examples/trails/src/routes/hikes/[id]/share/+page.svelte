@@ -4,10 +4,9 @@
 	import { alert } from '@sveltynx/dialogs';
 	import { isAvailableAsync, Share } from '@sveltynx/sharing';
 	import { device } from 'sveltynx/device';
-	import Header from '#lib/components/ui/Header.svelte';
+	import { Header, Switch } from '@sveltynx/kit/components';
 	import Sign from '#lib/components/Sign.svelte';
 	import StatusBar from '#lib/components/StatusBar.svelte';
-	import Switch from '#lib/components/ui/Switch.svelte';
 	import { HIKES, setPublished } from '#lib/db.ts';
 	import { addressOf } from '#lib/files.ts';
 	import { inWords, near } from '#lib/format.ts';

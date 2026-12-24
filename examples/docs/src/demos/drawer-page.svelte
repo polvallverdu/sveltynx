@@ -1,6 +1,5 @@
 <script lang="ts">
-	import { getDrawer } from '@sveltynx/kit/components';
-	import Button from '#lib/components/ui/Button.svelte';
+	import { Button, getDrawer } from '@sveltynx/kit/components';
 
 	const drawer = getDrawer();
 </script>

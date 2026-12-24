@@ -162,9 +162,17 @@ describe("what an agent is told", () => {
 	});
 	test("names imports and components that exist", () => {
 		const kit = fs.readFileSync(path.join(root, "packages/kit/src/web/components.js"), "utf8");
-		expect(kit).toContain("as List }");
-		for (const name of ["Select", "Checkbox", "Switch"]) {
-			expect(fs.existsSync(path.join(root, `packages/cli/components/${name}.svelte`))).toBeTrue();
+		for (const name of [
+			"List",
+			"Header",
+			"Tabs",
+			"Button",
+			"Switch",
+			"Checkbox",
+			"Segments",
+			"Select",
+		]) {
+			expect(kit).toContain(`as ${name} }`);
 		}
 		for (const name of ["device", "theme", "openUrl"]) {
 			for (const file of ["web", "native"]) {

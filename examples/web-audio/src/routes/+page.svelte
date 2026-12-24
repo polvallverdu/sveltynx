@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { engineCalls } from '@sveltynx/audio-api';
 	import { equal, fails } from '#lib/checks.ts';
-	import Button from '#lib/components/ui/Button.svelte';
+	import { Button } from '@sveltynx/kit/components';
 	import Checks from '#lib/Checks.svelte';
 	import { effects } from '#lib/sfx.ts';
 

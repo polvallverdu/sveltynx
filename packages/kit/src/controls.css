@@ -1,0 +1,516 @@
+/*
+ * The look of the controls in `drawn/`, with the variables that `sveltynx theme` writes. Any class of
+ * the app wins over these: on the phone they come first in the bundle, which gives equal selectors to
+ * the app's, and `scripts/web-css.ts` gives them less weight than a class for the website.
+ *
+ * So each selector here is one class, with at most a state such as `:active`.
+ */
+.sveltynx-off {
+	opacity: 0.5;
+}
+.sveltynx-bold {
+	font-weight: 700;
+}
+.sveltynx-fill {
+	flex: 1;
+}
+.sveltynx-label {
+	flex: 1;
+	font-size: 1rem;
+	line-height: 1.5rem;
+	color: var(--foreground);
+}
+.sveltynx-quiet {
+	color: var(--muted-foreground);
+}
+.sveltynx-plain {
+	color: var(--foreground);
+}
+
+/* Button */
+.sveltynx-button {
+	display: flex;
+	flex-shrink: 0;
+	flex-direction: row;
+	align-items: center;
+	justify-content: center;
+	gap: 0.5rem;
+	border-radius: var(--radius-lg);
+	transition: transform 100ms cubic-bezier(0.4, 0, 0.2, 1);
+}
+.sveltynx-button-default {
+	background-color: var(--primary);
+}
+.sveltynx-button-secondary {
+	background-color: var(--secondary);
+}
+.sveltynx-button-destructive {
+	background-color: var(--destructive);
+}
+.sveltynx-button-outline {
+	border: 1px solid var(--input);
+	background-color: var(--background);
+}
+.sveltynx-button-glass {
+	border: 1px solid var(--border);
+	background-color: var(--glass);
+}
+.sveltynx-button-blur {
+	border-radius: var(--radius-lg);
+}
+.sveltynx-button-size-default {
+	height: 3rem;
+	padding: 0 1.25rem;
+}
+.sveltynx-button-size-sm {
+	height: 2.5rem;
+	padding: 0 1rem;
+}
+.sveltynx-button-size-lg {
+	height: 3.5rem;
+	padding: 0 1.5rem;
+}
+.sveltynx-button-size-icon {
+	width: 3rem;
+	height: 3rem;
+}
+.sveltynx-button:active {
+	opacity: 0.8;
+	transform: scale(0.95);
+}
+.sveltynx-button-text {
+	font-size: 1rem;
+	font-weight: 500;
+	line-height: 1.5rem;
+	color: var(--foreground);
+}
+.sveltynx-button-text-default {
+	color: var(--primary-foreground);
+}
+.sveltynx-button-text-secondary {
+	color: var(--secondary-foreground);
+}
+.sveltynx-button-text-destructive {
+	color: var(--destructive-foreground);
+}
+
+/* Checkbox */
+.sveltynx-checkbox {
+	display: flex;
+	flex-direction: row;
+	align-items: center;
+	gap: 0.75rem;
+	min-height: 3rem;
+}
+.sveltynx-checkbox:active {
+	opacity: 0.8;
+}
+.sveltynx-checkbox-box {
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	width: 1.5rem;
+	height: 1.5rem;
+	border: 2px solid var(--muted-foreground);
+	border-radius: var(--radius-xs);
+}
+.sveltynx-checkbox-on {
+	border-color: var(--primary);
+	background-color: var(--primary);
+}
+.sveltynx-checkbox-mark {
+	width: 7px;
+	height: 12px;
+	margin-top: -3px;
+	border-style: solid;
+	border-width: 0 2px 2px 0;
+	border-color: var(--primary-foreground);
+	transform: rotate(45deg);
+}
+
+/* Switch */
+.sveltynx-switch {
+	display: flex;
+	flex-direction: row;
+	align-items: center;
+	justify-content: space-between;
+	gap: 0.75rem;
+	min-height: 3rem;
+}
+.sveltynx-switch-track {
+	width: 3.5rem;
+	height: 2rem;
+	padding: 0.25rem;
+	border-radius: 9999px;
+	background-color: var(--input);
+}
+.sveltynx-switch-track-on {
+	background-color: var(--primary);
+}
+.sveltynx-switch-thumb {
+	width: 1.5rem;
+	height: 1.5rem;
+	border-radius: 9999px;
+	background-color: var(--muted-foreground);
+	transform: translateX(0);
+	transition: transform 150ms cubic-bezier(0.4, 0, 0.2, 1);
+}
+.sveltynx-switch-thumb-on {
+	background-color: var(--primary-foreground);
+	transform: translateX(1.5rem);
+}
+
+/* Progress */
+.sveltynx-progress {
+	width: 100%;
+	height: 0.5rem;
+	overflow: hidden;
+	border-radius: 9999px;
+	background-color: var(--input);
+}
+.sveltynx-progress-bar {
+	height: 0.5rem;
+	border-radius: 9999px;
+	background-color: var(--primary);
+}
+.sveltynx-progress-slide {
+	width: 40%;
+	animation: sveltynx-slide 1200ms ease-in-out infinite;
+}
+@keyframes sveltynx-slide {
+	from {
+		transform: translateX(-100%);
+	}
+	to {
+		transform: translateX(250%);
+	}
+}
+
+/* Spinner */
+.sveltynx-spinner {
+	border-style: solid;
+	border-color: var(--border);
+	border-top-color: var(--primary);
+	border-radius: 9999px;
+	animation: sveltynx-spin 800ms linear infinite;
+}
+.sveltynx-spinner-sm {
+	width: 1rem;
+	height: 1rem;
+	border-width: 2px;
+}
+.sveltynx-spinner-default {
+	width: 1.5rem;
+	height: 1.5rem;
+	border-width: 2px;
+}
+.sveltynx-spinner-lg {
+	width: 2.5rem;
+	height: 2.5rem;
+	border-width: 4px;
+}
+@keyframes sveltynx-spin {
+	from {
+		transform: rotate(0deg);
+	}
+	to {
+		transform: rotate(360deg);
+	}
+}
+
+/* Segments */
+.sveltynx-segments {
+	display: flex;
+	flex-direction: row;
+	padding: 0.25rem;
+	border-radius: var(--radius-lg);
+	background-color: var(--muted);
+}
+.sveltynx-segment {
+	display: flex;
+	flex: 1;
+	align-items: center;
+	justify-content: center;
+	height: 2.5rem;
+	border-radius: var(--radius-md);
+}
+.sveltynx-segment-on {
+	background-color: var(--background);
+	box-shadow: 0 1px 3px rgba(0, 0, 0, 0.15);
+}
+.sveltynx-segment-text {
+	font-size: 0.875rem;
+	font-weight: 500;
+	line-height: 1.25rem;
+	color: var(--muted-foreground);
+}
+.sveltynx-segment-text-on {
+	color: var(--foreground);
+}
+
+/* Select */
+.sveltynx-select {
+	display: flex;
+	flex-direction: column;
+	gap: 0.5rem;
+}
+.sveltynx-select-label {
+	font-size: 0.875rem;
+	font-weight: 500;
+	line-height: 1.25rem;
+	color: var(--foreground);
+}
+.sveltynx-select-field {
+	display: flex;
+	flex-direction: row;
+	align-items: center;
+	justify-content: space-between;
+	height: 3rem;
+	padding: 0 0.75rem;
+	border: 1px solid var(--input);
+	border-radius: var(--radius-lg);
+	background-color: var(--background);
+}
+.sveltynx-select-arrow {
+	width: 9px;
+	height: 9px;
+	margin: -4px 4px 0 8px;
+	border-style: solid;
+	border-width: 0 2px 2px 0;
+	border-color: var(--muted-foreground);
+	transform: rotate(45deg);
+}
+/* The system's menu of iOS, next to its label. */
+.sveltynx-select-row {
+	display: flex;
+	flex-direction: row;
+	align-items: center;
+	justify-content: space-between;
+	min-height: 3rem;
+}
+.sveltynx-select-options {
+	max-height: 400px;
+}
+.sveltynx-select-option {
+	display: flex;
+	flex-direction: row;
+	align-items: center;
+	justify-content: space-between;
+	height: 3rem;
+}
+.sveltynx-select-option:active {
+	opacity: 0.7;
+}
+.sveltynx-select-text {
+	font-size: 1rem;
+	line-height: 1.5rem;
+	color: var(--foreground);
+}
+.sveltynx-select-mark {
+	width: 7px;
+	height: 13px;
+	margin-right: 8px;
+	border-style: solid;
+	border-width: 0 2px 2px 0;
+	border-color: var(--foreground);
+	transform: rotate(45deg);
+}
+.sveltynx-sheet {
+	position: fixed;
+	top: 0;
+	right: 0;
+	bottom: 0;
+	left: 0;
+	z-index: 50;
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	justify-content: flex-end;
+}
+.sveltynx-sheet-dim {
+	position: absolute;
+	top: 0;
+	right: 0;
+	bottom: 0;
+	left: 0;
+	background-color: rgba(0, 0, 0, 0.5);
+	animation: sveltynx-appear 200ms ease-out;
+}
+.sveltynx-sheet-box {
+	display: flex;
+	flex-direction: column;
+	width: 100%;
+	max-width: 560px;
+	max-height: 85%;
+	padding: 0.75rem 1rem calc(var(--screen-bottom, var(--safe-bottom)) + 16px);
+	border-top-left-radius: var(--radius-3xl);
+	border-top-right-radius: var(--radius-3xl);
+	background-color: var(--card);
+	animation: sveltynx-rise 200ms ease-out;
+}
+.sveltynx-sheet-grip {
+	align-self: center;
+	width: 2.5rem;
+	height: 0.25rem;
+	border-radius: 9999px;
+	background-color: var(--muted-foreground);
+}
+.sveltynx-sheet-title {
+	margin: 1rem 0 0.5rem;
+	font-size: 1.125rem;
+	font-weight: 600;
+	line-height: 1.75rem;
+	color: var(--card-foreground);
+}
+@keyframes sveltynx-appear {
+	from {
+		opacity: 0;
+	}
+	to {
+		opacity: 1;
+	}
+}
+@keyframes sveltynx-rise {
+	from {
+		transform: translateY(100%);
+	}
+	to {
+		transform: translateY(0);
+	}
+}
+
+/* Header */
+.sveltynx-header {
+	position: relative;
+	display: flex;
+	flex-direction: row;
+	align-items: center;
+	min-height: 56px;
+	margin-top: var(--safe-top);
+	padding: 0 1rem;
+	background-color: var(--background);
+}
+/* Touches between the buttons go to what is under the bar. */
+.sveltynx-header-floating {
+	position: absolute;
+	top: 0;
+	right: 0;
+	left: 0;
+	z-index: 10;
+	background-color: transparent;
+	pointer-events: none;
+}
+.sveltynx-header-title {
+	flex: 1;
+	font-family: var(--header-title-font);
+	font-size: var(--header-title-size, 1.875rem);
+	font-weight: var(--header-title-weight, 700);
+	line-height: 2.25rem;
+	color: var(--foreground);
+}
+.sveltynx-header-title-small {
+	font-size: var(--header-title-size, 1.125rem);
+	line-height: 1.75rem;
+}
+.sveltynx-header-button {
+	display: flex;
+	flex-direction: row;
+	align-items: center;
+	justify-content: center;
+	min-width: 3rem;
+	height: 3rem;
+	padding: 0 0.75rem;
+	border-radius: 9999px;
+}
+.sveltynx-header-button:active {
+	opacity: 0.7;
+}
+.sveltynx-header-back {
+	margin-left: -0.75rem;
+}
+.sveltynx-header-plate {
+	border: 1px solid var(--input);
+	background-color: var(--secondary);
+	pointer-events: auto;
+}
+.sveltynx-header-arrow {
+	width: 12px;
+	height: 12px;
+	margin-left: 5px;
+	border-style: solid;
+	border-width: 0 0 2px 2px;
+	border-color: var(--foreground);
+	transform: rotate(45deg);
+}
+.sveltynx-header-text {
+	font-size: 1rem;
+	font-weight: 500;
+	line-height: 1.5rem;
+	color: var(--foreground);
+}
+.sveltynx-header-menu {
+	position: absolute;
+	top: 3.5rem;
+	right: 1rem;
+	z-index: 10;
+	display: flex;
+	flex-direction: column;
+	min-width: 12rem;
+	padding: 0.25rem 0;
+	border: 1px solid var(--border);
+	border-radius: var(--radius-lg);
+	background-color: var(--card);
+	pointer-events: auto;
+}
+.sveltynx-header-entry {
+	display: flex;
+	flex-direction: row;
+	align-items: center;
+	height: 3rem;
+	padding: 0 1rem;
+}
+.sveltynx-header-entry:active {
+	opacity: 0.7;
+}
+.sveltynx-header-entry-text {
+	font-size: 1rem;
+	line-height: 1.5rem;
+	color: var(--foreground);
+}
+.sveltynx-danger {
+	color: var(--destructive);
+}
+
+/* Tabs */
+.sveltynx-tabbar {
+	display: flex;
+	flex-direction: row;
+	border-top: 1px solid var(--border);
+	background-color: var(--background);
+}
+/* Around Material's bar. */
+.sveltynx-tabbar-edge {
+	border-top: 1px solid var(--border);
+	background-color: var(--background);
+}
+.sveltynx-tabbar-tab {
+	display: flex;
+	flex: 1;
+	flex-direction: column;
+	align-items: center;
+	justify-content: center;
+	gap: 0.25rem;
+	height: 4rem;
+}
+.sveltynx-tabbar-tab:active {
+	opacity: 0.7;
+}
+.sveltynx-tabbar-text {
+	font-size: 0.75rem;
+	font-weight: 500;
+	line-height: 1rem;
+	color: var(--muted-foreground);
+}
+.sveltynx-tabbar-text-on {
+	color: var(--primary);
+}

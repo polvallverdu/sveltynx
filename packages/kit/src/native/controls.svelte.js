@@ -6,7 +6,7 @@ import { device, theme } from "sveltynx/device";
  * grow under the finger and a tab bar that floats.
  */
 export const controls = $state({
-	/** Whether the copied-in components use the platform's own controls. See components.ts. */
+	/** Whether `Switch` and the others use the platform's own controls. See components.ts. */
 	native: true,
 	style: "native",
 	/** The color of the page, which the bars fade into. Without it, white or black. */

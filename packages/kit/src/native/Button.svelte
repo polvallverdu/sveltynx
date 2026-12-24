@@ -1,0 +1,122 @@
+<script>
+	import ComposeButton from './ComposeButton.svelte';
+	import ComposeFilledTonalButton from './ComposeFilledTonalButton.svelte';
+	import ComposeHost from './ComposeHost.svelte';
+	import ComposeOutlinedButton from './ComposeOutlinedButton.svelte';
+	import ComposeText from './ComposeText.svelte';
+	import ComposeTextButton from './ComposeTextButton.svelte';
+	import Drawn from '../drawn/Button.svelte';
+	import SwiftButton from './SwiftButton.svelte';
+	import SwiftHost from './SwiftHost.svelte';
+	import SwiftImage from './SwiftImage.svelte';
+	import SwiftLabel from './SwiftLabel.svelte';
+	import SwiftText from './SwiftText.svelte';
+	import { colors, system } from './theme.js';
+	import { fillMaxWidth, height, semantics } from '../jetpack-compose-modifiers.js';
+	import * as swift from '../swift-ui-modifiers.js';
+
+	let {
+		children,
+		native,
+		ontap,
+		icon,
+		systemImage,
+		variant = 'default',
+		size = 'default',
+		type = 'button',
+		href,
+		disabled = false,
+		class: className = '',
+		...rest
+	} = $props();
+
+	const label = $derived(rest['aria-label']);
+	const c = $derived(colors());
+	/** Material's button for each variant, its roles, and SwiftUI's `tint` and color of the words. */
+	const look = $derived(
+		{
+			default: {
+				Material: ComposeButton,
+				roles: { primary: c.primary, onPrimary: c['primary-foreground'] },
+				tint: c.primary,
+				ink: c['primary-foreground']
+			},
+			secondary: {
+				Material: ComposeFilledTonalButton,
+				roles: { secondaryContainer: c.secondary, onSecondaryContainer: c['secondary-foreground'] },
+				// SwiftUI writes the label in it, on a pale shade of it.
+				tint: c['secondary-foreground']
+			},
+			destructive: {
+				Material: ComposeButton,
+				roles: { primary: c.destructive, onPrimary: c['destructive-foreground'] },
+				tint: c.destructive,
+				ink: c['destructive-foreground']
+			},
+			outline: {
+				Material: ComposeOutlinedButton,
+				roles: { primary: c.foreground, outline: c.input, outlineVariant: c.input },
+				tint: c.foreground
+			},
+			ghost: { Material: ComposeTextButton, roles: { primary: c.foreground }, tint: c.foreground },
+			glass: { tint: c.foreground }
+		}[variant]
+	);
+	// The system's button is no link and sends no form. Neither can show a view of the page in it, so an
+	// `icon` is drawn here, unless iOS has a `systemImage` for it. Android has no button of glass.
+	const whose = $derived.by(() => {
+		if (href || type !== 'button') return undefined;
+		const found = system(native);
+		if (found === 'ios') return !icon || systemImage ? found : undefined;
+		return look.Material && !icon ? found : undefined;
+	});
+
+	const swiftVariants = {
+		default: 'borderedProminent', secondary: 'bordered', destructive: 'borderedProminent',
+		outline: 'bordered', ghost: 'plain', glass: 'glass'
+	};
+	const swiftSizes = { default: 'large', sm: 'regular', lg: 'extraLarge', icon: 'large' };
+	// The label takes the width the button is given, so a wide button is wide to the finger too.
+	const stretch = swift.frame({ maxWidth: Infinity });
+	// SwiftUI writes white on any color.
+	const ink = $derived(look.ink && !disabled ? swift.foregroundStyle(look.ink) : undefined);
+	/** Those that `controls.css` gives the drawn one. */
+	const heights = { default: 48, sm: 40, lg: 56, icon: 48 };
+</script>
+
+<!-- The system sizes the button. A class that makes it wider, such as w-full, stretches it. -->
+{#if whose === 'ios'}
+	<SwiftHost matchContents class={className}>
+		<SwiftButton
+			role={variant === 'destructive' ? 'destructive' : undefined}
+			onPress={() => ontap?.()}
+			modifiers={[
+				swift.buttonStyle(swiftVariants[variant]),
+				swift.controlSize(swiftSizes[size]),
+				swift.tint(look.tint),
+				swift.disabled(disabled),
+				label ? swift.accessibilityLabel(label) : undefined
+			]}
+		>
+			{#if children && systemImage}
+				<SwiftLabel {systemImage} modifiers={[stretch, ink]}>{@render children()}</SwiftLabel>
+			{:else if children}
+				<SwiftText modifiers={[stretch, ink]}>{@render children()}</SwiftText>
+			{:else if systemImage}
+				<SwiftImage systemName={systemImage} modifiers={[ink]} />
+			{/if}
+		</SwiftButton>
+	</SwiftHost>
+{:else if whose === 'android'}
+	<ComposeHost matchContents colorOverrides={look.roles} class={className}>
+		<look.Material
+			enabled={!disabled}
+			onClick={() => ontap?.()}
+			modifiers={[height(heights[size]), fillMaxWidth(), label ? semantics({ contentDescription: label }) : undefined]}
+		>
+			{#if children}<ComposeText>{@render children()}</ComposeText>{/if}
+		</look.Material>
+	</ComposeHost>
+{:else}
+	<Drawn {children} {icon} {variant} {size} {type} {href} {disabled} {ontap} class={className} {...rest} />
+{/if}

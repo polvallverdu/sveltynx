@@ -1,7 +1,7 @@
 <!-- Runs checks on the phone. Each result is on the screen, and in the phone's log as "CHECK". -->
 <script lang="ts">
 	import { untrack, type Snippet } from 'svelte';
-	import Header from './components/ui/Header.svelte';
+	import { Header } from '@sveltynx/kit/components';
 	import type { Checks } from './checks';
 
 	let { title, checks, back, children }: { title: string; checks: Checks; back?: string; children?: Snippet } = $props();

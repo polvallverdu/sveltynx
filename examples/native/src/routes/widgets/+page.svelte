@@ -4,7 +4,7 @@
 	import { device } from 'sveltynx/device';
 	import { nativeModule } from 'sveltynx/module';
 	import Checks from '#lib/Checks.svelte';
-	import Button from '#lib/components/ui/Button.svelte';
+	import { Button } from '@sveltynx/kit/components';
 	import { equal, fails, reportCheck } from '#lib/checks.ts';
 	import { delivery, orders, type OrderProps } from '#lib/widgets.ts';
 

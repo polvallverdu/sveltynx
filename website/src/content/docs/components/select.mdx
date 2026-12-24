@@ -3,15 +3,14 @@ title: Select
 description: A choice from a list.
 ---
 
-import { Aside } from '@astrojs/starlight/components';
 import Demo from '../../../components/Demo.astro';
 
-A choice from a list. On the phone it opens the system's own menu: a pop-up menu on iOS and Material's drop-down menu on Android, in the colors of `src/theme.json`. On the website a [`Sheet`](/components/sheet/) comes up with the options. `sveltynx add Select` copies the `Sheet` too.
+A choice from a list. On the phone it opens the system's own menu: a pop-up menu on iOS and Material's drop-down menu on Android. On the website a sheet comes up with the options.
 
-Copy it into your app with `bunx sveltynx add Select`. It is yours from then on. See [`sveltynx add`](/components/sveltynx-add/).
+It is in the package, so there is nothing to copy, and it takes the colors of [`src/theme.json`](/guides/theming/) by itself.
 
 ```ts
-import Select from '#lib/components/ui/Select.svelte';
+import { Select } from '@sveltynx/kit/components';
 ```
 
 ## Example

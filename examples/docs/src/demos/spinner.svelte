@@ -1,5 +1,5 @@
 <script lang="ts">
-	import Spinner from '#lib/components/ui/Spinner.svelte';
+	import { Spinner } from '@sveltynx/kit/components';
 </script>
 
 <view class="flex flex-row items-center gap-4 p-4">

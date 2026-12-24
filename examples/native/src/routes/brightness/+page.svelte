@@ -2,7 +2,7 @@
 	import * as Device from '@sveltynx/device';
 	import * as Brightness from '@sveltynx/brightness';
 	import Checks from '#lib/Checks.svelte';
-	import Button from '#lib/components/ui/Button.svelte';
+	import { Button } from '@sveltynx/kit/components';
 	import { device } from 'sveltynx/device';
 	import { equal, fails, waitFor } from '#lib/checks.ts';
 

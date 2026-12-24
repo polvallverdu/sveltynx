@@ -1,10 +1,7 @@
 <script lang="ts">
 	import { theme } from 'sveltynx/device';
-	import Button from '#lib/components/ui/Button.svelte';
+	import { Button, Header, Segments, Switch } from '@sveltynx/kit/components';
 	import Card from '#lib/components/ui/Card.svelte';
-	import Header from '#lib/components/ui/Header.svelte';
-	import Segments from '#lib/components/ui/Segments.svelte';
-	import Switch from '#lib/components/ui/Switch.svelte';
 
 	const palettes = [
 		{ value: 'ember', label: 'Ember' },

@@ -55,7 +55,7 @@ export const load: PageLoad = async ({ fetch }) => {
 
 ```svelte title="src/routes/news/+page.svelte"
 <script lang="ts">
-	import Header from '#lib/components/ui/Header.svelte';
+	import { Header } from '@sveltynx/kit/components';
 	import type { PageProps } from './$types';
 
 	let { data }: PageProps = $props();
@@ -90,8 +90,7 @@ The notes example does this. `load` brings the first part, `onend` of `List` fir
 
 ```svelte title="src/routes/more/+page.svelte"
 <script lang="ts">
-	import { List } from '@sveltynx/kit/components';
-	import Header from '#lib/components/ui/Header.svelte';
+	import { Header, List } from '@sveltynx/kit/components';
 	import type { PageProps } from './$types';
 
 	let { data }: PageProps = $props();

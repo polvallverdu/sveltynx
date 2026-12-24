@@ -8,10 +8,10 @@ import Demo from '../../../components/Demo.astro';
 
 The tabs at the bottom of the app. On the phone each tab keeps its own screens, and the bar is the system's own: UIKit's tab bar on iOS and Material's navigation bar on Android. On the website the tabs are links.
 
-Copy it into your app with `bunx sveltynx add Tabs`. It is yours from then on, so the bar's look is yours to change. See [`sveltynx add`](/components/sveltynx-add/). The part that keeps each tab's screens is `TabHost`, which stays in `@sveltynx/kit`.
+It is in the package, so there is nothing to copy, and it takes the colors of [`src/theme.json`](/guides/theming/) by itself. The part that keeps each tab's screens is `TabHost`, which you can use with a bar of your own.
 
 ```ts
-import Tabs from '#lib/components/ui/Tabs.svelte';
+import { Tabs } from '@sveltynx/kit/components';
 ```
 
 ## Example
@@ -35,6 +35,6 @@ To draw your own bar, use `TabHost` from `@sveltynx/kit/components`. It takes `i
 - Put it in the outermost layout, around its children.
 - A tap on the tab that is open goes back to its first page. The back button on another tab leads to the first tab.
 - The on-screen keyboard takes the place of the tab bar while it is open.
-- Colors come from the theme. In the drawn bar, the bar is `bg-background` with a `border-border` line, and the open tab is `text-primary`. Change the classes in `Tabs.svelte`, or add your own with `class`. See [Theming](/guides/theming/).
+- Colors come from the theme. The drawn bar is `background` with a line of `border`, and the open tab is `primary`. Add your own classes with `class`. See [Theming](/guides/theming/).
 - The drawn bar is 65 pixels high. If you make it taller, set `--tab-bar-height` for the website, where the page needs to leave room for it.
 - On the website the tab that is active is the one whose `href` matches the address best.

@@ -1,6 +1,5 @@
 <script lang="ts">
-	import { Icon, List } from '@sveltynx/kit/components';
-	import Header from '#lib/components/ui/Header.svelte';
+	import { Header, Icon, List } from '@sveltynx/kit/components';
 	import Search from '#lib/components/ui/Search.svelte';
 
 	const names = ['Robin', 'Blackbird', 'Wren', 'Goldfinch', 'Barn owl', 'Kingfisher', 'Swift', 'Jay'];

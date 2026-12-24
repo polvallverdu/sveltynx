@@ -1,10 +1,9 @@
 <script lang="ts">
 	import { page } from '$app/state';
-	import { List } from '@sveltynx/kit/components';
+	import { Header, List } from '@sveltynx/kit/components';
 	import { createVideoPool } from '@sveltynx/video';
 	import { onDestroy } from 'svelte';
 	import { sharedObjectCount } from 'sveltynx/module';
-	import Header from '#lib/components/ui/Header.svelte';
 	import Row from './Row.svelte';
 
 	// 50 films in a list share 3 players. Scroll it: the log tells how many players there are.

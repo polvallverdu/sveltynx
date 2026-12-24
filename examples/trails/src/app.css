@@ -64,6 +64,13 @@
 }
 /* sveltynx:theme end */
 
+/* The title of `Header` on the website. On the phone the bar is the system's, and has its font. */
+:root {
+	--header-title-font: "Barlow Condensed";
+	--header-title-size: 24px;
+	--header-title-weight: 400;
+}
+
 /* Barlow comes from the lettering of road signs. Its digits here all have one width. */
 @font-face {
 	font-family: "Barlow";

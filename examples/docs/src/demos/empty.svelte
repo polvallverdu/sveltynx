@@ -1,6 +1,5 @@
 <script lang="ts">
-	import { Icon } from '@sveltynx/kit/components';
-	import Button from '#lib/components/ui/Button.svelte';
+	import { Button, Icon } from '@sveltynx/kit/components';
 	import Empty from '#lib/components/ui/Empty.svelte';
 
 	const inbox = ['M4 13l3-8h10l3 8v6H4v-6', 'M4 13h5a3 3 0 0 0 6 0h5'];

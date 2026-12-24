@@ -1,7 +1,5 @@
 <script lang="ts">
-	import { DrawerHost, Icon } from '@sveltynx/kit/components';
-	import Button from '#lib/components/ui/Button.svelte';
-	import Header from '#lib/components/ui/Header.svelte';
+	import { Button, DrawerHost, Header, Icon } from '@sveltynx/kit/components';
 
 	let open = $state(false);
 	const menu = 'M4 6h16M4 12h16M4 18h16';

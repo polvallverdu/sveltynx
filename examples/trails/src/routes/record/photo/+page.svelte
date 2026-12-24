@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { CameraView, requestCameraPermissionsAsync } from '@sveltynx/camera';
 	import { alert } from '@sveltynx/dialogs';
-	import Header from '#lib/components/ui/Header.svelte';
+	import { Header } from '@sveltynx/kit/components';
 	import Sign from '#lib/components/Sign.svelte';
 	import StatusBar from '#lib/components/StatusBar.svelte';
 	import { recorder } from '#lib/recorder.svelte.ts';

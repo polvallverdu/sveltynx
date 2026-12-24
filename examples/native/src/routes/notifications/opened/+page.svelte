@@ -1,7 +1,6 @@
 <script lang="ts">
 	import * as Notifications from '@sveltynx/notifications';
-	import Button from '#lib/components/ui/Button.svelte';
-	import Header from '#lib/components/ui/Header.svelte';
+	import { Button, Header } from '@sveltynx/kit/components';
 
 	const found = Notifications.getLastNotificationResponse();
 	let last = $state(found);

@@ -1,6 +1,5 @@
 <script lang="ts">
-	import { Icon } from '@sveltynx/kit/components';
-	import Button from '#lib/components/ui/Button.svelte';
+	import { Button, Icon } from '@sveltynx/kit/components';
 
 	const plus = ['M12 5v14', 'M5 12h14'];
 	let saved = $state(0);

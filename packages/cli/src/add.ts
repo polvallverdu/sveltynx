@@ -5,6 +5,19 @@ import { checkTheme } from "./theme.js";
 
 const SOURCE = fileURLToPath(new URL("../components", import.meta.url));
 
+/** What was copied once and is in the package now, so that an app has no copy to keep up to date. */
+const IN_PACKAGE = [
+	"Button",
+	"Checkbox",
+	"Header",
+	"Progress",
+	"Segments",
+	"Select",
+	"Spinner",
+	"Switch",
+	"Tabs",
+];
+
 /** The components a file imports from its own folder. */
 const uses = (file: string) =>
 	[...fs.readFileSync(file, "utf8").matchAll(/from ["']\.\/([\w.-]+)["']/g)].map(
@@ -38,7 +51,9 @@ export function addComponents(root: string, names: string[], force: boolean): vo
 		.filter((file) => file.endsWith(".svelte"))
 		.map((file) => file.slice(0, -".svelte".length));
 	if (!names.length) {
-		console.log(`Components:\n\n  ${all.join("\n  ")}\n\nCopy some with: sveltynx add ${all[0]}`);
+		console.log(
+			`Components to copy:\n\n  ${all.join("\n  ")}\n\nCopy some with: sveltynx add ${all[0]}\n\nNothing to copy for these, which are the phone's own controls:\n\n  import { ${IN_PACKAGE.join(", ")} } from "@sveltynx/kit/components";`,
+		);
 		return;
 	}
 	const wanted = new Set<string>();
@@ -47,7 +62,19 @@ export function addComponents(root: string, names: string[], force: boolean): vo
 		wanted.add(file);
 		for (const other of uses(path.join(SOURCE, file))) want(other);
 	};
-	for (const name of names[0] === "all" ? all : names) {
+	const packaged = IN_PACKAGE.filter((known) =>
+		names.some((name) => name.toLowerCase() === known.toLowerCase()),
+	);
+	if (packaged.length) {
+		console.log(
+			`Nothing to copy for ${packaged.join(" and ")}. Write this in a page:\n\n  import { ${packaged.join(", ")} } from "@sveltynx/kit/components";\n`,
+		);
+	}
+	const copied = names.filter(
+		(name) => !packaged.some((one) => one.toLowerCase() === name.toLowerCase()),
+	);
+	if (!copied.length) return;
+	for (const name of copied[0] === "all" ? all : copied) {
 		const found = all.find((known) => known.toLowerCase() === name.toLowerCase());
 		if (!found) throw new Error(`There is no component "${name}". There are: ${all.join(", ")}`);
 		want(`${found}.svelte`);

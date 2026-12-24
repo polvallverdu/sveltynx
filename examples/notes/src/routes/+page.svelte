@@ -1,8 +1,6 @@
 <script lang="ts">
-	import { getDrawer, List } from '@sveltynx/kit/components';
+	import { Button, getDrawer, Header, List } from '@sveltynx/kit/components';
 	import { device } from 'sveltynx/device';
-	import Button from '#lib/components/ui/Button.svelte';
-	import Header from '#lib/components/ui/Header.svelte';
 	import { readNotes } from '#lib/api.ts';
 	import { menu, plus } from '#lib/icons.ts';
 	import NoteRow from '#lib/NoteRow.svelte';

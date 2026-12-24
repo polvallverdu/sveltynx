@@ -2,7 +2,7 @@
 	import { page } from '$app/state';
 	import { type AudioPlayer, createAudioPlayer, createAudioPlaylist, getActivePlayer, setAudioModeAsync } from '@sveltynx/audio';
 	import { equal, fails } from '#lib/checks.ts';
-	import Button from '#lib/components/ui/Button.svelte';
+	import { Button } from '@sveltynx/kit/components';
 	import Checks from '#lib/Checks.svelte';
 	import { device } from 'sveltynx/device';
 

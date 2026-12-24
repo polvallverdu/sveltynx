@@ -3,15 +3,14 @@ title: Button
 description: A button, or a link when it has an href.
 ---
 
-import { Aside } from '@astrojs/starlight/components';
 import Demo from '../../../components/Demo.astro';
 
-A button, or a link when it has an `href`. It has six looks and four sizes. It shrinks a little while a finger is on it.
+A button, or a link when it has an `href`. It has six looks and four sizes. On the phone it is the system's own: SwiftUI's button on iOS and Material's on Android.
 
-Copy it into your app with `bunx sveltynx add Button`. It is yours from then on. See [`sveltynx add`](/components/sveltynx-add/).
+It is in the package, so there is nothing to copy, and it takes the colors of [`src/theme.json`](/guides/theming/) by itself.
 
 ```ts
-import Button from '#lib/components/ui/Button.svelte';
+import { Button } from '@sveltynx/kit/components';
 ```
 
 ## Example
@@ -23,8 +22,8 @@ import Button from '#lib/components/ui/Button.svelte';
 | Prop | Type | Default | What it does |
 | ---- | ---- | ------- | ------------ |
 | `children` | `Snippet` |  | The text. It is drawn in a `<text>`. A button with only an icon needs an `aria-label` |
-| `native` | `boolean` | `controls.native` | `false` draws it here on Android and iOS too. Otherwise the phone shows its own button in your colors, unless it is a link, `type="submit"` or has an `icon`, or on Android is `glass`. See [Theming](/guides/theming/#native-controls) |
-| `icon` | `Snippet` |  | Drawn before the text. The platform's own button cannot show it, so a button with one is drawn here |
+| `native` | `boolean` | `controls.native` | `false` draws it with CSS on the phone too. Otherwise the phone shows its own button, unless it is a link, `type="submit"` or has an `icon`, or on Android is `glass`. See [Theming](/guides/theming/#native-controls) |
+| `icon` | `Snippet` |  | Drawn before the text. The platform's own button cannot show it, so a button with one is drawn with CSS |
 | `systemImage` | `string` |  | An SF Symbol. On iOS the system's button shows it in the place of `icon` |
 | `variant` | `"default"`, `"secondary"`, `"destructive"`, `"outline"`, `"ghost"` or `"glass"` | `"default"` | The look. `glass` is tinted and blurs what is behind it. See [Theming](/guides/theming/#glass) |
 | `size` | `"default"`, `"sm"`, `"lg"` or `"icon"` | `"default"` | 48, 40 and 56 pixels high. `icon` is a 48 pixel square for an icon alone |
@@ -37,5 +36,6 @@ import Button from '#lib/components/ui/Button.svelte';
 
 ## Good to know
 
-- It is an `<a>` with `href` and a `<button>` without.
-- The text color follows the look: `bg-primary` takes `text-primary-foreground`, and so on.
+- With `href` it is an `<a>`. Links and `type="submit"` are drawn with CSS on the phone too, as the system's button does neither. A drawn button shrinks a little while a finger is on it.
+- Inside a `Host` of SwiftUI or Compose, use the button of that set: [`ui.Button`](/components/universal/) or the platform's.
+- The text color follows the look: on `primary` it is `primary-foreground`, and so on.

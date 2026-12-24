@@ -1,7 +1,6 @@
 <script lang="ts">
 	import { page } from '$app/state';
-	import Button from '#lib/components/ui/Button.svelte';
-	import Header from '#lib/components/ui/Header.svelte';
+	import { Button, Header } from '@sveltynx/kit/components';
 </script>
 
 <view class="flex h-full flex-col">

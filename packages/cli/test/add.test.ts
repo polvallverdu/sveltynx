@@ -22,8 +22,6 @@ const said = () => log.mock.calls.flat().join("\n");
 test("says which package a component needs", () => {
 	addComponents(app(), ["DatePicker", "menu"], false);
 	expect(said()).toContain("components/ui/Menu.svelte");
-	// The menu is made of it.
-	expect(said()).toContain("components/ui/Button.svelte");
 	expect(said()).toContain("bun add @sveltynx/dialogs\n");
 });
 
@@ -31,6 +29,15 @@ test("says nothing if the app has it, or nothing is needed", () => {
 	addComponents(app({ devDependencies: { "@sveltynx/dialogs": "1" } }), ["Menu"], false);
 	addComponents(app(), ["Dialog"], false);
 	expect(said()).not.toContain("bun add");
+});
+
+test("copies nothing for the controls that are in the package, and says how to import them", () => {
+	const folder = app();
+	addComponents(folder, ["switch", "Header"], false);
+	expect(said()).toContain('import { Header, Switch } from "@sveltynx/kit/components"');
+	expect(fs.existsSync(path.join(folder, "src/lib/components/ui"))).toBe(false);
+	addComponents(folder, ["Button", "card"], false);
+	expect(fs.readdirSync(path.join(folder, "src/lib/components/ui"))).toEqual(["Card.svelte"]);
 });
 
 test("reads the app's colors for the phone's dialogs", () => {

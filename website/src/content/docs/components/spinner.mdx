@@ -3,15 +3,14 @@ title: Spinner
 description: A ring that turns while something loads.
 ---
 
-import { Aside } from '@astrojs/starlight/components';
 import Demo from '../../../components/Demo.astro';
 
-A ring that turns while something loads. It has three sizes.
+A ring that turns while something loads: SwiftUI's on iOS and Material's on Android. It has three sizes.
 
-Copy it into your app with `bunx sveltynx add Spinner`. It is yours from then on. See [`sveltynx add`](/components/sveltynx-add/).
+It is in the package, so there is nothing to copy, and it takes the colors of [`src/theme.json`](/guides/theming/) by itself.
 
 ```ts
-import Spinner from '#lib/components/ui/Spinner.svelte';
+import { Spinner } from '@sveltynx/kit/components';
 ```
 
 ## Example
@@ -24,10 +23,10 @@ import Spinner from '#lib/components/ui/Spinner.svelte';
 | ---- | ---- | ------- | ------------ |
 | `size` | `"sm"`, `"default"` or `"lg"` | `"default"` | 16, 24 or 40 pixels |
 | `aria-label` | `string` | `"Loading"` | What a screen reader says |
-| `native` | `boolean` | `controls.native` | `false` draws it here on Android too, instead of Material's own. See [Theming](/guides/theming/#native-controls) |
+| `native` | `boolean` | `controls.native` | `false` draws it with CSS on the phone too. See [Theming](/guides/theming/#native-controls) |
 | `class` | `string` | `""` | Added to its classes |
 
 ## Good to know
 
-- The ring is `--border` with a `--primary` arc. A CSS animation turns it, on `transform`, so it stays smooth.
+- The ring of the website is `--border` with a `--primary` arc. A CSS animation turns it, on `transform`, so it stays smooth.
 - A screen reader hears a `progressbar` with no value, which means busy.

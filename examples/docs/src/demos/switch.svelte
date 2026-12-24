@@ -1,5 +1,5 @@
 <script lang="ts">
-	import Switch from '#lib/components/ui/Switch.svelte';
+	import { Switch } from '@sveltynx/kit/components';
 
 	let pinned = $state(true);
 	let reply = $state(false);

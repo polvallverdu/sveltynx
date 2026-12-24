@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { device } from 'sveltynx/device';
-	import Header from '#lib/components/ui/Header.svelte';
+	import { Header } from '@sveltynx/kit/components';
 	import HikeView from '#lib/components/HikeView.svelte';
 	import { distance, height, inWords } from '#lib/format.ts';
 	import { makeHike } from '#lib/hike.ts';

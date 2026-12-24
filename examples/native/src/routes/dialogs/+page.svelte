@@ -2,7 +2,7 @@
 	import * as Dialogs from '@sveltynx/dialogs';
 	import * as Updates from '@sveltynx/updates';
 	import { theme } from 'sveltynx/device';
-	import Button from '#lib/components/ui/Button.svelte';
+	import { Button } from '@sveltynx/kit/components';
 	import DatePicker from '#lib/components/ui/DatePicker.svelte';
 	import Menu from '#lib/components/ui/Menu.svelte';
 	import Checks from '#lib/Checks.svelte';

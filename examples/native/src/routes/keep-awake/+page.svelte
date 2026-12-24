@@ -2,7 +2,7 @@
 	import * as KeepAwake from '@sveltynx/keep-awake';
 	import { device } from 'sveltynx/device';
 	import Checks from '#lib/Checks.svelte';
-	import Button from '#lib/components/ui/Button.svelte';
+	import { Button } from '@sveltynx/kit/components';
 	import KeepAwakeProbe from './KeepAwakeProbe.svelte';
 	import { equal, fails, later } from '#lib/checks.ts';
 

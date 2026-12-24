@@ -1,5 +1,5 @@
 <script lang="ts">
-	import Header from '#lib/components/ui/Header.svelte';
+	import { Header } from '@sveltynx/kit/components';
 	import Label from '../Label.svelte';
 	import { loadedAt } from '../state.ts';
 </script>

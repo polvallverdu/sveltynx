@@ -3,7 +3,7 @@
 	import { page } from '$app/state';
 	import { MapView } from '@sveltynx/maps';
 	import { WebView } from '@sveltynx/web-view';
-	import Header from '#lib/components/ui/Header.svelte';
+	import { Header } from '@sveltynx/kit/components';
 
 	const count = Number(page.url.searchParams.get('maps') ?? 3);
 	const web = page.url.searchParams.get('web') !== '0';

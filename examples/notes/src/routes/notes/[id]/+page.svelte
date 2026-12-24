@@ -1,8 +1,7 @@
 <script lang="ts">
 	import { enhance } from '$app/forms';
-	import Button from '#lib/components/ui/Button.svelte';
+	import { Button, Header } from '@sveltynx/kit/components';
 	import Dialog from '#lib/components/ui/Dialog.svelte';
-	import Header from '#lib/components/ui/Header.svelte';
 	import { trash } from '#lib/icons.ts';
 	import { when } from '#lib/dates.ts';
 	import NoteForm from '#lib/NoteForm.svelte';

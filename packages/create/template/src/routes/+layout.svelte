@@ -1,7 +1,6 @@
 <script lang="ts">
 	import '../app.css';
-	import { Icon } from '@sveltynx/kit/components';
-	import Tabs from '#lib/components/ui/Tabs.svelte';
+	import { Icon, Tabs } from '@sveltynx/kit/components';
 	import type { LayoutProps } from './$types';
 
 	let { children }: LayoutProps = $props();

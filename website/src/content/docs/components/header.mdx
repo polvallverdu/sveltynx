@@ -7,10 +7,10 @@ import Demo from '../../../components/Demo.astro';
 
 The top of a screen. On the phone it is the system's own bar: UIKit's navigation bar on iOS and Material's top app bar on Android, with its buttons, its back gesture and its touch feedback. The website has a bar drawn with HTML and CSS. Put it above a `<scroll-view>`, so it stays where it is.
 
-Copy it into your app with `bunx sveltynx add Header`. It is yours from then on. See [`sveltynx add`](/components/sveltynx-add/).
+It is in the package, so there is nothing to copy, and it takes the colors of [`src/theme.json`](/guides/theming/) by itself.
 
 ```ts
-import Header from '#lib/components/ui/Header.svelte';
+import { Header } from '@sveltynx/kit/components';
 ```
 
 ## Example
@@ -57,7 +57,17 @@ With `transparent` the page goes up to the top edge and only the buttons show, e
 
 ## Your own look
 
-The system's bar takes only a title and buttons. For something else, such as a picture in the bar, give it a `start` or `actions` snippet, or `native={false}`. The bar is then the one drawn in `Header.svelte`, which you can change as you like. To draw all copied components this way, set `controls.native = false` once, from `@sveltynx/kit/components`.
+The system's bar takes only a title and buttons. For something else, such as a picture in the bar, give it a `start` or `actions` snippet, or `native={false}`. The bar is then drawn with CSS. To draw all controls this way, set [`controls.native = false`](/guides/theming/#native-controls) once.
+
+Where the bar is drawn, on the website too, these variables change its title:
+
+```css title="src/app.css"
+:root {
+	--header-title-font: "Barlow Condensed";
+	--header-title-size: 24px;
+	--header-title-weight: 400;
+}
+```
 
 ## Good to know
 

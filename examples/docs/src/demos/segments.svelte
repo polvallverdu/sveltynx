@@ -1,5 +1,5 @@
 <script lang="ts">
-	import Segments from '#lib/components/ui/Segments.svelte';
+	import { Segments } from '@sveltynx/kit/components';
 
 	const looks = [
 		{ value: 'system', label: 'System' },

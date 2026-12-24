@@ -1,0 +1,55 @@
+import { expect, test } from "bun:test";
+import { readdirSync, readFileSync } from "node:fs";
+import theme from "../src/theme.js";
+
+const read = (path: string) => readFileSync(new URL(`../${path}`, import.meta.url), "utf8");
+const css = read("src/controls.css");
+const selectors = [...css.matchAll(/^([^\s@/*}][^{]*) \{$/gm)].map(
+	([, selector]) => selector ?? "",
+);
+
+test("the look of a control is one class, which any class of the app can win over", () => {
+	expect(selectors.length).toBeGreaterThan(50);
+	for (const selector of selectors) expect(selector).toMatch(/^\.sveltynx-[\w-]+(:active)?$/);
+});
+
+test("every class of a drawn control has a look", () => {
+	const known = new Set(selectors.map((selector) => selector.replace(/^\.|:active$/g, "")));
+	for (const file of readdirSync(new URL("../src/drawn", import.meta.url))) {
+		for (const [name] of read(`src/drawn/${file}`).matchAll(/sveltynx-[\w-]+/g)) {
+			// `sveltynx-button-{variant}` ends in what it is given.
+			if (!name.endsWith("-") && !known.has(name))
+				throw new Error(`${file} has ${name}, which controls.css does not`);
+		}
+	}
+});
+
+test("the colors for an app without a theme are the CLI's zinc", () => {
+	const zinc = JSON.parse(read("../cli/themes/zinc.json"));
+	for (const scheme of ["light", "dark"] as const)
+		expect(zinc[scheme]).toMatchObject(theme[scheme]);
+	const used = readdirSync(new URL("../src/native", import.meta.url))
+		.filter((name) =>
+			/^(Button|Checkbox|Header|Progress|Segments|Select|Spinner|Switch|Tabs)\.svelte$/.test(name),
+		)
+		.map((name) => read(`src/native/${name}`))
+		.concat(read("src/native/theme.js"))
+		.flatMap((code) => [
+			...code.matchAll(/\b(?:c|colors\(\))(?:\.(\w+)|\['([\w-]+)'\]|\["([\w-]+)"\])/g),
+		])
+		.map(([, plain, single, double]) => plain ?? single ?? double ?? "");
+	expect(used.length).toBeGreaterThan(20);
+	for (const name of used) expect(Object.keys(theme.light)).toContain(name);
+});
+
+test("a control that was copied into an app before still finds what it imports", () => {
+	for (const side of ["native", "web"]) {
+		const ui = read(`src/${side}/ui.js`);
+		for (const name of ["NavigationBar", "Picker"]) expect(ui).toContain(`as ${name} }`);
+		const components = read(`src/${side}/components.js`);
+		for (const name of ["Blur", "Icon", "TabHost", "BackHandler"])
+			expect(components).toContain(`as ${name} }`);
+		expect(components).toContain("controls");
+	}
+	expect(read("src/ui.ts")).toContain("type BarItem, NavigationBar, Picker");
+});

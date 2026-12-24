@@ -7,7 +7,7 @@ const names = (text: string, pattern: RegExp) =>
 	[...text.matchAll(pattern)].map((match) => match[1]).sort();
 
 test("every native view has a stand-in on the website and a type", () => {
-	for (const set of ["jetpack-compose", "swift-ui", "ui"]) {
+	for (const set of ["jetpack-compose", "swift-ui", "ui-set", "components"]) {
 		const native = names(read(`native/${set}.js`), /export \{ default as (\w+) \}/g);
 		const web = names(read(`web/${set}.js`), /export (?:const|\{ default as) (\w+)/g);
 		const typed = names(read(`${set}.ts`), /export declare const (\w+)/g);

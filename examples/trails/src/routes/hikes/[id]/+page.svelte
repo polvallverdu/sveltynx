@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { goto, invalidate } from '$app/navigation';
 	import { alert, confirm } from '@sveltynx/dialogs';
-	import Header from '#lib/components/ui/Header.svelte';
+	import { Header } from '@sveltynx/kit/components';
 	import HikeView from '#lib/components/HikeView.svelte';
 	import VoiceNote from '#lib/components/VoiceNote.svelte';
 	import { deleteHike, HIKES, renameHike } from '#lib/db.ts';

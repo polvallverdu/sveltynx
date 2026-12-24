@@ -11,7 +11,7 @@
 	import RevenueCatUI from '@sveltynx/purchases-ui';
 	import { device } from 'sveltynx/device';
 	import { nativeModule } from 'sveltynx/module';
-	import Button from '#lib/components/ui/Button.svelte';
+	import { Button } from '@sveltynx/kit/components';
 	import Checks from '#lib/Checks.svelte';
 	import { equal, fails, waitFor } from '#lib/checks.ts';
 
