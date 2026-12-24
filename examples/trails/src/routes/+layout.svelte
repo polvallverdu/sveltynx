@@ -1,5 +1,6 @@
 <script lang="ts">
 	import '../app.css';
+	import { View } from '@sveltynx/kit/components';
 	import { offerToGoOn } from '#lib/finish.ts';
 	import { recorder } from '#lib/recorder.svelte.ts';
 	import * as QuickActions from '@sveltynx/quick-actions';
@@ -24,4 +25,4 @@
 
 <svelte:head><title>Trails</title></svelte:head>
 
-<view class="h-full font-sans">{@render children()}</view>
+<View class="h-full font-sans">{@render children()}</View>

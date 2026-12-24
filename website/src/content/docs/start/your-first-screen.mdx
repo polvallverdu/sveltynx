@@ -49,30 +49,30 @@ You will build a reading list in an app made with `create-sveltynx`. The home sc
 
 2. **Draw the screen.**
 
-   Replace `src/routes/+page.svelte`. The screen is a column that fills the page: a `Header` on top and a `<scroll-view>` below it. A page does not scroll by itself on the phone, so what may not fit goes inside a `<scroll-view>`.
+   Replace `src/routes/+page.svelte`. The screen is a column that fills the page: a `Header` on top and a `<ScrollView>` below it. A page does not scroll by itself on the phone, so what may not fit goes inside a `<ScrollView>`.
 
    ```svelte title="src/routes/+page.svelte" stage="1"
    <script lang="ts">
-   	import { Header } from '@sveltynx/kit/components';
+   	import { Header, ScrollView, Text, View } from '@sveltynx/kit/components';
    	import type { PageProps } from './$types';
 
    	let { data }: PageProps = $props();
    </script>
 
-   <view class="flex h-full flex-col">
+   <View class="flex h-full flex-col">
    	<Header title="Reading list" />
-   	<scroll-view scroll-orientation="vertical" class="flex-1">
+   	<ScrollView class="flex-1">
    		{#each data.books as book (book.id)}
-   			<view class="flex flex-col border-b border-border px-4 py-3">
-   				<text class="text-base font-medium text-foreground">{book.title}</text>
-   				<text class="text-sm text-muted-foreground">{book.note}</text>
-   			</view>
+   			<View class="flex flex-col border-b border-border px-4 py-3">
+   				<Text class="text-base font-medium text-foreground">{book.title}</Text>
+   				<Text class="text-sm text-muted-foreground">{book.note}</Text>
+   			</View>
    		{/each}
-   	</scroll-view>
-   </view>
+   	</ScrollView>
+   </View>
    ```
 
-   All text goes in a `<text>`. Text outside of one is an error on the phone, although the website shows it.
+   All text goes in a `<Text>`. Text outside of one is an error on the phone, although the website shows it.
 
 3. **Add a form.**
 
@@ -109,7 +109,7 @@ You will build a reading list in an app made with `create-sveltynx`. The home sc
    ```svelte title="src/routes/+page.svelte" stage="2" ins={2-3,5,8-10,12-18,24-28}
    <script lang="ts">
    	import { enhance, type SubmitFunction } from '$app/forms';
-   	import { Button, Header } from '@sveltynx/kit/components';
+   	import { Button, Header, ScrollView, Text, View } from '@sveltynx/kit/components';
    	import Input from '#lib/components/ui/Input.svelte';
    	import type { PageProps } from './$types';
 
@@ -126,22 +126,22 @@ You will build a reading list in an app made with `create-sveltynx`. The home sc
    	};
    </script>
 
-   <view class="flex h-full flex-col">
+   <View class="flex h-full flex-col">
    	<Header title="Reading list" />
-   	<scroll-view scroll-orientation="vertical" class="flex-1">
+   	<ScrollView class="flex-1">
    		<form method="POST" use:enhance={add} class="flex flex-col gap-3 p-4">
    			<Input name="title" label="Title" bind:value={title} error={form?.error} />
    			<Input name="note" label="Why this one?" bind:value={note} />
    			<Button type="submit">Add</Button>
    		</form>
    		{#each data.books as book (book.id)}
-   			<view class="flex flex-col border-b border-border px-4 py-3">
-   				<text class="text-base font-medium text-foreground">{book.title}</text>
-   				<text class="text-sm text-muted-foreground">{book.note}</text>
-   			</view>
+   			<View class="flex flex-col border-b border-border px-4 py-3">
+   				<Text class="text-base font-medium text-foreground">{book.title}</Text>
+   				<Text class="text-sm text-muted-foreground">{book.note}</Text>
+   			</View>
    		{/each}
-   	</scroll-view>
-   </view>
+   	</ScrollView>
+   </View>
    ```
 
 4. **Open a detail screen.**
@@ -151,7 +151,7 @@ You will build a reading list in an app made with `create-sveltynx`. The home sc
    ```svelte title="src/routes/+page.svelte" stage="3" ins={30,33}
    <script lang="ts">
    	import { enhance, type SubmitFunction } from '$app/forms';
-   	import { Button, Header } from '@sveltynx/kit/components';
+   	import { Button, Header, ScrollView, Text, View } from '@sveltynx/kit/components';
    	import Input from '#lib/components/ui/Input.svelte';
    	import type { PageProps } from './$types';
 
@@ -168,9 +168,9 @@ You will build a reading list in an app made with `create-sveltynx`. The home sc
    	};
    </script>
 
-   <view class="flex h-full flex-col">
+   <View class="flex h-full flex-col">
    	<Header title="Reading list" />
-   	<scroll-view scroll-orientation="vertical" class="flex-1">
+   	<ScrollView class="flex-1">
    		<form method="POST" use:enhance={add} class="flex flex-col gap-3 p-4">
    			<Input name="title" label="Title" bind:value={title} error={form?.error} />
    			<Input name="note" label="Why this one?" bind:value={note} />
@@ -178,12 +178,12 @@ You will build a reading list in an app made with `create-sveltynx`. The home sc
    		</form>
    		{#each data.books as book (book.id)}
    			<a href="/books/{book.id}" class="flex flex-col border-b border-border px-4 py-3 active:bg-secondary">
-   				<text class="text-base font-medium text-foreground">{book.title}</text>
-   				<text class="text-sm text-muted-foreground">{book.note}</text>
+   				<Text class="text-base font-medium text-foreground">{book.title}</Text>
+   				<Text class="text-sm text-muted-foreground">{book.note}</Text>
    			</a>
    		{/each}
-   	</scroll-view>
-   </view>
+   	</ScrollView>
+   </View>
    ```
 
    The folder name in brackets is a param, as in SvelteKit. A missing book is a 404, which shows `+error.svelte` inside the screen.
@@ -204,18 +204,18 @@ You will build a reading list in an app made with `create-sveltynx`. The home sc
 
    ```svelte title="src/routes/books/[id]/+page.svelte" stage="3"
    <script lang="ts">
-   	import { Header } from '@sveltynx/kit/components';
+   	import { Header, ScrollView, Text, View } from '@sveltynx/kit/components';
    	import type { PageProps } from './$types';
 
    	let { data }: PageProps = $props();
    </script>
 
-   <view class="flex h-full flex-col">
+   <View class="flex h-full flex-col">
    	<Header title={data.book.title} back="/" />
-   	<scroll-view scroll-orientation="vertical" class="flex-1">
-   		<text class="p-4 text-base text-foreground">{data.book.note}</text>
-   	</scroll-view>
-   </view>
+   	<ScrollView class="flex-1">
+   		<Text class="p-4 text-base text-foreground">{data.book.note}</Text>
+   	</ScrollView>
+   </View>
    ```
 
 5. **Run it.**
@@ -231,7 +231,7 @@ You will build a reading list in an app made with `create-sveltynx`. The home sc
 
 ## What you used
 
-- A screen is a `+page.svelte` with a `Header` and a `<scroll-view>`. See [Screens and navigation](/guides/screens-and-navigation/) and [Scrolling and long lists](/guides/scrolling-and-lists/).
+- A screen is a `+page.svelte` with a `Header` and a `<ScrollView>`. See [Screens and navigation](/guides/screens-and-navigation/) and [Scrolling and long lists](/guides/scrolling-and-lists/).
 - `+page.server.ts` and its actions run on your server. See [Data and your server](/guides/data-and-your-server/) and [Forms](/guides/forms/).
 - `<a href>` opens a screen. A `Header` with `back` leads back.
 - Components that you copy are listed under [Components](/components/sveltynx-add/).

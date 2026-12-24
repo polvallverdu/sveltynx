@@ -1,7 +1,7 @@
 <script lang="ts">
 	import * as Updates from '@sveltynx/updates';
 	import Checks from '#lib/Checks.svelte';
-	import { Button } from '@sveltynx/kit/components';
+	import { Button, Text } from '@sveltynx/kit/components';
 	import { equal } from '#lib/checks.ts';
 
 	const about = {
@@ -69,10 +69,10 @@
 </script>
 
 <Checks title="updates" {checks}>
-	{#each Object.entries(about) as [name, value] (name)}<text>{name}: {value}</text>{/each}
-	<text>checking: {updates.isChecking}, available: {updates.isUpdateAvailable}, pending: {updates.isUpdatePending}</text>
+	{#each Object.entries(about) as [name, value] (name)}<Text>{name}: {value}</Text>{/each}
+	<Text>checking: {updates.isChecking}, available: {updates.isUpdateAvailable}, pending: {updates.isUpdatePending}</Text>
 	<Button ontap={() => ask(Updates.checkForUpdateAsync)}>Look for an update</Button>
 	<Button ontap={() => ask(Updates.fetchUpdateAsync)}>Download it</Button>
 	<Button ontap={() => ask(Updates.reloadAsync)}>Start again</Button>
-	<text>{answer}</text>
+	<Text>{answer}</Text>
 </Checks>

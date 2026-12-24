@@ -3,7 +3,7 @@
 	import * as QuickActions from '@sveltynx/quick-actions';
 	import { device } from 'sveltynx/device';
 	import { equal, fails } from '#lib/checks.ts';
-	import { Button } from '@sveltynx/kit/components';
+	import { Button, Text, View } from '@sveltynx/kit/components';
 	import Checks from '#lib/Checks.svelte';
 
 	const isIos = device.platform === 'ios';
@@ -71,14 +71,14 @@
 </script>
 
 <Checks title="home-screen" {checks}>
-	<text class="text-foreground">Last action: {last.current ? `${last.current.id} ${JSON.stringify(last.current.params)}` : 'none'}</text>
-	<text class="text-foreground">Icon: {icon ?? 'Default'}</text>
-	<view class="flex flex-row flex-wrap gap-2">
+	<Text class="text-foreground">Last action: {last.current ? `${last.current.id} ${JSON.stringify(last.current.params)}` : 'none'}</Text>
+	<Text class="text-foreground">Icon: {icon ?? 'Default'}</Text>
+	<View class="flex flex-row flex-wrap gap-2">
 		<Button variant="outline" ontap={() => choose('Night')}>Night icon</Button>
 		<Button variant="outline" ontap={() => choose('Mint')}>Mint icon</Button>
 		<Button variant="outline" ontap={() => choose(null)}>Own icon</Button>
-	</view>
-	<view class="flex flex-row flex-wrap gap-2">
+	</View>
+	<View class="flex flex-row flex-wrap gap-2">
 		<Button
 			variant="outline"
 			ontap={() =>
@@ -91,6 +91,6 @@
 		</Button>
 		<Button variant="outline" ontap={() => QuickActions.setItems([]).then(() => note('actions cleared'))}>Clear actions</Button>
 		<Button variant="outline" ontap={() => QuickActions.setItems(dynamic).then(() => note('actions set'))}>Set actions</Button>
-	</view>
-	<text class="text-foreground">{said}</text>
+	</View>
+	<Text class="text-foreground">{said}</Text>
 </Checks>

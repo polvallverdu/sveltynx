@@ -29,8 +29,8 @@ The props, events and methods are React Native's, in lower case: `onmessage`, no
 
 ```svelte
 <WebView source={{ uri }}>
-	{#snippet loading()}<text>Loading…</text>{/snippet}
-	{#snippet error(error)}<text>{error.description}</text>{/snippet}
+	{#snippet loading()}<Text>Loading…</Text>{/snippet}
+	{#snippet error(error)}<Text>{error.description}</Text>{/snippet}
 </WebView>
 ```
 

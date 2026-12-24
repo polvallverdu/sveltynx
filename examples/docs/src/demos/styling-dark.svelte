@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { theme } from 'sveltynx/device';
-	import { Segments } from '@sveltynx/kit/components';
+	import { Segments, Text, View } from '@sveltynx/kit/components';
 
 	const looks = [
 		{ value: 'system', label: 'System' },
@@ -9,7 +9,7 @@
 	] as const;
 </script>
 
-<view class="flex flex-col gap-3 p-4">
-	<text class="text-foreground">Now: {theme.current}</text>
+<View class="flex flex-col gap-3 p-4">
+	<Text class="text-foreground">Now: {theme.current}</Text>
 	<Segments items={looks} value={theme.choice} onchange={(choice) => (theme.choice = choice)} />
-</view>
+</View>

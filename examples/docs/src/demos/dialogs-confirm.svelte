@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { confirm } from '@sveltynx/dialogs';
-	import { Button } from '@sveltynx/kit/components';
+	import { Button, View } from '@sveltynx/kit/components';
 
 	let notes = $state(['Milk', 'Bread']);
 
@@ -13,6 +13,6 @@
 	}
 </script>
 
-<view class="p-4">
+<View class="p-4">
 	<Button variant="destructive" ontap={clear}>Delete {notes.length} notes</Button>
-</view>
+</View>

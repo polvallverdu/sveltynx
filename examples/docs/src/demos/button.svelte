@@ -1,11 +1,11 @@
 <script lang="ts">
-	import { Button, Icon } from '@sveltynx/kit/components';
+	import { Button, Icon, View } from '@sveltynx/kit/components';
 
 	const plus = ['M12 5v14', 'M5 12h14'];
 	let saved = $state(0);
 </script>
 
-<view class="flex flex-col gap-3 p-4">
+<View class="flex flex-col gap-3 p-4">
 	<Button ontap={() => saved++}>Save ({saved})</Button>
 	<Button variant="secondary">Secondary</Button>
 	<Button variant="outline">Outline</Button>
@@ -17,4 +17,4 @@
 	<Button size="icon" aria-label="New">
 		{#snippet icon()}<Icon path={plus} class="text-primary-foreground" />{/snippet}
 	</Button>
-</view>
+</View>

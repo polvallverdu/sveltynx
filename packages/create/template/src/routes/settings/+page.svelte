@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { theme } from 'sveltynx/device';
 	import Card from '#lib/components/ui/Card.svelte';
-	import { Header, Segments } from '@sveltynx/kit/components';
+	import { Header, ScrollView, Segments, View } from '@sveltynx/kit/components';
 
 	const looks = [
 		{ value: 'system', label: 'System' },
@@ -10,10 +10,10 @@
 	] as const;
 </script>
 
-<view class="flex h-full flex-col">
+<View class="flex h-full flex-col">
 	<Header title="Settings" />
-	<scroll-view scroll-orientation="vertical" class="flex-1">
-		<view class="p-4">
+	<ScrollView class="flex-1">
+		<View class="p-4">
 			<Card title="Appearance">
 				<Segments
 					class="mt-3"
@@ -22,6 +22,6 @@
 					onchange={(choice) => (theme.choice = choice)}
 				/>
 			</Card>
-		</view>
-	</scroll-view>
-</view>
+		</View>
+	</ScrollView>
+</View>

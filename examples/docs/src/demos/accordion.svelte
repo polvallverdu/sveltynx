@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { Text, View } from '@sveltynx/kit/components';
 	import Accordion from '#lib/components/ui/Accordion.svelte';
 
 	const questions = [
@@ -10,10 +11,10 @@
 	let open = $state(['cost']);
 </script>
 
-<view class="p-4">
+<View class="p-4">
 	<Accordion items={questions} bind:value={open}>
 		{#snippet content(item)}
-			<text class="text-base text-muted-foreground">{item.answer}</text>
+			<Text class="text-base text-muted-foreground">{item.answer}</Text>
 		{/snippet}
 	</Accordion>
-</view>
+</View>

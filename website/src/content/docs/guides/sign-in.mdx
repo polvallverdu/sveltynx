@@ -39,6 +39,7 @@ Some login servers, Google among them, take no address like `my-app://` for a cl
 
 ```svelte title="src/routes/sign-in/+page.svelte"
 <script lang="ts">
+	import { Text } from '@sveltynx/kit/components';
 	import { goto } from '$app/navigation';
 	import * as AuthSession from '@sveltynx/auth-session';
 	import { onMount } from 'svelte';
@@ -86,7 +87,7 @@ Some login servers, Google among them, take no address like `my-app://` for a cl
 	});
 </script>
 
-<text ontap={signIn}>Sign in</text>
+<Text ontap={signIn}>Sign in</Text>
 ```
 
 - Make the request before the tap, as here. A website may open a window only right after a tap.
@@ -128,6 +129,7 @@ On the website the login opens in a small window, which needs a page to come bac
 
 ```svelte title="src/routes/auth/+page.svelte"
 <script lang="ts">
+	import { Text } from '@sveltynx/kit/components';
 	import { maybeCompleteAuthSession } from '@sveltynx/web-browser';
 	import { onMount } from 'svelte';
 
@@ -136,7 +138,7 @@ On the website the login opens in a small window, which needs a page to come bac
 	});
 </script>
 
-<text>You can close this window.</text>
+<Text>You can close this window.</Text>
 ```
 
 ## With an ID token

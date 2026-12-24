@@ -4,7 +4,7 @@
 	import { alert } from '@sveltynx/dialogs';
 	import { isAvailableAsync, Share } from '@sveltynx/sharing';
 	import { device } from 'sveltynx/device';
-	import { Header, Switch } from '@sveltynx/kit/components';
+	import { Header, ScrollView, Switch, Text, View } from '@sveltynx/kit/components';
 	import Sign from '#lib/components/Sign.svelte';
 	import StatusBar from '#lib/components/StatusBar.svelte';
 	import { HIKES, setPublished } from '#lib/db.ts';
@@ -76,17 +76,17 @@
 <svelte:head><title>Share · Trails</title></svelte:head>
 
 {#snippet quiet(label: string)}
-	<view class="h-14 flex items-center justify-center bg-secondary">
-		<text class="font-sign text-2xl text-secondary-foreground">{label}</text>
-	</view>
+	<View class="h-14 flex items-center justify-center bg-secondary">
+		<Text class="font-sign text-2xl text-secondary-foreground">{label}</Text>
+	</View>
 {/snippet}
 
 {#if hike}
-	<view class="relative h-full">
+	<View class="relative h-full">
 		<StatusBar />
 		<Header title="Share" back="/hikes/{hike.id}" transparent />
-		<scroll-view scroll-orientation="vertical" class="h-full">
-			<view class="flex flex-col lg:h-screen lg:flex-row">
+		<ScrollView class="h-full">
+			<View class="flex flex-col lg:h-screen lg:flex-row">
 				<RouteMap
 					points={(shown ?? hike).points}
 					photos={(shown ?? hike).photos}
@@ -94,29 +94,29 @@
 					padding={{ top: device.safeArea.top }}
 					class="h-[300px] w-full lg:h-full lg:flex-1"
 				/>
-				<view class="flex flex-col gap-6 px-5 pb-12 pt-6 lg:h-full lg:w-[520px] lg:justify-center lg:overflow-y-auto lg:px-10">
-					<view class="flex flex-col gap-1">
-						<text role="heading" aria-level="1" class="font-sign text-[34px] leading-10 text-foreground">
+				<View class="flex flex-col gap-6 px-5 pb-12 pt-6 lg:h-full lg:w-[520px] lg:justify-center lg:overflow-y-auto lg:px-10">
+					<View class="flex flex-col gap-1">
+						<Text role="heading" aria-level="1" class="font-sign text-[34px] leading-10 text-foreground">
 							{published ? 'Anyone with the link can see this hike' : 'Publish this hike'}
-						</text>
-						<text class="text-base text-muted-foreground">
+						</Text>
+						<Text class="text-base text-muted-foreground">
 							{#if published}
 								{published.url}
 							{:else}
 								It gets a page on the website. Anyone with the link can see the route, the times and the photos. You can take it down again.
 							{/if}
-						</text>
-					</view>
+						</Text>
+					</View>
 
 					{#if published}
 						<button class="active:opacity-80" ontap={() => send(published.url)}>
-							<Sign class="h-14"><text class="font-sign text-2xl text-primary-foreground">Send the link</text></Sign>
+							<Sign class="h-14"><Text class="font-sign text-2xl text-primary-foreground">Send the link</Text></Sign>
 						</button>
 					{/if}
 
-					<view class="flex flex-col gap-1">
+					<View class="flex flex-col gap-1">
 						<Switch bind:checked={hidesEnds} label="Hide the start and the end" />
-						<text class="text-base text-muted-foreground">
+						<Text class="text-base text-muted-foreground">
 							{#if !hidesEnds}
 								Everyone with the link sees where it starts and ends.
 							{:else if shown}
@@ -124,10 +124,10 @@
 							{:else}
 								This hike is too short for that: nothing would be left to show.
 							{/if}
-						</text>
-					</view>
+						</Text>
+					</View>
 
-					<view class="flex flex-col gap-3">
+					<View class="flex flex-col gap-3">
 						<form method="POST" action="/h?/publish" enctype="multipart/form-data" use:enhance={publish}>
 							{#if published}
 								<!-- With these the website changes the page that is there. -->
@@ -138,7 +138,7 @@
 								{#if published}
 									{@render quiet('Publish again')}
 								{:else}
-									<Sign class="h-14"><text class="font-sign text-2xl text-primary-foreground">{isBusy ? 'Publishing' : 'Publish'}</text></Sign>
+									<Sign class="h-14"><Text class="font-sign text-2xl text-primary-foreground">{isBusy ? 'Publishing' : 'Publish'}</Text></Sign>
 								{/if}
 							</button>
 						</form>
@@ -149,14 +149,14 @@
 								<button type="submit" disabled={isBusy} class="active:opacity-80">{@render quiet('Take it down')}</button>
 							</form>
 						{/if}
-					</view>
+					</View>
 
-					<view class="flex flex-col gap-3 border-t border-border pt-6">
-						<text class="text-base text-muted-foreground">Or send the whole route as a GPX file, which other hiking apps and watches read.</text>
+					<View class="flex flex-col gap-3 border-t border-border pt-6">
+						<Text class="text-base text-muted-foreground">Or send the whole route as a GPX file, which other hiking apps and watches read.</Text>
 						<button class="active:opacity-80" ontap={() => sendGpx(hike)}>{@render quiet('Send a GPX file')}</button>
-					</view>
-				</view>
-			</view>
-		</scroll-view>
-	</view>
+					</View>
+				</View>
+			</View>
+		</ScrollView>
+	</View>
 {/if}

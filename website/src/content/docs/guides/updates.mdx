@@ -59,6 +59,7 @@ It has the functions of [expo-updates](https://docs.expo.dev/versions/latest/sdk
 
 ```svelte
 <script lang="ts">
+	import { Text, View } from '@sveltynx/kit/components';
 	import * as Updates from '@sveltynx/updates';
 
 	let isReady = $state(false);
@@ -73,7 +74,7 @@ It has the functions of [expo-updates](https://docs.expo.dev/versions/latest/sdk
 </script>
 
 {#if isReady}
-	<view ontap={() => Updates.reloadAsync()}><text>Start the new version</text></view>
+	<View ontap={() => Updates.reloadAsync()}><Text>Start the new version</Text></View>
 {/if}
 ```
 

@@ -2,7 +2,7 @@
 	import * as Camera from '@sveltynx/camera';
 	import { device } from 'sveltynx/device';
 	import Checks from '#lib/Checks.svelte';
-	import { Button } from '@sveltynx/kit/components';
+	import { Button, Text, View } from '@sveltynx/kit/components';
 	import { equal, fails } from '#lib/checks.ts';
 	import codes from './codes.png';
 
@@ -68,7 +68,7 @@
 
 <Checks title="camera" {checks}>
 	{#if isOpen}
-		<view class="relative h-96 w-full overflow-hidden rounded-xl">
+		<View class="relative h-96 w-full overflow-hidden rounded-xl">
 			<Camera.CameraView
 				class="h-96 w-full"
 				{active}
@@ -80,14 +80,14 @@
 				onmounterror={({ message }) => note(`error ${message}`)}
 			/>
 			{#if found}
-				<view
+				<View
 					class="absolute border-2 border-primary"
 					style="left: {found.bounds.origin.x}px; top: {found.bounds.origin.y}px; width: {found.bounds
 						.size.width}px; height: {found.bounds.size.height}px;"
-				></view>
+				/>
 			{/if}
-		</view>
-		<view class="flex flex-row flex-wrap gap-2">
+		</View>
+		<View class="flex flex-row flex-wrap gap-2">
 			<Button variant="outline" ontap={() => (active = !active)}>{active ? 'Turn off' : 'Turn on'}</Button>
 			<Button variant="outline" ontap={() => (facing = facing === 'back' ? 'front' : 'back')}>
 				{facing === 'back' ? 'Front camera' : 'Back camera'}
@@ -96,9 +96,9 @@
 			<Button variant="outline" ontap={() => (isReading = !isReading)}>{isReading ? 'Stop reading' : 'Read'}</Button>
 			<Button variant="outline" ontap={() => (isOpen = false)}>Close</Button>
 			<Button variant="outline" href="/element">Another page</Button>
-		</view>
+		</View>
 	{:else}
 		<Button ontap={open}>Open the camera</Button>
 	{/if}
-	<text class="text-sm text-foreground">{said}</text>
+	<Text class="text-sm text-foreground">{said}</Text>
 </Checks>

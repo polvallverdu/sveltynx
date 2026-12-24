@@ -79,6 +79,7 @@ If your users sign in, give RevenueCat your own id for each, with `appUserID` he
 
 ```svelte title="src/routes/pro/+page.svelte"
 <script lang="ts">
+	import { Text } from '@sveltynx/kit/components';
 	import Purchases, { type PurchasesError, type PurchasesPackage } from '@sveltynx/purchases';
 
 	let packages = $state<PurchasesPackage[]>([]);
@@ -102,14 +103,14 @@ If your users sign in, give RevenueCat your own id for each, with `appUserID` he
 </script>
 
 {#if pro}
-	<text>Thank you!</text>
+	<Text>Thank you!</Text>
 {:else}
 	{#each packages as aPackage (aPackage.identifier)}
 		<button ontap={() => buy(aPackage)}>
-			<text>{aPackage.product.title}: {aPackage.product.priceString}</text>
+			<Text>{aPackage.product.title}: {aPackage.product.priceString}</Text>
 		</button>
 	{/each}
-	<button ontap={() => Purchases.restorePurchases()}><text>Restore purchases</text></button>
+	<button ontap={() => Purchases.restorePurchases()}><Text>Restore purchases</Text></button>
 {/if}
 ```
 

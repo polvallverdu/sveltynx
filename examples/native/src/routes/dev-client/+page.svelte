@@ -2,7 +2,7 @@
 	import * as DevClient from '@sveltynx/dev-client';
 	import { device } from 'sveltynx/device';
 	import Checks from '#lib/Checks.svelte';
-	import { Button } from '@sveltynx/kit/components';
+	import { Button, Text } from '@sveltynx/kit/components';
 	import { equal, fails, later } from '#lib/checks.ts';
 
 	let said = $state(0);
@@ -39,7 +39,7 @@
 </script>
 
 <Checks title="dev-client" {checks}>
-	<text>The menu: shake the phone, press with three fingers, or "adb shell input keyevent 82".</text>
-	<text>Its "Say hello" was tapped {said} times</text>
+	<Text>The menu: shake the phone, press with three fingers, or "adb shell input keyevent 82".</Text>
+	<Text>Its "Say hello" was tapped {said} times</Text>
 	<Button variant="outline" ontap={() => DevClient.openMenu()}>Open the menu</Button>
 </Checks>

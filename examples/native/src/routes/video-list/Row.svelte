@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { Text, View } from '@sveltynx/kit/components';
 	import { type VideoClaim, type VideoPool, VideoView } from '@sveltynx/video';
 	import { untrack } from 'svelte';
 
@@ -32,13 +33,13 @@
 	});
 </script>
 
-<view class="flex flex-col gap-1 px-4 py-2">
-	<text class="text-sm text-muted-foreground">Film {item.id + 1}</text>
+<View class="flex flex-col gap-1 px-4 py-2">
+	<Text class="text-sm text-muted-foreground">Film {item.id + 1}</Text>
 	{#if player}
 		<VideoView {player} nativeControls={false} contentFit="cover" class="h-48 w-full rounded-xl" />
 	{:else}
-		<view class="flex h-48 w-full items-center justify-center rounded-xl bg-muted">
-			<text class="text-muted-foreground">Waiting for a player</text>
-		</view>
+		<View class="flex h-48 w-full items-center justify-center rounded-xl bg-muted">
+			<Text class="text-muted-foreground">Waiting for a player</Text>
+		</View>
 	{/if}
-</view>
+</View>

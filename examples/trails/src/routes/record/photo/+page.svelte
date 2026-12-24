@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { CameraView, requestCameraPermissionsAsync } from '@sveltynx/camera';
 	import { alert } from '@sveltynx/dialogs';
-	import { Header } from '@sveltynx/kit/components';
+	import { Header, Text, View } from '@sveltynx/kit/components';
 	import Sign from '#lib/components/Sign.svelte';
 	import StatusBar from '#lib/components/StatusBar.svelte';
 	import { recorder } from '#lib/recorder.svelte.ts';
@@ -40,7 +40,7 @@
 
 <svelte:head><title>Photo · Trails</title></svelte:head>
 
-<view class="relative h-full bg-black">
+<View class="relative h-full bg-black">
 	{#if allowed}
 		<CameraView
 			bind:this={camera}
@@ -50,27 +50,27 @@
 		/>
 	{/if}
 	{#if allowed === false || problem}
-		<view class="absolute bottom-0 left-0 right-0 top-0 flex flex-col items-center justify-center gap-6 px-10">
-			<text class="text-center text-lg text-white">{problem || 'Allow the camera to take photos of your hike.'}</text>
+		<View class="absolute bottom-0 left-0 right-0 top-0 flex flex-col items-center justify-center gap-6 px-10">
+			<Text class="text-center text-lg text-white">{problem || 'Allow the camera to take photos of your hike.'}</Text>
 			{#if !problem && device.platform !== 'web'}
 				<button class="active:opacity-80" ontap={allow}>
-					<Sign class="h-14"><text class="font-sign text-2xl text-primary-foreground">Open settings</text></Sign>
+					<Sign class="h-14"><Text class="font-sign text-2xl text-primary-foreground">Open settings</Text></Sign>
 				</button>
 			{/if}
-		</view>
+		</View>
 	{/if}
 	<StatusBar />
 	<Header title="Photo" back="/record" transparent tint="#ffffff" />
 	{#if allowed && !problem}
-		<view class="absolute bottom-0 left-0 right-0 flex flex-col items-center pb-[calc(32px+var(--safe-bottom))]">
+		<View class="absolute bottom-0 left-0 right-0 flex flex-col items-center pb-[calc(32px+var(--safe-bottom))]">
 			<button
 				aria-label="Take the photo"
 				disabled={!isReady}
 				class="h-20 w-20 items-center justify-center rounded-full border-4 border-white active:opacity-70 {isReady ? '' : 'opacity-40'}"
 				ontap={take}
 			>
-				<view class="h-16 w-16 rounded-full bg-primary"></view>
+				<View class="h-16 w-16 rounded-full bg-primary" />
 			</button>
-		</view>
+		</View>
 	{/if}
-</view>
+</View>

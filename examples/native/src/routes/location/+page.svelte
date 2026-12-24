@@ -2,7 +2,7 @@
 	import * as Location from '@sveltynx/location';
 	import { device } from 'sveltynx/device';
 	import Checks from '#lib/Checks.svelte';
-	import { Button } from '@sveltynx/kit/components';
+	import { Button, Text } from '@sveltynx/kit/components';
 	import { equal, fails, waitFor } from '#lib/checks.ts';
 
 	let said = $state('');
@@ -182,5 +182,5 @@
 	<Button ontap={ask}>Ask for the permission</Button>
 	<Button variant="outline" ontap={() => watch().catch((error) => note(String(error)))}>Watch</Button>
 	<Button variant="outline" ontap={() => motion().catch((error) => note(String(error)))}>What am I doing?</Button>
-	<text class="text-foreground">{said}</text>
+	<Text class="text-foreground">{said}</Text>
 </Checks>

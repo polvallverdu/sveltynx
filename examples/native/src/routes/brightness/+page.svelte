@@ -2,7 +2,7 @@
 	import * as Device from '@sveltynx/device';
 	import * as Brightness from '@sveltynx/brightness';
 	import Checks from '#lib/Checks.svelte';
-	import { Button } from '@sveltynx/kit/components';
+	import { Button, Text } from '@sveltynx/kit/components';
 	import { device } from 'sveltynx/device';
 	import { equal, fails, waitFor } from '#lib/checks.ts';
 
@@ -115,5 +115,5 @@
 	</Button>
 	<Button variant="outline" ontap={() => Brightness.setBrightnessAsync(0.1)}>Dim the app</Button>
 	<Button variant="outline" ontap={() => Brightness.restoreSystemBrightnessAsync()}>As the phone</Button>
-	<text class="text-foreground">{said}</text>
+	<Text class="text-foreground">{said}</Text>
 </Checks>

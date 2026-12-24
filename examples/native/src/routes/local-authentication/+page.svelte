@@ -2,7 +2,7 @@
 	import * as LocalAuthentication from '@sveltynx/local-authentication';
 	import { device } from 'sveltynx/device';
 	import Checks from '#lib/Checks.svelte';
-	import { Button } from '@sveltynx/kit/components';
+	import { Button, Text } from '@sveltynx/kit/components';
 	import { equal, fails } from '#lib/checks.ts';
 
 	const { SecurityLevel } = LocalAuthentication;
@@ -67,5 +67,5 @@
 	>
 		Ask twice
 	</Button>
-	<text class="text-foreground">{answer}</text>
+	<Text class="text-foreground">{answer}</Text>
 </Checks>

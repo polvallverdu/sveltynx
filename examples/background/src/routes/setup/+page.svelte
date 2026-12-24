@@ -3,6 +3,7 @@
 	a reboot and in Doze: `adb shell am start -d "sveltynx-background://setup?what=places-service"`.
 -->
 <script lang="ts">
+	import { Text, View } from '@sveltynx/kit/components';
 	import { page } from '$app/state';
 	import * as BackgroundTask from '@sveltynx/background-task';
 	import * as Location from '@sveltynx/location';
@@ -48,7 +49,7 @@
 	});
 </script>
 
-<view class="page">
-	<text class="title">Setup</text>
-	<text>{status}</text>
-</view>
+<View class="page">
+	<Text class="title">Setup</Text>
+	<Text>{status}</Text>
+</View>

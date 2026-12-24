@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { Text } from '@sveltynx/kit/components';
 	import { CalendarIdentifier, getCalendars, getLocales, Weekday } from '@sveltynx/localization';
 	import { device } from 'sveltynx/device';
 	import Checks from '#lib/Checks.svelte';
@@ -41,6 +42,6 @@
 </script>
 
 <Checks title="localization" {checks}>
-	<text class="text-muted-foreground">Change the phone's language, clock or time zone. This follows:</text>
-	{#each Object.entries({ ...locale, ...calendar }) as [name, value] (name)}<text>{name}: {value ?? '–'}</text>{/each}
+	<Text class="text-muted-foreground">Change the phone's language, clock or time zone. This follows:</Text>
+	{#each Object.entries({ ...locale, ...calendar }) as [name, value] (name)}<Text>{name}: {value ?? '–'}</Text>{/each}
 </Checks>

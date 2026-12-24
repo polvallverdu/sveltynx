@@ -1,13 +1,13 @@
 <script lang="ts">
-	import { Header } from '@sveltynx/kit/components';
+	import { Header, Text, View } from '@sveltynx/kit/components';
 	import Label from '../Label.svelte';
 	import { loadedAt } from '../state.ts';
 </script>
 
-<view class="flex h-full flex-col">
+<View class="flex h-full flex-col">
 	<Header title="Second screen" back="/hot-reload" />
-	<view class="flex flex-col gap-3 p-4">
-		<text class="text-sm text-muted-foreground">Loaded at {loadedAt}</text>
+	<View class="flex flex-col gap-3 p-4">
+		<Text class="text-sm text-muted-foreground">Loaded at {loadedAt}</Text>
 		<Label from={loadedAt} />
-	</view>
-</view>
+	</View>
+</View>

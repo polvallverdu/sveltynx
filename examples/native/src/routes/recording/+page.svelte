@@ -8,7 +8,7 @@
 		requestRecordingPermissionsAsync
 	} from '@sveltynx/audio';
 	import { equal, fails } from '#lib/checks.ts';
-	import { Button } from '@sveltynx/kit/components';
+	import { Button, Text } from '@sveltynx/kit/components';
 	import Checks from '#lib/Checks.svelte';
 	import { device } from 'sveltynx/device';
 
@@ -112,5 +112,5 @@
 
 <Checks title="recording" {checks}>
 	<Button variant="outline" ontap={toggle}>{shown?.isRecording ? 'Stop' : 'Record'}</Button>
-	{#if shown}<text>{shown.currentTime.toFixed(1)} s, {shown.metering?.toFixed(0) ?? '–'} dB</text>{/if}
+	{#if shown}<Text>{shown.currentTime.toFixed(1)} s, {shown.metering?.toFixed(0) ?? '–'} dB</Text>{/if}
 </Checks>

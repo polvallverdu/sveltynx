@@ -2,7 +2,7 @@
 <script lang="ts">
 	import { invalidateAll } from '$app/navigation';
 	import * as AuthSession from '@sveltynx/auth-session';
-	import { Button, Header } from '@sveltynx/kit/components';
+	import { Button, Header, Text, View } from '@sveltynx/kit/components';
 	import { ISSUER } from '#lib/login.ts';
 
 	let { data } = $props();
@@ -60,14 +60,14 @@
 	});
 </script>
 
-<view class="flex h-full flex-col">
+<View class="flex h-full flex-col">
 	<Header title="sign-in" back="/" />
-	<view class="flex flex-col gap-3 p-4">
+	<View class="flex flex-col gap-3 p-4">
 		{#if data.user}
-			<text>Signed in as {data.user.name}</text>
+			<Text>Signed in as {data.user.name}</Text>
 			<Button variant="outline" ontap={signOut}>Sign out</Button>
 		{:else}
-			<text>Not signed in</text>
+			<Text>Not signed in</Text>
 			<Button disabled={!request} ontap={() => signIn()}>Sign in</Button>
 			<Button variant="outline" disabled={!request} ontap={() => signIn({ preferEphemeralSession: true })}>Sign in in private</Button>
 			<Button
@@ -79,6 +79,6 @@
 				}}>Sign in within 5 seconds</Button
 			>
 		{/if}
-		<text class="text-muted-foreground">{message}</text>
-	</view>
-</view>
+		<Text class="text-muted-foreground">{message}</Text>
+	</View>
+</View>

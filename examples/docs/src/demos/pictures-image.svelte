@@ -1,8 +1,9 @@
 <script lang="ts">
+	import { Image, View } from '@sveltynx/kit/components';
 	import logo from '#lib/assets/logo.png';
 </script>
 
-<view class="flex flex-col gap-4 p-4">
-	<image src={logo} class="h-16 w-16" mode="aspectFit" />
-	<image src="/favicon.png" class="h-16 w-16" mode="aspectFill" />
-</view>
+<View class="flex flex-col gap-4 p-4">
+	<Image src={logo} class="h-16 w-16" mode="aspectFit" />
+	<Image src="/favicon.png" class="h-16 w-16" />
+</View>

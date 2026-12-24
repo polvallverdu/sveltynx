@@ -1,5 +1,6 @@
 <!-- A button that stays pressed until it is tapped again. -->
 <script lang="ts">
+	import { Text } from '@sveltynx/kit/components';
 	import type { Snippet } from 'svelte';
 
 	interface Props {
@@ -46,8 +47,8 @@
 >
 	{@render icon?.(pressed)}
 	{#if children}
-		<text class="text-base font-medium {pressed ? 'text-primary-foreground' : 'text-foreground'}">
+		<Text class="text-base font-medium {pressed ? 'text-primary-foreground' : 'text-foreground'}">
 			{@render children()}
-		</text>
+		</Text>
 	{/if}
 </button>

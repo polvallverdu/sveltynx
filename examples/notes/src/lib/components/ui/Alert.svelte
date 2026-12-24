@@ -1,5 +1,6 @@
 <!-- A box with a message, such as a notice or a warning. -->
 <script lang="ts">
+	import { Text, View } from '@sveltynx/kit/components';
 	import type { Snippet } from 'svelte';
 
 	interface Props {
@@ -26,19 +27,19 @@
 	const said = $derived([title, description].filter(Boolean).join('. ') || undefined);
 </script>
 
-<view
+<View
 	class="flex flex-row gap-3 rounded-lg border p-4 {destructive ? 'border-destructive bg-destructive-subtle' : 'border-border bg-card'} {className}"
 	role={destructive ? 'alert' : 'status'}
 	aria-label={said}
 >
 	{@render icon?.()}
-	<view class="flex flex-1 flex-col gap-1">
+	<View class="flex flex-1 flex-col gap-1">
 		{#if title}
-			<text class="text-base font-medium {destructive ? 'text-destructive' : 'text-card-foreground'}">{title}</text>
+			<Text class="text-base font-medium {destructive ? 'text-destructive' : 'text-card-foreground'}">{title}</Text>
 		{/if}
 		{#if description}
-			<text class="text-sm {destructive ? 'text-destructive' : 'text-muted-foreground'}">{description}</text>
+			<Text class="text-sm {destructive ? 'text-destructive' : 'text-muted-foreground'}">{description}</Text>
 		{/if}
 		{@render children?.()}
-	</view>
-</view>
+	</View>
+</View>

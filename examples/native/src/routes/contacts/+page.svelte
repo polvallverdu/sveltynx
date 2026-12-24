@@ -2,7 +2,7 @@
 	import * as Contacts from '@sveltynx/contacts';
 	import { device } from 'sveltynx/device';
 	import Checks from '#lib/Checks.svelte';
-	import { Button } from '@sveltynx/kit/components';
+	import { Button, Text } from '@sveltynx/kit/components';
 	import { equal, fails, later, waitFor } from '#lib/checks.ts';
 
 	let said = $state('Nothing asked yet');
@@ -279,7 +279,7 @@
 </script>
 
 <Checks title="contacts" checks={device.platform === 'ios' ? iosChecks : checks}>
-	<text>{said}</text>
+	<Text>{said}</Text>
 	<Button ontap={ask}>Ask for the permission</Button>
 	<Button ontap={pick}>Pick a contact</Button>
 	<Button ontap={form}>Open the form of a new contact</Button>

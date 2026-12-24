@@ -8,15 +8,15 @@ import Demo from '../../../components/Demo.astro';
 
 ## Pictures
 
-`<image>` draws a picture. `src` is an imported file, an address, or a path such as `/logo.png` for a file in `static`. Without `mode` the picture is stretched to fill its box.
+`<Image>` draws a picture. `src` is an imported file, an address, or a path such as `/logo.png` for a file in `static`. It covers its box, and what does not fit is cut off.
 
 <Demo name="pictures-image" title="src/routes/logo/+page.svelte" />
 
-`mode` is one of `scaleToFill`, `aspectFit`, `aspectFill` and `center`. It says how the picture fits its box.
+`mode` is one of `scaleToFill`, `aspectFit`, `aspectFill` and `center`. It says how the picture fits its box, and `aspectFill` is the usual one. Give the box a width and a height.
 
-On iOS, pictures use ImageIO. It reads PNG, JPEG, HEIC, WebP and GIF. GIF, APNG and animated WebP can play in `<image>`. Use `autoplay={false}` to show the first frame, or `loop-count` to set how many times it plays.
+On iOS, pictures use ImageIO. It reads PNG, JPEG, HEIC, WebP and GIF. GIF, APNG and animated WebP can play in `<Image>`. Use `autoplay={false}` to show the first frame, or `loopCount` to set how many times it plays.
 
-On Android, pictures use Fresco. GIF and animated WebP play in `<image>` too. GIF is read by Android's own `Movie`, and WebP frame by frame by Android's WebP reader, so neither adds native code to the app. APNG has not been tried on Android.
+On Android, pictures use Fresco. GIF and animated WebP play in `<Image>` too. GIF is read by Android's own `Movie`, and WebP frame by frame by Android's WebP reader, so neither adds native code to the app. APNG has not been tried on Android.
 
 ## Icons
 

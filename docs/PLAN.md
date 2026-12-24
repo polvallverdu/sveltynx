@@ -7,7 +7,7 @@ and the web, and everything around it that an app needs.
 
 ## Decisions
 
-- **Native elements first.** Apps are written with `<view>`, `<text>` and Sveltynx's own components.
+- **Native elements first.** Apps are written with `<View>`, `<Text>` and Sveltynx's own components.
   The website draws those same elements. Sveltynx does not imitate a browser on the phone, so
   libraries that need `document` (bits-ui, and the shadcn-svelte components on it) do not run there.
 - **One component for every platform.** Pages are ordinary `+page.svelte` files. There are no
@@ -63,7 +63,7 @@ sveltynx.config.js                name, icon, splash screen, app id
    links from outside, predictive back, and screens that come back after Android closed the app.
 5. **It has data.** Done: `load`, `fetch`, `+page.server.js`, form actions, login, the missing standard
    globals, and what the server said last when there is no connection.
-6. **It looks good.** Done: twelve components copied into the app, and a recycled list.
+6. **It looks good.** Done: the phone's controls in the package, components copied into the app, and a recycled list.
 7. **The test: a real app.** Done: `examples/notes`, with the measurements below. 0.1 is ready to go
    out, and not published.
 

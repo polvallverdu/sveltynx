@@ -7,7 +7,7 @@
 		type Marker,
 		getPermissionsAsync
 	} from '@sveltynx/maps';
-	import { Button } from '@sveltynx/kit/components';
+	import { Button, Text } from '@sveltynx/kit/components';
 	import Checks from '#lib/Checks.svelte';
 	import { equal, reportCheck, waitFor } from '#lib/checks.ts';
 
@@ -109,7 +109,7 @@
 		onmapclick={({ coordinates }) => tapped(`map ${coordinates.latitude?.toFixed(3)},${coordinates.longitude?.toFixed(3)}`)}
 		onmaplongclick={() => tapped('long')}
 	/>
-	<text>{taps.slice(-3).join(' · ') || 'Tap the map, a marker or a shape'}</text>
+	<Text>{taps.slice(-3).join(' · ') || 'Tap the map, a marker or a shape'}</Text>
 	<Button variant="outline" ontap={() => (dark = !dark)}>Light or dark</Button>
 	<Button variant="outline" href="/maps/scroll">A page that scrolls, with maps</Button>
 </Checks>

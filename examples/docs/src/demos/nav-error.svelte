@@ -1,14 +1,14 @@
 <script lang="ts">
 	import { page } from '$app/state';
-	import { Button, Header } from '@sveltynx/kit/components';
+	import { Button, Header, ScrollView, Text, View } from '@sveltynx/kit/components';
 </script>
 
-<view class="flex h-full flex-col">
+<View class="flex h-full flex-col">
 	<Header title={page.status === 404 ? 'Not here' : 'It did not work'} back="/" />
-	<scroll-view scroll-orientation="vertical" class="flex-1">
-		<view class="flex flex-col gap-4 p-4">
-			<text class="text-base text-muted-foreground">{page.error?.message}</text>
+	<ScrollView class="flex-1">
+		<View class="flex flex-col gap-4 p-4">
+			<Text class="text-base text-muted-foreground">{page.error?.message}</Text>
 			<Button variant="outline" ontap={() => location.reload()}>Try again</Button>
-		</view>
-	</scroll-view>
-</view>
+		</View>
+	</ScrollView>
+</View>

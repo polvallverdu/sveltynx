@@ -1,6 +1,6 @@
 <script lang="ts">
 	import * as Notifications from '@sveltynx/notifications';
-	import { Button, Header } from '@sveltynx/kit/components';
+	import { Button, Header, Text, View } from '@sveltynx/kit/components';
 
 	const found = Notifications.getLastNotificationResponse();
 	let last = $state(found);
@@ -9,10 +9,10 @@
 	);
 </script>
 
-<view class="flex h-full flex-col">
+<View class="flex h-full flex-col">
 	<Header title="Opened" back="/" />
-	<view class="flex flex-col gap-3 p-4">
-		<text class="text-foreground">{last?.notification.request.content.title ?? 'Nothing was tapped'}</text>
+	<View class="flex flex-col gap-3 p-4">
+		<Text class="text-foreground">{last?.notification.request.content.title ?? 'Nothing was tapped'}</Text>
 		<Button
 			ontap={() => {
 				Notifications.clearLastNotificationResponse();
@@ -22,5 +22,5 @@
 		>
 			Clear
 		</Button>
-	</view>
-</view>
+	</View>
+</View>

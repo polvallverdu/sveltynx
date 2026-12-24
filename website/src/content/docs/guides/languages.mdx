@@ -16,13 +16,14 @@ bun run android # or bun run ios
 
 ```svelte
 <script lang="ts">
+	import { Text } from '@sveltynx/kit/components';
 	import { getCalendars, getLocales } from '@sveltynx/localization';
 
 	const locale = $derived(getLocales()[0]);
 	const calendar = $derived(getCalendars()[0]);
 </script>
 
-<text>{locale.languageTag}, {locale.measurementSystem}, {calendar.timeZone}</text>
+<Text>{locale.languageTag}, {locale.measurementSystem}, {calendar.timeZone}</Text>
 ```
 
 `getLocales()` gives the languages of the phone's settings, the preferred one first. This can be the language the user chose for this app. Each has `languageTag`, `languageCode`, `regionCode`, `languageRegionCode`, `languageScriptCode`, `textDirection`, `decimalSeparator`, `digitGroupingSeparator`, `currencyCode`, `currencySymbol`, `languageCurrencyCode`, `languageCurrencySymbol`, `measurementSystem` and `temperatureUnit`.
@@ -74,14 +75,15 @@ To turn the whole layout around, set `direction: rtl` on the outermost element. 
 
 ```svelte
 <script lang="ts">
+	import { View } from '@sveltynx/kit/components';
 	import { getLocales } from '@sveltynx/localization';
 
 	let { children } = $props();
 </script>
 
-<view class="h-full" style="direction: {getLocales()[0].textDirection}">
+<View class="h-full" style="direction: {getLocales()[0].textDirection}">
 	{@render children()}
-</view>
+</View>
 ```
 
 <Aside>

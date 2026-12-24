@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { Segments } from '@sveltynx/kit/components';
+	import { Segments, Text, View } from '@sveltynx/kit/components';
 
 	const looks = [
 		{ value: 'system', label: 'System' },
@@ -10,7 +10,7 @@
 	let look = $state<'system' | 'light' | 'dark'>('system');
 </script>
 
-<view class="flex flex-col gap-3 p-4">
+<View class="flex flex-col gap-3 p-4">
 	<Segments items={looks} bind:value={look} />
-	<text class="text-muted-foreground">Chosen: {look}</text>
-</view>
+	<Text class="text-muted-foreground">Chosen: {look}</Text>
+</View>

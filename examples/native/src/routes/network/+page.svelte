@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { Text } from '@sveltynx/kit/components';
 	import * as Network from '@sveltynx/network';
 	import { device } from 'sveltynx/device';
 	import Checks from '#lib/Checks.svelte';
@@ -49,6 +50,6 @@
 </script>
 
 <Checks title="network" {checks}>
-	<text class="text-muted-foreground">Turn airplane mode on and off. Each change comes here:</text>
-	{#each heard as state, index (index)}<text>{JSON.stringify(state)}</text>{/each}
+	<Text class="text-muted-foreground">Turn airplane mode on and off. Each change comes here:</Text>
+	{#each heard as state, index (index)}<Text>{JSON.stringify(state)}</Text>{/each}
 </Checks>

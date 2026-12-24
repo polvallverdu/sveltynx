@@ -1,7 +1,7 @@
 <script lang="ts">
 	import * as SecureStore from '@sveltynx/secure-store';
 	import Checks from '#lib/Checks.svelte';
-	import { Button } from '@sveltynx/kit/components';
+	import { Button, Text } from '@sveltynx/kit/components';
 	import { equal, fails } from '#lib/checks.ts';
 
 	const locked = { requireAuthentication: true, authenticationPrompt: 'Open the safe' };
@@ -56,5 +56,5 @@
 	<Button variant="outline" ontap={() => note('read', () => SecureStore.getItemAsync('locked', locked))}>
 		Read it
 	</Button>
-	<text class="text-foreground">{said}</text>
+	<Text class="text-foreground">{said}</Text>
 </Checks>

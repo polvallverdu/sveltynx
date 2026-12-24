@@ -1,14 +1,14 @@
 <script lang="ts">
-	import { BackHandler, Button } from '@sveltynx/kit/components';
+	import { BackHandler, Button, Text, View } from '@sveltynx/kit/components';
 
 	let editing = $state(true);
 </script>
 
-<view class="flex flex-col gap-3 p-4">
+<View class="flex flex-col gap-3 p-4">
 	{#if editing}
 		<BackHandler onback={() => (editing = false)} />
-		<text class="text-foreground">Press back to stop editing. Back leaves the screen after that.</text>
+		<Text class="text-foreground">Press back to stop editing. Back leaves the screen after that.</Text>
 	{:else}
 		<Button ontap={() => (editing = true)}>Edit again</Button>
 	{/if}
-</view>
+</View>

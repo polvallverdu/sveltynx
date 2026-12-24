@@ -14,15 +14,16 @@ bun run android
 
 ```svelte
 <script lang="ts">
+	import { Text } from '@sveltynx/kit/components';
 	import { useAudioPlayer } from '@sveltynx/audio';
 
 	const player = useAudioPlayer('https://example.com/song.mp3');
 </script>
 
 <button ontap={() => (player.playing ? player.pause() : player.play())}>
-	<text>{player.playing ? 'Pause' : 'Play'}</text>
+	<Text>{player.playing ? 'Pause' : 'Play'}</Text>
 </button>
-<text>{Math.round(player.currentTime)} of {Math.round(player.duration)} s</text>
+<Text>{Math.round(player.currentTime)} of {Math.round(player.duration)} s</Text>
 ```
 
 A player's properties are reactive, so there is no `useAudioPlayerStatus`: read `player.playing` where you need it. The time changes twice a second while somebody reads it. When nobody reads, nothing comes from the phone.
@@ -123,6 +124,7 @@ Build the app again after changing it. Without it, a recorder throws an error th
 
 ```svelte
 <script lang="ts">
+	import { Text } from '@sveltynx/kit/components';
 	import { RecordingPresets, requestRecordingPermissionsAsync, useAudioRecorder } from '@sveltynx/audio';
 
 	const recorder = useAudioRecorder({ ...RecordingPresets.HIGH_QUALITY, isMeteringEnabled: true });
@@ -135,10 +137,10 @@ Build the app again after changing it. Without it, a recorder throws an error th
 </script>
 
 <button ontap={() => (recorder.isRecording ? recorder.stop() : start())}>
-	<text>{recorder.isRecording ? 'Stop' : 'Record'}</text>
+	<Text>{recorder.isRecording ? 'Stop' : 'Record'}</Text>
 </button>
-<text>{recorder.currentTime.toFixed(1)} s, {recorder.metering?.toFixed(0)} dB</text>
-{#if recorder.uri}<text>Saved at {recorder.uri}</text>{/if}
+<Text>{recorder.currentTime.toFixed(1)} s, {recorder.metering?.toFixed(0)} dB</Text>
+{#if recorder.uri}<Text>Saved at {recorder.uri}</Text>{/if}
 ```
 
 If the user refused for good, `canAskAgain` is `false`. Then offer [`openSettings()`](/reference/device/#opensettings), which opens the app's page in the phone's settings.

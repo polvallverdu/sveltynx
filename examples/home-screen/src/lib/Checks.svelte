@@ -1,7 +1,7 @@
 <!-- Runs checks on the phone. Each result is on the screen, and in the phone's log as "CHECK". -->
 <script lang="ts">
 	import { untrack, type Snippet } from 'svelte';
-	import { Header } from '@sveltynx/kit/components';
+	import { Header, ScrollView, Text, View } from '@sveltynx/kit/components';
 	import type { Checks } from './checks';
 
 	let { title, checks, back, children }: { title: string; checks: Checks; back?: string; children?: Snippet } = $props();
@@ -29,18 +29,18 @@
 	});
 </script>
 
-<view class="flex h-full flex-col">
+<View class="flex h-full flex-col">
 	<Header {title} {back} />
-	<scroll-view scroll-orientation="vertical" class="flex-1">
-		<view class="flex flex-col gap-3 p-4">
+	<ScrollView class="flex-1">
+		<View class="flex flex-col gap-3 p-4">
 			{@render children?.()}
 			{#each results as { name, error } (name)}
-				<view class="flex flex-col">
-					<text class={error ? 'text-destructive' : 'text-foreground'}>{error ? '✗' : '✓'} {name}</text>
-					{#if error}<text class="text-sm text-muted-foreground">{error}</text>{/if}
-				</view>
+				<View class="flex flex-col">
+					<Text class={error ? 'text-destructive' : 'text-foreground'}>{error ? '✗' : '✓'} {name}</Text>
+					{#if error}<Text class="text-sm text-muted-foreground">{error}</Text>{/if}
+				</View>
 			{/each}
-			<text class="text-muted-foreground">{done ? 'Done' : 'Running…'}</text>
-		</view>
-	</scroll-view>
-</view>
+			<Text class="text-muted-foreground">{done ? 'Done' : 'Running…'}</Text>
+		</View>
+	</ScrollView>
+</View>

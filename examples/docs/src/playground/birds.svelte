@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { Header, Icon, List } from '@sveltynx/kit/components';
+	import { Header, Icon, List, Text, View } from '@sveltynx/kit/components';
 	import Search from '#lib/components/ui/Search.svelte';
 
 	const names = ['Robin', 'Blackbird', 'Wren', 'Goldfinch', 'Barn owl', 'Kingfisher', 'Swift', 'Jay'];
@@ -22,30 +22,30 @@
 </script>
 
 <!-- 1,000 rows. Scroll, search, and tap a row to give it a star. -->
-<view class="flex h-full flex-col">
+<View class="flex h-full flex-col">
 	<Header title="Birds" />
-	<view class="px-4 pb-3"><Search placeholder="Search 1,000 birds" bind:value={query} /></view>
+	<View class="px-4 pb-3"><Search placeholder="Search 1,000 birds" bind:value={query} /></View>
 	<List items={shown} class="flex-1" estimatedHeight={68}>
 		{#snippet row(bird)}
-			<view
+			<View
 				class="flex flex-row items-center gap-3 border-b border-border px-4 py-3 active:bg-accent"
 				ontap={() => (starred[bird.id] = !starred[bird.id])}
 			>
-				<view
+				<View
 					class="flex h-11 w-11 items-center justify-center rounded-full"
 					style="background-color: {bird.color}"
 				>
-					<text class="text-base font-semibold" style="color: #ffffff">{bird.name[0]}</text>
-				</view>
-				<view class="flex flex-1 flex-col">
-					<text class="text-base font-medium text-foreground">{bird.name} {bird.id}</text>
-					<text class="text-sm text-muted-foreground">{bird.place}</text>
-				</view>
+					<Text class="text-base font-semibold" style="color: #ffffff">{bird.name[0]}</Text>
+				</View>
+				<View class="flex flex-1 flex-col">
+					<Text class="text-base font-medium text-foreground">{bird.name} {bird.id}</Text>
+					<Text class="text-sm text-muted-foreground">{bird.place}</Text>
+				</View>
 				<Icon path={star} class={starred[bird.id] ? 'text-primary' : 'text-input'} />
-			</view>
+			</View>
 		{/snippet}
 	</List>
 	{#if !shown.length}
-		<text class="p-8 text-center text-base text-muted-foreground">No bird is called "{query}"</text>
+		<Text class="p-8 text-center text-base text-muted-foreground">No bird is called "{query}"</Text>
 	{/if}
-</view>
+</View>

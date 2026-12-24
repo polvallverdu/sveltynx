@@ -1,6 +1,6 @@
 <!-- The system's bar in each form, to see how one gives way to another. -->
 <script lang="ts">
-	import { Icon } from '@sveltynx/kit/components';
+	import { Icon, ScrollView, Text, View } from '@sveltynx/kit/components';
 	import { ui } from '@sveltynx/kit/ui';
 	import type { PageProps } from './$types';
 
@@ -21,26 +21,26 @@
 	];
 </script>
 
-<view class="flex h-full flex-col">
-	<scroll-view scroll-orientation="vertical" class="flex-1">
+<View class="flex h-full flex-col">
+	<ScrollView class="flex-1">
 		{#if kind === 'transparent'}
 			<ui.NavigationBar transparent onBack={() => history.back()} {items} />
-			<view class="h-80 w-full items-center justify-center bg-primary">
+			<View class="h-80 w-full items-center justify-center bg-primary">
 				<Icon path={plus} class="h-32 w-32 text-primary-foreground" />
-			</view>
+			</View>
 		{:else if kind === 'none'}
-			<view style="height: var(--safe-top)"></view>
+			<View style="height: var(--safe-top)" />
 		{:else}
 			<ui.NavigationBar title="Bar: {kind}" large={kind === 'large'} tint={kind === 'tinted' ? '#d0312d' : undefined} onBack={() => history.back()} items={kind === 'small' ? drawn : items} />
 		{/if}
-		<view class="flex flex-col gap-3 p-4">
-			<text class="text-foreground">{pressed}</text>
+		<View class="flex flex-col gap-3 p-4">
+			<Text class="text-foreground">{pressed}</Text>
 			{#each kinds as next (next)}
 				<a href="/bars/{next}" class="h-12 justify-center rounded-lg bg-secondary px-4">
-					<text class="text-secondary-foreground">Open {next}</text>
+					<Text class="text-secondary-foreground">Open {next}</Text>
 				</a>
 			{/each}
-			{#each rows as row (row)}<text class="py-2 text-foreground">Row {row}</text>{/each}
-		</view>
-	</scroll-view>
-</view>
+			{#each rows as row (row)}<Text class="py-2 text-foreground">Row {row}</Text>{/each}
+		</View>
+	</ScrollView>
+</View>

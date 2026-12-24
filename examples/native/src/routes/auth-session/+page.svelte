@@ -1,5 +1,6 @@
 <!-- Signs in by itself. Start the login server first: "bun oauth-server.ts". -->
 <script lang="ts">
+	import { Text, View } from '@sveltynx/kit/components';
 	import * as AuthSession from '@sveltynx/auth-session';
 	import { device } from 'sveltynx/device';
 	import Checks from '#lib/Checks.svelte';
@@ -97,5 +98,5 @@
 	<Checks title="auth-session" {checks} />
 {:else}
 	<!-- A website may only open a window after a tap. -->
-	<view class="p-4" ontap={() => (isStarted = true)}><text>Tap to start</text></view>
+	<View class="p-4" ontap={() => (isStarted = true)}><Text>Tap to start</Text></View>
 {/if}

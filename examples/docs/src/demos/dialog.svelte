@@ -1,13 +1,13 @@
 <script lang="ts">
-	import { Button } from '@sveltynx/kit/components';
+	import { Button, View } from '@sveltynx/kit/components';
 	import Dialog from '#lib/components/ui/Dialog.svelte';
 
 	let asking = $state(false);
 </script>
 
-<view class="p-4">
+<View class="p-4">
 	<Button variant="destructive" ontap={() => (asking = true)}>Delete note</Button>
-</view>
+</View>
 
 <Dialog bind:open={asking} title="Delete this note?" description="It cannot be brought back.">
 	{#snippet actions(close)}

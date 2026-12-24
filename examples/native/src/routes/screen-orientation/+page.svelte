@@ -3,7 +3,7 @@
 	import * as ScreenOrientation from '@sveltynx/screen-orientation';
 	import { device } from 'sveltynx/device';
 	import Checks from '#lib/Checks.svelte';
-	import { Button } from '@sveltynx/kit/components';
+	import { Button, Text } from '@sveltynx/kit/components';
 	import { equal, fails, waitFor } from '#lib/checks.ts';
 
 	const { Orientation, OrientationLock } = ScreenOrientation;
@@ -113,5 +113,5 @@
 	{#each [OrientationLock.ALL, OrientationLock.PORTRAIT, OrientationLock.LANDSCAPE, OrientationLock.PORTRAIT_UP, OrientationLock.DEFAULT] as to (to)}
 		<Button variant="outline" ontap={() => lock(to)}>{OrientationLock[to]}</Button>
 	{/each}
-	<text class="text-foreground">{said}</text>
+	<Text class="text-foreground">{said}</Text>
 </Checks>

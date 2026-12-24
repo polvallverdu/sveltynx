@@ -11,7 +11,7 @@
 	import RevenueCatUI from '@sveltynx/purchases-ui';
 	import { device } from 'sveltynx/device';
 	import { nativeModule } from 'sveltynx/module';
-	import { Button } from '@sveltynx/kit/components';
+	import { Button, Text } from '@sveltynx/kit/components';
 	import Checks from '#lib/Checks.svelte';
 	import { equal, fails, waitFor } from '#lib/checks.ts';
 
@@ -159,8 +159,8 @@
 </script>
 
 <Checks title="purchases" {checks}>
-	<text class="text-foreground">{said}</text>
-	<text class="text-muted-foreground">Active: {active || 'not known yet'}. Updates: {updates}</text>
+	<Text class="text-foreground">{said}</Text>
+	<Text class="text-muted-foreground">Active: {active || 'not known yet'}. Updates: {updates}</Text>
 	{#each packages as aPackage (aPackage.identifier)}
 		<Button
 			ontap={() =>

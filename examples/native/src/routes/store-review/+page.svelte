@@ -2,7 +2,7 @@
 	import * as StoreReview from '@sveltynx/store-review';
 	import { device } from 'sveltynx/device';
 	import Checks from '#lib/Checks.svelte';
-	import { Button } from '@sveltynx/kit/components';
+	import { Button, Text } from '@sveltynx/kit/components';
 	import { equal } from '#lib/checks.ts';
 
 	const isAndroid = device.platform === 'android';
@@ -33,5 +33,5 @@
 	>
 		Ask for a review
 	</Button>
-	<text class="text-foreground">{said}</text>
+	<Text class="text-foreground">{said}</Text>
 </Checks>

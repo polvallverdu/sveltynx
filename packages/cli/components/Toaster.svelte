@@ -1,3 +1,7 @@
+<script lang="ts">
+	import { Text, View } from '@sveltynx/kit/components';
+</script>
+
 <script module lang="ts">
 	type Variant = 'default' | 'destructive';
 
@@ -19,23 +23,23 @@
 
 <!-- Put one `<Toaster />` at the end of the root layout. -->
 {#if toasts.length}
-	<view class="toasts fixed left-4 right-4 z-50 flex flex-col items-center gap-2">
+	<View class="toasts fixed left-4 right-4 z-50 flex flex-col items-center gap-2">
 		{#each toasts as { id, message, variant } (id)}
-			<view
+			<View
 				class="toast rounded-xl px-4 py-3 {variant === 'destructive'
 					? 'bg-destructive'
 					: 'bg-foreground'}"
 				role="alert"
 				aria-label={message}
 			>
-				<text
+				<Text
 					class="text-base {variant === 'destructive'
 						? 'text-destructive-foreground'
-						: 'text-background'}">{message}</text
+						: 'text-background'}">{message}</Text
 				>
-			</view>
+			</View>
 		{/each}
-	</view>
+	</View>
 {/if}
 
 <style>

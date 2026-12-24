@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { Text } from '@sveltynx/kit/components';
 	import { showMenu } from '@sveltynx/dialogs';
 
 	let sorted = $state(false);
@@ -14,5 +15,5 @@
 </script>
 
 <button aria-label="More" class="p-4" ontap={more}>
-	<text class="text-base text-foreground">More</text>
+	<Text class="text-base text-foreground">More</Text>
 </button>

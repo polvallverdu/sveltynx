@@ -18,11 +18,11 @@ describe("what the playground says about a phone", () => {
 		}
 	});
 	test("finds what a browser hides, with the line", () => {
-		const code = `<script>\n\tdocument.title = "x";\n</script>\n<view onclick={go}>\n\tLoose\n\t<p>Hi</p>\n</view>`;
+		const code = `<script>\n\tdocument.title = "x";\n</script>\n<View onclick={go}>\n\tLoose\n\t<p>Hi</p>\n</View>`;
 		expect(phoneNotes(code).problems).toEqual([
 			{ message: "onclick does nothing on a phone. Write ontap.", line: 4 },
-			{ message: "A phone does not draw text outside of <text>.", line: 5 },
-			{ message: "A phone does not draw <p>. Write <text>.", line: 6 },
+			{ message: "A phone does not draw text outside of <Text>.", line: 5 },
+			{ message: "A phone does not draw <p>. Write <Text>.", line: 6 },
 			{ message: "A phone has no document.", line: 2 },
 		]);
 		expect(messages("<view transition:fade><text>a</text></view>")[0]).toMatch(/stops the phone's/);

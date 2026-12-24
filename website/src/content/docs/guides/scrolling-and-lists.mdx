@@ -6,24 +6,24 @@ description: Use a scroll-view for what may not fit, and List for long lists.
 import { Aside } from '@astrojs/starlight/components';
 import Demo from '../../../components/Demo.astro';
 
-On the phone a page does not scroll by itself. Put what may not fit in a `<scroll-view>`. Do this also when it fits on your own phone: other phones are smaller, or turned on their side.
+On the phone a page does not scroll by itself. Put what may not fit in a `<ScrollView>`. Do this also when it fits on your own phone: other phones are smaller, or turned on their side.
 
 <Demo name="scroll-basic" title="src/routes/settings/+page.svelte" />
 
-This is the shape of every screen in a new app: a column that fills the page, a fixed `Header`, and a `<scroll-view>` that takes the rest with `flex-1`.
+This is the shape of every screen in a new app: a column that fills the page, a fixed `Header`, and a `<ScrollView>` that takes the rest with `flex-1`.
 
-## The scroll-view element
+## `ScrollView`
 
-A `<scroll-view>` needs a height and a `scroll-orientation`. In the column above the height comes from `flex-1`.
+A `<ScrollView>` needs a height. In the column above the height comes from `flex-1`.
 
-| Attribute | Type | What it does |
+| Prop | Type | What it does |
 | --------- | ---- | ------------ |
-| `scroll-orientation` | `"vertical"`, `"horizontal"` or `"both"` | The direction it scrolls in |
-| `enable-scroll` | boolean | Turns scrolling on or off |
-| `scroll-bar-enable` | boolean | Shows the scroll bar |
+| `orientation` | `"vertical"`, `"horizontal"` or `"both"` | The direction it scrolls in. `vertical` unless you say otherwise |
+| `scrollEnabled` | boolean | Turns scrolling on or off |
+| `showsScrollBar` | boolean | Shows the scroll bar |
 | `bounces` | boolean | Lets it bounce at the ends |
-| `upper-threshold` | number | How close to the start `onscrolltoupper` fires |
-| `lower-threshold` | number | How close to the end `onscrolltolower` fires |
+| `upperThreshold` | number | How close to the start `onscrolltoupper` fires |
+| `lowerThreshold` | number | How close to the end `onscrolltolower` fires |
 | `onscroll` | function | Called while it scrolls |
 | `onscrolltoupper` | function | Called near the start |
 | `onscrolltolower` | function | Called near the end |
@@ -34,9 +34,9 @@ The scroll events get `event.detail` with `scrollTop`, `scrollLeft`, `scrollHeig
 
 ## Under the status bar
 
-A `Header` keeps a page clear of the status bar. A screen with a photo or a map up to the top edge has none, so what scrolls runs under the clock and hides it. A `padding-top` of `--safe-top` inside the `<scroll-view>` does not help: it scrolls away with the rest.
+A `Header` keeps a page clear of the status bar. A screen with a photo or a map up to the top edge has none, so what scrolls runs under the clock and hides it. A `padding-top` of `--safe-top` inside the `<ScrollView>` does not help: it scrolls away with the rest.
 
-Put a strip of that height over the `<scroll-view>`, next to it and not in it. A button that stays goes there too.
+Put a strip of that height over the `<ScrollView>`, next to it and not in it. A button that stays goes there too.
 
 <Demo name="scroll-edge" title="src/routes/photo/+page.svelte" screen />
 
@@ -46,7 +46,7 @@ Put a strip of that height over the `<scroll-view>`, next to it and not in it. A
 
 ## Long lists
 
-A `<scroll-view>` makes an element for every row. For a long list use [`List`](/components/list/) from `@sveltynx/kit/components`. On the phone it only has elements for the rows in sight, and reuses them while the user scrolls. On the website it is a plain list whose rows the browser skips while they are out of sight.
+A `<ScrollView>` makes an element for every row. For a long list use [`List`](/components/list/) from `@sveltynx/kit/components`. On the phone it only has elements for the rows in sight, and reuses them while the user scrolls. On the website it is a plain list whose rows the browser skips while they are out of sight.
 
 <Demo name="scroll-list" title="src/routes/long/+page.svelte" screen />
 

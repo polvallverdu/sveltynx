@@ -3,7 +3,7 @@
 	import { page } from '$app/state';
 	import { MapView } from '@sveltynx/maps';
 	import { WebView } from '@sveltynx/web-view';
-	import { Header } from '@sveltynx/kit/components';
+	import { Header, ScrollView, Text, View } from '@sveltynx/kit/components';
 
 	const count = Number(page.url.searchParams.get('maps') ?? 3);
 	const web = page.url.searchParams.get('web') !== '0';
@@ -15,12 +15,12 @@
 	const words = 'A paragraph of text, so that the page is long and has to scroll. '.repeat(6);
 </script>
 
-<view class="flex h-full flex-col">
+<View class="flex h-full flex-col">
 	<Header title="maps scroll" back="/maps" />
-	<scroll-view scroll-orientation="vertical" class="flex-1">
-		<view class="flex flex-col gap-4 p-4">
+	<ScrollView class="flex-1">
+		<View class="flex flex-col gap-4 p-4">
 			{#each Array.from({ length: 12 }, (_, index) => index) as index (index)}
-				<text class="text-foreground">{index}. {words}</text>
+				<Text class="text-foreground">{index}. {words}</Text>
 				{#if index % 4 === 1 && index / 4 < count}
 					<MapView
 						class="h-56 w-full rounded-xl"
@@ -32,6 +32,6 @@
 					<WebView class="h-56 w-full rounded-xl" source={{ html: `<body style="font:16px sans-serif"><h2>A web view</h2><p>${words}</p></body>` }} />
 				{/if}
 			{/each}
-		</view>
-	</scroll-view>
-</view>
+		</View>
+	</ScrollView>
+</View>

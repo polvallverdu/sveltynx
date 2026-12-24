@@ -1,4 +1,5 @@
 import type { Component, Snippet } from "svelte";
+import type { IconPath } from "./components.js";
 import type { Color, Modifiers, Shape } from "./jetpack-compose-modifiers.js";
 
 /*
@@ -27,7 +28,7 @@ interface View {
 export interface IconSource {
 	name?: IconName;
 	/** One path or several, drawn as lines 2 wide. */
-	path?: string | readonly string[];
+	path?: IconPath;
 	/** Fills the paths in, where they are outlines of shapes. */
 	filled?: boolean;
 }

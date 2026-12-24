@@ -2,7 +2,7 @@
 	import * as Dialogs from '@sveltynx/dialogs';
 	import * as Updates from '@sveltynx/updates';
 	import { theme } from 'sveltynx/device';
-	import { Button } from '@sveltynx/kit/components';
+	import { Button, Text, View } from '@sveltynx/kit/components';
 	import DatePicker from '#lib/components/ui/DatePicker.svelte';
 	import Menu from '#lib/components/ui/Menu.svelte';
 	import Checks from '#lib/Checks.svelte';
@@ -107,7 +107,7 @@
 </script>
 
 <Checks title="dialogs" {checks}>
-	<text class="text-foreground">{last || 'No answer yet'}</text>
+	<Text class="text-foreground">{last || 'No answer yet'}</Text>
 	<Button variant="secondary" ontap={() => (theme.choice = theme.current === 'dark' ? 'light' : 'dark')}>
 		{theme.current === 'dark' ? 'Light' : 'Dark'}
 	</Button>
@@ -122,8 +122,8 @@
 	<DatePicker label="Alarm" mode="time" bind:value={alarm} format={(date) => `at ${toLocalText(date, 'time')}`} />
 	<DatePicker label="Meeting" mode="datetime" placeholder="No day yet" />
 	<DatePicker label="Not now" disabled />
-	<view class="flex flex-row items-center justify-between">
-		<text class="text-foreground">Chosen: {chosen}</text>
+	<View class="flex flex-row items-center justify-between">
+		<Text class="text-foreground">Chosen: {chosen}</Text>
 		<Menu
 			items={[
 				{ text: 'First', onselect: () => (chosen = 'first') },
@@ -132,5 +132,5 @@
 		>
 			Menu
 		</Menu>
-	</view>
+	</View>
 </Checks>

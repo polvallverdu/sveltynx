@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { Text, View } from '@sveltynx/kit/components';
 	import { device } from 'sveltynx/device';
 	import * as compose from '@sveltynx/kit/jetpack-compose';
 	import * as swiftUI from '@sveltynx/kit/swift-ui';
@@ -23,15 +24,15 @@
 		/>
 	{:else if compose.available}
 		<!-- Material's own bar. Its color goes on under the system's bar below it. -->
-		<view style="padding-bottom: var(--safe-bottom); background-color: {colors?.current.surfaceContainer}">
+		<View style="padding-bottom: var(--safe-bottom); background-color: {colors?.current.surfaceContainer}">
 			<compose.NavigationBar
 				items={items.map((item) => ({ label: item.label, path: item.iconPath }))}
 				selected={items.findIndex((item) => item.href === active)}
 				onSelect={(index) => onSelect(items[index].href)}
 			/>
-		</view>
+		</View>
 	{:else}
-		<view class="flex flex-row border-t border-border bg-background" role="tablist">
+		<View class="flex flex-row border-t border-border bg-background" role="tablist">
 			{#each items as item (item.href)}
 				<button
 					type="button"
@@ -39,8 +40,8 @@
 					aria-selected={active === item.href}
 					class="h-14 flex-1 font-medium {active === item.href ? 'text-primary' : 'text-muted-foreground'}"
 					ontap={() => onSelect(item.href)}
-				><text>{item.label}</text></button>
+				><Text>{item.label}</Text></button>
 			{/each}
-		</view>
+		</View>
 	{/if}
 {/if}

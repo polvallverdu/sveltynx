@@ -2,7 +2,7 @@
 	import { page } from '$app/state';
 	import { WebView, type WebViewProps } from '@sveltynx/web-view';
 	import { device } from 'sveltynx/device';
-	import { Button } from '@sveltynx/kit/components';
+	import { Button, View } from '@sveltynx/kit/components';
 	import Checks from '#lib/Checks.svelte';
 	import { equal, later, reportCheck, waitFor } from '#lib/checks.ts';
 
@@ -164,7 +164,7 @@
 </script>
 
 <Checks title="web-view" {checks}>
-	<view class="h-96 overflow-hidden rounded-xl border border-border">
+	<View class="h-96 overflow-hidden rounded-xl border border-border">
 		{#if shown}
 			{#key shown.key}
 				<WebView
@@ -180,7 +180,7 @@
 				/>
 			{/key}
 		{/if}
-	</view>
+	</View>
 	<Button variant="outline" ontap={() => show({ source: { uri: bridge } })}>Show the test page</Button>
 	<Button variant="outline" ontap={() => show({ source: { uri: 'https://example.com' } })}>Show example.com</Button>
 </Checks>

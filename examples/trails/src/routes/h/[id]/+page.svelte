@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { device } from 'sveltynx/device';
-	import { Header } from '@sveltynx/kit/components';
+	import { Header, Text } from '@sveltynx/kit/components';
 	import HikeView from '#lib/components/HikeView.svelte';
 	import { distance, height, inWords } from '#lib/format.ts';
 	import { makeHike } from '#lib/hike.ts';
@@ -33,11 +33,11 @@
 		{#if device.platform !== 'web'}<Header title={hike.title} back="/" transparent />{/if}
 	{/snippet}
 	{#snippet heading()}
-		<text role="heading" aria-level="1" class="font-sign text-[34px] leading-10 text-foreground">{hike.title}</text>
+		<Text role="heading" aria-level="1" class="font-sign text-[34px] leading-10 text-foreground">{hike.title}</Text>
 	{/snippet}
 	{#snippet end()}
 		<a href="/" class="mx-5 active:opacity-70 lg:mx-10">
-			<text class="text-base text-muted-foreground">Recorded with Trails. Open the journal</text>
+			<Text class="text-base text-muted-foreground">Recorded with Trails. Open the journal</Text>
 		</a>
 	{/snippet}
 </HikeView>

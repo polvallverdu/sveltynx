@@ -2,7 +2,7 @@
 	import { page } from '$app/state';
 	import { type AudioPlayer, type AudioStatus, createAudioPlayer, setAudioModeAsync } from '@sveltynx/audio';
 	import { equal, fails } from '#lib/checks.ts';
-	import { Button } from '@sveltynx/kit/components';
+	import { Button, Text } from '@sveltynx/kit/components';
 	import Checks from '#lib/Checks.svelte';
 	import Owned from './Owned.svelte';
 
@@ -154,7 +154,7 @@
 
 <Checks title="audio" {checks}>
 	{#if owned}<Owned source={tone} made={(player) => (ownedPlayer = player)} />{/if}
-	<text>{shown.playing ? 'Playing' : 'Paused'} {shown.currentTime.toFixed(1)} of {shown.duration.toFixed(1)} s</text>
+	<Text>{shown.playing ? 'Playing' : 'Paused'} {shown.currentTime.toFixed(1)} of {shown.duration.toFixed(1)} s</Text>
 	<Button variant="outline" ontap={() => (shown.playing ? shown.pause() : shown.play())}>{shown.playing ? 'Pause' : 'Play'}</Button>
 	<Button variant="outline" ontap={() => shown.seekTo(0)}>Back to the start</Button>
 </Checks>

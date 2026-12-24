@@ -2,7 +2,7 @@
 	import { File, Paths } from '@sveltynx/file-system';
 	import * as Sharing from '@sveltynx/sharing';
 	import Checks from '#lib/Checks.svelte';
-	import { Button } from '@sveltynx/kit/components';
+	import { Button, Text } from '@sveltynx/kit/components';
 	import { equal, fails } from '#lib/checks.ts';
 
 	let said = $state('Nothing shared yet');
@@ -59,8 +59,8 @@
 	>
 		Share text and a link
 	</Button>
-	<text class="text-foreground">{said}</text>
-	<text class="text-foreground">
+	<Text class="text-foreground">{said}</Text>
+	<Text class="text-foreground">
 		{incoming.isResolving
 			? 'Reading what was shared…'
 			: incoming.error
@@ -70,6 +70,6 @@
 							.map((payload) => `${payload.shareType}: ${payload.originalName ?? payload.value}`)
 							.join('\n')
 					: 'Nothing shared with the app'}
-	</text>
+	</Text>
 	<Button variant="outline" ontap={() => incoming.clear()}>Forget what was shared</Button>
 </Checks>

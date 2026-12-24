@@ -1,4 +1,5 @@
 <script>
+	import { Text, View } from '@sveltynx/kit/components';
 	import Button from '#lib/Button.svelte';
 
 	let count = $state(0);
@@ -7,20 +8,20 @@
 	const double = $derived(count * 2);
 </script>
 
-<view class="page">
-	<text class="title" id="count">Count {count}, double {double}</text>
+<View class="page">
+	<Text class="title" id="count">Count {count}, double {double}</Text>
 	<Button id="add" ontap={() => count++}>Add one</Button>
 	<Button id="rotate" ontap={() => (letters = [letters[2], letters[0], letters[1]])}>Rotate</Button>
 	<Button id="toggle" ontap={() => (open = !open)}>{open ? 'Close' : 'Open'}</Button>
 	{#if open}
-		<text id="details">One component, on every platform</text>
+		<Text id="details">One component, on every platform</Text>
 	{/if}
-	<view class="row" id="letters">
+	<View class="row" id="letters">
 		{#each letters as letter (letter)}
-			<text class="letter">{letter}</text>
+			<Text class="letter">{letter}</Text>
 		{/each}
-	</view>
-</view>
+	</View>
+</View>
 
 <style>
 	.page {

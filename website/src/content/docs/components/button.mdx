@@ -21,7 +21,7 @@ import { Button } from '@sveltynx/kit/components';
 
 | Prop | Type | Default | What it does |
 | ---- | ---- | ------- | ------------ |
-| `children` | `Snippet` |  | The text. It is drawn in a `<text>`. A button with only an icon needs an `aria-label` |
+| `children` | `Snippet` |  | The text. It is drawn in a `<Text>`. A button with only an icon needs an `aria-label` |
 | `native` | `boolean` | `controls.native` | `false` draws it with CSS on the phone too. Otherwise the phone shows its own button, unless it is a link, `type="submit"` or has an `icon`, or on Android is `glass`. See [Theming](/guides/theming/#native-controls) |
 | `icon` | `Snippet` |  | Drawn before the text. The platform's own button cannot show it, so a button with one is drawn with CSS |
 | `systemImage` | `string` |  | An SF Symbol. On iOS the system's button shows it in the place of `icon` |

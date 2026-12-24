@@ -35,7 +35,7 @@ export const actions = {
 ```svelte title="src/routes/feedback/+page.svelte"
 <script lang="ts">
 	import { enhance, type SubmitFunction } from '$app/forms';
-	import { Button, Header, Select, Switch } from '@sveltynx/kit/components';
+	import { Button, Header, ScrollView, Select, Switch, View } from '@sveltynx/kit/components';
 	import Input from '#lib/components/ui/Input.svelte';
 	import Textarea from '#lib/components/ui/Textarea.svelte';
 	import { toast } from '#lib/components/ui/Toaster.svelte';
@@ -69,9 +69,9 @@ export const actions = {
 	};
 </script>
 
-<view class="flex h-full flex-col">
+<View class="flex h-full flex-col">
 	<Header title="Feedback" />
-	<scroll-view scroll-orientation="vertical" class="flex-1">
+	<ScrollView class="flex-1">
 		<form method="POST" use:enhance={send} class="flex flex-col gap-4 p-4">
 			<Input
 				name="email"
@@ -86,8 +86,8 @@ export const actions = {
 			<Switch name="reply" label="You may write back" bind:checked={reply} />
 			<Button type="submit" disabled={sending}>{sending ? 'Sending…' : 'Send'}</Button>
 		</form>
-	</scroll-view>
-</view>
+	</ScrollView>
+</View>
 ```
 
 - **`name`.** Each field has a `name`, so the action finds it in `formData()`. The text fields pass it on. `Switch` and `Checkbox` add a hidden field that is `on` when checked, and is left out when not. `Select` and `RadioGroup` add one with the chosen value, and `Stepper` one with the number.
@@ -120,8 +120,8 @@ export const actions = {
 There is nothing to set. While the keyboard is open the page ends above it, and it follows the keyboard on every frame as it comes and goes:
 
 - What is at the end of the page, such as a field to write a message or a button to send, stays on top of the keyboard. So does a [`Sheet`](/components/sheet/).
-- The field that has the focus stays in sight, if it is in a `<scroll-view>`. Put a form in one.
-- A `<scroll-view>` that shows its end, such as a chat, keeps showing it.
+- The field that has the focus stays in sight, if it is in a `<ScrollView>`. Put a form in one.
+- A `<ScrollView>` that shows its end, such as a chat, keeps showing it.
 - The keyboard takes the place of the tab bar.
 
 `device.keyboard` from [`sveltynx/device`](/reference/device/) says whether it is open.

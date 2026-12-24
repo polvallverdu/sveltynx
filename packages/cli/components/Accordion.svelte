@@ -1,5 +1,6 @@
 <!-- Titles that open to show more. -->
 <script lang="ts" generics="Item extends { value: string; title: string }">
+	import { Text, View } from '@sveltynx/kit/components';
 	import type { Snippet } from 'svelte';
 
 	interface Props {
@@ -30,25 +31,25 @@
 	}
 </script>
 
-<view class="flex flex-col {className}">
+<View class="flex flex-col {className}">
 	{#each items as item, index (item.value)}
 		{@const open = value.includes(item.value)}
-		<view class="flex flex-col {index < items.length - 1 ? 'border-b border-border' : ''}">
+		<View class="flex flex-col {index < items.length - 1 ? 'border-b border-border' : ''}">
 			<button
 				type="button"
 				aria-label="{item.title}, {open ? 'open' : 'closed'}"
 				class="flex min-h-12 flex-row items-center justify-between gap-3 py-2 active:opacity-80"
 				ontap={() => toggle(item.value)}
 			>
-				<text class="flex-1 text-base font-medium text-foreground">{item.title}</text>
-				<view class="arrow border-muted-foreground {open ? 'open' : ''}"></view>
+				<Text class="flex-1 text-base font-medium text-foreground">{item.title}</Text>
+				<View class="arrow border-muted-foreground {open ? 'open' : ''}" />
 			</button>
 			{#if open}
-				<view class="body flex flex-col pb-4">{@render content(item)}</view>
+				<View class="body flex flex-col pb-4">{@render content(item)}</View>
 			{/if}
-		</view>
+		</View>
 	{/each}
-</view>
+</View>
 
 <style>
 	.arrow {

@@ -4,6 +4,7 @@
 	has an origin of its own: it reaches neither the page around it nor the site's storage.
 -->
 <script lang="ts">
+	import { Text, View } from '@sveltynx/kit/components';
 	import { flushSync, mount, unmount } from 'svelte';
 	import { type Demo, loadDemo } from '#lib/demos.ts';
 	import { followParent } from '#lib/frame.ts';
@@ -141,11 +142,11 @@
 	{#if css}<svelte:element this={'style'}>{css}</svelte:element>{/if}
 </svelte:head>
 
-<view id="demo-root" class="flex h-screen flex-col">
+<View id="demo-root" class="flex h-screen flex-col">
 	{#if !isApart}
-		<text class="p-4 text-foreground">This page runs the code of the playground, and only there.</text>
+		<Text class="p-4 text-foreground">This page runs the code of the playground, and only there.</Text>
 	{/if}
 	<!-- By a style: Lynx's Tailwind preset has no class for it. -->
 	<div class="contents" style="display: contents" bind:this={stage}></div>
 	<Opened />
-</view>
+</View>

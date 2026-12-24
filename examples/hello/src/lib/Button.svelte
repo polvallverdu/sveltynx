@@ -1,10 +1,12 @@
 <script>
+	import { Text, View } from '@sveltynx/kit/components';
+
 	let { id, ontap, children } = $props();
 </script>
 
-<view class="button" {id} {ontap}>
-	<text class="label">{@render children()}</text>
-</view>
+<View class="button" {id} {ontap}>
+	<Text class="label">{@render children()}</Text>
+</View>
 
 <style>
 	.button {

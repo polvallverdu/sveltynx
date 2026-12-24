@@ -1,5 +1,6 @@
 <!-- Where a website's login comes back to, in its small window. An app never shows it. -->
 <script lang="ts">
+	import { Text, View } from '@sveltynx/kit/components';
 	import { maybeCompleteAuthSession } from '@sveltynx/web-browser';
 
 	$effect(() => {
@@ -8,4 +9,4 @@
 	});
 </script>
 
-<view class="p-4"><text>You can close this window.</text></view>
+<View class="p-4"><Text>You can close this window.</Text></View>

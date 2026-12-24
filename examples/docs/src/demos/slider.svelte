@@ -1,14 +1,14 @@
 <script lang="ts">
-	import { Slider } from '@sveltynx/kit/components';
+	import { Slider, Text, View } from '@sveltynx/kit/components';
 
 	let volume = $state(30);
 	let degrees = $state(19.5);
 </script>
 
-<view class="flex flex-col gap-2 p-4">
-	<text class="text-base text-foreground">Volume {volume}</text>
+<View class="flex flex-col gap-2 p-4">
+	<Text class="text-base text-foreground">Volume {volume}</Text>
 	<Slider bind:value={volume} aria-label="Volume" />
-	<text class="text-base text-foreground">{degrees} degrees</text>
+	<Text class="text-base text-foreground">{degrees} degrees</Text>
 	<Slider
 		bind:value={degrees}
 		min={15}
@@ -18,4 +18,4 @@
 		aria-valuetext="{degrees} degrees"
 		style="--slider-color: #2563eb"
 	/>
-</view>
+</View>

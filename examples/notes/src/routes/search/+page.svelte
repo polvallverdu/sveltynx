@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { Header, List } from '@sveltynx/kit/components';
+	import { Header, List, Text, View } from '@sveltynx/kit/components';
 	import { readNotes } from '#lib/api.ts';
 	import Input from '#lib/components/ui/Input.svelte';
 	import NoteRow from '#lib/NoteRow.svelte';
@@ -34,16 +34,16 @@
 	});
 </script>
 
-<view class="flex h-full flex-col">
+<View class="flex h-full flex-col">
 	<Header title="Search" />
 	<Input bind:value={query} placeholder="Find a note" aria-label="Find a note" class="px-4 pb-3" />
 	{#if problem}
-		<text class="p-4 text-base text-destructive">{problem}</text>
+		<Text class="p-4 text-base text-destructive">{problem}</Text>
 	{:else if found && !found.length}
-		<text class="p-4 text-base text-muted-foreground">Nothing has “{query.trim()}” in it</text>
+		<Text class="p-4 text-base text-muted-foreground">Nothing has “{query.trim()}” in it</Text>
 	{:else if found}
 		<List items={found} class="flex-1" estimatedHeight={70}>
 			{#snippet row(note)}<NoteRow {note} />{/snippet}
 		</List>
 	{/if}
-</view>
+</View>

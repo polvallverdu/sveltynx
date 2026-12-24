@@ -2,7 +2,7 @@
 	import * as Calendar from '@sveltynx/calendar';
 	import { device } from 'sveltynx/device';
 	import Checks from '#lib/Checks.svelte';
-	import { Button } from '@sveltynx/kit/components';
+	import { Button, Text } from '@sveltynx/kit/components';
 	import { equal, fails, later, waitFor } from '#lib/checks.ts';
 
 	let said = $state('Nothing asked yet');
@@ -346,7 +346,7 @@
 </script>
 
 <Checks title="calendar" checks={isAndroid ? checks : iosChecks}>
-	<text>{said}</text>
+	<Text>{said}</Text>
 	<Button ontap={ask}>Ask for the permission</Button>
 	<Button ontap={create}>Open the screen of a new event</Button>
 	<Button ontap={open}>Open an event of a test calendar</Button>

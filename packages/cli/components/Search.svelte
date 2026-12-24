@@ -1,6 +1,6 @@
 <!-- A text field with a button that clears it. -->
 <script lang="ts">
-	import { Icon } from '@sveltynx/kit/components';
+	import { Icon, View } from '@sveltynx/kit/components';
 	import type { HTMLInputAttributes } from 'svelte/elements';
 	import Input from './Input.svelte';
 
@@ -24,7 +24,7 @@
 	}
 </script>
 
-<view class="relative {className}">
+<View class="relative {className}">
 	<Input bind:value {placeholder} aria-label={placeholder} style="padding-right: 48px" {...rest} />
 	{#if value}
 		<button
@@ -36,4 +36,4 @@
 			<Icon path={['M18 6L6 18', 'M6 6l12 12']} class="text-muted-foreground" />
 		</button>
 	{/if}
-</view>
+</View>

@@ -113,6 +113,7 @@ The view has methods, through `bind:this`:
 
 ```svelte
 <script lang="ts">
+	import { Image, Text } from '@sveltynx/kit/components';
 	import { CameraView } from '@sveltynx/camera';
 
 	let camera: ReturnType<typeof CameraView>;
@@ -122,9 +123,9 @@ The view has methods, through `bind:this`:
 
 <CameraView bind:this={camera} class="h-80 w-full" {mode} />
 <button ontap={async () => (photo = (await camera.takePictureAsync({ quality: 0.8 })).uri)}>
-	<text>Photo</text>
+	<Text>Photo</Text>
 </button>
-<image src={photo} class="h-40 w-40" />
+<Image src={photo} class="h-40 w-40" />
 ```
 
 | Method | What it does |

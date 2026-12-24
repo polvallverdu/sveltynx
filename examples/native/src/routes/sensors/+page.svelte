@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { device } from 'sveltynx/device';
 	import * as Sensors from '@sveltynx/sensors';
-	import { Button } from '@sveltynx/kit/components';
+	import { Button, Text } from '@sveltynx/kit/components';
 	import Checks from '#lib/Checks.svelte';
 	import { equal, fails, later, waitFor } from '#lib/checks.ts';
 
@@ -217,6 +217,6 @@
 </script>
 
 <Checks title="sensors" {checks}>
-	<text class="text-muted-foreground">The pedometer needs the permission and a walk: {steps}</text>
+	<Text class="text-muted-foreground">The pedometer needs the permission and a walk: {steps}</Text>
 	<Button ontap={watch}>Ask, and count the steps</Button>
 </Checks>

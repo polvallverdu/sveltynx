@@ -2,7 +2,7 @@
 <script lang="ts">
 	import { GoogleSignin, isErrorWithCode, isSuccessResponse, type SignInSilentlyResponse } from '@sveltynx/google-sign-in';
 	import { device } from 'sveltynx/device';
-	import { Button } from '@sveltynx/kit/components';
+	import { Button, Text } from '@sveltynx/kit/components';
 	import Checks from '#lib/Checks.svelte';
 	import { equal, fails } from '#lib/checks.ts';
 
@@ -35,7 +35,7 @@
 </script>
 
 <Checks title="google-sign-in" {checks}>
-	<text>{message}</text>
+	<Text>{message}</Text>
 	<Button ontap={() => ask(() => GoogleSignin.signIn())}>Sign in with Google</Button>
 	<Button variant="outline" ontap={() => ask(() => GoogleSignin.signInSilently())}>Sign in without a question</Button>
 </Checks>

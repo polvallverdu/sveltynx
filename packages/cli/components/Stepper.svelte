@@ -1,6 +1,6 @@
 <!-- A number with a button to lower it and a button to raise it. -->
 <script lang="ts">
-	import { Icon } from '@sveltynx/kit/components';
+	import { Icon, Text, View } from '@sveltynx/kit/components';
 
 	interface Props {
 		value?: number;
@@ -40,9 +40,9 @@
 	}
 </script>
 
-<view class="flex flex-col gap-2 {className}">
-	{#if label}<text class="text-sm font-medium text-foreground">{label}</text>{/if}
-	<view class="flex flex-row items-center self-start">
+<View class="flex flex-col gap-2 {className}">
+	{#if label}<Text class="text-sm font-medium text-foreground">{label}</Text>{/if}
+	<View class="flex flex-row items-center self-start">
 		<button
 			type="button"
 			aria-label={label ? `Decrease ${label}` : 'Decrease'}
@@ -55,9 +55,9 @@
 		>
 			<Icon path="M5 12h14" class="text-foreground" />
 		</button>
-		<text class="min-w-12 px-2 text-center text-base font-medium text-foreground {disabled ? 'opacity-50' : ''}">
+		<Text class="min-w-12 px-2 text-center text-base font-medium text-foreground {disabled ? 'opacity-50' : ''}">
 			{value}
-		</text>
+		</Text>
 		<button
 			type="button"
 			aria-label={label ? `Increase ${label}` : 'Increase'}
@@ -70,6 +70,6 @@
 		>
 			<Icon path={['M12 5v14', 'M5 12h14']} class="text-foreground" />
 		</button>
-	</view>
+	</View>
 	{#if name}<input type="hidden" {name} value={value} />{/if}
-</view>
+</View>

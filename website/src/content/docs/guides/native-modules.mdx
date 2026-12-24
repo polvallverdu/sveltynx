@@ -65,6 +65,7 @@ Instead of Expo's React hooks, the values that change are classes, the way [rune
 
 ```svelte
 <script lang="ts">
+	import { Text } from '@sveltynx/kit/components';
 	import { Battery } from '@sveltynx/battery';
 	import { CalendarPermission } from '@sveltynx/calendar';
 	import { useKeepAwake } from '@sveltynx/keep-awake';
@@ -74,9 +75,9 @@ Instead of Expo's React hooks, the values that change are classes, the way [rune
 	useKeepAwake(); // The screen stays on while this component is there.
 </script>
 
-<text>{Math.round(battery.level * 100)}%, {battery.lowPowerMode ? 'saving power' : 'normal'}</text>
+<Text>{Math.round(battery.level * 100)}%, {battery.lowPowerMode ? 'saving power' : 'normal'}</Text>
 {#if !permission.granted}
-	<button ontap={() => permission.request()}><text>Use the calendar</text></button>
+	<button ontap={() => permission.request()}><Text>Use the calendar</Text></button>
 {/if}
 ```
 

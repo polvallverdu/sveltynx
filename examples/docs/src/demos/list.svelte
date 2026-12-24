@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { Header, List } from '@sveltynx/kit/components';
+	import { Header, List, Text, View } from '@sveltynx/kit/components';
 
 	const items = Array.from({ length: 1000 }, (_, index) => ({
 		id: index + 1,
@@ -8,14 +8,14 @@
 	}));
 </script>
 
-<view class="flex h-full flex-col">
+<View class="flex h-full flex-col">
 	<Header title="Notes" />
 	<List {items} class="flex-1" estimatedHeight={70}>
 		{#snippet row(item)}
-			<view class="flex flex-col border-b border-border px-4 py-3">
-				<text class="text-base font-medium text-foreground">{item.title}</text>
-				<text class="text-sm text-muted-foreground">{item.preview}</text>
-			</view>
+			<View class="flex flex-col border-b border-border px-4 py-3">
+				<Text class="text-base font-medium text-foreground">{item.title}</Text>
+				<Text class="text-sm text-muted-foreground">{item.preview}</Text>
+			</View>
 		{/snippet}
 	</List>
-</view>
+</View>

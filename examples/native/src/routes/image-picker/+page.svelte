@@ -3,7 +3,7 @@
 	import * as ImagePicker from '@sveltynx/image-picker';
 	import { device } from 'sveltynx/device';
 	import Checks from '#lib/Checks.svelte';
-	import { Button } from '@sveltynx/kit/components';
+	import { Button, Image, Text, View } from '@sveltynx/kit/components';
 	import { equal, fails, waitFor } from '#lib/checks.ts';
 
 	let assets = $state.raw<ImagePicker.ImagePickerAsset[]>([]);
@@ -116,10 +116,10 @@
 		Take a photo
 	</Button>
 	<Button variant="secondary" disabled={!assets.length} ontap={upload}>Upload</Button>
-	<view class="flex flex-row flex-wrap gap-2">
+	<View class="flex flex-row flex-wrap gap-2">
 		{#each assets as asset (asset.uri)}
-			<image src={asset.uri} mode="aspectFit" class="h-40 w-40 bg-secondary" />
+			<Image src={asset.uri} mode="aspectFit" class="h-40 w-40 bg-secondary" />
 		{/each}
-	</view>
-	<text class="text-sm text-foreground">{said}</text>
+	</View>
+	<Text class="text-sm text-foreground">{said}</Text>
 </Checks>

@@ -1,7 +1,7 @@
 <script lang="ts">
 	import * as Device from '@sveltynx/device';
 	import { device, openSettings } from 'sveltynx/device';
-	import { Button } from '@sveltynx/kit/components';
+	import { Button, Text } from '@sveltynx/kit/components';
 	import Checks from '#lib/Checks.svelte';
 	import { equal, fails } from '#lib/checks.ts';
 
@@ -88,6 +88,6 @@
 </script>
 
 <Checks title="device" {checks}>
-	<text class="text-foreground">Settings:{answers || ' not opened'}</text>
+	<Text class="text-foreground">Settings:{answers || ' not opened'}</Text>
 	<Button variant="outline" ontap={() => { ask('first'); ask('second'); }}>Open the settings twice</Button>
 </Checks>

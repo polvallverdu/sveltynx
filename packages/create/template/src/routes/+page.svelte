@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { Button, Header } from '@sveltynx/kit/components';
+	import { Button, Header, ScrollView, View } from '@sveltynx/kit/components';
 	import Card from '#lib/components/ui/Card.svelte';
 	import type { PageProps } from './$types';
 
@@ -7,14 +7,14 @@
 	let count = $state(0);
 </script>
 
-<view class="flex h-full flex-col">
+<View class="flex h-full flex-col">
 	<Header title="Home" />
-	<scroll-view scroll-orientation="vertical" class="flex-1">
-		<view class="flex flex-col gap-4 p-4">
+	<ScrollView class="flex-1">
+		<View class="flex flex-col gap-4 p-4">
 			<Card title={data.greeting} description="Change src/routes/+page.svelte and save.">
 				<Button class="mt-4" ontap={() => count++}>Tapped {count} times</Button>
 			</Card>
 			<Button variant="outline" href="/about">Open a screen</Button>
-		</view>
-	</scroll-view>
-</view>
+		</View>
+	</ScrollView>
+</View>

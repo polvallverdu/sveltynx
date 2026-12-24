@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { View } from '@sveltynx/kit/components';
 	import Menu from '#lib/components/ui/Menu.svelte';
 
 	const pencil = 'M4 20h4L19 9l-4-4L4 16z';
@@ -7,7 +8,7 @@
 	let pinned = $state(true);
 </script>
 
-<view class="flex flex-row p-4">
+<View class="flex flex-row p-4">
 	<Menu
 		items={[
 			{ text: 'Rename', icon: pencil },
@@ -18,4 +19,4 @@
 	>
 		Note
 	</Menu>
-</view>
+</View>

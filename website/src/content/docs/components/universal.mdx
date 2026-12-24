@@ -71,21 +71,6 @@ The glass blurs what is behind it on Android 12 and later. Before that it is a t
 
 ## The page's own elements
 
-`<view>`, `<text>`, `<image>` and `<scroll-view>` are Lynx's elements. `@sveltynx/kit/components` has them as components with typed props, which read better in a Svelte file and complete in the editor:
-
-```svelte
-<script>
-	import { Image, ScrollView, Text, View } from '@sveltynx/kit/components';
-</script>
-
-<ScrollView orientation="vertical" class="flex-1" onscrolltolower={more}>
-	<View class="flex flex-row gap-3 p-4">
-		<Image src={logo} alt="Notes" class="size-10" />
-		<Text maxLines={2} class="text-foreground">Laid out with flexbox, drawn by Lynx.</Text>
-	</View>
-</ScrollView>
-```
-
-They lay out with CSS, as the elements do. `ui.Row` and `ui.Column` are something else: SwiftUI and Compose lay those out, and only their own views go inside them.
+[`View`, `Text`, `Image` and `ScrollView`](/reference/elements/) of `@sveltynx/kit/components` are the page's, and lay out with CSS. `ui.Row`, `ui.Column` and `ui.Text` are something else: SwiftUI and Compose lay those out, and only their own views go inside them.
 
 When a component of this set is not enough, use the platform's own: [SwiftUI](/components/swift-ui/) and [Jetpack Compose](/components/jetpack-compose/).

@@ -15,13 +15,14 @@ bun run android
 
 ```svelte
 <script lang="ts">
+	import { Text } from '@sveltynx/kit/components';
 	import { useVideoPlayer, VideoView } from '@sveltynx/video';
 
 	const player = useVideoPlayer('https://example.com/film.m3u8', (player) => player.play());
 </script>
 
 <VideoView {player} class="aspect-video w-full rounded-xl" contentFit="cover" />
-<text>{player.playing ? 'Playing' : 'Paused'}, {Math.round(player.currentTime)} s</text>
+<Text>{player.playing ? 'Playing' : 'Paused'}, {Math.round(player.currentTime)} s</Text>
 ```
 
 A player's values are reactive, so there is no `useEvent`: read `player.playing` or `player.status` where you need them. While somebody reads them, they come from the phone four times a second as it plays; when nobody reads, nothing comes. `addListener` has expo-video's events too, such as `playingChange`, `statusChange` and `playToEnd`.
@@ -62,6 +63,7 @@ A phone can decode only a few films at once. `createVideoPool` keeps a few playe
 
 ```svelte title="Row.svelte"
 <script lang="ts">
+	import { View } from '@sveltynx/kit/components';
 	import { untrack } from 'svelte';
 	import { type VideoClaim, type VideoPool, VideoView } from '@sveltynx/video';
 
@@ -83,7 +85,7 @@ A phone can decode only a few films at once. `createVideoPool` keeps a few playe
 {#if player}
 	<VideoView {player} nativeControls={false} class="h-48 w-full" />
 {:else}
-	<view class="h-48 w-full bg-muted"></view>
+	<View class="h-48 w-full bg-muted"></View>
 {/if}
 ```
 
@@ -115,11 +117,11 @@ On iOS the app draws these over the film itself, in a plain style, as AVFoundati
 A stream often comes in several qualities, and the player takes the best that the network allows. `player.availableVideoTracks` lists them, and `player.videoTrack` is the one that plays now. Set `preferredVideoTrack` to choose one, and `null` to leave it to the player again:
 
 ```svelte
-<text ontap={() => (player.preferredVideoTrack = null)}>
+<Text ontap={() => (player.preferredVideoTrack = null)}>
 	Auto{player.preferredVideoTrack ? '' : ` (${player.videoTrack?.size.height ?? '…'}p)`}
-</text>
+</Text>
 {#each player.availableVideoTracks as track (track.id)}
-	<text ontap={() => (player.preferredVideoTrack = track)}>{track.size.height}p</text>
+	<Text ontap={() => (player.preferredVideoTrack = track)}>{track.size.height}p</Text>
 {/each}
 ```
 
@@ -163,14 +165,14 @@ The controls have what the film offers: the speed and the subtitles on all three
 
 ```svelte
 <VideoView {player} nativeControls={false} class="aspect-video w-full" />
-<view class="flex flex-row gap-3">
+<View class="flex flex-row gap-3">
 	{#each [1, 1.5, 2] as speed (speed)}
-		<text ontap={() => (player.playbackRate = speed)}>{speed}×</text>
+		<Text ontap={() => (player.playbackRate = speed)}>{speed}×</Text>
 	{/each}
 	{#each player.availableSubtitleTracks as track (track.id)}
-		<text ontap={() => (player.subtitleTrack = track)}>{track.label}</text>
+		<Text ontap={() => (player.subtitleTrack = track)}>{track.label}</Text>
 	{/each}
-</view>
+</View>
 ```
 
 On the website the controls speak the language of the page, and take your colours from [Video.js's CSS variables](https://videojs.org/docs/framework/html/guides/skins), set on any element around the view, such as `--media-accent-color`. They load only for a view that shows them.
@@ -185,12 +187,14 @@ On Android a video is drawn on one of two kinds of surface. `textureView` is dra
 
 ```svelte
 <script lang="ts">
+	import { Text } from '@sveltynx/kit/components';
+
 	let view: ReturnType<typeof VideoView>;
 </script>
 
 <VideoView bind:this={view} {player} onfullscreenexit={() => console.log('back')} />
-<button ontap={() => view.enterFullscreen()}><text>Full screen</text></button>
-<button ontap={() => view.startPictureInPicture()}><text>Small window</text></button>
+<button ontap={() => view.enterFullscreen()}><Text>Full screen</Text></button>
+<button ontap={() => view.startPictureInPicture()}><Text>Small window</Text></button>
 ```
 
 On Android, full screen hides the system bars and turns with the phone; Back leaves it. Picture in picture needs Android 8, and `isPictureInPictureSupported()` says whether the phone has it. With `startsPictureInPictureAutomatically` it starts when the user leaves the app while the film plays, from Android 12. Closing the small window stops the film, as the app went to the background.

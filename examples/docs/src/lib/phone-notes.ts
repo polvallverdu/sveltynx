@@ -4,6 +4,7 @@
  */
 import { parse } from "svelte/compiler";
 import { isLynxElement } from "sveltynx/elements";
+import { RULES } from "sveltynx/internal/element-rules";
 
 export interface PhoneNotes {
 	/** What is wrong on a phone, although it looks right here. */
@@ -13,7 +14,7 @@ export interface PhoneNotes {
 }
 
 const HTML = new Set(["a", "button", "form", "input", "textarea"]);
-const instead: Record<string, string> = { img: "<image>", ul: "List", select: "Select" };
+const instead: Record<string, string> = { img: "<Image>", ul: "List", select: "Select" };
 const TEXTS = ["p", "span", "h1", "h2", "h3", "h4", "h5", "h6", "label", "strong", "em"];
 
 /** Directives and the like that stop the phone's build, by the type Svelte's parser gives them. */
@@ -26,7 +27,7 @@ const stops: Record<string, string> = {
 
 const differences: [RegExp, string][] = [
 	[
-		/\/ui\/(Button|Switch|Checkbox|Progress|Spinner)\.svelte|\bSlider\b/,
+		/<(Button|Switch|Checkbox|Progress|Spinner|Slider)\b/,
 		"Buttons, switches, checkboxes, sliders and spinners are the phone's own: Material on Android, SwiftUI on iOS.",
 	],
 	[
@@ -37,7 +38,7 @@ const differences: [RegExp, string][] = [
 		/<a\s[^>]*href=|\bgoto\(/,
 		"A link opens a native screen. The system draws the change, and its back gesture works.",
 	],
-	[/\/ui\/Tabs\.svelte/, "On iOS the tab bar is the system's. Each tab keeps its own screens."],
+	[/<Tabs\b/, "On iOS the tab bar is the system's. Each tab keeps its own screens."],
 	[/<(Input|Textarea|Search|input|textarea)\b/, "Fields open the phone's keyboard."],
 	[
 		/@sveltynx\/dialogs|\/ui\/(Menu|DatePicker)\.svelte/,
@@ -45,7 +46,7 @@ const differences: [RegExp, string][] = [
 	],
 	[/@sveltynx\/haptics/, "Haptics: the phone gives a short vibration. Most computers cannot."],
 	[/<(Glass|Blur)\b/, "The blur is the system's. Before Android 12 there is only the tint."],
-	[/safe-(top|bottom|left|right)|\/ui\/Header\.svelte/, "The page stays clear of the notch."],
+	[/safe-(top|bottom|left|right)|<Header\b/, "The page stays clear of the notch."],
 	[/\btheme\.choice\b/, "The choice of light or dark stays when the app closes."],
 ];
 
@@ -73,10 +74,17 @@ export function phoneNotes(source: string): PhoneNotes {
 		if (!value || typeof value !== "object") return;
 		const node = value as Node;
 		let inside = around;
-		if (node.type === "RegularElement") {
-			const name = node.name!;
+		// `<View>` is `<view>` on the phone too.
+		const element =
+			node.type === "RegularElement"
+				? node.name
+				: node.type === "Component" && Object.hasOwn(RULES, node.name!)
+					? RULES[node.name!]!.tag
+					: undefined;
+		if (element) {
+			const name = element;
 			if (!isLynxElement(name) && !HTML.has(name)) {
-				const write = instead[name] ?? (TEXTS.includes(name) ? "<text>" : "<view>");
+				const write = instead[name] ?? (TEXTS.includes(name) ? "<Text>" : "<View>");
 				add(`A phone does not draw <${name}>. Write ${write}.`, node.start);
 				return;
 			}
@@ -110,7 +118,7 @@ export function phoneNotes(source: string): PhoneNotes {
 		if (isText && around !== undefined && around !== "text") {
 			// Not the empty lines before it.
 			const lead = node.type === "Text" ? node.data!.length - node.data!.trimStart().length : 0;
-			add("A phone does not draw text outside of <text>.", node.start! + lead);
+			add("A phone does not draw text outside of <Text>.", node.start! + lead);
 		}
 		if (node.type === "Text" || node.type === "ExpressionTag") return;
 		// Blocks and components: only what they draw, not their expressions.

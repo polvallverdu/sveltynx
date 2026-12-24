@@ -1,4 +1,5 @@
 import { expect, test } from "bun:test";
+import { originalPositionFor, type SourceMapInput, TraceMap } from "@jridgewell/trace-mapping";
 import { compile } from "svelte/compiler";
 import { toWeb } from "../src/to-web.js";
 import { webProps } from "../src/web-props.js";
@@ -93,4 +94,44 @@ test("turns taps that come through a spread into clicks", () => {
 	const { onclick } = webProps({ oncatchtap: go }) as { onclick(event: object): void };
 	onclick({ stopPropagation: () => stopped++ });
 	expect(stopped).toBe(1);
+});
+
+test("says what a picture shows, as the browser's own is out of reach", () => {
+	const plain = convert(`<image src="a" alt="A boat" />`.replace("<image", "<view /><image"));
+	expect(plain).toContain(`aria-label={"A boat" || undefined} role={"A boat" ? "img" : undefined}`);
+	const given = convert(`<view /><image src="a" alt={name} role="button" />`);
+	expect(given).toContain(`aria-label={(name) || undefined} role="button"`);
+	expect(convert(`<view /><image src="a" alt="The {name}" />`)).toContain("`The ${name}`");
+	expect(webProps({ alt: "A boat" })).toEqual({ "aria-label": "A boat", role: "img" });
+	expect(webProps({ alt: "" })).toEqual({});
+});
+
+const page = (body: string) =>
+	`<script>\n\timport { Image, ScrollView, Text, View } from "@sveltynx/kit/components";\n</script>\n${body}`;
+
+test("writes the browser's element for a component that is one element", () => {
+	const code = convert(
+		page(
+			`<View class="box" ontap={go}><Text maxLines={2}>a</Text><Image src="b" /></View><style>.box > text { color: red }</style>`,
+		),
+	);
+	expect(code).toContain(
+		`<x-view role="button" tabindex="0" data-sveltynx-tap class="box" onclick={go}>`,
+	);
+	expect(code).toContain(`<x-text text-maxline={2}>a</x-text>`);
+	expect(code).toContain(`<x-image mode="aspectFill" src="b" ></x-image>`);
+	expect(code).toContain(".box > x-text");
+	expect(convert(page(`<Image src="b" />`))).toContain("<x-image");
+});
+
+test("keeps the place in the file that was written", () => {
+	const source = page(`<View>\n\t<ScrollView orientation="horizontal" onscroll={go} />\n</View>`);
+	const web = toWeb(source, "Test.svelte");
+	const at = (text: string, within: string) => {
+		const before = within.slice(0, within.indexOf(text)).split("\n");
+		return { line: before.length, column: before.at(-1)?.length ?? 0 };
+	};
+	const map = new TraceMap(web?.map as unknown as SourceMapInput);
+	const found = originalPositionFor(map, at("go}", web?.code ?? ""));
+	expect(found).toMatchObject(at("go}", source));
 });

@@ -4,7 +4,7 @@
 	import { device } from 'sveltynx/device';
 	import { nativeModule } from 'sveltynx/module';
 	import Checks from '#lib/Checks.svelte';
-	import { Button } from '@sveltynx/kit/components';
+	import { Button, Text } from '@sveltynx/kit/components';
 	import { equal, fails, reportCheck } from '#lib/checks.ts';
 	import { delivery, orders, type OrderProps } from '#lib/widgets.ts';
 
@@ -111,7 +111,7 @@
 </script>
 
 <Checks title="widgets" {checks}>
-	{#if from}<text class="text-foreground">Opened from the {from}</text>{/if}
+	{#if from}<Text class="text-foreground">Opened from the {from}</Text>{/if}
 	<Button variant="outline" ontap={update}>Update the widget</Button>
 	{#if device.platform === 'android'}<Button variant="outline" ontap={pin}>Add it to the home screen {pinned}</Button>{/if}
 	<Button variant="outline" ontap={count}>Count placed widgets {placed}</Button>

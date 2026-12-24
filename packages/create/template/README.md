@@ -18,7 +18,7 @@ bun run check      # looks for mistakes in the types
 - `android` is an ordinary Gradle project. You can open it in Android Studio.
 - `ios` is an ordinary Xcode project. Run `bun run ios` once, which writes what it needs, and then you can open `ios/App.xcodeproj` in Xcode.
 
-Write `<view>` and `<text>` instead of `<div>` and `<p>`. Links, forms and fields are the usual
+Write `<View>` and `<Text>` instead of `<div>` and `<p>`. Links, forms and fields are the usual
 `<a>`, `<form>`, `<input>` and `<textarea>`.
 
 `AGENTS.md` tells AI agents how to write this app, and `CLAUDE.md` makes Claude Code read it.

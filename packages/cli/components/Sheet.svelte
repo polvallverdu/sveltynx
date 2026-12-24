@@ -1,6 +1,6 @@
 <!-- Slides up from the bottom edge. -->
 <script lang="ts">
-	import { BackHandler } from '@sveltynx/kit/components';
+	import { BackHandler, Text, View } from '@sveltynx/kit/components';
 	import type { Snippet } from 'svelte';
 
 	interface Props {
@@ -16,24 +16,24 @@
 </script>
 
 {#if open}
-	<view class="fixed inset-0 z-50 flex flex-col items-center justify-end">
-		<view
+	<View class="fixed inset-0 z-50 flex flex-col items-center justify-end">
+		<View
 			class="dim absolute inset-0"
 			role="button"
 			aria-label="Close"
 			ontap={close}
-		></view>
-		<view
+		/>
+		<View
 			class="box flex w-full flex-col rounded-t-3xl bg-card px-4 pt-3"
 			role="dialog"
 			aria-label={title}
 		>
 			<BackHandler onback={close} />
-			<view class="h-1 w-10 self-center rounded-full bg-muted-foreground"></view>
-			{#if title}<text class="mb-2 mt-4 text-lg font-semibold text-card-foreground">{title}</text>{/if}
+			<View class="h-1 w-10 self-center rounded-full bg-muted-foreground" />
+			{#if title}<Text class="mb-2 mt-4 text-lg font-semibold text-card-foreground">{title}</Text>{/if}
 			{@render children(close)}
-		</view>
-	</view>
+		</View>
+	</View>
 {/if}
 
 <style>

@@ -2,7 +2,7 @@
 	import { page } from '$app/state';
 	import { type AudioPlayer, createAudioPlayer, createAudioPlaylist, getActivePlayer, setAudioModeAsync } from '@sveltynx/audio';
 	import { equal, fails } from '#lib/checks.ts';
-	import { Button } from '@sveltynx/kit/components';
+	import { Button, Text } from '@sveltynx/kit/components';
 	import Checks from '#lib/Checks.svelte';
 	import { device } from 'sveltynx/device';
 
@@ -123,5 +123,5 @@
 
 <Checks title="playlist" {checks}>
 	<Button variant="outline" ontap={showOnLockScreen}>Play on the lock screen</Button>
-	{#if shown}<text>{shown.playing ? 'Playing' : 'Paused'} {shown.currentTime.toFixed(1)} s</text>{/if}
+	{#if shown}<Text>{shown.playing ? 'Playing' : 'Paused'} {shown.currentTime.toFixed(1)} s</Text>{/if}
 </Checks>

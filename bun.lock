@@ -886,6 +886,10 @@
     "packages/core": {
       "name": "sveltynx",
       "version": "0.0.0",
+      "dependencies": {
+        "@jridgewell/remapping": "^2.3.5",
+        "magic-string": "catalog:",
+      },
       "devDependencies": {
         "svelte": "catalog:",
         "typescript": "catalog:",
@@ -922,9 +926,11 @@
         "sveltynx": "workspace:^",
       },
       "devDependencies": {
+        "@jridgewell/trace-mapping": "^0.3.31",
         "@sveltejs/kit": "catalog:",
         "@types/node": "catalog:",
         "svelte": "catalog:",
+        "svelte-check": "^4.8.1",
         "typescript": "catalog:",
       },
       "peerDependencies": {

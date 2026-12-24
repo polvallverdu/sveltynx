@@ -305,7 +305,7 @@ function insert(parent: LynxNode, node: LynxNode, anchor: LynxNode | null): void
 		node.data.trim()
 	) {
 		throw new Error(
-			`Lynx draws text only inside <text>, but <${parent.data}> has the text "${node.data.trim()}". Wrap it: <text>${node.data.trim()}</text>`,
+			`Lynx draws text only inside <text>, but <${parent.data}> has the text "${node.data.trim()}". Wrap it: <Text>${node.data.trim()}</Text>`,
 		);
 	}
 	detach(node);

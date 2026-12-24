@@ -1,7 +1,7 @@
 <script lang="ts">
 	import * as AppleAuthentication from '@sveltynx/apple-authentication';
 	import { device } from 'sveltynx/device';
-	import { Button } from '@sveltynx/kit/components';
+	import { Button, Text } from '@sveltynx/kit/components';
 	import Checks from '#lib/Checks.svelte';
 	import { equal, fails } from '#lib/checks.ts';
 
@@ -46,6 +46,6 @@
 <Checks title="apple-authentication" {checks}>
 	{#if device.platform === 'ios'}
 		<Button ontap={signIn}>Sign in with Apple</Button>
-		<text>{message}</text>
+		<Text>{message}</Text>
 	{/if}
 </Checks>

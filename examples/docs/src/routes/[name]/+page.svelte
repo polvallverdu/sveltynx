@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { Text, View } from '@sveltynx/kit/components';
 	import type { Component } from 'svelte';
 	import { followParent } from '#lib/frame.ts';
 	import Opened from '#lib/Opened.svelte';
@@ -30,15 +31,15 @@
 	);
 </script>
 
-<view id="demo-root" class="flex flex-col {screen ? 'h-screen' : ''}">
+<View id="demo-root" class="flex flex-col {screen ? 'h-screen' : ''}">
 
 {#if problem}
-	<view class="m-3 rounded-lg bg-destructive-subtle p-3">
-		<text class="font-mono text-sm text-destructive">{problem}</text>
-	</view>
+	<View class="m-3 rounded-lg bg-destructive-subtle p-3">
+		<Text class="font-mono text-sm text-destructive">{problem}</Text>
+	</View>
 {/if}
 {#key edited}
 	<Pair example={edited ?? data.demo.component} layout={data.demo.layout} page={data.demo.page} />
 {/key}
 <Opened />
-</view>
+</View>

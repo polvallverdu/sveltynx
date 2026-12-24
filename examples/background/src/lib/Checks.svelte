@@ -1,5 +1,6 @@
 <!-- Runs checks on the phone. Each result is on the screen, and in the phone's log as "CHECK". -->
 <script lang="ts">
+	import { ScrollView, Text, View } from '@sveltynx/kit/components';
 	import { nativeModule } from 'sveltynx/module';
 	import { untrack, type Snippet } from 'svelte';
 	import type { Checks } from './checks';
@@ -35,16 +36,16 @@
 	});
 </script>
 
-<scroll-view scroll-orientation="vertical" style="height: 100%">
-	<view class="page">
-		<text class="title">{title}</text>
+<ScrollView style="height: 100%">
+	<View class="page">
+		<Text class="title">{title}</Text>
 		{@render children?.()}
 		{#each results as { name, error } (name)}
-			<view>
-				<text class={error ? 'fail' : ''}>{error ? '✗' : '✓'} {name}</text>
-				{#if error}<text class="muted">{error}</text>{/if}
-			</view>
+			<View>
+				<Text class={error ? 'fail' : ''}>{error ? '✗' : '✓'} {name}</Text>
+				{#if error}<Text class="muted">{error}</Text>{/if}
+			</View>
 		{/each}
-		<text class="muted">{done ? 'Done' : 'Running…'}</text>
-	</view>
-</scroll-view>
+		<Text class="muted">{done ? 'Done' : 'Running…'}</Text>
+	</View>
+</ScrollView>

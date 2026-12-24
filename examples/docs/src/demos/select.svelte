@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { Select } from '@sveltynx/kit/components';
+	import { Select, View } from '@sveltynx/kit/components';
 
 	const topics = [
 		{ value: 'bug', label: 'A bug' },
@@ -10,7 +10,7 @@
 	let topic = $state<'bug' | 'idea' | 'other'>('idea');
 </script>
 
-<view class="flex flex-col gap-4 p-4">
+<View class="flex flex-col gap-4 p-4">
 	<Select name="topic" label="About" items={topics} bind:value={topic} />
 	<Select label="Pick one" placeholder="Choose a topic" items={topics} />
-</view>
+</View>

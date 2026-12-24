@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { Button, getDrawer, Header, List } from '@sveltynx/kit/components';
+	import { Button, getDrawer, Header, List, Text, View } from '@sveltynx/kit/components';
 	import { device } from 'sveltynx/device';
 	import { readNotes } from '#lib/api.ts';
 	import { menu, plus } from '#lib/icons.ts';
@@ -29,7 +29,7 @@
 	}
 </script>
 
-<view class="flex h-full flex-col">
+<View class="flex h-full flex-col">
 	<Header
 		title="Notes"
 		leadingItems={drawer ? [{ label: 'Menu', icon: menu, systemImage: 'line.3.horizontal', onPress: () => (drawer.open = true) }] : []}
@@ -40,9 +40,9 @@
 			{#snippet row(note)}<NoteRow {note} />{/snippet}
 		</List>
 	{:else}
-		<view class="flex flex-1 flex-col items-center justify-center gap-4 p-4">
-			<text class="text-base text-muted-foreground">You have no notes yet</text>
+		<View class="flex flex-1 flex-col items-center justify-center gap-4 p-4">
+			<Text class="text-base text-muted-foreground">You have no notes yet</Text>
 			<Button href="/notes/new">Write one</Button>
-		</view>
+		</View>
 	{/if}
-</view>
+</View>

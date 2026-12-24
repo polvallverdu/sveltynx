@@ -5,7 +5,7 @@ description: The top of a screen.
 
 import Demo from '../../../components/Demo.astro';
 
-The top of a screen. On the phone it is the system's own bar: UIKit's navigation bar on iOS and Material's top app bar on Android, with its buttons, its back gesture and its touch feedback. The website has a bar drawn with HTML and CSS. Put it above a `<scroll-view>`, so it stays where it is.
+The top of a screen. On the phone it is the system's own bar: UIKit's navigation bar on iOS and Material's top app bar on Android, with its buttons, its back gesture and its touch feedback. The website has a bar drawn with HTML and CSS. Put it above a `<ScrollView>`, so it stays where it is.
 
 It is in the package, so there is nothing to copy, and it takes the colors of [`src/theme.json`](/guides/theming/) by itself.
 
@@ -49,10 +49,10 @@ An `Item` has:
 With `transparent` the page goes up to the top edge and only the buttons show, each on a surface of its own. What is between them still gets the touches. Its parent needs `position: relative`.
 
 ```svelte
-<view class="relative h-full">
+<View class="relative h-full">
 	<Header title="Map" back="/" transparent />
 	<MapView class="h-full w-full" />
-</view>
+</View>
 ```
 
 ## Your own look

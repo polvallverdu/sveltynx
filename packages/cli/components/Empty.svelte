@@ -1,5 +1,6 @@
 <!-- What a page shows when there is nothing yet, and what to do about it. -->
 <script lang="ts">
+	import { Text, View } from '@sveltynx/kit/components';
 	import type { Snippet } from 'svelte';
 
 	interface Props {
@@ -14,13 +15,13 @@
 	let { title, description, icon, action, class: className = '' }: Props = $props();
 </script>
 
-<view class="flex flex-col items-center gap-2 px-6 py-12 {className}">
+<View class="flex flex-col items-center gap-2 px-6 py-12 {className}">
 	{#if icon}
-		<view class="mb-2 flex h-14 w-14 items-center justify-center rounded-full bg-muted">
+		<View class="mb-2 flex h-14 w-14 items-center justify-center rounded-full bg-muted">
 			{@render icon()}
-		</view>
+		</View>
 	{/if}
-	<text class="text-center text-lg font-bold text-foreground" role="heading" aria-level="2">{title}</text>
-	{#if description}<text class="text-center text-base text-muted-foreground">{description}</text>{/if}
-	{#if action}<view class="mt-4 flex flex-col items-center">{@render action()}</view>{/if}
-</view>
+	<Text class="text-center text-lg font-bold text-foreground" role="heading" aria-level="2">{title}</Text>
+	{#if description}<Text class="text-center text-base text-muted-foreground">{description}</Text>{/if}
+	{#if action}<View class="mt-4 flex flex-col items-center">{@render action()}</View>{/if}
+</View>

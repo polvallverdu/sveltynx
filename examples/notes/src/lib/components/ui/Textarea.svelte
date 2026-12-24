@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { Text, View } from '@sveltynx/kit/components';
 	import type { HTMLTextareaAttributes } from 'svelte/elements';
 
 	interface Props extends HTMLTextareaAttributes {
@@ -11,8 +12,8 @@
 	let { value = $bindable(''), label, error, class: className = '', ...rest }: Props = $props();
 </script>
 
-<view class="flex flex-col gap-2 {className}">
-	{#if label}<text class="text-sm font-medium text-foreground">{label}</text>{/if}
+<View class="flex flex-col gap-2 {className}">
+	{#if label}<Text class="text-sm font-medium text-foreground">{label}</Text>{/if}
 	<textarea
 		bind:value
 		aria-label={label}
@@ -21,5 +22,5 @@
 			: 'border-input'}"
 		{...rest}
 	></textarea>
-	{#if error}<text class="text-sm text-destructive" role="alert">{error}</text>{/if}
-</view>
+	{#if error}<Text class="text-sm text-destructive" role="alert">{error}</Text>{/if}
+</View>

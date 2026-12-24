@@ -4,7 +4,7 @@
 	import { device } from 'sveltynx/device';
 	import { sharedObjectCount } from 'sveltynx/module';
 	import Checks from '#lib/Checks.svelte';
-	import { Button } from '@sveltynx/kit/components';
+	import { Button, Text } from '@sveltynx/kit/components';
 	import { equal, fails } from '#lib/checks.ts';
 
 	const root = new Directory(Paths.cache, 'checks ü?#%20');
@@ -262,5 +262,5 @@
 
 <Checks title="file-system" {checks}>
 	<Button ontap={pick}>Pick a file</Button>
-	<text class="text-foreground">{picked}</text>
+	<Text class="text-foreground">{picked}</Text>
 </Checks>

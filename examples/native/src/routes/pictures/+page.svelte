@@ -1,4 +1,6 @@
 <script lang="ts">
+	import type { ComponentProps } from 'svelte';
+	import { Image, Text, View } from '@sveltynx/kit/components';
 	import favicon from '../../../static/favicon.png';
 	import movingGif from './moving/moving.gif';
 	import movingWebp from './moving/moving.webp';
@@ -6,11 +8,11 @@
 
 	// Release builds leave code out, and Android's picture library finds some of its own by name.
 	const photo = 'https://www.gstatic.com/webp/gallery/1.jpg';
-	const pictures: [string, Record<string, unknown>][] = [
+	const pictures: [string, ComponentProps<typeof Image>][] = [
 		['jpg', { src: photo }],
 		['png', { src: favicon }],
-		['blurred', { src: photo, 'blur-radius': '8px' }],
-		['tinted', { src: favicon, 'tint-color': '#ff0000' }],
+		['blurred', { src: photo, blurRadius: '8px' }],
+		['tinted', { src: favicon, tintColor: '#ff0000' }],
 		['webp', { src: 'https://www.gstatic.com/webp/gallery/1.webp' }],
 		['clear webp', { src: 'https://www.gstatic.com/webp/gallery3/1_webp_a.webp' }]
 	];
@@ -33,33 +35,33 @@
 	}
 </script>
 
-<view class="flex h-full flex-row flex-wrap content-start gap-3 p-4 pt-16">
+<View class="flex h-full flex-row flex-wrap content-start gap-3 p-4 pt-16">
 	{#each pictures as [name, attributes] (name)}
-		<view>
-			<text>{name}</text>
-			<image
+		<View>
+			<Text>{name}</Text>
+			<Image
 				mode="aspectFit"
 				class="h-24 w-32"
 				onload={() => report(name)}
-				onerror={(event: Event & { detail?: unknown }) => report(name, event.detail ?? 'failed')}
+				onerror={(event) => report(name, event.detail ?? 'failed')}
 				{...attributes}
 			/>
-		</view>
+		</View>
 	{/each}
 	{#each moving as [name, src] (name)}
-		<view>
-			<text>{name}</text>
-			<image
+		<View>
+			<Text>{name}</Text>
+			<Image
 				{src}
 				mode="aspectFit"
 				class="h-24 w-32"
 				onload={() => report(name)}
-				onerror={(event: Event & { detail?: unknown }) => {
+				onerror={(event) => {
 					report(name, event.detail ?? 'failed');
 					report(`${name} plays`, 'it did not load');
 				}}
-				{...{ onstartplay: () => report(`${name} plays`) }}
+				onstartplay={() => report(`${name} plays`)}
 			/>
-		</view>
+		</View>
 	{/each}
-</view>
+</View>

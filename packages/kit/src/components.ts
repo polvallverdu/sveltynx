@@ -1,5 +1,6 @@
 import type { Component, ComponentConstructorOptions, Snippet, SvelteComponent } from "svelte";
-import type { HTMLAttributes } from "svelte/elements";
+import type { Attachment } from "svelte/attachments";
+import type { AriaAttributes, AriaRole, ClassValue } from "svelte/elements";
 
 export interface TabItem {
 	/** The tab's first page. Pages under this address open inside the tab. */
@@ -103,12 +104,15 @@ export declare const List: GenericComponent & {
 	): SvelteComponent<ListProps<Item>>;
 };
 
+/** Lines as `d` has them in an SVG path. An icon of several takes an array. */
+export type IconPath = string | readonly string[];
+
 /**
  * A line icon on a 24 by 24 grid, in the color of the text around it. `path` is what `d` has in
  * sets such as Lucide's. Icons of several lines take an array.
  */
 export declare const Icon: Component<{
-	path: string | string[];
+	path: IconPath;
 	size?: number;
 	class?: string;
 	style?: string;
@@ -116,7 +120,7 @@ export declare const Icon: Component<{
 
 export interface ShapeProps {
 	/** What `d` has in an SVG path. Several paths take an array. */
-	path: string | string[];
+	path: IconPath;
 	/** The grid the path is drawn on, as SVG writes it: `"0 0 100 40"`. It stretches to the box. */
 	viewBox: string;
 	/** Fills the path instead of drawing its line. */
@@ -181,9 +185,7 @@ interface ControlProps {
 	class?: string;
 }
 
-export interface ButtonProps
-	extends ControlProps,
-		Pick<HTMLAttributes<HTMLElement>, "id" | "role"> {
+export interface ButtonProps extends ControlProps, Pick<ElementProps, "id" | "role"> {
 	/** The text. An icon alone needs an `aria-label`. */
 	children?: Snippet;
 	ontap?: ((event: TapEvent) => unknown) | null | undefined;
@@ -230,7 +232,7 @@ export interface HeaderItem {
 	/** What it says, or what a screen reader says when it shows an icon. */
 	label: string;
 	/** Lines on a 24 by 24 grid, as `Icon` takes them. iOS draws them if there is no `systemImage`. */
-	icon?: string | string[];
+	icon?: IconPath;
 	/** An SF Symbol, for iOS. */
 	systemImage?: string;
 	/** The page that it opens, in place of `onPress`. */
@@ -297,7 +299,7 @@ export interface Choice<Value extends string> {
 export interface SegmentsProps<Value extends string> extends ControlProps {
 	items: readonly Choice<Value>[];
 	/** Use `bind:value`. */
-	value?: Value;
+	value?: NoInfer<Value>;
 	/** The user chose another. */
 	onchange?: (value: Value) => void;
 }
@@ -329,7 +331,7 @@ export interface TabsItem extends TabItem {
 	/** An SF Symbol, for iOS. */
 	systemImage?: string;
 	/** Lines on a 24 by 24 grid for the system's bars, if the item's `icon` is not that already. */
-	iconPath?: string | readonly string[];
+	iconPath?: IconPath;
 }
 
 export interface TabsProps<Item extends TabsItem> extends ControlProps {
@@ -374,19 +376,74 @@ export interface SliderProps {
  */
 export declare const Slider: Component<SliderProps, object, "value">;
 
-/** What every element of a page takes: `class`, `style`, `ontap`, `role`, `aria-*` and the rest. */
-type ElementProps = Omit<HTMLAttributes<HTMLElement>, "children">;
+/** An event with something to tell in `detail`, such as how big the picture is that has come. */
+export type DetailEvent<Detail> = Event & {
+	currentTarget: EventTarget & HTMLElement;
+	detail: Detail;
+};
+
+type Handler<Kind> = ((event: Kind) => unknown) | null | undefined;
+type TouchHandler = Handler<TouchEvent & { currentTarget: EventTarget & HTMLElement }>;
+type MouseHandler = Handler<MouseEvent & { currentTarget: EventTarget & HTMLElement }>;
+type PlainHandler = Handler<TapEvent>;
+
+/**
+ * What `View`, `Text`, `Image` and `ScrollView` take. It has only what the phone knows too, so that
+ * `onclick` is a mistake here: a tap is `ontap` everywhere.
+ */
+export interface ElementProps extends Omit<AriaAttributes, "aria-level"> {
+	/** How deep a heading is. In quotes too, as HTML writes it. */
+	"aria-level"?: number | `${number}` | null;
+	id?: string | null;
+	class?: ClassValue | null;
+	style?: string | null;
+	/** What it is to a screen reader. */
+	role?: AriaRole | null;
+	/** For the keyboard of a website. What has an `ontap` is reached without it. */
+	tabindex?: number | null;
+	/** `false` lets touches through to what is under it, on the phone. A website has `pointer-events`. */
+	"user-interaction-enabled"?: boolean | null;
+	/** A tap on the phone, and a click on the website. */
+	ontap?: PlainHandler;
+	/** Like `ontap`, but the elements around this one do not hear it. */
+	oncatchtap?: PlainHandler;
+	/** A tap on its way down to the element that was touched. */
+	"oncapture-bindtap"?: PlainHandler;
+	/** Like `oncapture-bindtap`, and nothing further down hears it. */
+	"oncapture-catchtap"?: PlainHandler;
+	onlongpress?: PlainHandler;
+	ontouchstart?: TouchHandler;
+	ontouchmove?: TouchHandler;
+	ontouchend?: TouchHandler;
+	ontouchcancel?: TouchHandler;
+	/** A mouse, on a website and in a desktop app. */
+	onmouseenter?: MouseHandler;
+	onmouseleave?: MouseHandler;
+	onmousedown?: MouseHandler;
+	onmousemove?: MouseHandler;
+	onmouseup?: MouseHandler;
+	onanimationstart?: PlainHandler;
+	onanimationiteration?: PlainHandler;
+	onanimationend?: PlainHandler;
+	ontransitionend?: PlainHandler;
+	/** The element got a place or another size. */
+	onlayoutchange?: Handler<
+		DetailEvent<{ width: number; height: number; top: number; left: number }>
+	>;
+	[data: `data-${string}`]: unknown;
+	/** `{@attach}`, which gets the element. */
+	[attachment: symbol]: Attachment<HTMLElement> | false | null | undefined;
+}
 
 export interface ViewProps extends ElementProps {
 	children?: Snippet;
 }
 
 /**
- * Lynx's `<view>` as a component, with its props typed: a box that lays its children out with
- * flexbox, in a column unless its style says otherwise. It is the same element, so use whichever
- * reads better.
+ * A box: Lynx's `<view>`. It lays its children out with flexbox, in a column unless its style says
+ * otherwise. The build writes the element in its place, so it costs nothing to have the types.
  */
-export declare const View: Component<ViewProps>;
+export declare const View: Component<ViewProps, HTMLElement>;
 
 export interface TextProps extends ElementProps {
 	children?: Snippet;
@@ -396,28 +453,41 @@ export interface TextProps extends ElementProps {
 	selectable?: boolean;
 }
 
-/** Lynx's `<text>` as a component. Words on a page are always inside one. */
-export declare const Text: Component<TextProps>;
+/** Lynx's `<text>`. Words on a page are always inside one. */
+export declare const Text: Component<TextProps, HTMLElement>;
 
-export interface ImageProps extends Omit<ElementProps, "onload" | "onerror"> {
+export interface ImageProps extends ElementProps {
 	/** An imported picture, an address, or a path such as `/logo.png` for a file in `static`. */
 	src: string;
 	/** How the picture fits its box. `aspectFill` unless you say otherwise, which covers the box. */
 	mode?: "scaleToFill" | "aspectFit" | "aspectFill" | "center";
 	/** What a screen reader says. Without it the picture is decoration. */
 	alt?: string;
-	onload?: (event: { detail: { width: number; height: number } }) => void;
-	onerror?: (event: { detail: { errMsg: string } }) => void;
+	/** How much blur, such as `8px`. */
+	blurRadius?: string;
+	/** Gives all of the picture this color, on the phone, such as for an icon. */
+	tintColor?: string;
+	/** `false` shows only the first picture of one that moves, on the phone. */
+	autoplay?: boolean;
+	/** How many times one that moves plays, on the phone. */
+	loopCount?: number;
+	/** One that moves starts to, on the phone. */
+	onstartplay?: PlainHandler;
+	onload?: Handler<DetailEvent<{ width: number; height: number }>>;
+	onerror?: Handler<DetailEvent<{ errMsg: string }>>;
 }
 
-/** Lynx's `<image>` as a component. It needs a width and a height from its style. */
-export declare const Image: Component<ImageProps>;
+/** Lynx's `<image>`. It needs a width and a height from its style. */
+export declare const Image: Component<ImageProps, HTMLElement>;
 
-interface ScrollEvent {
-	detail: { scrollTop: number; scrollLeft: number; scrollHeight: number; scrollWidth: number };
-}
+export type ScrollEvent = DetailEvent<{
+	scrollTop: number;
+	scrollLeft: number;
+	scrollHeight: number;
+	scrollWidth: number;
+}>;
 
-export interface ScrollViewProps extends Omit<ElementProps, "onscroll"> {
+export interface ScrollViewProps extends ElementProps {
 	children?: Snippet;
 	/** `vertical` unless you say otherwise. */
 	orientation?: "vertical" | "horizontal" | "both";
@@ -429,10 +499,12 @@ export interface ScrollViewProps extends Omit<ElementProps, "onscroll"> {
 	upperThreshold?: number;
 	/** How near the end, in pixels, `onscrolltolower` runs. */
 	lowerThreshold?: number;
-	onscroll?: (event: ScrollEvent) => void;
-	onscrolltoupper?: (event: ScrollEvent) => void;
-	onscrolltolower?: (event: ScrollEvent) => void;
+	onscroll?: Handler<ScrollEvent>;
+	onscrolltoupper?: Handler<ScrollEvent>;
+	onscrolltolower?: Handler<ScrollEvent>;
+	/** It stands still again. */
+	onscrollend?: Handler<ScrollEvent>;
 }
 
-/** Lynx's `<scroll-view>` as a component. It needs a height, or `flex: 1` in a column. */
-export declare const ScrollView: Component<ScrollViewProps>;
+/** Lynx's `<scroll-view>`: a part that scrolls. It needs a height, or `flex: 1` in a column. */
+export declare const ScrollView: Component<ScrollViewProps, HTMLElement>;

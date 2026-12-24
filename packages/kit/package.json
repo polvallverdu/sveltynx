@@ -42,6 +42,10 @@
       "types": "./dist/web-props.d.ts",
       "default": "./dist/web-props.js"
     },
+    "./element-props": {
+      "types": "./dist/element-props.d.ts",
+      "default": "./dist/element-props.js"
+    },
     "./keyboard": {
       "browser": "./dist/keyboard.js",
       "default": "./dist/elements/server.js"
@@ -119,9 +123,11 @@
     "svelte": "~5.61.1"
   },
   "devDependencies": {
+    "@jridgewell/trace-mapping": "^0.3.31",
     "@sveltejs/kit": "catalog:",
     "@types/node": "catalog:",
     "svelte": "catalog:",
+    "svelte-check": "^4.8.1",
     "typescript": "catalog:"
   }
 }

@@ -1,4 +1,5 @@
 import type { Component, Snippet } from "svelte";
+import type { IconPath } from "./components.js";
 import type { IconName } from "./jetpack-compose.js";
 import type { Modifiers } from "./swift-ui-modifiers.js";
 
@@ -99,7 +100,7 @@ export interface BarItem {
 	/** An SF Symbol, for iOS. */
 	systemImage?: string;
 	/** A path on a 24 by 24 grid, as `Icon` takes it. iOS draws it if there is no `systemImage`. */
-	icon?: string | string[];
+	icon?: IconPath;
 	onPress?: () => void;
 	/** Opens a menu of these in place of `onPress`. */
 	menu?: readonly BarItem[];
@@ -226,7 +227,7 @@ export interface TabBarItem {
 	/** An SF Symbol, on iOS. */
 	systemImage?: string;
 	/** A path on a 24 by 24 grid, as `Icon` takes it, on Android. */
-	iconPath?: string | readonly string[];
+	iconPath?: IconPath;
 }
 export interface TabBarProps {
 	items: readonly TabBarItem[];

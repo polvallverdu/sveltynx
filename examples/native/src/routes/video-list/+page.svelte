@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { page } from '$app/state';
-	import { Header, List } from '@sveltynx/kit/components';
+	import { Header, List, View } from '@sveltynx/kit/components';
 	import { createVideoPool } from '@sveltynx/video';
 	import { onDestroy } from 'svelte';
 	import { sharedObjectCount } from 'sveltynx/module';
@@ -21,7 +21,7 @@
 	onDestroy(() => pool.release());
 </script>
 
-<view class="flex h-full flex-col">
+<View class="flex h-full flex-col">
 	<Header title="video list" back="/video" />
 	<List items={rows} class="flex-1" estimatedHeight={220}>
 		{#snippet row(item)}
@@ -35,4 +35,4 @@
 			/>
 		{/snippet}
 	</List>
-</view>
+</View>

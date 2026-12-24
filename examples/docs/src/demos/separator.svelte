@@ -1,13 +1,14 @@
 <script lang="ts">
+	import { Text, View } from '@sveltynx/kit/components';
 	import Separator from '#lib/components/ui/Separator.svelte';
 </script>
 
-<view class="flex flex-col gap-3 p-4">
-	<text class="text-foreground">Above</text>
+<View class="flex flex-col gap-3 p-4">
+	<Text class="text-foreground">Above</Text>
 	<Separator />
-	<view class="flex h-6 flex-row items-center gap-3">
-		<text class="text-foreground">Left</text>
+	<View class="flex h-6 flex-row items-center gap-3">
+		<Text class="text-foreground">Left</Text>
 		<Separator orientation="vertical" />
-		<text class="text-foreground">Right</text>
-	</view>
-</view>
+		<Text class="text-foreground">Right</Text>
+	</View>
+</View>

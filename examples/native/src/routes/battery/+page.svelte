@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { Text } from '@sveltynx/kit/components';
 	import * as Battery from '@sveltynx/battery';
 	import Checks from '#lib/Checks.svelte';
 	import { device } from 'sveltynx/device';
@@ -84,6 +85,6 @@
 </script>
 
 <Checks title="battery" {checks}>
-	<text class="text-muted-foreground">Change the battery, charger and power saver. Each change comes here:</text>
-	{#each heard as text, index (index)}<text>{text}</text>{/each}
+	<Text class="text-muted-foreground">Change the battery, charger and power saver. Each change comes here:</Text>
+	{#each heard as text, index (index)}<Text>{text}</Text>{/each}
 </Checks>

@@ -5,12 +5,14 @@ Android, and a server-rendered page on your SvelteKit website.
 
 ```svelte
 <script>
+	import { Text, View } from '@sveltynx/kit/components';
+
 	let count = $state(0);
 </script>
 
-<view class="card" ontap={() => count++}>
-	<text>Tapped {count} times</text>
-</view>
+<View class="card" ontap={() => count++}>
+	<Text>Tapped {count} times</Text>
+</View>
 ```
 
 **Early development.** Nothing is published yet. Android, iOS and the website work. iOS runs in the simulator only: no real iPhone has been tried.
@@ -43,7 +45,7 @@ and what is missing. [`examples/notes`](examples/notes) is a whole app.
 ## How it works
 
 - **Native.** Svelte's custom renderer calls Lynx's element functions directly, on the main thread.
-- **Website.** `<view>` compiles to `<x-view>` and `ontap` to `onclick`, using Lynx's own browser
+- **Website.** `<View>` compiles to `<x-view>` and `ontap` to `onclick`, using Lynx's own browser
   elements. After that it is an ordinary SvelteKit page. HTML components are left alone.
 
 ## Work on it

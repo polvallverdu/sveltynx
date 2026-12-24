@@ -55,20 +55,20 @@ export const load: PageLoad = async ({ fetch }) => {
 
 ```svelte title="src/routes/news/+page.svelte"
 <script lang="ts">
-	import { Header } from '@sveltynx/kit/components';
+	import { Header, ScrollView, Text, View } from '@sveltynx/kit/components';
 	import type { PageProps } from './$types';
 
 	let { data }: PageProps = $props();
 </script>
 
-<view class="flex h-full flex-col">
+<View class="flex h-full flex-col">
 	<Header title="News" />
-	<scroll-view scroll-orientation="vertical" class="flex-1">
+	<ScrollView class="flex-1">
 		{#each data.news as item (item.title)}
-			<text class="px-4 py-3 text-foreground">{item.title}</text>
+			<Text class="px-4 py-3 text-foreground">{item.title}</Text>
 		{/each}
-	</scroll-view>
-</view>
+	</ScrollView>
+</View>
 ```
 
 ```ts title="src/routes/api/news/+server.ts"
@@ -90,7 +90,7 @@ The notes example does this. `load` brings the first part, `onend` of `List` fir
 
 ```svelte title="src/routes/more/+page.svelte"
 <script lang="ts">
-	import { Header, List } from '@sveltynx/kit/components';
+	import { Header, List, Text, View } from '@sveltynx/kit/components';
 	import type { PageProps } from './$types';
 
 	let { data }: PageProps = $props();
@@ -113,14 +113,14 @@ The notes example does this. `load` brings the first part, `onend` of `List` fir
 	}
 </script>
 
-<view class="flex h-full flex-col">
+<View class="flex h-full flex-col">
 	<Header title="Notes" />
 	<List items={notes} class="flex-1" estimatedHeight={70} onend={more}>
 		{#snippet row(note)}
-			<text class="px-4 py-3 text-foreground">{note.title}</text>
+			<Text class="px-4 py-3 text-foreground">{note.title}</Text>
 		{/snippet}
 	</List>
-</view>
+</View>
 ```
 
 ## Login and cookies

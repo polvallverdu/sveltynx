@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { Button, DrawerHost, Header, Icon } from '@sveltynx/kit/components';
+	import { Button, DrawerHost, Header, Icon, Text, View } from '@sveltynx/kit/components';
 
 	let open = $state(false);
 	const menu = 'M4 6h16M4 12h16M4 18h16';
@@ -8,24 +8,24 @@
 
 <DrawerHost bind:open class="bg-secondary">
 	{#snippet drawer()}
-		<view class="flex-1 p-5">
-			<text class="text-lg font-bold text-foreground">Drawer panel</text>
-			<view class="absolute right-4 top-12 z-10">
+		<View class="flex-1 p-5">
+			<Text class="text-lg font-bold text-foreground">Drawer panel</Text>
+			<View class="absolute right-4 top-12 z-10">
 				<Button size="icon" aria-label="Close drawer" ontap={() => (open = false)}>
 					{#snippet icon()}<Icon path={close} class="text-primary-foreground" />{/snippet}
 				</Button>
-			</view>
-		</view>
+			</View>
+		</View>
 	{/snippet}
 	<Header title="Drawer" back="/" />
-	<view class="flex-1 p-5">
-		<text class="w-48 text-lg text-foreground" text-maxline={2}>
+	<View class="flex-1 p-5">
+		<Text class="w-48 text-lg text-foreground" maxLines={2}>
 			This example limits this text to two lines. This last sentence should be clipped by the line limit.
-		</text>
-		<view class="absolute right-4 top-4 z-10">
+		</Text>
+		<View class="absolute right-4 top-4 z-10">
 			<Button size="icon" aria-label="Open drawer" ontap={() => (open = true)}>
 				{#snippet icon()}<Icon path={menu} class="text-primary-foreground" />{/snippet}
 			</Button>
-		</view>
-	</view>
+		</View>
+	</View>
 </DrawerHost>

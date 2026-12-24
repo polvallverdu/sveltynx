@@ -2,7 +2,7 @@
 	import * as Speech from '@sveltynx/speech';
 	import { device } from 'sveltynx/device';
 	import Checks from '#lib/Checks.svelte';
-	import { Button } from '@sveltynx/kit/components';
+	import { Button, Text } from '@sveltynx/kit/components';
 	import { equal, fails, later, waitFor } from '#lib/checks.ts';
 
 	let said = $state('');
@@ -80,5 +80,5 @@
 <Checks title="speech" {checks}>
 	<Button variant="outline" ontap={() => read('This is Sveltynx speaking.')}>Speak</Button>
 	<Button variant="outline" ontap={() => Speech.stop()}>Stop</Button>
-	<text class="text-foreground">{said}</text>
+	<Text class="text-foreground">{said}</Text>
 </Checks>

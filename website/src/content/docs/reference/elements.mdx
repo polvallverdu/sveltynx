@@ -5,7 +5,15 @@ description: Every element and attribute, and how the website draws them.
 
 import { Aside } from '@astrojs/starlight/components';
 
-Svelte's types do not know Lynx's elements. `src/app.d.ts` in a new app brings them in:
+Four elements come from `@sveltynx/kit/components`, with typed props and events. The rest is HTML that the phone knows too, and Svelte has the types.
+
+```svelte
+<script lang="ts">
+	import { Image, ScrollView, Text, View } from '@sveltynx/kit/components';
+</script>
+```
+
+`src/app.d.ts` in a new app adds the phone's events, such as `ontap` on a `<button>`:
 
 ```ts title="src/app.d.ts"
 /// <reference types="sveltynx/ambient" />
@@ -15,43 +23,66 @@ Svelte's types do not know Lynx's elements. `src/app.d.ts` in a new app brings t
 
 | Write | For | On the website |
 | ----- | --- | -------------- |
-| `<view>` | A box | `<x-view>` |
-| `<text>` | All text. Text outside of one is an error on the phone, or does not show | `<x-text>` |
-| `<image>` | A picture | `<x-image>` |
-| `<scroll-view>` | A part that scrolls | `<scroll-view>` |
+| `<View>` | A box | `<x-view>` |
+| `<Text>` | All text. Text outside of one is an error on the phone, or does not show | `<x-text>` |
+| `<Image>` | A picture | `<x-image>` |
+| `<ScrollView>` | A part that scrolls | `<scroll-view>` |
 | `<a href>` | Opens a screen. Other sites open in the browser | `<a>` |
 | `<button>`, `<form>` | As on the web | The same |
 | `<input>`, `<textarea>` | Text fields, with `bind:value`. `type` picks the keyboard | The same |
 
-`list`, `list-item`, `svg`, `overlay`, `refresh` and `viewpager` have a browser version too, in `sveltynx`'s element table. [`List`](/components/list/) and [`Icon`](/components/icon/) are made from some of them. Lynx's own `<svg>` draws nothing on x86 emulators, and `Icon` works everywhere.
+Write `<View>` and `<Text>` instead of `<div>` and `<p>`. For a long list use [`List`](/components/list/), and for an icon [`Icon`](/components/icon/). Drawing HTML elements on the phone is parked, on the `html-elements` branch of the repository.
 
-Write `<view>` and `<text>` instead of `<div>` and `<p>`. Drawing HTML elements on the phone is parked, on the `html-elements` branch of the repository.
+`<a>`, `<button>`, `<form>`, `<input>` and `<textarea>` stay as HTML writes them. SvelteKit works with them as it does on any website, forms and links included, and their types are Svelte's own.
 
-## Attributes
+### Lynx's own names
 
-### `<image>`, `<view>` and `<text>`
+The build writes Lynx's element where you wrote the component: `<View>` becomes `<view>`, `<ScrollView>` becomes `<scroll-view>` and `maxLines` becomes `text-maxline`. So a component around each box costs the phone nothing, and a `<style>` reaches them as it reaches any element. In a selector, use a class, or the element's own name: `.card > text`.
 
-These three have the same types as SVG's elements of the same names.
+You can write the lowercase elements yourself, in the same file too. They work, and always will. Only their types are loose: Svelte takes `<view>` and `<text>` for SVG, so a wrong attribute is not found. They have Lynx's names for the attributes: `text-maxline`, `text-selection`, `scroll-orientation`, `enable-scroll`, `scroll-bar-enable`, `upper-threshold` and `lower-threshold`. An `<image>` without `mode` is stretched, and a `<scroll-view>` needs `scroll-orientation="vertical"`.
 
-| Attribute | Type | What it does |
-| --------- | ---- | ------------ |
-| `src` | `string` | An imported picture, an address, or a path such as `/logo.png` for a file in `static` |
-| `mode` | `"scaleToFill"`, `"aspectFit"`, `"aspectFill"` or `"center"` | How an `<image>` fits its box. Without it the picture is stretched |
-| `alt` | `string` | What an `<image>` shows, for a screen reader. `""` for decoration |
-| `text-maxline` | `string` or `number` | The most lines a `<text>` has. What is longer ends in three dots |
+`list`, `list-item`, `svg`, `overlay`, `refresh` and `viewpager` exist only in lowercase, and have a browser version in `sveltynx`'s element table. [`List`](/components/list/) and [`Icon`](/components/icon/) are made from some of them. Lynx's own `<svg>` draws nothing on x86 emulators, and `Icon` works everywhere.
+
+## Props
+
+All four take `id`, `class`, `style`, `role`, `aria-*` and `data-*`, [the events below](#events), `bind:this`, which gives the element, and `{@attach}`. `class` can be a text, an array or an object, as Svelte has it: `class={['card', { open }]}`.
+
+| Prop | Type | What it does |
+| ---- | ---- | ------------ |
 | `user-interaction-enabled` | `boolean` | `false` lets touches through to what is under the element, such as a map under a shade. On the website use `pointer-events` |
-| `text-selection` | `boolean` | Lets the user select a `<text>` |
 
-### `<scroll-view>`
+### `<Text>`
 
-| Attribute | Type | What it does |
-| --------- | ---- | ------------ |
-| `scroll-orientation` | `"vertical"`, `"horizontal"` or `"both"` | The direction it scrolls in |
-| `enable-scroll` | `boolean` | Turns scrolling on or off |
-| `scroll-bar-enable` | `boolean` | Shows the scroll bar |
+| Prop | Type | What it does |
+| ---- | ---- | ------------ |
+| `maxLines` | `number` | The most lines it has. What is longer ends in three dots |
+| `selectable` | `boolean` | Lets the user select the words |
+
+### `<Image>`
+
+| Prop | Type | What it does |
+| ---- | ---- | ------------ |
+| `src` | `string` | An imported picture, an address, or a path such as `/logo.png` for a file in `static`. Required |
+| `mode` | `"aspectFill"`, `"aspectFit"`, `"scaleToFill"` or `"center"` | How it fits its box. `aspectFill` unless you say otherwise |
+| `alt` | `string` | What it shows, for a screen reader. `""` for decoration |
+| `blurRadius` | `string` | How much blur, such as `8px` |
+| `tintColor` | `string` | Gives all of it this color, on the phone |
+| `autoplay`, `loopCount` | `boolean`, `number` | For one that moves, on the phone |
+| `onload` | event handler | It is there. `detail.width` and `detail.height` are its size |
+| `onerror` | event handler | It did not come. `detail.errMsg` says why |
+
+It needs a width and a height.
+
+### `<ScrollView>`
+
+| Prop | Type | What it does |
+| ---- | ---- | ------------ |
+| `orientation` | `"vertical"`, `"horizontal"` or `"both"` | The direction it scrolls in. `vertical` unless you say otherwise |
+| `scrollEnabled` | `boolean` | Turns scrolling on or off |
+| `showsScrollBar` | `boolean` | Shows the scroll bar |
 | `bounces` | `boolean` | Lets it bounce at the ends |
-| `upper-threshold` | `number` | How close to the start `onscrolltoupper` fires |
-| `lower-threshold` | `number` | How close to the end `onscrolltolower` fires |
+| `upperThreshold` | `number` | How close to the start `onscrolltoupper` fires |
+| `lowerThreshold` | `number` | How close to the end `onscrolltolower` fires |
 
 It needs a height. See [Scrolling and long lists](/guides/scrolling-and-lists/).
 
@@ -72,18 +103,20 @@ With `type="number"`, `bind:value` is a text on the phone, and a number or `null
 
 ## Events
 
-These work on every element.
+These work on every element, but for the last one.
 
 | Event | When |
 | ----- | ---- |
 | `ontap` | A tap on the phone, and a click on the website |
 | `oncatchtap` | Like `ontap`, but the elements around this one do not hear it |
 | `onlongpress` | A long press |
-| `onconfirm` | The keyboard's enter key in a field |
+| `onconfirm` | The keyboard's enter key, on an `<input>` or a `<textarea>` |
 
-`oncapture-bindtap` and `oncapture-catchtap` are typed too, for the capture phase of a tap.
+`oncapture-bindtap` and `oncapture-catchtap` are typed too, for the capture phase of a tap. The four components also take `ontouchstart`, `ontouchmove`, `ontouchend` and `ontouchcancel`, the mouse events of a computer, `onlayoutchange`, and the events of CSS animations and transitions.
 
-A `<scroll-view>` also sends these. Each gets an event with `detail.scrollTop`, `detail.scrollLeft`, `detail.scrollHeight` and `detail.scrollWidth`.
+`onclick` is an error on them, as it would do nothing on the phone.
+
+A `<ScrollView>` also sends these. Each gets an event with `detail.scrollTop`, `detail.scrollLeft`, `detail.scrollHeight` and `detail.scrollWidth`.
 
 | Event | When |
 | ----- | ---- |
@@ -95,6 +128,6 @@ A handler gets an event whose `currentTarget` is the element.
 
 ## How the website draws them
 
-The Vite plugin `sveltynx()` in `vite.config.js` turns a component that uses Lynx's elements into one a browser draws: `<view>` becomes `<x-view>`, `ontap` becomes `onclick`, and selectors in `<style>` follow. Svelte then compiles it as any component, so it renders on the server and hydrates. Components without Lynx's elements are left alone. The elements themselves come from `@lynx-js/web-elements`, so a page looks the same whether Lynx or a browser draws it.
+The Vite plugin `sveltynx()` in `vite.config.js` turns a component that uses these elements into one a browser draws: `<View>` becomes `<x-view>`, `ontap` becomes `onclick`, and selectors in `<style>` follow. Svelte then compiles it as any component, so it renders on the server and hydrates. Components without them are left alone. The elements themselves come from `@lynx-js/web-elements`, so a page looks the same whether Lynx or a browser draws it.
 
-`<a>`, `<button>` and `<form>` look like a `<view>` on the website: a column that stretches its children. `<input>` and `<textarea>` lose the browser's own border and background.
+`<a>`, `<button>` and `<form>` look like a `<View>` on the website: a column that stretches its children. `<input>` and `<textarea>` lose the browser's own border and background.

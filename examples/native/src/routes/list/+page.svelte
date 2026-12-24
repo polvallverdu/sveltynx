@@ -1,6 +1,6 @@
 <!-- The first list of a page that opens with the app is the hard one: the engine asks for its rows first. -->
 <script lang="ts">
-	import { List } from '@sveltynx/kit/components';
+	import { List, Text } from '@sveltynx/kit/components';
 	import Checks from '#lib/Checks.svelte';
 	import { equal } from '#lib/checks.ts';
 
@@ -42,7 +42,7 @@
 <Checks title="list" {checks}>
 	{#each [['plain', plain], ['kept', kept], ['some', some]] as [string, Item[]][] as [list, items] (list)}
 		<List {items} class="h-24 w-full rounded-xl bg-secondary" estimatedHeight={24}>
-			{#snippet row(item: Item)}<text class="text-foreground">{draw(list, item.name)}</text>{/snippet}
+			{#snippet row(item: Item)}<Text class="text-foreground">{draw(list, item.name)}</Text>{/snippet}
 		</List>
 	{/each}
 </Checks>

@@ -3,6 +3,7 @@ import type { ServerResponse } from "node:http";
 import { createRequire } from "node:module";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
+import { toElements } from "sveltynx/internal/to-elements";
 import { toWeb } from "./to-web.js";
 
 export { toWeb } from "./to-web.js";
@@ -90,6 +91,22 @@ const ELEMENTS = [
 	"XViewpagerNg",
 ];
 
+/** What `svelte-check` and the editor read of the Svelte options, from SvelteKit's own plugin. */
+interface SvelteOptions {
+	preprocess?: object | object[];
+}
+
+/**
+ * The editor and `svelte-check` compile a component without this plugin, only to warn. To them
+ * `<View class="box">` is a component, and `.box` in its `<style>` a rule that nothing has. So they get
+ * the change to elements as a preprocessor. In a build it finds nothing left to change.
+ */
+const preprocessor = {
+	name: "sveltynx",
+	markup: ({ content, filename }: { content: string; filename?: string }) =>
+		toElements(content, filename) ?? undefined,
+};
+
 /** The Vite plugin for the website. Put it before `sveltekit()`, so Svelte compiles its output. */
 export function sveltynx() {
 	let root = process.cwd();
@@ -155,6 +172,13 @@ export function sveltynx() {
 				...config,
 				define: { __SVELTYNX_MAPS__: JSON.stringify(maps) },
 			}));
+		},
+		configResolved(config: {
+			plugins: readonly { name: string; api?: { options?: SvelteOptions } }[];
+		}) {
+			const kit = config.plugins.find(({ name }) => name === "vite-plugin-sveltekit-setup");
+			const options = kit?.api?.options;
+			if (options) options.preprocess = [preprocessor, options.preprocess ?? []].flat();
 		},
 		/** Serves the icons and the manifest while developing. */
 		configureServer(server: {

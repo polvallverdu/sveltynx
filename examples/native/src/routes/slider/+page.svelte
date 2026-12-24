@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { Button, Slider } from '@sveltynx/kit/components';
+	import { Button, Slider, Text } from '@sveltynx/kit/components';
 	import { theme } from 'sveltynx/device';
 	import Checks from '#lib/Checks.svelte';
 	import { equal } from '#lib/checks.ts';
@@ -23,12 +23,12 @@
 	<Button variant="secondary" ontap={() => (theme.choice = theme.current === 'dark' ? 'light' : 'dark')}>
 		{theme.current === 'dark' ? 'Light' : 'Dark'}
 	</Button>
-	<text class="text-foreground">Settled: {settled}</text>
-	<text class="text-foreground">Volume {volume}</text>
+	<Text class="text-foreground">Settled: {settled}</Text>
+	<Text class="text-foreground">Volume {volume}</Text>
 	<Slider bind:value={volume} aria-label="Volume" onchange={settle('volume')} />
-	<text class="text-foreground">Warmth {warmth}</text>
+	<Text class="text-foreground">Warmth {warmth}</Text>
 	<Slider bind:value={warmth} min={0} max={1} step={0.1} aria-label="Warmth" onchange={settle('warmth')} />
-	<text class="text-foreground">Degrees {degrees}</text>
+	<Text class="text-foreground">Degrees {degrees}</Text>
 	<Slider
 		bind:value={degrees}
 		min={-20}
@@ -39,9 +39,9 @@
 		style="--slider-color: #2563eb; --slider-track-color: #93c5fd;"
 		onchange={settle('degrees')}
 	/>
-	<text class="text-foreground">Nothing set {unset}</text>
+	<Text class="text-foreground">Nothing set {unset}</Text>
 	<Slider bind:value={unset} aria-label="Nothing set" />
-	<text class="text-foreground">Disabled</text>
+	<Text class="text-foreground">Disabled</Text>
 	<Slider value={70} disabled aria-label="Disabled" />
 	<Button variant="outline" ontap={() => (volume = 80)}>Volume to 80</Button>
 </Checks>

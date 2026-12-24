@@ -1,5 +1,6 @@
 <!-- An example with what belongs around it: a page in its layout, or a layout with a page in it. -->
 <script lang="ts">
+	import { Text, View } from '@sveltynx/kit/components';
 	import type { Component, Snippet } from 'svelte';
 
 	interface Props {
@@ -14,9 +15,9 @@
 	{#if Page}
 		<Page />
 	{:else}
-		<view class="flex flex-1 items-center justify-center p-8">
-			<text class="text-sm text-muted-foreground">Your page</text>
-		</view>
+		<View class="flex flex-1 items-center justify-center p-8">
+			<Text class="text-sm text-muted-foreground">Your page</Text>
+		</View>
 	{/if}
 {/snippet}
 {#snippet shown()}

@@ -1,5 +1,6 @@
 <!-- Keeps a link, `goto` and `history.back()` of an example on its page, and says what an app would do. -->
 <script lang="ts">
+	import { Text, View } from '@sveltynx/kit/components';
 	import { open, opened } from '#lib/opened.svelte.ts';
 
 	/** The arrow of a `Header` is a link that goes back instead, once its own handler runs. */
@@ -28,11 +29,11 @@
 <svelte:document onclickcapture={stayHere} />
 
 {#if opened.text}
-	<view
+	<View
 		class="flex flex-row items-center justify-between gap-2 rounded-lg border border-border bg-muted px-3 py-2"
 		style="position: fixed; left: 12px; right: 12px; bottom: 12px; z-index: 1000"
 	>
-		<text class="text-sm text-muted-foreground">{opened.text}</text>
-		<button class="px-2" ontap={() => (opened.text = '')}><text class="text-sm text-primary">OK</text></button>
-	</view>
+		<Text class="text-sm text-muted-foreground">{opened.text}</Text>
+		<button class="px-2" ontap={() => (opened.text = '')}><Text class="text-sm text-primary">OK</Text></button>
+	</View>
 {/if}

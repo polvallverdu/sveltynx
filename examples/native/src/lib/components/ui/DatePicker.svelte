@@ -1,5 +1,6 @@
 <!-- A field that opens the phone's own picker for a day, a time, or both. -->
 <script lang="ts">
+	import { Text, View } from '@sveltynx/kit/components';
 	import { dismiss, pickDate, pickDateTime, pickTime, toLocalText } from '@sveltynx/dialogs';
 	import { onDestroy } from 'svelte';
 
@@ -56,8 +57,8 @@
 	});
 </script>
 
-<view class="flex flex-col gap-2 {className}">
-	{#if label}<text class="text-sm font-medium text-foreground">{label}</text>{/if}
+<View class="flex flex-col gap-2 {className}">
+	{#if label}<Text class="text-sm font-medium text-foreground">{label}</Text>{/if}
 	<button
 		type="button"
 		{disabled}
@@ -67,13 +68,13 @@
 			: ''}"
 		ontap={open}
 	>
-		<text class="flex-1 text-base {value ? 'text-foreground' : 'text-muted-foreground'}">
+		<Text class="flex-1 text-base {value ? 'text-foreground' : 'text-muted-foreground'}">
 			{shown || placeholder}
-		</text>
-		<view class="arrow border-muted-foreground"></view>
+		</Text>
+		<View class="arrow border-muted-foreground" />
 	</button>
 	{#if name}<input type="hidden" {name} value={value ? toLocalText(value, mode) : ''} />{/if}
-</view>
+</View>
 
 <style>
 	.arrow {

@@ -1,16 +1,20 @@
-<view class="relative h-full">
-	<view class="clock absolute left-0 right-0 top-0 z-10 bg-background"></view>
+<script lang="ts">
+	import { ScrollView, Text, View } from '@sveltynx/kit/components';
+</script>
+
+<View class="relative h-full">
+	<View class="clock absolute left-0 right-0 top-0 z-10 bg-background" />
 	<a href="/" class="back absolute left-4 z-10 rounded-full border border-border bg-background px-4 py-2">
-		<text class="text-foreground">Back</text>
+		<Text class="text-foreground">Back</Text>
 	</a>
-	<scroll-view scroll-orientation="vertical" class="h-full">
+	<ScrollView class="h-full">
 		<!-- A photo or a map goes here. -->
-		<view class="h-64 bg-primary"></view>
+		<View class="h-64 bg-primary" />
 		{#each Array.from({ length: 20 }, (_, index) => index) as index (index)}
-			<text class="px-4 py-3 text-foreground">Row {index + 1}</text>
+			<Text class="px-4 py-3 text-foreground">Row {index + 1}</Text>
 		{/each}
-	</scroll-view>
-</view>
+	</ScrollView>
+</View>
 
 <style>
 	.clock {

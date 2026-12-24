@@ -1,6 +1,10 @@
-<view class="box">
-	<text class="label">A plain class</text>
-</view>
+<script lang="ts">
+	import { Text, View } from '@sveltynx/kit/components';
+</script>
+
+<View class="box">
+	<Text class="label">A plain class</Text>
+</View>
 
 <style>
 	.box {

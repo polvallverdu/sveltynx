@@ -4,7 +4,7 @@
 -->
 <script lang="ts">
 	import Checks from '#lib/Checks.svelte';
-	import { Button } from '@sveltynx/kit/components';
+	import { Button, Text } from '@sveltynx/kit/components';
 	import { equal } from '#lib/checks.ts';
 	import Label from './Label.svelte';
 	import { loadedAt } from './state.ts';
@@ -26,7 +26,7 @@
 </script>
 
 <Checks title="hot-reload" {checks}>
-	<text class="text-sm text-muted-foreground">Loaded at {loadedAt}</text>
+	<Text class="text-sm text-muted-foreground">Loaded at {loadedAt}</Text>
 	<input class="h-12 rounded-lg border border-border px-3 text-foreground" placeholder="Type, then change Label.svelte" bind:value={typed} />
 	<Button ontap={() => count++}>Tapped {count} times</Button>
 	<Label from={loadedAt} />

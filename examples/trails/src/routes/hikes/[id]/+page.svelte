@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { goto, invalidate } from '$app/navigation';
 	import { alert, confirm } from '@sveltynx/dialogs';
-	import { Header } from '@sveltynx/kit/components';
+	import { Header, Text, View } from '@sveltynx/kit/components';
 	import HikeView from '#lib/components/HikeView.svelte';
 	import VoiceNote from '#lib/components/VoiceNote.svelte';
 	import { deleteHike, HIKES, renameHike } from '#lib/db.ts';
@@ -56,22 +56,22 @@
 				class="h-12 font-sign text-[8.3vw] text-foreground sm:text-[34px]"
 			/>
 		{/snippet}
-		<view class="flex flex-row px-5 lg:px-10">
+		<View class="flex flex-row px-5 lg:px-10">
 			<a href="/hikes/{hike.id}/share" class="h-12 items-center justify-center bg-secondary px-6 active:opacity-80">
-				<text class="font-sign text-xl text-secondary-foreground">{hike.published ? 'Published' : 'Share'}</text>
+				<Text class="font-sign text-xl text-secondary-foreground">{hike.published ? 'Published' : 'Share'}</Text>
 			</a>
-		</view>
+		</View>
 		{#if hike.notes.length}
-			<view class="flex flex-col gap-3 px-5 lg:px-10">
-				<text role="heading" aria-level="2" class="font-sign text-2xl text-foreground">Voice notes</text>
+			<View class="flex flex-col gap-3 px-5 lg:px-10">
+				<Text role="heading" aria-level="2" class="font-sign text-2xl text-foreground">Voice notes</Text>
 				{#each hike.notes as note (note.name)}
 					<VoiceNote {note} />
 				{/each}
-			</view>
+			</View>
 		{/if}
 		{#snippet end()}
 			<button class="mx-5 h-12 items-start justify-center active:opacity-70 lg:mx-10" ontap={remove}>
-				<text class="font-strong text-base text-destructive">Delete hike</text>
+				<Text class="font-strong text-base text-destructive">Delete hike</Text>
 			</button>
 		{/snippet}
 	</HikeView>

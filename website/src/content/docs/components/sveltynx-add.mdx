@@ -36,7 +36,7 @@ They land in `src/lib/components/ui`, and you import them with the `#lib` alias.
 - A file that is there already is kept, and the command says `kept`. `--force` writes over it, so commit your own changes first.
 - A new app starts with `Card`.
 
-They are drawn with `<view>`, `<text>` and Tailwind classes that use [your color variables](/guides/styling/#color-variables), such as `bg-primary` and `text-foreground`. `Dialog` and `Sheet` import `BackHandler` from `@sveltynx/kit/components`. `Drawer` draws its look and uses `DrawerHost` from the same package, which keeps the drag and the back button.
+They are drawn with `<View>`, `<Text>` and Tailwind classes that use [your color variables](/guides/styling/#color-variables), such as `bg-primary` and `text-foreground`. `Dialog` and `Sheet` import `BackHandler` from `@sveltynx/kit/components`. `Drawer` draws its look and uses `DrawerHost` from the same package, which keeps the drag and the back button.
 
 <Aside type="note">
 Before the first release `sveltynx add` copied `Button`, `Switch`, `Header` and the other controls too. An app with those files keeps working. To move to the package, delete a file and change its import to `import { Switch } from '@sveltynx/kit/components'`. The props are the same.

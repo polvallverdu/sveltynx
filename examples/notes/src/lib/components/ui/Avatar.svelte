@@ -1,5 +1,7 @@
 <!-- A picture of a person, with their initials while it loads, or if it does not. -->
 <script lang="ts">
+	import { Image, Text, View } from '@sveltynx/kit/components';
+
 	interface Props {
 		/** An imported picture, or an address. */
 		src?: string;
@@ -29,20 +31,19 @@
 	const failed = $derived(result?.src === src && result?.ok === false);
 </script>
 
-<view
+<View
 	class="relative flex items-center justify-center overflow-hidden rounded-full bg-muted {sizes[size]} {className}"
 	role="img"
 	aria-label={name}
 >
-	{#if !loaded}<text class="font-medium text-muted-foreground {texts[size]}">{initials}</text>{/if}
+	{#if !loaded}<Text class="font-medium text-muted-foreground {texts[size]}">{initials}</Text>{/if}
 	{#if src && !failed}
-		<image
+		<Image
 			{src}
 			aria-hidden="true"
-			mode="aspectFill"
 			class="absolute left-0 top-0 h-full w-full rounded-full"
 			onload={() => (result = { src, ok: true })}
 			onerror={() => (result = { src, ok: false })}
 		/>
 	{/if}
-</view>
+</View>

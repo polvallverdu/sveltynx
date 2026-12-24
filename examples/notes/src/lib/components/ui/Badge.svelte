@@ -1,5 +1,6 @@
 <!-- A small label, such as a status or a count. -->
 <script lang="ts">
+	import { Text, View } from '@sveltynx/kit/components';
 	import type { Snippet } from 'svelte';
 
 	interface Props {
@@ -24,6 +25,6 @@
 	};
 </script>
 
-<view class="flex h-6 flex-row items-center justify-center rounded-full px-3 {boxes[variant]} {className}">
-	<text class="text-xs font-medium {texts[variant]}">{@render children?.()}</text>
-</view>
+<View class="flex h-6 flex-row items-center justify-center rounded-full px-3 {boxes[variant]} {className}">
+	<Text class="text-xs font-medium {texts[variant]}">{@render children?.()}</Text>
+</View>

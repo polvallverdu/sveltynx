@@ -1,5 +1,7 @@
 <!-- A gray shape that stands where something is still loading. Give it a size with `class`. -->
 <script lang="ts">
+	import { View } from '@sveltynx/kit/components';
+
 	interface Props {
 		class?: string;
 	}
@@ -7,7 +9,7 @@
 </script>
 
 <!-- Your own rounded class replaces the default one. -->
-<view class="pulse bg-input {className.includes('rounded') ? '' : 'rounded-md'} {className}" aria-hidden="true"></view>
+<View class="pulse bg-input {className.includes('rounded') ? '' : 'rounded-md'} {className}" aria-hidden="true" />
 
 <style>
 	.pulse {

@@ -2,7 +2,9 @@
 	import { goto } from '$app/navigation';
 	import { page } from '$app/state';
 	import { device } from 'sveltynx/device';
-	import { Button, Checkbox, controls, getDrawer, Icon, Progress, ScrollView, Spinner, Switch, View } from '@sveltynx/kit/components';
+	import {
+		Button, Checkbox, controls, getDrawer, Icon, Progress, ScrollView, Spinner, Switch, Text, View
+	} from '@sveltynx/kit/components';
 	import * as compose from '@sveltynx/kit/jetpack-compose';
 	import {
 		background, fillMaxWidth, padding as composePadding, shapes, size, weight, width
@@ -111,7 +113,7 @@
 
 <View class="relative flex h-full flex-col">
 	{#if desktop && !toolbarTabs}
-		<view class="flex h-11 shrink-0 flex-row items-center gap-1 border-b border-border px-4" role="tablist" aria-label="Component categories">
+		<View class="flex h-11 shrink-0 flex-row items-center gap-1 border-b border-border px-4" role="tablist" aria-label="Component categories">
 			{#each tabs as tab (tab.href)}
 				<button
 					type="button"
@@ -120,10 +122,10 @@
 					class="flex h-7 flex-row items-center justify-center rounded-md px-3 {active === tab.href ? 'bg-muted' : ''}"
 					ontap={() => (active = tab.href)}
 				>
-					<text class="text-[13px] {active === tab.href ? 'font-medium text-foreground' : 'text-muted-foreground'}">{tab.label}</text>
+					<Text class="text-[13px] {active === tab.href ? 'font-medium text-foreground' : 'text-muted-foreground'}">{tab.label}</Text>
 				</button>
 			{/each}
-		</view>
+		</View>
 	{/if}
 	<ScrollView orientation="vertical" class="flex-1">
 		<!-- The system's bar on iOS, which the page scrolls behind. Drawn here on Android and the website. -->
@@ -142,12 +144,12 @@
 				}
 			]}
 		/>
-		<view class="flex flex-col gap-6 p-4">
+		<View class="flex flex-col gap-6 p-4">
 			{#if active !== 'more'}
 				<PlatformSearch bind:value={platformQuery} />
 			{/if}
 			{#if active !== 'search'}
-				<view class="flex flex-col gap-3">
+				<View class="flex flex-col gap-3">
 					{#if swiftUI.available}
 						<!-- One SwiftUI tree: SwiftUI lays these out, and the glass of the pair merges. -->
 						<swiftUI.Host>
@@ -220,17 +222,17 @@
 							</compose.Column>
 						</compose.Host>
 					{:else}
-						<view class="flex flex-row gap-3">
+						<View class="flex flex-row gap-3">
 							{#if !desktop}<Button ontap={openDrawer}>Open drawer</Button>{/if}
 							<Button ontap={showDialog}>Show dialog</Button>
-						</view>
+						</View>
 					{/if}
-					{#if result}<text class="text-foreground" role="status">{result}</text>{/if}
-				</view>
+					{#if result}<Text class="text-foreground" role="status">{result}</Text>{/if}
+				</View>
 
 				<!-- The same code on every platform: SwiftUI on iOS, Material on Android, HTML on the website. -->
-				<view class="flex flex-col gap-3">
-					<text class="text-sm font-medium text-muted-foreground" role="heading" aria-level="2">Universal</text>
+				<View class="flex flex-col gap-3">
+					<Text class="text-sm font-medium text-muted-foreground" role="heading" aria-level="2">Universal</Text>
 					<ui.Host>
 						<ui.Column spacing={12}>
 							<ui.Row spacing={12} alignment="center">
@@ -276,7 +278,7 @@
 							onValueChange={(on) => (controls.style = on ? 'glass' : 'native')}
 						/>
 					{/if}
-				</view>
+				</View>
 			{/if}
 
 			{#if active === 'more' && compose.available}
@@ -293,103 +295,103 @@
 			{/if}
 
 			{#if active === 'controls'}
-				<view class="flex flex-col gap-3">
-					<text class="text-sm font-medium text-muted-foreground" role="heading" aria-level="2">Spinner</text>
-					<view class="flex flex-row items-center gap-4">
+				<View class="flex flex-col gap-3">
+					<Text class="text-sm font-medium text-muted-foreground" role="heading" aria-level="2">Spinner</Text>
+					<View class="flex flex-row items-center gap-4">
 						<Spinner size="sm" />
 						<Spinner />
 						<Spinner size="lg" />
-					</view>
-				</view>
+					</View>
+				</View>
 
-				<view class="flex flex-col gap-3">
-					<text class="text-sm font-medium text-muted-foreground" role="heading" aria-level="2">Progress</text>
+				<View class="flex flex-col gap-3">
+					<Text class="text-sm font-medium text-muted-foreground" role="heading" aria-level="2">Progress</Text>
 					<Progress value={progress} />
 					<Progress />
-					<view class="flex flex-row gap-2">
+					<View class="flex flex-row gap-2">
 						<Button size="sm" variant="outline" ontap={() => (progress = Math.max(0, progress - 20))}>Less</Button>
 						<Button size="sm" variant="outline" ontap={() => (progress = Math.min(100, progress + 20))}>More</Button>
-					</view>
-				</view>
+					</View>
+				</View>
 
-				<view class="flex flex-col gap-3">
-					<text class="text-sm font-medium text-muted-foreground" role="heading" aria-level="2">Switch and Checkbox</text>
+				<View class="flex flex-col gap-3">
+					<Text class="text-sm font-medium text-muted-foreground" role="heading" aria-level="2">Switch and Checkbox</Text>
 					<Switch label="Reminders" bind:checked={reminders} />
 					<Checkbox label="Include archived notes" bind:checked={includeArchived} />
-				</view>
+				</View>
 
-				<view class="flex flex-col gap-3">
-					<text class="text-sm font-medium text-muted-foreground" role="heading" aria-level="2">Badge</text>
-					<view class="flex flex-row flex-wrap items-center gap-2">
+				<View class="flex flex-col gap-3">
+					<Text class="text-sm font-medium text-muted-foreground" role="heading" aria-level="2">Badge</Text>
+					<View class="flex flex-row flex-wrap items-center gap-2">
 						<Badge>New</Badge>
 						<Badge variant="secondary">Draft</Badge>
 						<Badge variant="destructive">Late</Badge>
 						<Badge variant="outline">3</Badge>
-					</view>
-				</view>
+					</View>
+				</View>
 
-				<view class="flex flex-col gap-3">
-					<text class="text-sm font-medium text-muted-foreground" role="heading" aria-level="2">Avatar</text>
-					<view class="flex flex-row items-center gap-3">
+				<View class="flex flex-col gap-3">
+					<Text class="text-sm font-medium text-muted-foreground" role="heading" aria-level="2">Avatar</Text>
+					<View class="flex flex-row items-center gap-3">
 						<Avatar name="Ada Lovelace" size="sm" />
 						<Avatar name="Grace Hopper" />
 						<Avatar name="Alan Turing" size="lg" src={logo} />
 						<Avatar name="No Picture" src="https://sveltynx.invalid/missing.png" />
-					</view>
-				</view>
+					</View>
+				</View>
 
-				<view class="flex flex-col gap-3">
-					<text class="text-sm font-medium text-muted-foreground" role="heading" aria-level="2">Separator</text>
-					<text class="text-base text-foreground">Above</text>
+				<View class="flex flex-col gap-3">
+					<Text class="text-sm font-medium text-muted-foreground" role="heading" aria-level="2">Separator</Text>
+					<Text class="text-base text-foreground">Above</Text>
 					<Separator />
-					<view class="flex h-6 flex-row items-center gap-3">
-						<text class="text-base text-foreground">Left</text>
+					<View class="flex h-6 flex-row items-center gap-3">
+						<Text class="text-base text-foreground">Left</Text>
 						<Separator orientation="vertical" />
-						<text class="text-base text-foreground">Right</text>
-					</view>
-				</view>
+						<Text class="text-base text-foreground">Right</Text>
+					</View>
+				</View>
 
-				<view class="flex flex-col gap-3">
-					<text class="text-sm font-medium text-muted-foreground" role="heading" aria-level="2">Skeleton</text>
-					<view class="flex flex-row items-center gap-3">
+				<View class="flex flex-col gap-3">
+					<Text class="text-sm font-medium text-muted-foreground" role="heading" aria-level="2">Skeleton</Text>
+					<View class="flex flex-row items-center gap-3">
 						<Skeleton class="h-12 w-12 rounded-full" />
-						<view class="flex flex-1 flex-col gap-2">
+						<View class="flex flex-1 flex-col gap-2">
 							<Skeleton class="h-4 w-full" />
 							<Skeleton class="h-4 w-24" />
-						</view>
-					</view>
-				</view>
+						</View>
+					</View>
+				</View>
 
 				<RadioGroup label="Speed" name="speed" items={speeds} bind:value={speed} />
 
-				<view class="flex flex-col gap-3">
-					<text class="text-sm font-medium text-muted-foreground" role="heading" aria-level="2">Accordion, one open</text>
+				<View class="flex flex-col gap-3">
+					<Text class="text-sm font-medium text-muted-foreground" role="heading" aria-level="2">Accordion, one open</Text>
 					<Accordion items={questions} bind:value={open}>
 						{#snippet content(item)}
-							<text class="text-base text-muted-foreground">{item.answer}</text>
+							<Text class="text-base text-muted-foreground">{item.answer}</Text>
 						{/snippet}
 					</Accordion>
-					<text class="text-sm font-medium text-muted-foreground" role="heading" aria-level="2">Accordion, several open</text>
+					<Text class="text-sm font-medium text-muted-foreground" role="heading" aria-level="2">Accordion, several open</Text>
 					<Accordion items={questions} type="multiple" bind:value={many}>
 						{#snippet content(item)}
-							<text class="text-base text-muted-foreground">{item.answer}</text>
+							<Text class="text-base text-muted-foreground">{item.answer}</Text>
 						{/snippet}
 					</Accordion>
-				</view>
+				</View>
 
-				<view class="flex flex-col gap-3">
-					<text class="text-sm font-medium text-muted-foreground" role="heading" aria-level="2">Alert</text>
+				<View class="flex flex-col gap-3">
+					<Text class="text-sm font-medium text-muted-foreground" role="heading" aria-level="2">Alert</Text>
 					<Alert title="Heads up" description="Your notes are saved on this phone.">
 						{#snippet icon()}<Icon path={info} class="text-foreground" />{/snippet}
 					</Alert>
 					<Alert variant="destructive" title="It failed" description="Check your connection and try again.">
 						{#snippet icon()}<Icon path={warning} class="text-destructive" />{/snippet}
 					</Alert>
-				</view>
+				</View>
 
-				<view class="flex flex-col gap-3">
-					<text class="text-sm font-medium text-muted-foreground" role="heading" aria-level="2">Toggle</text>
-					<view class="flex flex-row items-center gap-2">
+				<View class="flex flex-col gap-3">
+					<Text class="text-sm font-medium text-muted-foreground" role="heading" aria-level="2">Toggle</Text>
+					<View class="flex flex-row items-center gap-2">
 						<Toggle size="icon" bind:pressed={bolded} aria-label="Bold">
 							{#snippet icon(pressed)}
 								<Icon path={bold} class={pressed ? 'text-primary-foreground' : 'text-foreground'} />
@@ -397,42 +399,42 @@
 						</Toggle>
 						<Toggle bind:pressed={starred}>Starred</Toggle>
 						<Toggle disabled>Locked</Toggle>
-					</view>
-				</view>
+					</View>
+				</View>
 
 				<Stepper label="Quantity" name="quantity" min={0} max={10} bind:value={quantity} />
 
-				<view class="flex flex-col gap-3">
-					<text class="text-sm font-medium text-muted-foreground" role="heading" aria-level="2">Search</text>
+				<View class="flex flex-col gap-3">
+					<Text class="text-sm font-medium text-muted-foreground" role="heading" aria-level="2">Search</Text>
 					<Search bind:value={query} placeholder="Find a note" />
-				</view>
+				</View>
 
-				<view class="flex flex-col gap-3">
-					<text class="text-sm font-medium text-muted-foreground" role="heading" aria-level="2">Glass</text>
-					<view class="relative h-40 overflow-hidden rounded-xl">
-						<view class="flex flex-row">
+				<View class="flex flex-col gap-3">
+					<Text class="text-sm font-medium text-muted-foreground" role="heading" aria-level="2">Glass</Text>
+					<View class="relative h-40 overflow-hidden rounded-xl">
+						<View class="flex flex-row">
 							{#each stripes as color (color)}
-								<view class="h-40 flex-1" style="background-color: {color}"></view>
+								<View class="h-40 flex-1" style="background-color: {color}" />
 							{/each}
-						</view>
+						</View>
 						<Glass class="absolute bottom-3 left-3 right-3 flex flex-row items-center justify-between rounded-2xl border border-border px-4 py-2">
-							<text class="text-base font-medium text-foreground">A floating bar</text>
+							<Text class="text-base font-medium text-foreground">A floating bar</Text>
 							<Button size="sm" variant="glass">Glass</Button>
 						</Glass>
-					</view>
-				</view>
+					</View>
+				</View>
 
-				<view class="flex flex-col gap-3">
-					<text class="text-sm font-medium text-muted-foreground" role="heading" aria-level="2">Empty</text>
+				<View class="flex flex-col gap-3">
+					<Text class="text-sm font-medium text-muted-foreground" role="heading" aria-level="2">Empty</Text>
 					<Empty title="No notes yet" description="Notes you write show up here.">
 						{#snippet icon()}<Icon path={inbox} class="text-muted-foreground" size={28} />{/snippet}
 						{#snippet action()}<Button href="/notes/new">New note</Button>{/snippet}
 					</Empty>
-				</view>
+				</View>
 			{/if}
-		</view>
+		</View>
 		{#if floatsTabs}
-			<view style="height: 78px; margin-bottom: var(--safe-bottom); flex-shrink: 0"></view>
+			<View style="height: 78px; margin-bottom: var(--safe-bottom); flex-shrink: 0" />
 		{/if}
 	</ScrollView>
 	{#if toolbarTabs || (!desktop && !page.data.user && (!swiftUI.available || !drawer?.open))}

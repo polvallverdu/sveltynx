@@ -1,20 +1,20 @@
 <script lang="ts">
-	import { Button } from '@sveltynx/kit/components';
+	import { Button, Text, View } from '@sveltynx/kit/components';
 	import Glass from '#lib/components/ui/Glass.svelte';
 
 	const colors = ['#ef4444', '#f59e0b', '#22c55e', '#3b82f6', '#a855f7', '#ec4899'];
 </script>
 
-<view class="p-4">
-	<view class="relative h-40 overflow-hidden rounded-xl">
-		<view class="flex flex-row">
+<View class="p-4">
+	<View class="relative h-40 overflow-hidden rounded-xl">
+		<View class="flex flex-row">
 			{#each colors as color (color)}
-				<view class="h-40 flex-1" style="background-color: {color}"></view>
+				<View class="h-40 flex-1" style="background-color: {color}" />
 			{/each}
-		</view>
+		</View>
 		<Glass class="absolute bottom-3 left-3 right-3 flex flex-row items-center justify-between rounded-2xl border border-border px-4 py-2">
-			<text class="text-base font-medium text-foreground">A floating bar</text>
+			<Text class="text-base font-medium text-foreground">A floating bar</Text>
 			<Button size="sm" variant="glass">Glass</Button>
 		</Glass>
-	</view>
-</view>
+	</View>
+</View>

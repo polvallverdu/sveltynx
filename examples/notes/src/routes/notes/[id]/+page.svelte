@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { enhance } from '$app/forms';
-	import { Button, Header } from '@sveltynx/kit/components';
+	import { Button, Header, ScrollView, Text, View } from '@sveltynx/kit/components';
 	import Dialog from '#lib/components/ui/Dialog.svelte';
 	import { trash } from '#lib/icons.ts';
 	import { when } from '#lib/dates.ts';
@@ -11,17 +11,17 @@
 	let asking = $state(false);
 </script>
 
-<view class="flex h-full flex-col">
+<View class="flex h-full flex-col">
 	<Header
 		title="Note"
 		back="/"
 		items={[{ label: 'Delete', icon: trash, systemImage: 'trash', destructive: true, onPress: () => (asking = true) }]}
 	/>
-	<scroll-view scroll-orientation="vertical" class="flex-1">
+	<ScrollView class="flex-1">
 		<NoteForm note={data.note} {form} />
-		<text class="px-4 text-sm text-muted-foreground">Last change: {when(data.note.changed)}</text>
-	</scroll-view>
-</view>
+		<Text class="px-4 text-sm text-muted-foreground">Last change: {when(data.note.changed)}</Text>
+	</ScrollView>
+</View>
 
 <Dialog bind:open={asking} title="Delete this note?" description="It cannot be brought back.">
 	{#snippet actions(close)}

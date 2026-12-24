@@ -2,7 +2,7 @@
 	import { enhance } from '$app/forms';
 	import { page } from '$app/state';
 	import { theme } from 'sveltynx/device';
-	import { Button, Header, Segments } from '@sveltynx/kit/components';
+	import { Button, Header, ScrollView, Segments, View } from '@sveltynx/kit/components';
 	import Card from '#lib/components/ui/Card.svelte';
 	import { toast } from '#lib/components/ui/Toaster.svelte';
 
@@ -13,10 +13,10 @@
 	] as const;
 </script>
 
-<view class="flex h-full flex-col">
+<View class="flex h-full flex-col">
 	<Header title="Settings" />
-	<scroll-view scroll-orientation="vertical" class="flex-1">
-		<view class="flex flex-col gap-4 p-4">
+	<ScrollView class="flex-1">
+		<View class="flex flex-col gap-4 p-4">
 			<Card title="Appearance">
 				<Segments
 					class="mt-3"
@@ -47,6 +47,6 @@
 					<Button type="submit" variant="outline">Sign out</Button>
 				</form>
 			</Card>
-		</view>
-	</scroll-view>
-</view>
+		</View>
+	</ScrollView>
+</View>

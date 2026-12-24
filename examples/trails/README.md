@@ -67,7 +67,7 @@ take it down. A website for many people should also limit how much one visitor c
 | Colors, light and dark                      | `src/theme.json`, then `bunx sveltynx theme`                                         | `@sveltynx/cli`                         |
 | The app's name, icon and permissions        | `sveltynx.config.js`                                                                 | `@sveltynx/cli`                         |
 
-`<view>` and `<text>` stand where a website has `<div>` and `<p>`. Classes with `lg:` are for wide windows
+`<View>` and `<Text>` stand where a website has `<div>` and `<p>`. Classes with `lg:` are for wide windows
 of the website. The phone leaves them out.
 
 ## Licences

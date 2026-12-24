@@ -2,7 +2,7 @@
 	import * as Notifications from '@sveltynx/notifications';
 	import { device } from 'sveltynx/device';
 	import Checks from '#lib/Checks.svelte';
-	import { Button } from '@sveltynx/kit/components';
+	import { Button, Text } from '@sveltynx/kit/components';
 	import { equal, fails, waitFor } from '#lib/checks.ts';
 
 	const Trigger = Notifications.SchedulableTriggerInputTypes;
@@ -375,5 +375,5 @@
 	<Button variant="outline" ontap={() => soon(3600, 'hour')}>In an hour</Button>
 	<Button variant="outline" ontap={newToken}>A new push token</Button>
 	<Button variant="outline" ontap={everyKind}>With every trigger</Button>
-	<text class="text-foreground">{said}</text>
+	<Text class="text-foreground">{said}</Text>
 </Checks>

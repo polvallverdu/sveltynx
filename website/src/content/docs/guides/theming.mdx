@@ -88,7 +88,11 @@ Add the name to `light` and to `dark`, then run `bunx sveltynx theme`, which wri
 ```
 
 ```svelte title="src/routes/saved/+page.svelte"
-<text class="text-success">Saved</text>
+<script lang="ts">
+	import { Text } from '@sveltynx/kit/components';
+</script>
+
+<Text class="text-success">Saved</Text>
 ```
 
 ## Radius

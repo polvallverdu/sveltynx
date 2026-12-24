@@ -1,4 +1,5 @@
 <script>
+	import { Text, View } from '@sveltynx/kit/components';
 	import * as appKit from '@sveltynx/kit/app-kit';
 
 	let date = $state(Date.now());
@@ -25,8 +26,8 @@
 	];
 </script>
 
-<view class="flex flex-col gap-5">
-	<text class="text-sm font-medium text-muted-foreground" role="heading" aria-level="2">AppKit</text>
+<View class="flex flex-col gap-5">
+	<Text class="text-sm font-medium text-muted-foreground" role="heading" aria-level="2">AppKit</Text>
 
 	<appKit.ContextMenu
 		items={[
@@ -36,21 +37,21 @@
 			{ label: 'Delete', symbol: 'trash', role: 'destructive', onPress: () => (said = 'Delete') }
 		]}
 	>
-		<view class="rounded-lg border border-border p-4"><text class="text-sm">Right-click here{said ? `: ${said}` : ''}</text></view>
+		<View class="rounded-lg border border-border p-4"><Text class="text-sm">Right-click here{said ? `: ${said}` : ''}</Text></View>
 	</appKit.ContextMenu>
 
-	<view class="flex flex-row flex-wrap gap-3">
+	<View class="flex flex-row flex-wrap gap-3">
 		<appKit.Button label="Alert" onPress={() => (alerting = true)} />
 		<appKit.Button label="Delete…" onPress={() => (confirming = true)} />
 		<appKit.Button label="Sheet" onPress={() => (sheet = true)} />
 		<appKit.Popover bind:presented={popover}>
 			<appKit.Button label="Popover" onPress={() => (popover = !popover)} />
 			{#snippet content()}
-				<text class="text-sm font-semibold">Popover</text>
+				<Text class="text-sm font-semibold">Popover</Text>
 				<appKit.Stepper label="Copies" bind:value={count} min={1} max={10} />
 			{/snippet}
 		</appKit.Popover>
-	</view>
+	</View>
 
 	<appKit.Form>
 		<appKit.Section title="Date and time" footer="NSDatePicker in its field, graphical and time styles.">
@@ -63,7 +64,7 @@
 			<appKit.FormRow label="Copies"><appKit.Stepper bind:value={count} min={1} max={10} /></appKit.FormRow>
 			<appKit.FormRow label="Accent color"><appKit.ColorWell bind:value={color} /></appKit.FormRow>
 			<appKit.FormRow label="Storage">
-				<view style="width: 180px; display: flex"><appKit.LevelIndicator value={level} warning={0.7} critical={0.9} /></view>
+				<View style="width: 180px; display: flex"><appKit.LevelIndicator value={level} warning={0.7} critical={0.9} /></View>
 			</appKit.FormRow>
 			<appKit.FormRow label="Rating" last><appKit.LevelIndicator value={count} max={5} variant="rating" /></appKit.FormRow>
 		</appKit.Section>
@@ -86,7 +87,7 @@
 	<appKit.Separator />
 
 	<appKit.Table items={rows} bind:selected onOpen={(id) => (opened = id)} label="Mailboxes" style="height: 190px" />
-	<text class="text-sm text-muted-foreground">Selected {selected}{opened ? `, opened ${opened}` : ''}</text>
+	<Text class="text-sm text-muted-foreground">Selected {selected}{opened ? `, opened ${opened}` : ''}</Text>
 
 	<appKit.Alert
 		bind:presented={alerting}
@@ -102,11 +103,11 @@
 		actions={[{ label: 'Delete', role: 'destructive', onPress: () => (said = 'Deleted') }, { label: 'Cancel', role: 'cancel' }]}
 	/>
 	<appKit.Sheet bind:presented={sheet}>
-		<text class="text-base font-semibold">New folder</text>
+		<Text class="text-base font-semibold">New folder</Text>
 		<appKit.TextField placeholder="Name" />
-		<view class="flex flex-row justify-end gap-2">
+		<View class="flex flex-row justify-end gap-2">
 			<appKit.Button label="Cancel" onPress={() => (sheet = false)} />
 			<appKit.Button label="Create" bezel="prominent" onPress={() => (sheet = false)} />
-		</view>
+		</View>
 	</appKit.Sheet>
-</view>
+</View>

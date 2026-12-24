@@ -2,7 +2,7 @@
 	import * as Clipboard from '@sveltynx/clipboard';
 	import { device } from 'sveltynx/device';
 	import Checks from '#lib/Checks.svelte';
-	import { Button } from '@sveltynx/kit/components';
+	import { Button, Image, View } from '@sveltynx/kit/components';
 	import { equal, fails } from '#lib/checks.ts';
 
 	// A red square of 2 × 2.
@@ -72,11 +72,11 @@
 
 <Checks title="clipboard" {checks}>
 	<input class="h-12 rounded-lg border border-border px-3 text-foreground" placeholder="Type or paste" bind:value={typed} />
-	<view class="flex flex-row gap-3">
+	<View class="flex flex-row gap-3">
 		<Button class="flex-1" ontap={() => Clipboard.setStringAsync(typed)}>Copy</Button>
 		<Button class="flex-1" variant="outline" ontap={paste}>
 			Paste
 		</Button>
-	</view>
-	{#if picture}<image src={picture} class="h-12 w-12" />{/if}
+	</View>
+	{#if picture}<Image src={picture} class="h-12 w-12" />{/if}
 </Checks>

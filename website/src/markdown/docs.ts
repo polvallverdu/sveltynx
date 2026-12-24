@@ -76,7 +76,7 @@ export function groups(docs: Doc[]): { label: string; docs: Doc[] }[] {
 	return found;
 }
 
-const ABOUT = `Sveltynx makes native Android and iOS apps and a website from one SvelteKit app. On the phone it draws native views with Lynx: there is no browser, no HTML elements but \`<a>\`, \`<button>\`, \`<form>\`, \`<input>\` and \`<textarea>\`, and no \`document\`. Write \`<view>\`, \`<text>\` and \`ontap\`.`;
+const ABOUT = `Sveltynx makes native Android and iOS apps and a website from one SvelteKit app. On the phone it draws native views with Lynx: there is no browser, no HTML elements but \`<a>\`, \`<button>\`, \`<form>\`, \`<input>\` and \`<textarea>\`, and no \`document\`. Write \`<View>\` and \`<Text>\` from \`@sveltynx/kit/components\`, and \`ontap\`.`;
 
 /** The index: each page with its description. */
 export function index(docs: Doc[], link: (slug: string) => string, note: string): string {

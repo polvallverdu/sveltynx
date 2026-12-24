@@ -1,8 +1,10 @@
 <script>
+	import { Text, View } from '@sveltynx/kit/components';
+
 	let { title, children, class: className = '' } = $props();
 </script>
 
-<view class="rounded-xl bg-white p-4 {className}">
-	<text class="text-lg font-bold text-slate-900">{title}</text>
+<View class="rounded-xl bg-white p-4 {className}">
+	<Text class="text-lg font-bold text-slate-900">{title}</Text>
 	{@render children()}
-</view>
+</View>

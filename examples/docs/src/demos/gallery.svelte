@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { Button, Checkbox, Icon, Progress, Segments, Switch } from '@sveltynx/kit/components';
+	import { Button, Checkbox, Icon, Progress, Segments, Switch, Text, View } from '@sveltynx/kit/components';
 	import Alert from '#lib/components/ui/Alert.svelte';
 	import Avatar from '#lib/components/ui/Avatar.svelte';
 	import Badge from '#lib/components/ui/Badge.svelte';
@@ -34,43 +34,43 @@
 	let starred = $state(true);
 </script>
 
-<view class="flex flex-col gap-4 bg-background p-4">
-	<view class="flex flex-row items-center gap-3">
+<View class="flex flex-col gap-4 bg-background p-4">
+	<View class="flex flex-row items-center gap-3">
 		<Avatar name="Ada Lovelace" />
-		<view class="flex flex-1 flex-col">
-			<text class="text-lg font-semibold text-foreground">Ada Lovelace</text>
-			<text class="text-sm text-muted-foreground">3 notes waiting</text>
-		</view>
+		<View class="flex flex-1 flex-col">
+			<Text class="text-lg font-semibold text-foreground">Ada Lovelace</Text>
+			<Text class="text-sm text-muted-foreground">3 notes waiting</Text>
+		</View>
 		<Badge>New</Badge>
-	</view>
+	</View>
 
-	<view class="flex flex-row gap-2">
+	<View class="flex flex-row gap-2">
 		<Button class="flex-1">Save</Button>
 		<Button class="flex-1" variant="secondary">Later</Button>
 		<Button size="icon" variant="outline" aria-label="New">
 			{#snippet icon()}<Icon path={plus} class="text-foreground" />{/snippet}
 		</Button>
-	</view>
+	</View>
 
 	<Card title="Appearance" description="Light, dark, or what the phone says.">
-		<view class="mt-3 flex flex-col gap-3">
+		<View class="mt-3 flex flex-col gap-3">
 			<Segments items={looks} bind:value={look} />
 			<Switch label="Keep at the top" bind:checked={pinned} />
 			<Checkbox label="Send me news" bind:checked={news} />
-		</view>
+		</View>
 	</Card>
 
 	<Card title="Account">
-		<view class="mt-3 flex flex-col gap-3">
+		<View class="mt-3 flex flex-col gap-3">
 			<Input name="name" label="Name" bind:value={name} />
 			<RadioGroup label="Speed" name="speed" items={speeds} bind:value={speed} />
 			<Separator />
-			<view class="flex flex-row gap-2">
+			<View class="flex flex-row gap-2">
 				<Toggle bind:pressed={starred}>Starred</Toggle>
 				<Button variant="ghost">Cancel</Button>
 				<Button variant="destructive">Delete</Button>
-			</view>
-		</view>
+			</View>
+		</View>
 	</Card>
 
 	<Alert title="Heads up" description="Your notes are saved on this phone.">
@@ -80,26 +80,26 @@
 		{#snippet icon()}<Icon path={warning} class="text-destructive" />{/snippet}
 	</Alert>
 
-	<view class="flex flex-col gap-2">
+	<View class="flex flex-col gap-2">
 		<Progress value={60} aria-label="Upload" />
-		<view class="flex flex-row items-center gap-3">
+		<View class="flex flex-row items-center gap-3">
 			<Skeleton class="h-10 w-10 rounded-full" />
-			<view class="flex flex-1 flex-col gap-2">
+			<View class="flex flex-1 flex-col gap-2">
 				<Skeleton class="h-3 w-3/4" />
 				<Skeleton class="h-3 w-1/2" />
-			</view>
-		</view>
-	</view>
+			</View>
+		</View>
+	</View>
 
-	<view class="relative h-32 overflow-hidden rounded-xl">
-		<view class="flex flex-row">
+	<View class="relative h-32 overflow-hidden rounded-xl">
+		<View class="flex flex-row">
 			{#each colors as color (color)}
-				<view class="h-32 flex-1" style="background-color: {color}"></view>
+				<View class="h-32 flex-1" style="background-color: {color}" />
 			{/each}
-		</view>
+		</View>
 		<Glass class="absolute bottom-3 left-3 right-3 flex flex-row items-center justify-between rounded-2xl border border-border px-4 py-2">
-			<text class="text-base font-medium text-foreground">A floating bar</text>
+			<Text class="text-base font-medium text-foreground">A floating bar</Text>
 			<Button size="sm" variant="glass">Glass</Button>
 		</Glass>
-	</view>
-</view>
+	</View>
+</View>

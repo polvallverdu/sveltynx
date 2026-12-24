@@ -1,5 +1,6 @@
 import { fileURLToPath } from "node:url";
 import { compile } from "svelte/compiler";
+import { chain, toElements } from "sveltynx/internal/to-elements";
 import { toNative } from "./to-native.js";
 
 /** The part of Rspack's loader context this loader uses. */
@@ -49,10 +50,13 @@ export function forRspack(code: string): string {
 /** Compiles a component for Lynx. Its `<style>` comes back through this loader as a CSS module. */
 export default function svelteLoader(this: LoaderContext, source: string): void {
 	try {
-		const native = toNative(source, this.resourcePath);
+		const elements = toElements(source, this.resourcePath, true);
+		const native = toNative(elements?.code ?? source, this.resourcePath);
+		const map =
+			native.map && elements ? chain(native.map, elements.map) : (native.map ?? elements?.map);
 		const result = compile(native.code, {
 			filename: this.resourcePath,
-			sourcemap: native.map,
+			sourcemap: map,
 			generate: "client",
 			css: "external",
 			dev: this.mode === "development",

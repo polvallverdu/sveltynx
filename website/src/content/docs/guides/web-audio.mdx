@@ -14,6 +14,7 @@ bun run android
 
 ```svelte
 <script lang="ts">
+	import { Text } from '@sveltynx/kit/components';
 	import { AudioContext } from '@sveltynx/audio-api';
 
 	const context = new AudioContext();
@@ -33,7 +34,7 @@ bun run android
 	}
 </script>
 
-<button ontap={coin}><text>Coin</text></button>
+<button ontap={coin}><Text>Coin</Text></button>
 ```
 
 Once anything imports the package, `AudioContext`, `OfflineAudioContext` and `AudioWorkletNode` are also globals, as in a browser, so a file of sound effects needs no import of its own. On the website the package hands over the browser's own classes.

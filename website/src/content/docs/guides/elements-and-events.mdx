@@ -6,21 +6,25 @@ description: The elements you write instead of div and p, and the events they se
 import { Aside } from '@astrojs/starlight/components';
 import Demo from '../../../components/Demo.astro';
 
-Write Lynx's elements, and the HTML that the phone knows too.
+Write the elements of `@sveltynx/kit/components`, and the HTML that the phone knows too.
 
 <Demo name="elements-hello" title="src/routes/hello/+page.svelte" />
 
 | Write | For |
 | ----- | --- |
-| `<view>` | A box. Its children go from top to bottom unless it says `flex flex-row` |
-| `<text>` | All text. Text outside of one is an error on the phone, or does not show |
-| `<image src mode>` | A picture: imported, an address, or `/logo.png` from `static` |
-| `<scroll-view>` | A part that scrolls. Needs a height and `scroll-orientation` |
+| `<View>` | A box. Its children go from top to bottom unless it says `flex flex-row` |
+| `<Text>` | All text. Text outside of one is an error on the phone, or does not show |
+| `<Image src mode />` | A picture: imported, an address, or `/logo.png` from `static` |
+| `<ScrollView>` | A part that scrolls. Needs a height |
 | `<a href>` | Opens a screen. Other sites open in the browser |
 | `<button>`, `<form>` | As on the web |
 | `<input>`, `<textarea>` | Text fields, with `bind:value`. `type` and `inputmode` pick the [keyboard](/reference/elements/#keyboards) |
 
-The [elements reference](/reference/elements/) has every attribute.
+```ts
+import { Image, ScrollView, Text, View } from '@sveltynx/kit/components';
+```
+
+Your editor and `bun run check` know their props, values and events, so `onclick` or `maxlines` on one of them is an error before you run anything. They cost nothing: the build writes the phone's element in their place. The [elements reference](/reference/elements/) has every prop.
 
 <Aside type="note">
 For a checkbox or a switch use the [Checkbox](/components/checkbox/) and [Switch](/components/switch/) components. The phone has only text fields of its own.
@@ -28,7 +32,7 @@ For a checkbox or a switch use the [Checkbox](/components/checkbox/) and [Switch
 
 ## Text
 
-Put words in a `<text>`. `text-maxline` cuts a long text after that many lines, with three dots.
+Put words in a `<Text>`. `maxLines` cuts a long text after that many lines, with three dots.
 
 <Demo name="elements-text" title="src/routes/text/+page.svelte" />
 
@@ -38,7 +42,7 @@ Put words in a `<text>`. `text-maxline` cuts a long text after that many lines, 
 - `oncatchtap` is the same, and also keeps the tap from the elements around it.
 - `onlongpress` is a long press.
 - `onconfirm` is the keyboard's enter key in a field.
-- A `<scroll-view>` sends `onscroll`, `onscrolltoupper` and `onscrolltolower`. See [Scrolling and long lists](/guides/scrolling-and-lists/).
+- A `<ScrollView>` sends `onscroll`, `onscrolltoupper` and `onscrolltolower`. See [Scrolling and long lists](/guides/scrolling-and-lists/).
 
 <Demo name="elements-events" title="src/routes/events/+page.svelte" />
 

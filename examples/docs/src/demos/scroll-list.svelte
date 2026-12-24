@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { Header, List } from '@sveltynx/kit/components';
+	import { Header, List, Text, View } from '@sveltynx/kit/components';
 
 	interface Item {
 		id: number;
@@ -17,13 +17,13 @@
 	}
 </script>
 
-<view class="flex h-full flex-col">
+<View class="flex h-full flex-col">
 	<Header title="Items" />
 	<List {items} class="flex-1" estimatedHeight={56} onend={more}>
 		{#snippet row(item)}
-			<view class="flex h-14 items-center border-b border-border px-4">
-				<text class="text-base text-foreground">{item.title}</text>
-			</view>
+			<View class="flex h-14 items-center border-b border-border px-4">
+				<Text class="text-base text-foreground">{item.title}</Text>
+			</View>
 		{/snippet}
 	</List>
-</view>
+</View>

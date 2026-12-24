@@ -1,6 +1,7 @@
 import MagicString, { type SourceMap } from "magic-string";
 import { type AST, parse } from "svelte/compiler";
 import { isLynxElement, WEB_ELEMENTS } from "sveltynx/elements";
+import { chain, toElements } from "sveltynx/internal/to-elements";
 import { readEvent } from "./web-props.js";
 
 /** Tags that mean the same component could be plain HTML or SVG, so they don't make it a Lynx one. */
@@ -47,10 +48,12 @@ const insideSvg = (parents: Visited[]) =>
  * `<x-view>`, `ontap` becomes `onclick`, and selectors in `<style>` follow. Svelte then compiles it
  * as any component, so it renders on the server and hydrates. Returns null for other components.
  */
-export function toWeb(source: string, filename?: string): { code: string; map: SourceMap } | null {
+export function toWeb(written: string, filename?: string): { code: string; map: SourceMap } | null {
+	const changed = toElements(written, filename);
+	const source = changed?.code ?? written;
 	const ast: AST.Root = parse(source, { modern: true, filename });
 	const elements: AST.RegularElement[] = [];
-	let isLynx = false;
+	let isLynx = changed !== null;
 	let hasTaps = false;
 	let hasSpread = false;
 	walk(ast.fragment, (node, parents) => {
@@ -103,6 +106,7 @@ export function toWeb(source: string, filename?: string): { code: string; map: S
 				updateEvent(code, source, attribute);
 			}
 		}
+		if (element.name === "image") updateAlt(code, source, element);
 		const names = new Set(
 			element.attributes.map((attribute) => ("name" in attribute ? attribute.name : "")),
 		);
@@ -145,7 +149,30 @@ export function toWeb(source: string, filename?: string): { code: string; map: S
 		code.prepend(`<script>${setup}</script>\n`);
 	}
 
-	return { code: code.toString(), map: code.generateMap({ source: filename, hires: true }) };
+	const map = code.generateMap({ source: filename, hires: true });
+	return {
+		code: code.toString(),
+		map: changed ? (chain(map, changed.map) as SourceMap) : map,
+	};
+}
+
+/** The browser's picture is inside an element of its own, which a screen reader knows by these. */
+function updateAlt(code: MagicString, source: string, { attributes }: AST.RegularElement): void {
+	const alt = attributes.find(
+		(one): one is AST.Attribute => one.type === "Attribute" && one.name === "alt",
+	);
+	if (!alt || alt.value === true) return;
+	const one = Array.isArray(alt.value) && alt.value.length > 1 ? undefined : [alt.value].flat()[0];
+	let words: string;
+	if (one?.type === "Text") words = JSON.stringify(one.data);
+	else if (one?.type === "ExpressionTag") {
+		const { start, end } = one.expression as unknown as { start: number; end: number };
+		words = `(${source.slice(start, end)})`;
+	} else words = `\`${source.slice(alt.start + 5, alt.end - 1).replace(/\{/g, "${")}\``;
+	const has = (name: string) => attributes.some((one) => "name" in one && one.name === name);
+	const label = has("aria-label") ? "" : `aria-label={${words} || undefined}`;
+	const role = has("role") ? "" : ` role={${words} ? "img" : undefined}`;
+	code.update(alt.start, alt.end, `${label}${role}` || "data-alt");
 }
 
 function updateEvent(

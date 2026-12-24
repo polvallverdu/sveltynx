@@ -1,7 +1,7 @@
 <script lang="ts">
 	import * as WebBrowser from '@sveltynx/web-browser';
 	import { device } from 'sveltynx/device';
-	import { Button } from '@sveltynx/kit/components';
+	import { Button, Text } from '@sveltynx/kit/components';
 	import Checks from '#lib/Checks.svelte';
 	import { equal, fails } from '#lib/checks.ts';
 
@@ -45,7 +45,7 @@
 </script>
 
 <Checks title="web-browser" {checks}>
-	<text>{message}</text>
+	<Text>{message}</Text>
 	<Button ontap={() => open()}>Open a page</Button>
 	<Button
 		variant="outline"

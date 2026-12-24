@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { BackHandler } from '@sveltynx/kit/components';
+	import { BackHandler, Text, View } from '@sveltynx/kit/components';
 	import type { Snippet } from 'svelte';
 
 	interface Props {
@@ -17,29 +17,29 @@
 </script>
 
 {#if open}
-	<view class="fixed inset-0 z-50 flex items-center justify-center p-6">
-		<view
+	<View class="fixed inset-0 z-50 flex items-center justify-center p-6">
+		<View
 			class="dim absolute inset-0"
 			role="button"
 			aria-label="Close"
 			ontap={close}
-		></view>
-		<view
+		/>
+		<View
 			class="box flex w-full flex-col rounded-2xl border border-border bg-card p-6"
 			role="dialog"
 			aria-label={title}
 		>
 			<BackHandler onback={close} />
-			<text class="text-lg font-semibold text-card-foreground">{title}</text>
+			<Text class="text-lg font-semibold text-card-foreground">{title}</Text>
 			{#if description}
-				<text class="mt-2 text-base text-muted-foreground">{description}</text>
+				<Text class="mt-2 text-base text-muted-foreground">{description}</Text>
 			{/if}
 			{@render children?.()}
 			{#if actions}
-				<view class="mt-6 flex flex-row justify-end gap-2">{@render actions(close)}</view>
+				<View class="mt-6 flex flex-row justify-end gap-2">{@render actions(close)}</View>
 			{/if}
-		</view>
-	</view>
+		</View>
+	</View>
 {/if}
 
 <style>

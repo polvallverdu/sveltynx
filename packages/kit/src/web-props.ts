@@ -30,6 +30,11 @@ export function webProps(
 ): Record<string, unknown> {
 	const result: Record<string, unknown> = {};
 	for (const [key, value] of Object.entries(props ?? {})) {
+		if (key === "alt" && !isHtml) {
+			// As `to-web.ts` writes it for a picture.
+			if (value) Object.assign(result, { "aria-label": value, role: "img" });
+			continue;
+		}
 		if (!key.startsWith("on") || typeof value !== "function") {
 			result[key] = value;
 			continue;

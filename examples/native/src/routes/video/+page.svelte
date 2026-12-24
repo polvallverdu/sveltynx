@@ -10,7 +10,7 @@
 	} from '@sveltynx/video';
 	import { device } from 'sveltynx/device';
 	import { equal, fails } from '#lib/checks.ts';
-	import { Button } from '@sveltynx/kit/components';
+	import { Button, Text, View } from '@sveltynx/kit/components';
 	import Checks from '#lib/Checks.svelte';
 
 	// scripts/make-film.sh makes the film: each second has its colour and number, second 5 is cyan.
@@ -324,7 +324,7 @@
 </script>
 
 <Checks title="video" {checks}>
-	<view class="flex flex-row gap-3">
+	<View class="flex flex-row gap-3">
 		<VideoView
 			player={texture}
 			nativeControls={false}
@@ -340,8 +340,8 @@
 			class="h-40 flex-1 rounded-3xl"
 			onfirstframerender={() => frames++}
 		/>
-	</view>
-	<view class="transition-opacity duration-1000 {faded ? 'opacity-20' : 'opacity-100'}">
+	</View>
+	<View class="transition-opacity duration-1000 {faded ? 'opacity-20' : 'opacity-100'}">
 		<VideoView
 			bind:this={big}
 			player={captioned}
@@ -352,9 +352,9 @@
 			onpictureinpicturestart={() => shownEvents.push('pictureinpicturestart')}
 			onpictureinpicturestop={() => shownEvents.push('pictureinpicturestop')}
 		/>
-	</view>
+	</View>
 	<!-- Five buttons do not fit in one line on a phone. -->
-	<view class="flex flex-row flex-wrap items-center gap-3">
+	<View class="flex flex-row flex-wrap items-center gap-3">
 		<Button variant="outline" ontap={() => (faded = !faded)}>{faded ? 'Show' : 'Fade'}</Button>
 		<Button variant="outline" ontap={() => (captioned.playing ? captioned.pause() : captioned.play())}>
 			{captioned.playing ? 'Pause' : 'Play'}
@@ -362,6 +362,6 @@
 		<Button variant="outline" ontap={() => big?.enterFullscreen()}>Full</Button>
 		<Button variant="outline" ontap={() => big?.startPictureInPicture()}>PiP</Button>
 		<Button variant="outline" href="/video-list">List</Button>
-		<text>{captioned.currentTime.toFixed(1)} s at {speed}×</text>
-	</view>
+		<Text>{captioned.currentTime.toFixed(1)} s at {speed}×</Text>
+	</View>
 </Checks>

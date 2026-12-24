@@ -25,28 +25,28 @@ Give a button with only an icon a label:
 </button>
 ```
 
-Use `<button>` for what can be tapped. A `<view>` with `ontap` works for a finger, but nobody hears that it is a button. If it has to be a `<view>`, give it a `role`:
+Use `<button>` for what can be tapped. A `<View>` with `ontap` works for a finger, but nobody hears that it is a button. If it has to be a `<View>`, give it a `role`:
 
 ```svelte
-<view role="button" ontap={open}><text>Open</text></view>
+<View role="button" ontap={open}><Text>Open</Text></View>
 ```
 
 Mark the titles, because people jump from one to the next:
 
 ```svelte
-<text role="heading">Today</text>
+<Text role="heading">Today</Text>
 ```
 
 Say what a picture shows. If it is only decoration, use `alt=""`:
 
 ```svelte
-<image src={boat} alt="A boat on a lake" />
+<Image src={boat} alt="A boat on a lake" />
 ```
 
 Say things that show up by themselves, such as an error, with `role="alert"`:
 
 ```svelte
-{#if error}<text role="alert">{error}</text>{/if}
+{#if error}<Text role="alert">{error}</Text>{/if}
 ```
 
 An `aria-label` replaces the text inside. Leave it out when that text already says everything.

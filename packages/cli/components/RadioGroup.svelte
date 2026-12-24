@@ -1,5 +1,7 @@
 <!-- A list of choices, of which one is chosen. -->
 <script lang="ts" generics="Value extends string">
+	import { Text, View } from '@sveltynx/kit/components';
+
 	interface Props {
 		items: readonly { value: Value; label: string }[];
 		value?: Value;
@@ -28,8 +30,8 @@
 	}
 </script>
 
-<view class="flex flex-col {disabled ? 'opacity-50' : ''} {className}">
-	{#if label}<text class="mb-1 text-sm font-medium text-foreground">{label}</text>{/if}
+<View class="flex flex-col {disabled ? 'opacity-50' : ''} {className}">
+	{#if label}<Text class="mb-1 text-sm font-medium text-foreground">{label}</Text>{/if}
 	{#each items as item (item.value)}
 		{@const checked = item.value === value}
 		<button
@@ -41,15 +43,15 @@
 			class="flex min-h-12 flex-row items-center gap-3 active:opacity-80"
 			ontap={() => choose(item.value)}
 		>
-			<view
+			<View
 				class="flex h-6 w-6 items-center justify-center rounded-full border-2 {checked
 					? 'border-primary'
 					: 'border-muted-foreground'}"
 			>
-				{#if checked}<view class="h-3 w-3 rounded-full bg-primary"></view>{/if}
-			</view>
-			<text class="flex-1 text-base text-foreground">{item.label}</text>
+				{#if checked}<View class="h-3 w-3 rounded-full bg-primary" />{/if}
+			</View>
+			<Text class="flex-1 text-base text-foreground">{item.label}</Text>
 		</button>
 	{/each}
 	{#if name}<input type="hidden" {name} value={value ?? ''} />{/if}
-</view>
+</View>

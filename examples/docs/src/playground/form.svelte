@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { Button, Header, Select, Switch } from '@sveltynx/kit/components';
+	import { Button, Header, ScrollView, Select, Switch, Text, View } from '@sveltynx/kit/components';
 	import DatePicker from '#lib/components/ui/DatePicker.svelte';
 	import Input from '#lib/components/ui/Input.svelte';
 	import Stepper from '#lib/components/ui/Stepper.svelte';
@@ -33,10 +33,10 @@
 	}
 </script>
 
-<view class="flex h-full flex-col">
+<View class="flex h-full flex-col">
 	<Header title="Book a table" />
-	<scroll-view scroll-orientation="vertical" class="flex-1">
-		<view class="flex flex-col gap-4 p-4">
+	<ScrollView class="flex-1">
+		<View class="flex flex-col gap-4 p-4">
 			<Input label="Name" bind:value={name} error={tried ? errors.name : ''} />
 			<Input
 				label="Email"
@@ -46,12 +46,12 @@
 				error={tried ? errors.email : ''}
 			/>
 			<DatePicker label="Day" bind:value={day} />
-			{#if tried && errors.day}<text class="text-sm text-destructive">{errors.day}</text>{/if}
+			{#if tried && errors.day}<Text class="text-sm text-destructive">{errors.day}</Text>{/if}
 			<Stepper label="Guests" bind:value={guests} min={1} max={12} />
 			<Select label="Where" items={rooms} bind:value={room} />
 			<Switch label="Remind me the day before" bind:checked={reminder} />
 			<Button ontap={book}>Book</Button>
-		</view>
-	</scroll-view>
-</view>
+		</View>
+	</ScrollView>
+</View>
 <Toaster />

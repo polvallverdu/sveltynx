@@ -221,7 +221,7 @@ test("ends a text with a most number of lines in three dots", async () => {
 });
 
 test("explains text outside <text>", async () => {
-	await expect(render(`<view>loose</view>`)).rejects.toThrow("<text>loose</text>");
+	await expect(render(`<view>loose</view>`)).rejects.toThrow("<Text>loose</Text>");
 });
 
 test("lets go of removed elements whose listeners the engine still holds", async () => {

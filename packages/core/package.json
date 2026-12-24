@@ -80,6 +80,14 @@
       "types": "./dist/globals/*.d.ts",
       "default": "./dist/globals/*.js"
     },
+    "./internal/element-rules": {
+      "types": "./dist/element-rules.d.ts",
+      "default": "./dist/element-rules.js"
+    },
+    "./internal/to-elements": {
+      "types": "./dist/to-elements.d.ts",
+      "default": "./dist/to-elements.js"
+    },
     "./internal/defaults": {
       "types": "./dist/defaults.d.ts",
       "default": "./dist/defaults.js"
@@ -102,6 +110,10 @@
     "build": "tsc -p tsconfig.json && cp src/ambient.d.ts dist/",
     "check": "tsc -p tsconfig.json --noEmit",
     "test": "bun test --isolate --conditions=svelte-custom-renderer test"
+  },
+  "dependencies": {
+    "@jridgewell/remapping": "^2.3.5",
+    "magic-string": "catalog:"
   },
   "peerDependencies": {
     "svelte": "~5.61.1"
