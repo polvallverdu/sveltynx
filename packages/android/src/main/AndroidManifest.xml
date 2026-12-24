@@ -1,5 +1,11 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 	<uses-permission android:name="android.permission.INTERNET" />
+	<!-- Google Play takes these as needed unless an app says otherwise: the first always, the others with
+	     their permission. It would then not offer the app to a Chromebook that lacks one. -->
+	<uses-feature android:name="android.hardware.touchscreen" android:required="false" />
+	<uses-feature android:name="android.hardware.microphone" android:required="false" />
+	<uses-feature android:name="android.hardware.camera" android:required="false" />
+	<uses-feature android:name="android.hardware.camera.autofocus" android:required="false" />
 	<application>
 		<provider
 			android:name="dev.sveltynx.SveltynxFiles"
