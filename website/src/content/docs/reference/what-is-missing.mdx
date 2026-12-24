@@ -22,7 +22,10 @@ This page was checked against the code on `main` on 23 December 2026.
 - **Parts of [maps](/guides/maps/) and the [web view](/guides/web-view/).** Google's map has never run: it needs a Google Cloud key. Google's map on iOS, Street View and Look Around, and dragging markers. With MapLibre: taps on the map's own places, traffic and map types. How much MapLibre adds to the app's size, and scrolling on a real phone.
 - **Copied components that are still drawn on the phone though it has its own.** `RadioGroup`, `Toggle`, `Dialog`, `Sheet`, `Stepper`, `Accordion` and `Drawer`. The [universal](/components/universal/), [SwiftUI](/components/swift-ui/) and [Jetpack Compose](/components/jetpack-compose/) sets have the system's.
 - **Parts of `Intl`.** `Segmenter` and `DurationFormat`, and a few options on Android. See [Languages and regions](/guides/languages/#what-does-not-work).
-- **`pushState`, remote functions and promises that a server `load` streams.**
+- **`pushState`.**
+- **Answers that come in parts.** The phone's `fetch` gives an answer when it is whole. So [`query.live`](/guides/remote-functions/#what-does-not-work) does not work, and a page waits for the promises that its server `load` streams.
+- **[Remote functions](/guides/remote-functions/) and [`await`](/guides/await/) on iOS.** They ran on the Android emulator. The same code is in the iOS app, and nobody has tried it there.
+- **`preprocess` and `extensions` of `sveltekit()`.** Only the website uses them. The phone's build says so when an app has them. `dynamicCompileOptions` of Svelte's Vite plugin is not used there either, and the build does not notice it.
 - **Keeping `$state` when a `.js` or `.ts` file changes.** A changed component goes into the running app, but a changed module loads the app again. See [Hot reload](/guides/hot-reload/).
 - **Your own JavaScript on another thread.** There is no `background()` and there are no web workers. Svelte runs on the UI thread, so a long function stops scrolling and taps until it ends. [Heavy work](/guides/heavy-work/) says what to do instead.
 - **Desktop.** [Desktop](/guides/desktop/) is pre-alpha and unusable: it runs on Lynxtron, which is itself in beta. There is no installer, Linux is not started, and keyboard, screen readers and most native modules were not tried. Do not build anything with it.

@@ -8,6 +8,6 @@ import type { Manifest } from "./types.js";
 export function start(manifest: Manifest): void {
 	const router = createRouter(manifest);
 	connectElements();
-	createApp(App, { router });
+	createApp(App, { router }, { transformError: (error) => router.toAppError(error) });
 	void router.start();
 }

@@ -11,6 +11,7 @@ const cssOf = (source: string) =>
 			utils: { contextify: (_: string, request: string) => request },
 			callback: (error: Error | null, code = "") => (error ? reject(error) : resolve(code)),
 			emitWarning() {},
+			getOptions: () => ({}),
 		};
 		svelteLoader.call(context, source);
 	});
@@ -33,6 +34,7 @@ const jsOf = (source: string, hot: boolean) =>
 			utils: { contextify: (_: string, request: string) => request },
 			callback: (error: Error | null, code = "") => (error ? reject(error) : resolve(code)),
 			emitWarning() {},
+			getOptions: () => ({}),
 		};
 		svelteLoader.call(context, source);
 	});

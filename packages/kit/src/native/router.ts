@@ -1,4 +1,4 @@
-import { createSubscriber } from "svelte/reactivity";
+import { settled } from "svelte";
 import { openUrl } from "sveltynx/device";
 import { setFetchBase } from "sveltynx/globals/fetch";
 import { call } from "sveltynx/internal/bridge";
@@ -6,31 +6,8 @@ import { onShellProps, startProps } from "sveltynx/internal/shell";
 import { setImageBase } from "sveltynx/renderer";
 import { Loader, type LoadResult, type PageData } from "./load.js";
 import type { ActionResult } from "./server-data.js";
-import type { Manifest } from "./types.js";
-
-/** A value whose readers run again when it changes. */
-class Signal<T> {
-	#update: (() => void) | undefined;
-	#subscribe = createSubscriber((update) => {
-		this.#update = update;
-		return () => {
-			this.#update = undefined;
-		};
-	});
-	constructor(private current: T) {}
-	get value(): T {
-		this.#subscribe();
-		return this.current;
-	}
-	set value(value: T) {
-		this.current = value;
-		this.#update?.();
-	}
-	/** Reads it without running again. */
-	peek(): T {
-		return this.current;
-	}
-}
+import { Signal } from "./signal.svelte.js";
+import type { AppError, Manifest } from "./types.js";
 
 export type Page = {
 	readonly url: URL;
@@ -43,6 +20,20 @@ export type Page = {
 	readonly state: Record<string, unknown>;
 	readonly shallow: null;
 };
+
+/** What the queries of remote functions do when the router loads the data again. */
+interface Remote {
+	connect(router: Router): void;
+	/** Asks for all of them again. What it returns waits for the answers. */
+	refresh(): () => Promise<void>;
+	/** Makes them forget their answers. What it returns asks for those still on a screen. */
+	reset(): () => void;
+}
+let remote: Remote | undefined;
+/** `remote-client.ts` calls it, which is in the app only with a remote function. */
+export function onRouter(hooks: Remote): void {
+	remote = hooks;
+}
 
 let lastKey = 0;
 
@@ -145,6 +136,9 @@ export class Router {
 	readonly before = new Set<(navigation: BeforeNavigate) => void>();
 	readonly on = new Set<(navigation: Navigation) => unknown>();
 	readonly after = new Set<(navigation: Navigation) => void>();
+
+	/** The queries of SvelteKit's remote functions, in an app that has some. */
+	readonly #remote = remote;
 
 	constructor(manifest: Manifest) {
 		this.loader = new Loader(manifest);
@@ -280,10 +274,14 @@ export class Router {
 		}
 
 		for (const listener of this.on) await listener(navigation);
+		const askAgain = all ? this.#remote?.reset() : undefined;
 		this.#show(result.page, options);
 		this.navigating.value = null;
+		// A page with an `await` opens when it is ready, and the one before it stays until then.
+		await settled();
+		askAgain?.();
 		done();
-		for (const listener of this.after) listener(navigation);
+		if (attempt === this.#current) for (const listener of this.after) listener(navigation);
 		if (all || invalidated.length) {
 			await this.#refreshBelow((url) => invalidated.some((is) => is(url)), all);
 		}
@@ -351,10 +349,12 @@ export class Router {
 		const entry = this.#top;
 		if (!entry) return;
 		const page = entry.content.peek();
+		const answers = all ? this.#remote?.refresh() : undefined;
 		const result = await this.loader.load(page.url, { page, invalidated, all });
 		if ("redirect" in result) return this.goto(result.redirect, { replaceState: true });
 		entry.content.value = result.page;
 		await this.#refreshBelow(invalidated, all);
+		await answers?.();
 	}
 
 	/**
@@ -388,6 +388,29 @@ export class Router {
 		}
 	}
 
+	/** Puts the nearest `+error.svelte` in the place of a page, or of the layout at `depth`. */
+	showError(entry: Entry, error: AppError, depth = Number.POSITIVE_INFINITY): void {
+		const page = entry.content.peek();
+		const errors = page.route?.errors ?? [];
+		let at = Math.min(errors.length, depth) - 1;
+		while (at >= 0 && errors[at] === undefined) at--;
+		const layouts = Math.max(at + 1, 1);
+		entry.content.value = {
+			...page,
+			error,
+			status: error.status ?? 500,
+			branch: page.branch.slice(0, layouts),
+			errorAt: { page: errors[at], layouts },
+		};
+	}
+
+	/** What a `<svelte:boundary>` gets of an error, after the app's own `handleError`. */
+	toAppError(error: unknown): Promise<AppError> {
+		const page = this.#top?.content.peek();
+		const match = page?.route ? { route: page.route, params: page.params } : null;
+		return this.loader.toAppError(error, page?.url ?? this.resolve("/"), match);
+	}
+
 	async applyAction(result: ActionResult, from = this.#top): Promise<void> {
 		if (result.type === "redirect") {
 			// The form is done, so its screen gives its place to the one that follows.
@@ -395,17 +418,7 @@ export class Router {
 		}
 		if (!from) return;
 		if (result.type === "error") {
-			const page = from.content.peek();
-			const errors = page.route?.errors ?? [];
-			let at = errors.length - 1;
-			while (at >= 0 && errors[at] === undefined) at--;
-			from.content.value = {
-				...page,
-				error: result.error,
-				status: result.status ?? 500,
-				branch: page.branch.slice(0, Math.max(at + 1, 1)),
-				errorAt: { page: errors[at], layouts: Math.max(at + 1, 1) },
-			};
+			this.showError(from, { ...result.error, status: result.status ?? 500 });
 			return;
 		}
 		from.form.value = result.data ?? null;
@@ -462,6 +475,7 @@ let current: Router | undefined;
 
 export function createRouter(manifest: Manifest): Router {
 	current = new Router(manifest);
+	remote?.connect(current);
 	return current;
 }
 

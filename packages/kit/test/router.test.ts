@@ -1,4 +1,15 @@
 import { expect, mock, test } from "bun:test";
+import { compileModule } from "svelte/compiler";
+
+Bun.plugin({
+	name: "runes",
+	setup(build) {
+		build.onLoad({ filter: /\.svelte\.js$/ }, async ({ path }) => ({
+			contents: compileModule(await Bun.file(path).text(), { filename: path }).js.code,
+			loader: "js",
+		}));
+	},
+});
 
 // The router asks the phone for a few things, and there is none here.
 mock.module("sveltynx/device", () => ({ openUrl: async () => {} }));

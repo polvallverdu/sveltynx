@@ -3,5 +3,7 @@ export class Row {
 	item = $state.raw();
 	index = $state(0);
 	key = $state("");
+	/** Goes up when its elements are to be made again. */
+	round = $state(0);
 	node = null;
 }

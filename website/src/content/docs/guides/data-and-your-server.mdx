@@ -12,6 +12,7 @@ Sveltynx sends the phone to your own SvelteKit server. These files run where Sve
 | `+page.js`, `+layout.js` | The phone. For the website, the server and then the browser, as always |
 | `+page.server.js`, `+layout.server.js` | Your server |
 | Form actions, `+server.js` | Your server |
+| `*.remote.js` | Your server. A page calls its functions, on the website and on the phone. See [Remote functions](/guides/remote-functions/) |
 | `hooks.server.js` | Your server |
 
 The server files serve the website and the phone with no extra code. The same goes for `.ts` files.
@@ -86,7 +87,7 @@ Screens stay open under the current one. When something changes, `depends('app:b
 
 ### Load more while scrolling
 
-The notes example does this. `load` brings the first part, `onend` of `List` fires near its end, and `more()` asks for the next part.
+`load` brings the first part, `onend` of `List` fires near its end, and `more()` asks for the next part.
 
 ```svelte title="src/routes/more/+page.svelte"
 <script lang="ts">
@@ -172,8 +173,8 @@ Handle a failing `fetch` yourself. The `try` and `catch` above are the whole of 
 
 ## Old installed apps
 
-The app in the store is older than your server. A user may not update for weeks. **Do not remove what an installed app still asks for**: keep old routes, form field names and the shape of JSON that earlier versions read.
+The app in the store is older than your server. A user may not update for weeks. **Do not remove what an installed app still asks for**: keep old routes, form field names and the shape of JSON that earlier versions read. For a remote function that is its file and its name: see [Remote functions in old apps](/guides/remote-functions/#old-installed-apps).
 
 <Aside type="note">
-Remote functions, `pushState` and promises that a server `load` streams are not supported on the phone. See [What is missing](/reference/what-is-missing/).
+`pushState` is not supported on the phone. A promise that a server `load` streams arrives there, but the page waits for it. To show a page before its slow part, ask for that part with a [remote function](/guides/remote-functions/). See [What is missing](/reference/what-is-missing/).
 </Aside>

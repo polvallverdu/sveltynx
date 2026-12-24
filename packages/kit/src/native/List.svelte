@@ -17,9 +17,13 @@
 
 	let rows = $state.raw([]);
 	let change = $state.raw();
+	// What the engine was told of. `all` can be ahead of it, while the page waits for something.
 	let shown = [];
+	let given = [];
 	let inUse = new Map();
 	let free = [];
+	/** Whether a row has an `await` in it. The engine wants a row at once, so it may not wait for one. */
+	let awaits = false;
 
 	// The header scrolls with the rows, so it is one of them.
 	const HEADER = 'sveltynx:header';
@@ -27,7 +31,7 @@
 	const keyOf = (item, index) => (item === HEADER ? HEADER : `${key(item, header ? index - 1 : index)}`);
 
 	const fill = (target, index) => {
-		target.item = all[index];
+		target.item = given[index];
 		target.index = header ? index - 1 : index;
 		target.key = shown[index];
 	};
@@ -44,6 +48,8 @@
 					rows = [...rows, found];
 				}
 				inUse.set(name, found);
+				// Svelte would keep the old item until the new one is ready. A row made again shows neither.
+				if (awaits) found.round++;
 			}
 			fill(found, index);
 			flushSync();
@@ -62,6 +68,7 @@
 		untrack(() => {
 			const { removeAction, insertAction } = listChange(shown, next);
 			shown = next;
+			given = all;
 			next.forEach((name, index) => {
 				const found = inUse.get(name);
 				if (found) fill(found, index);
@@ -103,11 +110,19 @@
 				current.node = node;
 			}}
 		>
-			{#if current.key === HEADER}
-				{@render header()}
-			{:else if current.item !== undefined}
-				{@render row(current.item, current.index)}
-			{/if}
+			{#key current.round}
+				<svelte:boundary>
+					{#if current.key === HEADER}
+						{@render header()}
+					{:else if current.item !== undefined}
+						{@render row(current.item, current.index)}
+					{/if}
+					{#snippet pending()}
+						<!-- With no height, the engine would ask for every row to fill the list. -->
+						<view {@attach () => void (awaits = true)} style="height: {estimatedHeight}px" />
+					{/snippet}
+				</svelte:boundary>
+			{/key}
 		</list-item>
 	{/each}
 </list>

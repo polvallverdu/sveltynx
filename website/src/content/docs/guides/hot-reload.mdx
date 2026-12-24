@@ -18,7 +18,8 @@ Type in a field, open a second screen, change a component and save. The change i
 | A `.svelte` component | Makes that component again. Its own `$state` starts over |
 | Only the `<style>` of a component, or a CSS file | Takes the new styles. Nothing is made again |
 | A `+page.svelte` or `+layout.svelte` | Makes that page or layout again, and what is in it. The screens stay |
-| A `.js` or `.ts` file, also `.svelte.ts`, `+page.ts` and `+layout.server.ts` | Loads again |
+| A `*.remote.ts` file | Stays, and asks your server again for the queries on the screen |
+| Any other `.js` or `.ts` file, also `.svelte.ts`, `+page.ts` and `+layout.server.ts` | Loads again |
 | A new route | Loads again |
 | Something with an error | Shows the error, and keeps the app as it was |
 

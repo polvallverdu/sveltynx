@@ -3,7 +3,6 @@ import { mount } from "svelte";
 import renderer, { setPage } from "./renderer.js";
 import { onShellProps, type ShellProps, startProps } from "./shell.js";
 
-/** Makes `App` the page. Call it once, in the app's entry file. */
 /** The system's accent color and what goes with it, for the desktop controls' stylesheet. */
 function accentStyle(accent: string | undefined, os: string, scheme: string): string {
 	const dark = scheme === "dark";
@@ -35,9 +34,12 @@ function accentStyle(accent: string | undefined, os: string, scheme: string): st
 	].join("; ");
 }
 
+/** Makes `App` the page. Call it once, in the app's entry file. */
 export function createApp<Props extends Record<string, unknown>>(
 	App: Component<Props>,
 	props?: Props,
+	/** `transformError` is Svelte's: it changes an error before a `<svelte:boundary>` gets it. */
+	options: { transformError?: (error: unknown) => unknown } = {},
 ): void {
 	(globalThis as Record<string, unknown>).renderPage = () => {
 		const page = __CreatePage("0", 0);
@@ -66,7 +68,7 @@ export function createApp<Props extends Record<string, unknown>>(
 			__FlushElementTree();
 		});
 
-		mount(App, { target: setPage(page), renderer, props: props ?? ({} as Props) });
+		mount(App, { ...options, target: setPage(page), renderer, props: props ?? ({} as Props) });
 		__FlushElementTree(page);
 	};
 }

@@ -1,0 +1,65 @@
+---
+title: Await and boundaries
+description: Wait for data in the markup, and show what fails, on the phone as on the website.
+---
+
+import { Aside } from '@astrojs/starlight/components';
+
+Svelte can `await` in the markup, in `$derived` and at the top of a component's script. Turn it on in `vite.config.js`. One setting is for the website and the phone.
+
+```js title="vite.config.js"
+sveltekit({
+	adapter: adapter(),
+	compilerOptions: { experimental: { async: true } },
+}),
+```
+
+<Aside type="caution">
+Svelte calls this experimental. It ran on the Android emulator. Nobody has tried it on iOS yet.
+</Aside>
+
+```svelte title="src/routes/books/[id]/+page.svelte"
+<script lang="ts">
+	import { Button, Header, Text, View } from '@sveltynx/kit/components';
+	import { getBook } from '#lib/books.remote.ts';
+	import type { PageProps } from './$types';
+
+	let { params }: PageProps = $props();
+</script>
+
+<View class="flex h-full flex-col">
+	<Header title="Book" back="/books" />
+	<svelte:boundary>
+		<Text class="p-4 text-foreground">{(await getBook(Number(params.id))).title}</Text>
+
+		{#snippet pending()}
+			<Text class="p-4 text-muted-foreground">Loading</Text>
+		{/snippet}
+		{#snippet failed(error, reset)}
+			<Text class="p-4 text-destructive">{(error as App.Error).message}</Text>
+			<Button variant="outline" ontap={reset}>Try again</Button>
+		{/snippet}
+	</svelte:boundary>
+</View>
+```
+
+`getBook` is a [remote function](/guides/remote-functions/). Any promise works.
+
+## While it waits
+
+- **With `pending`**, the screen opens at once and shows the snippet.
+- **Without it**, the screen opens when everything in it is there. Until then the screen before it stays and still works, and `navigating` from `$app/state` says where the app is going.
+- **When a value changes**, the old one stays until the new one is ready. `$effect.pending()` counts what is still to come.
+- **In a `List`**, each row waits by itself. It keeps the height of `estimatedHeight` until it is ready. Put a `<svelte:boundary>` with `pending` in the row to show something else.
+
+## When something fails
+
+A `<svelte:boundary>` shows `failed` for an error while its content draws, and for a promise that is rejected. Without one, the nearest `+error.svelte` takes the place of the page, inside its layouts. That also holds without `async`.
+
+As on the website, an error goes through `handleError` first. One of `error(404, 'There is no such book')` keeps its words. Any other says `Internal Error`, unless your `handleError` returns something else.
+
+An error in a function that a tap calls does not reach a boundary. Use `try` and `catch` there.
+
+## Other compiler options
+
+The phone's build also takes `runes`, `preserveWhitespace`, `accessors`, `immutable`, `compatibility` and `warningFilter` from `compilerOptions`. It sets the rest itself, such as `css` and `cssHash`. It does not run a `preprocess`, so a component that needs one, such as SCSS in its `<style>`, works on the website only. The build names what it does not use.

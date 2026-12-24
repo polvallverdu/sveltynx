@@ -54,7 +54,7 @@ async function send(form: LynxNode, submitter: LynxNode | null): Promise<void> {
 	const screen = router.top;
 	const action = router.resolve(option(form, submitter, "action") ?? "");
 	const formData = new FormData();
-	for (const [name, value] of fields(form, submitter)) formData.append(name, value);
+	for (const [name, value] of fields(form, submitter)) formData.append(name, value as string);
 
 	if ((option(form, submitter, "method") ?? "get").toLowerCase() !== "post") {
 		action.search = new URLSearchParams(formData as never).toString();

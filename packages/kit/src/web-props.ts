@@ -19,6 +19,13 @@ export function readEvent(attribute: string, isHtml = false) {
 
 type Handler = (event: { key?: string; isComposing?: boolean; stopPropagation(): void }) => unknown;
 
+/** What `{@attach ...}` and SvelteKit's remote forms put in a spread, which has a symbol for a name. */
+export function attachments(props: Record<string | symbol, unknown> | undefined) {
+	const result: Record<string | symbol, unknown> = {};
+	for (const key of Object.getOwnPropertySymbols(props ?? {})) result[key] = props?.[key];
+	return result as Record<string, unknown>;
+}
+
 /**
  * `{...rest}` on an element. What is in it is known only when the page runs, so `to-web.ts` puts
  * this around it. `extra` is what an element that can be tapped needs for a keyboard.
@@ -28,7 +35,7 @@ export function webProps(
 	extra: Record<string, unknown> = {},
 	isHtml = false,
 ): Record<string, unknown> {
-	const result: Record<string, unknown> = {};
+	const result = attachments(props);
 	for (const [key, value] of Object.entries(props ?? {})) {
 		if (key === "alt" && !isHtml) {
 			// As `to-web.ts` writes it for a picture.

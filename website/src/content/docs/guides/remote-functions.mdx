@@ -1,0 +1,198 @@
+---
+title: Remote functions
+description: Call functions on your server from any component, on the phone and on the website.
+---
+
+import { Aside } from '@astrojs/starlight/components';
+
+SvelteKit's [remote functions](https://svelte.dev/docs/kit/remote-functions) run on your server, and a component calls them like any other function. The same file serves the website and the phone.
+
+<Aside type="caution">
+SvelteKit calls remote functions experimental, so they can change in any version. They ran on the Android emulator. Nobody has tried them on iOS yet.
+</Aside>
+
+## Turn them on
+
+Set it in `vite.config.js`. The phone's build reads the same file.
+
+```js title="vite.config.js" ins={12}
+import adapter from "@sveltejs/adapter-node";
+import { sveltekit } from "@sveltejs/kit/vite";
+import { sveltynx } from "@sveltynx/kit";
+import { defineConfig } from "vite";
+
+export default defineConfig({
+	plugins: [
+		sveltynx(),
+		sveltekit({
+			adapter: adapter(),
+			compilerOptions: { experimental: { async: true } },
+			experimental: { remoteFunctions: true },
+		}),
+	],
+});
+```
+
+`async` is for [`await` in components](/guides/await/). Remote functions work without it, with `.current` and `await` in functions.
+
+A released app also needs the address of [your server](/guides/data-and-your-server/#the-servers-address).
+
+## Ask for data
+
+A `query` reads something. Put it in a file whose name ends in `.remote.ts`.
+
+```ts title="src/lib/books.remote.ts"
+import { error } from '@sveltejs/kit';
+import { command, query } from '$app/server';
+import { db } from '#lib/server/db.ts';
+
+export const getBooks = query(() => db.books());
+
+export const getBook = query('unchecked', async (id: number) => {
+	const book = await db.book(id);
+	if (!book) error(404, 'There is no such book');
+	return book;
+});
+
+export const like = command('unchecked', async (id: number) => {
+	await db.like(id);
+	// The new list comes back in the answer of the command.
+	void getBooks().refresh();
+});
+```
+
+```svelte title="src/routes/books/+page.svelte"
+<script lang="ts">
+	import { Button, Header, List, Text, View } from '@sveltynx/kit/components';
+	import { getBooks, like } from '#lib/books.remote.ts';
+
+	const books = getBooks();
+</script>
+
+<View class="flex h-full flex-col">
+	<Header title="Books" />
+	{#if books.error}
+		<Text class="p-4 text-destructive">{books.error.message}</Text>
+	{:else}
+		<List items={books.current ?? []} class="flex-1" estimatedHeight={56}>
+			{#snippet row(book)}
+				<View class="flex flex-row items-center px-4">
+					<Text class="flex-1 text-foreground">{book.title}: {book.likes}</Text>
+					<Button variant="ghost" ontap={() => like(book.id)}>Like</Button>
+				</View>
+			{/snippet}
+		</List>
+	{/if}
+</View>
+```
+
+Anyone can call these functions with anything. Give them a schema of Zod or Valibot in place of `'unchecked'` in a real app, and check who asks with `getRequestEvent()`. Cookies come along, so a login works as in `load`.
+
+These work as in SvelteKit's docs:
+
+| Function | Notes for the phone |
+| --- | --- |
+| `query` | Without a connection it gives what the server said last, as `load` does |
+| `query.batch` | The calls of one moment go together. It needs a connection |
+| `command` | `.updates(...)` and `withOverride` work. A `File` of `@sveltynx/file-system` can be an argument |
+| `form` | See below |
+| `prerender` | It asks your server for the file that the build made |
+
+`refreshAll()` and `invalidateAll()` ask again for the queries of every open screen. A redirect opens its page in the place of the current screen.
+
+## Forms
+
+```ts title="src/lib/feedback.remote.ts"
+import { invalid } from '@sveltejs/kit';
+import { form } from '$app/server';
+import { db } from '#lib/server/db.ts';
+
+export const sendFeedback = form(
+	'unchecked',
+	async ({ email, urgent }: { email: string; urgent?: boolean }) => {
+		if (!email.includes('@')) invalid({ message: 'Write an email address', path: ['email'] });
+		await db.feedback(email, urgent ?? false);
+		return { sent: true };
+	}
+);
+```
+
+```svelte title="src/routes/contact/+page.svelte"
+<script lang="ts">
+	import { Button, Header, ScrollView, Switch, Text, View } from '@sveltynx/kit/components';
+	import { sendFeedback } from '#lib/feedback.remote.ts';
+
+	const { email, urgent } = sendFeedback.fields;
+</script>
+
+<View class="flex h-full flex-col">
+	<Header title="Contact" />
+	<ScrollView class="flex-1">
+		<form {...sendFeedback} class="flex flex-col gap-3 p-4">
+			<input {...email.as('email')} placeholder="Email" class="h-12 rounded-lg border border-input px-3 text-foreground" />
+			{#each email.issues() as issue (issue.message)}
+				<Text class="text-destructive">{issue.message}</Text>
+			{/each}
+			<Switch name={urgent.as('checkbox').name} label="Urgent" />
+			<Button type="submit" disabled={sendFeedback.pending > 0}>Send</Button>
+			{#if sendFeedback.result?.sent}<Text class="text-foreground">Thank you</Text>{/if}
+		</form>
+	</ScrollView>
+</View>
+```
+
+- **Text fields** take `{...field.as('text')}`, and so do `Input` and `Textarea`.
+- **`Switch`, `Checkbox` and `Select`** take the field's `name`, as above. The form sends what they hold. `field.value()` does not follow them, so use `bind:checked` to read them on the page.
+- **`enhance`, `preflight`, `validate`, `submit`, `for(key)`, `issues`, `result` and `pending`** work as on the website.
+- **`form.element`** is not a DOM element on the phone. It has `reset()`, `method`, `action` and `isConnected`.
+- On the website the form still works without JavaScript.
+
+### Files
+
+The phone has no file field of its own. An `<input type="file">` draws nothing there, and holds the file that you give the field:
+
+```svelte
+<form {...sendPhoto} enctype="multipart/form-data">
+	<input {...sendPhoto.fields.photo.as('file')} />
+	<Button type="button" ontap={choose}>Choose a photo</Button>
+	<Button type="submit">Send</Button>
+</form>
+```
+
+`choose` calls `sendPhoto.fields.photo.set(file)`, with a picture of `@sveltynx/image-picker` or a `File` of `@sveltynx/file-system`. A form with files cannot use `.updates(...)` on the phone. Refresh the queries in the form's function on the server.
+
+## What does not work
+
+`query.live` needs an answer that comes in parts, and the phone's `fetch` gives an answer when it is whole. Calling one throws an error that says so. Use a `query` and call its `refresh()`, or a `WebSocket`. On the website it works.
+
+## What gets into the app
+
+Only the names of the functions, and their file's name as a short code. What the functions do, what the file imports and the secrets in it stay on your server. A test of Sveltynx looks for them in the app's files.
+
+The build reads the names from the code. If a function is made by one of your own, such as `export const getBooks = guarded(...)`, it runs the file on your computer to find out, as SvelteKit's build does. That takes about two seconds.
+
+SvelteKit refuses commands and forms from other sites. The app sends your server's address as its origin, as it does for form actions, so there is nothing to turn off.
+
+## Old installed apps
+
+A released app asks for a function by its file and its name, such as `getBooks` of `src/lib/books.remote.ts`. **Moving or renaming the file, or renaming the function, breaks the apps that are installed.** Leave them where they are, or keep an old file with functions of its own until nobody has that app any more:
+
+```ts title="src/lib/books.remote.ts"
+import { query } from '$app/server';
+import { db } from '#lib/server/db.ts';
+
+// Installed apps ask for it here. The pages use library/books.remote.ts.
+export const getBooks = query(() => db.books());
+```
+
+SvelteKit's server only has the files that something imports, so import the old one on the server:
+
+```ts title="src/hooks.server.ts"
+import '#lib/books.remote.ts';
+```
+
+Do not export the new functions from the old file. A function has one name for SvelteKit, and `refresh()` in a command would then use the wrong one.
+
+- A function that is gone answers with 404. In the app the query has `error.status === 404`, and an `await` shows `failed` or `+error.svelte`. A message such as "Update the app" fits there.
+- Old apps send the arguments they were made with, and read the fields they know. Add new ones as optional, and do not take away old ones.
+- `updated` from `$app/state` stays `false` in the app. [Updates](/guides/updates/) bring new pages without the store.
