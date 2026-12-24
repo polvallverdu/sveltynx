@@ -19,10 +19,12 @@
 	onback={() => tab.back?.()}
 >
 	{#each router.stack(tab.name) as entry, index (entry.key)}
+		<!-- The system's navigation bar is in one row with tabs at the top. Any other page starts below them. -->
 		<native-screen
 			class="fill screen"
 			class:under={device.platform === 'desktop' && index < router.stack(tab.name).length - 1}
 			desktop-inactive={index < router.stack(tab.name).length - 1 ? '' : undefined}
+			style={tab.top && !entry.bars.value ? `--safe-top: ${device.safeArea.top + tab.top}px` : undefined}
 			onpopped={() => router.back(entry)}
 		>
 			<Screen {router} {entry} />

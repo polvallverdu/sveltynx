@@ -493,11 +493,16 @@ extension UIView {
 		return subviews.lazy.compactMap(\.firstResponder).first
 	}
 
-	/// How much of the keyboard is right under this view. Zero if the view ends before the page does.
-	var keyboardBelow: CGFloat {
+	/// The controller of the whole page.
+	var pageController: SveltynxViewController? {
 		var responder: UIResponder? = self
 		while let now = responder, !(now is SveltynxViewController) { responder = now.next }
-		guard let page = responder as? SveltynxViewController, let height = page.keyboard?.height, height > 0 else { return 0 }
+		return responder as? SveltynxViewController
+	}
+
+	/// How much of the keyboard is right under this view. Zero if the view ends before the page does.
+	var keyboardBelow: CGFloat {
+		guard let page = pageController, let height = page.keyboard?.height, height > 0 else { return 0 }
 		let end = convert(bounds, to: page.view).maxY
 		return abs(end - (page.view.bounds.maxY - height)) < 1 ? height : 0
 	}

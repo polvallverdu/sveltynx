@@ -231,10 +231,16 @@ open class SveltynxViewController: UIViewController {
 				"left": Int(insets.left.rounded()),
 			],
 			"window": windowSize(),
+			"hasSystemTabs": Self.hasSystemTabs,
 			"keyboard": keyboard,
 			"colorSchemeChoice": chosen,
 			"colorScheme": chosen == "system" ? system : chosen,
 		]
+	}
+
+	private static var hasSystemTabs: Bool {
+		if #available(iOS 18, *) { return TabScreens.isSupported }
+		return false
 	}
 
 	/// In points, as `@media (min-width)` counts them. The keyboard does not change it.

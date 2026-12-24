@@ -41,6 +41,8 @@ let lastKey = 0;
 export class Entry {
 	readonly key = ++lastKey;
 	readonly content: Signal<PageData>;
+	/** How many headers with the system's navigation bar are on this screen. */
+	readonly bars = new Signal(0);
 	readonly form = new Signal<unknown>(null);
 	readonly state = new Signal<Record<string, unknown>>({});
 	readonly page: Page;

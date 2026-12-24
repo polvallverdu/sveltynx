@@ -54,14 +54,18 @@ final class TabBarView: UIView, UITabBarDelegate {
 			}
 		}
 		bar.selectedItem = bar.items?.first { items[$0.tag]["href"] == options["active"] as? String }
+		backgroundColor = controlColor(options["backgroundColor"])
+		Self.dress(bar, options)
+	}
+
+	/// Gives a bar the colors of the page.
+	static func dress(_ bar: UITabBar, _ options: [String: Any]) {
 		let appearance = UITabBarAppearance()
 		if let background = controlColor(options["backgroundColor"]) {
 			appearance.configureWithOpaqueBackground()
 			appearance.backgroundColor = background
-			backgroundColor = background
 		} else {
 			appearance.configureWithDefaultBackground()
-			backgroundColor = nil
 		}
 		appearance.shadowColor = controlColor(options["borderColor"])
 		bar.tintColor = controlColor(options["selectedColor"])
@@ -110,7 +114,7 @@ final class TabBarView: UIView, UITabBarDelegate {
 		select?(href)
 	}
 
-	private static func pathImage(_ path: String) -> UIImage? {
+	static func pathImage(_ path: String) -> UIImage? {
 		guard let path = SVGPath.parse(path) else { return nil }
 		let image = UIGraphicsImageRenderer(size: CGSize(width: 24, height: 24)).image { context in
 			let draw = context.cgContext

@@ -15,6 +15,7 @@ enum Elements {
 		config.registerUI(ScrollElement.self, withName: "scroll-view")
 		config.registerUI(ScreenStack.self, withName: "native-stack")
 		config.registerUI(Screen.self, withName: "native-screen")
+		if #available(iOS 18, *) { config.registerUI(TabScreens.self, withName: "native-tabs") }
 		config.registerUI(ScreenHeader.self, withName: "native-screen-header")
 		config.registerUI(Drawer.self, withName: "native-drawer")
 		config.registerUI(BackHandler.self, withName: "native-back")

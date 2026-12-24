@@ -1,9 +1,10 @@
 <script module>
 	// How high UIKit made its bar the last time, so the next page starts with the right space.
-	const heights = $state({ small: 44, large: 96 });
+	const heights = { small: 44, large: 96 };
 </script>
 
 <script>
+	import { getContext } from 'svelte';
 	import { device } from 'sveltynx/device';
 	import ComposeHost from './ComposeHost.svelte';
 	import TopAppBar from './ComposeTopAppBar.svelte';
@@ -12,6 +13,7 @@
 	import AppKitToolbar from './AppKitToolbar.svelte';
 	import { hasAppKit } from './appkit-context.js';
 	import { isGlass } from './controls.svelte.js';
+	import { SCREEN, TAB } from './tab.js';
 
 	// `items` are the buttons on the right: { label, systemImage, icon, onPress, menu }. `systemImage`
 	// is an SF Symbol for iOS, and `icon` a path for the other platforms, and for iOS without a symbol. A
@@ -27,6 +29,19 @@
 		...(menu && { menu: menu.map(compose) })
 	});
 	let open = $state();
+	const tab = getContext(TAB);
+	// Next to tabs at the top UIKit puts the title of a page that goes back in a row of its own.
+	const kind = $derived((large ? 'large' : 'small') + (tab?.top && onBack ? 'Below' : ''));
+	// svelte-ignore state_referenced_locally
+	let height = $state(heights[kind] ?? heights[large ? 'large' : 'small']);
+	if (device.platform === 'ios') {
+		const screen = getContext(SCREEN);
+		$effect.pre(() => {
+			if (!screen) return;
+			screen.bars.value = screen.bars.peek() + 1;
+			return () => (screen.bars.value = screen.bars.peek() - 1);
+		});
+	}
 	// A large title gets smaller as the page scrolls. The scroll view itself keeps its space free then.
 	let inset = $state(true);
 
@@ -66,12 +81,12 @@
 		onback={() => onBack?.()}
 		onmeasure={({ detail }) => {
 			inset = detail.inset;
-			if (!inset) heights[large ? 'large' : 'small'] = detail.height;
+			if (!inset) heights[kind] = height = detail.height;
 		}}
 	></native-screen-header>
 	{#if !transparent && !(large && inset)}
 		<!-- The page starts under the bar, and scrolls behind it. -->
-		<view style="height: {large ? heights.large : heights.small}px; margin-top: var(--safe-top); flex-shrink: 0"></view>
+		<view style="height: {height}px; margin-top: var(--safe-top); flex-shrink: 0"></view>
 	{/if}
 {:else if isGlass()}
 	<GlassNavigationBar {title} {onBack} {items} {leadingItems} class={className} />

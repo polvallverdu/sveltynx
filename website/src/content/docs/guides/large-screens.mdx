@@ -8,7 +8,7 @@ import { Aside } from '@astrojs/starlight/components';
 A tablet is not one size. The user turns it, puts two apps next to each other, or makes the window as small as a phone's. So ask for the width of the window, and not for the device. The same page then works on a phone, on an iPad, on an Android tablet, on a Chromebook and on the website.
 
 <Aside type="note" title="What was tried">
-Android's tablet emulator, with free windows, a virtual mouse and a keyboard. No real tablet, foldable, Chromebook or Samsung phone in DeX has run an app, and the code for the iPad was not run yet. [What is missing](/reference/what-is-missing/) has the list.
+Android's tablet emulator, with free windows, a virtual mouse and a keyboard, and the simulator of an iPad with iPadOS 26, with free windows, a pointer and a keyboard. No real tablet, foldable, Chromebook or Samsung phone in DeX has run an app, and no iPad with an older iPadOS. [What is missing](/reference/what-is-missing/) has the list.
 </Aside>
 
 ## In styles
@@ -66,9 +66,9 @@ A display with another density is different on Android, such as a monitor on a p
 
 ## What the system changes
 
-- `Tabs` on Android is Material's navigation rail, at the side, from 600 wide and 480 high. See [Tabs](/components/tabs/). On an iPad it is UIKit's tab bar, which puts the words next to the icons.
+- `Tabs` on Android is Material's navigation rail, at the side, from 600 wide and 480 high. See [Tabs](/components/tabs/). On an iPad with iPadOS 18 or later it is the system's floating bar at the top of a wide window, in one row with the buttons of `Header`, and it moves to the bottom when the window is as narrow as a phone. On older ones it is UIKit's bar at the bottom.
 - `Sheet` is at most 560 wide and `Dialog` 420, in the middle of the window. The phone's own [dialogs](/guides/dialogs/) and menus have the size the system gives them.
-- `Header` keeps clear of the bar that Android puts on top of a free window, because that is part of `--safe-top`.
+- `Header` keeps clear of the bar that Android puts on top of a free window, and of the three buttons that iPadOS 26 puts in its corner, because both are part of `--safe-top`.
 
 Text is hard to read in long lines. Give a form or an article a class such as `mx-auto w-full max-w-2xl`.
 
@@ -78,7 +78,7 @@ Text is hard to read in long lines. Give a form or an article a class such as `m
 | - | ------- | ---- |
 | A wheel or a trackpad scrolls | `ScrollView` and `List` | The system does it |
 | The pointer over an `<a>` or a `<button>` | A hand | The system's effect |
-| `:hover` and `hover:` | On `<a>`, `<button>` and what has a `role` | On `<a>`, `<button>` and controls with a `role` |
+| `:hover` and `hover:` | On `<a>`, `<button>` and what has a `role` | On `<a>`, `<button>` and controls with a `role`, also for an Apple Pencil over the screen |
 | Tab goes from one to the next | Fields, links and buttons, also through the rows of a `List` | Fields. Buttons with Full Keyboard Access, a setting |
 | `:focus` and `focus:` | Fields, links and buttons | Fields |
 | Enter and Space press a button | Yes | With Full Keyboard Access |

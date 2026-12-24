@@ -1,11 +1,15 @@
 <script>
+	import { setContext } from 'svelte';
 	import DefaultError from './DefaultError.svelte';
 	import { setPage } from './state.js';
+	import { SCREEN } from './tab.js';
 
 	let { router, entry } = $props();
 
 	// svelte-ignore state_referenced_locally
 	setPage(entry.page);
+	// svelte-ignore state_referenced_locally
+	setContext(SCREEN, entry);
 	// svelte-ignore state_referenced_locally
 	const { nodes, errors } = router.loader.manifest;
 	const content = $derived(entry.content.value);

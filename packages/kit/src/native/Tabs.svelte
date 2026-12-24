@@ -5,6 +5,7 @@
 	import Drawn from '../drawn/TabBar.svelte';
 	import SwiftTabBar from './SwiftTabBar.svelte';
 	import TabHost from './TabHost.svelte';
+	import { barItems } from './tab.js';
 	import { colors, system } from './theme.js';
 
 	let { items, children, icon, native, class: className = '' } = $props();
@@ -29,7 +30,20 @@
 	const hasIcons = $derived(items.every((item) => iconPath(item) !== undefined));
 </script>
 
-<TabHost {items} {children} side>
+<TabHost
+	{items}
+	{children}
+	side
+	system={whose === 'ios'
+		? {
+				items: barItems(items.map((item) => ({ ...item, iconPath: iconPath(item) }))),
+				backgroundColor: c.background,
+				borderColor: c.border,
+				selectedColor: c.primary,
+				unselectedColor: c['muted-foreground']
+			}
+		: undefined}
+>
 	{#snippet bar({ items, active, open, rail })}
 		{#if whose === 'ios'}
 			<SwiftTabBar

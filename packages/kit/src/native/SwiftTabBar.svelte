@@ -1,5 +1,6 @@
 <script>
 	import { requireSwiftUI } from './swift-ui-context.js';
+	import { barItems } from './tab.js';
 
 	let {
 		items, active, onSelect, backgroundColor, borderColor, selectedColor, unselectedColor, floating = false,
@@ -8,10 +9,7 @@
 
 	requireSwiftUI('TabBar');
 	const options = $derived({
-		items: items.map(({ href, label, systemImage, iconPath }) => ({
-			href, label, systemImage,
-			iconPath: iconPath == null ? undefined : [iconPath].flat().map((line) => `M0 0${line}`).join('')
-		})),
+		items: barItems(items),
 		active, backgroundColor, borderColor, selectedColor, unselectedColor, floating
 	});
 </script>

@@ -24,6 +24,8 @@ export interface ShellProps {
 	safeArea: { top: number; right: number; bottom: number; left: number };
 	/** The app's window in the units of CSS, with what the keyboard covers. */
 	window: { width: number; height: number };
+	/** Whether `<native-tabs>` is there: iPadOS places its bar itself. */
+	hasSystemTabs?: boolean;
 	/** Whether the on-screen keyboard is open. */
 	keyboard: boolean;
 	colorScheme: "light" | "dark";

@@ -100,7 +100,7 @@ final class ScreenHeader: LynxUI<UIView> {
 	/// Tells the page how much room to keep free, as the bar's height is UIKit's to choose.
 	@objc private func measure() {
 		guard let controller = screen?.controller, controller.showsHeader, controller.isViewLoaded,
-			let page = controller.navigationController?.parent?.view
+			let page = controller.view.pageController?.view
 		else { return }
 		let height = controller.view.safeAreaInsets.top - page.roomAtTop
 		let isInset = controller.titleScroll != nil
