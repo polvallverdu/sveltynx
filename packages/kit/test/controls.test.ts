@@ -1,5 +1,6 @@
 import { expect, test } from "bun:test";
 import { readdirSync, readFileSync } from "node:fs";
+import { behindKnob } from "../src/native/knob.js";
 import theme from "../src/theme.js";
 
 const read = (path: string) => readFileSync(new URL(`../${path}`, import.meta.url), "utf8");
@@ -52,4 +53,11 @@ test("a control that was copied into an app before still finds what it imports",
 		expect(components).toContain("controls");
 	}
 	expect(read("src/ui.ts")).toContain("type BarItem, NavigationBar, Picker");
+});
+
+test("the white knob of a switch of iOS can be seen on the color behind it", () => {
+	expect(behindKnob(theme.light)).toBe(theme.light.primary);
+	expect(behindKnob(theme.dark)).toBe(theme.dark["muted-foreground"]);
+	// The yellow of Trails is bright, but no white.
+	expect(behindKnob({ ...theme.dark, primary: "#ffcb05" })).toBe("#ffcb05");
 });

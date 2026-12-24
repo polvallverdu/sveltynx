@@ -3,6 +3,7 @@
 	import ComposeSwitch from './ComposeSwitch.svelte';
 	import Drawn from '../drawn/Switch.svelte';
 	import HiddenField from './HiddenField.svelte';
+	import { behindKnob } from './knob.js';
 	import SwiftHost from './SwiftHost.svelte';
 	import SwiftToggle from './SwiftToggle.svelte';
 	import { colors, controlRoles, system } from './theme.js';
@@ -20,7 +21,7 @@
 					bind:isOn={checked}
 					{label}
 					onIsOnChange={onchange}
-					modifiers={[tint(colors().primary), off(disabled), !label && labelsHidden()]}
+					modifiers={[tint(behindKnob(colors())), off(disabled), !label && labelsHidden()]}
 				/>
 			</SwiftHost>
 		{:else}
