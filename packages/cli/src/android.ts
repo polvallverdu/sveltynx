@@ -440,8 +440,8 @@ export function runAndroid(
 
 /**
  * Adds to the app's manifest what Android takes only from there, for apps made before Sveltynx
- * needed it: the app's languages, and an activity that stays when the language changes. It changes
- * nothing that is there already.
+ * needed it: the app's languages, and an activity that stays when the language changes, or when the
+ * phone goes into a dock. It changes nothing that is there already.
  */
 export function updateManifest(file: string): void {
 	if (!fs.existsSync(file)) return;
@@ -456,7 +456,14 @@ export function updateManifest(file: string): void {
 		/(<activity\b[^>]*android:name="dev\.sveltynx\.SveltynxActivity"[^>]*android:configChanges=")([^"]*)"/,
 		(_, start: string, changes: string) => {
 			const list = changes.split("|").filter(Boolean);
-			for (const change of ["locale", "layoutDirection"])
+			for (const change of [
+				"locale",
+				"layoutDirection",
+				// A dock, or another display, with a mouse and a keyboard.
+				"navigation",
+				"touchscreen",
+				"colorMode",
+			])
 				if (!list.includes(change)) list.push(change);
 			return `${start}${list.join("|")}"`;
 		},

@@ -7,7 +7,7 @@
 		android:theme="@style/AppTheme">
 		<activity
 			android:name="dev.sveltynx.SveltynxActivity"
-			android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboard|keyboardHidden|uiMode|density|locale|layoutDirection"
+			android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboard|keyboardHidden|uiMode|density|locale|layoutDirection|navigation|touchscreen|colorMode"
 			android:exported="true">
 			<intent-filter>
 				<action android:name="android.intent.action.MAIN" />

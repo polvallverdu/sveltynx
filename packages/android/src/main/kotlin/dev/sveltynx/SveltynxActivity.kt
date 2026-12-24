@@ -32,6 +32,7 @@ import com.lynx.tasm.provider.LynxProviderRegistry
 import com.lynx.tasm.provider.LynxResourceCallback
 import com.lynx.tasm.provider.LynxResourceProvider
 import com.lynx.tasm.provider.LynxResourceRequest
+import com.lynx.tasm.utils.DisplayMetricsHolder
 import com.lynx.tasm.provider.LynxResourceResponse
 import java.io.File
 import java.io.IOException
@@ -64,12 +65,14 @@ open class SveltynxActivity : FragmentActivity() {
 	private var ready = false
 	private var link: String? = null
 	private var loading: Job? = null
+	private var density = 0f
 
 	override fun onCreate(savedInstanceState: Bundle?) {
 		installSplashScreen().setKeepOnScreenCondition { !ready }
 		enableEdgeToEdge()
 		// The fragments belong to Svelte's tree, which starts again, so Android must not restore them.
 		super.onCreate(null)
+		density = resources.displayMetrics.density
 		history = savedInstanceState?.getString("history")
 		// A `sveltynx-dev://` link is for the development app, not for the page.
 		val isForDev = intent.data?.scheme == "sveltynx-dev"
@@ -280,7 +283,21 @@ open class SveltynxActivity : FragmentActivity() {
 
 	override fun onConfigurationChanged(configuration: Configuration) {
 		super.onConfigurationChanged(configuration)
+		followDensity()
 		updateProps()
+	}
+
+	/**
+	 * On another display, such as a phone's in a dock, or after a change of the display size in the
+	 * settings, the same length has other pixels. Lynx keeps those it gave to what is there already, so
+	 * the page starts again, at the screens that were open. Android does that to an app by itself.
+	 */
+	private fun followDensity() {
+		val now = resources.displayMetrics.density
+		if (now == density) return
+		density = now
+		DisplayMetricsHolder.updateOrInitDisplayMetrics(this)
+		if (view != null) reload()
 	}
 
 	override fun onNewIntent(intent: Intent) {

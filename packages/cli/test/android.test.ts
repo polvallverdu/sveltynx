@@ -164,14 +164,14 @@ test("adds what Android takes only from the app's manifest, once", async () => {
 			"utf8",
 		)
 		.replace(/\n\t\tandroid:localeConfig="[^"]*"/, "")
-		.replace("|locale|layoutDirection", "");
+		.replace("|locale|layoutDirection|navigation|touchscreen|colorMode", "");
 	expect(old).not.toContain("localeConfig");
 	fs.mkdirSync(path.dirname(file), { recursive: true });
 	fs.writeFileSync(file, old);
 	syncAndroid(folder, await readConfig(folder));
 	const now = fs.readFileSync(file, "utf8");
 	expect(now).toContain(`<application\n\t\tandroid:localeConfig="@xml/sveltynx_languages"\n`);
-	expect(now).toContain('|density|locale|layoutDirection"');
+	expect(now).toContain('|density|locale|layoutDirection|navigation|touchscreen|colorMode"');
 	syncAndroid(folder, await readConfig(folder));
 	expect(fs.readFileSync(file, "utf8")).toBe(now);
 });
