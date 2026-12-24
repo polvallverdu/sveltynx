@@ -24,7 +24,6 @@ This page was checked against the code on `main` on 23 December 2026.
 - **Parts of `Intl`.** `Segmenter` and `DurationFormat`, and a few options on Android. See [Languages and regions](/guides/languages/#what-does-not-work).
 - **`pushState`.**
 - **Answers that come in parts.** The phone's `fetch` gives an answer when it is whole. So [`query.live`](/guides/remote-functions/#what-does-not-work) does not work, and a page waits for the promises that its server `load` streams.
-- **[Remote functions](/guides/remote-functions/) and [`await`](/guides/await/) on iOS.** They ran on the Android emulator. The same code is in the iOS app, and nobody has tried it there.
 - **`preprocess` and `extensions` of `sveltekit()`.** Only the website uses them. The phone's build says so when an app has them. `dynamicCompileOptions` of Svelte's Vite plugin is not used there either, and the build does not notice it.
 - **Keeping `$state` when a `.js` or `.ts` file changes.** A changed component goes into the running app, but a changed module loads the app again. See [Hot reload](/guides/hot-reload/).
 - **Your own JavaScript on another thread.** There is no `background()` and there are no web workers. Svelte runs on the UI thread, so a long function stops scrolling and taps until it ends. [Heavy work](/guides/heavy-work/) says what to do instead.

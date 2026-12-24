@@ -8,7 +8,7 @@ import { Aside } from '@astrojs/starlight/components';
 SvelteKit's [remote functions](https://svelte.dev/docs/kit/remote-functions) run on your server, and a component calls them like any other function. The same file serves the website and the phone.
 
 <Aside type="caution">
-SvelteKit calls remote functions experimental, so they can change in any version. They ran on the Android emulator. Nobody has tried them on iOS yet.
+SvelteKit calls remote functions experimental, so they can change in any version. They ran on the Android emulator and in the iOS Simulator.
 </Aside>
 
 ## Turn them on
@@ -98,7 +98,9 @@ These work as in SvelteKit's docs:
 | `form` | See below |
 | `prerender` | It asks your server for the file that the build made |
 
-`refreshAll()` and `invalidateAll()` ask again for the queries of every open screen. A redirect opens its page in the place of the current screen.
+`refreshAll()` and `invalidateAll()` ask again for the queries that the open screens show. A query that only a function asked for, such as one that a tap calls, is not among them. A redirect opens its page in the place of the current screen.
+
+A function that a tap calls can get the answer from before when it awaits the same query twice, as in a browser. SvelteKit keeps an answer until the engine clears it, which takes longer on iOS than on Android. `getPost(id).refresh()` always asks the server.
 
 ## Forms
 
