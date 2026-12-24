@@ -45,6 +45,7 @@ export const ListItem = missing("ListItem");
 export const ModalBottomSheet = missing("ModalBottomSheet");
 export const MultiChoiceSegmentedButtonRow = missing("MultiChoiceSegmentedButtonRow");
 export const NavigationBar = missing("NavigationBar");
+export const NavigationRail = missing("NavigationRail");
 export const OutlinedButton = missing("OutlinedButton");
 export const OutlinedCard = missing("OutlinedCard");
 export const OutlinedTextField = missing("OutlinedTextField");

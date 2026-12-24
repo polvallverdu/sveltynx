@@ -497,6 +497,27 @@
 	display: flex;
 	flex: 1;
 	flex-direction: column;
+/* The tabs at the side of a wide window. */
+.sveltynx-tabrail {
+	display: flex;
+	flex-direction: column;
+	box-sizing: border-box;
+	width: calc(80px + var(--safe-left));
+	height: 100%;
+	padding: var(--safe-top) 0 var(--safe-bottom) var(--safe-left);
+	background-color: var(--background);
+}
+.sveltynx-tabrail-tab {
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	justify-content: center;
+	gap: 0.25rem;
+	height: 4rem;
+}
+.sveltynx-tabrail-tab:active {
+	opacity: 0.7;
+}
 	align-items: center;
 	justify-content: center;
 	gap: 0.25rem;

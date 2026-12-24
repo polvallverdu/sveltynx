@@ -6,6 +6,12 @@
 
 	let { items, bar, children } = $props();
 
+	// Where Material's adaptive scaffold has its rail: from 600 wide, unless the window is low, such as
+	// that of a phone on its side.
+	const rail = $derived(
+		device.platform === 'android' && device.window.width >= 600 && device.window.height >= 480
+	);
+
 	const router = getRouter();
 	// svelte-ignore state_referenced_locally
 	const tabs = items.map(({ href }) => href);
@@ -19,7 +25,7 @@
 	};
 </script>
 
-<view class="sveltynx-tabs">
+<view class="sveltynx-tabs" class:sveltynx-tabs-side={rail}>
 	<view class="sveltynx-tab-screens">
 		{#each tabs as name (name)}
 			<view
@@ -33,9 +39,13 @@
 	</view>
 	<!-- The keyboard takes its place. -->
 	{#if device.platform === 'android'}
-		<!-- `Keyboard.kt` looks for it, to let the keyboard come up over it. -->
-		<view id="sveltynx-tab-bar" flatten={false} style={device.keyboard ? 'height: 0; overflow: hidden; visibility: hidden' : undefined}>
-			{@render bar({ items, active: router.active.value, open })}
+		<!-- `Keyboard.kt` looks for it, to let the keyboard come up over it. One at the side stays. -->
+		<view
+			id={rail ? undefined : 'sveltynx-tab-bar'}
+			flatten={false}
+			style={device.keyboard && !rail ? 'height: 0; overflow: hidden; visibility: hidden' : undefined}
+		>
+			{@render bar({ items, active: router.active.value, open, rail })}
 		</view>
 	{:else if !device.keyboard}
 		{@render bar({ items, active: router.active.value, open })}
@@ -59,6 +69,14 @@
 		flex: 1;
 		/* The bar is between the screens and the edge. */
 		--safe-bottom: 0px;
+	}
+	/* The element of the bar comes last, so that the screens stay as they are when it moves. */
+	.sveltynx-tabs-side {
+		flex-direction: row-reverse;
+	}
+	.sveltynx-tabs-side .sveltynx-tab-screens {
+		--safe-bottom: var(--screen-bottom);
+		--safe-left: 0px;
 	}
 	.sveltynx-tab-screen {
 		position: absolute;

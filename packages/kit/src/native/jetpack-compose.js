@@ -36,6 +36,7 @@ export { default as MaterialTheme } from "./ComposeMaterialTheme.svelte";
 export { default as ModalBottomSheet } from "./ComposeModalBottomSheet.svelte";
 export { default as MultiChoiceSegmentedButtonRow } from "./ComposeMultiChoiceSegmentedButtonRow.svelte";
 export { default as NavigationBar } from "./ComposeNavigationBar.svelte";
+export { default as NavigationRail } from "./ComposeNavigationRail.svelte";
 export { default as OutlinedButton } from "./ComposeOutlinedButton.svelte";
 export { default as OutlinedCard } from "./ComposeOutlinedCard.svelte";
 export { default as OutlinedTextField } from "./ComposeOutlinedTextField.svelte";

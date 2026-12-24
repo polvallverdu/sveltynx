@@ -1,6 +1,7 @@
 <script>
 	import ComposeHost from './ComposeHost.svelte';
 	import ComposeNavigationBar from './ComposeNavigationBar.svelte';
+	import ComposeNavigationRail from './ComposeNavigationRail.svelte';
 	import Drawn from '../drawn/TabBar.svelte';
 	import SwiftTabBar from './SwiftTabBar.svelte';
 	import TabHost from './TabHost.svelte';
@@ -29,7 +30,7 @@
 </script>
 
 <TabHost {items} {children}>
-	{#snippet bar({ items, active, open })}
+	{#snippet bar({ items, active, open, rail })}
 		{#if whose === 'ios'}
 			<SwiftTabBar
 				items={items.map((item) => ({ ...item, iconPath: iconPath(item) }))}
@@ -41,6 +42,17 @@
 				unselectedColor={c['muted-foreground']}
 				class={className}
 			/>
+		{:else if whose === 'android' && hasIcons && rail}
+			<view class="sveltynx-tabrail {className}">
+				<ComposeHost colorOverrides={roles} style="width: 80px">
+					<ComposeNavigationRail
+						containerColor="transparent"
+						items={items.map((item) => ({ label: item.label, path: iconPath(item) }))}
+						selected={items.findIndex((item) => item.href === active)}
+						onSelect={(index) => open?.(undefined, items[index]?.href ?? '')}
+					/>
+				</ComposeHost>
+			</view>
 		{:else if whose === 'android' && hasIcons}
 			<view class="sveltynx-tabbar-edge {className}" style="padding-bottom: var(--safe-bottom)">
 				<ComposeHost colorOverrides={roles}>
@@ -52,7 +64,7 @@
 				</ComposeHost>
 			</view>
 		{:else}
-			<Drawn {items} {active} {open} {icon} class={className} />
+			<Drawn {items} {active} {open} {icon} {rail} class={className} />
 		{/if}
 	{/snippet}
 </TabHost>
