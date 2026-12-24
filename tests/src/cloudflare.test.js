@@ -7,6 +7,7 @@ import net from "node:net";
 import os from "node:os";
 import path from "node:path";
 import { after, before, test } from "node:test";
+import { stripVTControlCharacters } from "node:util";
 import { packed, run } from "./packed.js";
 
 const folder = fs.mkdtempSync(path.join(os.tmpdir(), "sveltynx-cloudflare-"));
@@ -114,7 +115,7 @@ async function stop() {
 
 async function until(said, pattern) {
 	for (let tries = 0; tries < 600; tries++) {
-		const found = pattern.exec(said.text);
+		const found = pattern.exec(stripVTControlCharacters(said.text));
 		if (found) return found;
 		await new Promise((resolve) => setTimeout(resolve, 100));
 	}

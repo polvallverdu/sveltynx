@@ -195,12 +195,21 @@ test("the server takes hikes with photos, without the place in them, and nothing
 		[{ hike: "{}" }, 400],
 		[{ hike: hike([name]) }, 400],
 		[{ hike: hike([name]), [name]: new Blob(["<script>"]) }, 400],
-		[{ hike: hike([name]), [name]: new Blob([photo, new Uint8Array(17e6)]) }, 413],
 		[{ hike: hike(), id: data.id, key: "wrong" }, 403],
 	]) {
 		const answer = await post("/h?/publish", fields, network(11));
 		assert.equal(answer.status, status);
 	}
+	// The server refuses this from its size alone, while it is still being sent. That can break the
+	// connection off before the answer is read, so a broken connection is tried again.
+	const tooLarge = { hike: hike([name]), [name]: new Blob([photo, new Uint8Array(17e6)]) };
+	let refused;
+	for (let time = 0; time < 5 && !refused; time++) {
+		refused = await post("/h?/publish", tooLarge, network(20 + time)).catch((error) => {
+			if (!["EPIPE", "ECONNRESET", "UND_ERR_SOCKET"].includes(error.cause?.code)) throw error;
+		});
+	}
+	assert.equal(refused?.status, 413);
 	const { id, key } = data;
 	assert.equal((await post("/h?/remove", { id, key: "wrong" }, network(12))).status, 403);
 	assert.equal((await post("/h?/remove", { id, key }, network(12))).status, 200);
