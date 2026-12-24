@@ -7,6 +7,8 @@ import { fileURLToPath } from "node:url";
 const root = fileURLToPath(new URL("../..", import.meta.url));
 /** The modules that a new app can have. */
 const MODULES = ["sqlite", "maps", "notifications"];
+/** What a new app can ask for. */
+export const PIECES = ["sign-in", "sqlite", "map", "notifications", "pwa", "github"];
 
 /** Runs a command, and says what it wrote if it fails. */
 export function run(cwd, ...command) {
@@ -83,6 +85,27 @@ export function packed(folder) {
 		run(folder, "node", "create/package/index.js", name, ...options);
 		const app = path.join(folder, name);
 		install(app, tarballs);
+		return app;
+	};
+}
+
+/** Each app is a few hundred megabytes. */
+export const remove = (app) => fs.rmSync(app, { recursive: true, force: true });
+
+/**
+ * The answer makes an app in `folder`, checks it and builds it. What `svelte-check` only warns about is
+ * wrong here too.
+ */
+export function worksIn(folder) {
+	const create = packed(folder);
+	return (name, ...options) => {
+		const app = create(name, ...options);
+		const said = run(app, "bun", "run", "check");
+		assert.match(said, /0 ERRORS 0 WARNINGS|found 0 errors and 0 warnings/, said);
+		run(app, "bun", "run", "build");
+		const bundle = path.join(app, ".sveltynx/bundle/main.lynx.bundle");
+		assert.ok(fs.statSync(bundle).size > 10_000);
+		assert.ok(fs.existsSync(path.join(app, "build/index.js")));
 		return app;
 	};
 }

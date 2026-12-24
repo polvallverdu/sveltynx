@@ -6,7 +6,7 @@ on:
 permissions:
   contents: read
 jobs:
-  test:
+  check:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -25,6 +25,23 @@ jobs:
       - run: bun run check
       - run: bun run --filter @sveltynx-internal/website build
       - run: bun run test
-      - run: bun run test:e2e
       - if: github.event_name == 'pull_request' && github.head_ref != 'changeset-release/main'
         run: bunx changeset status --since=origin/main
+  # The browser and new apps, on three machines. `bun run test:e2e` runs all of it on one.
+  e2e:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: oven-sh/setup-bun@v2
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: bun install --frozen-lockfile
+      - run: bun run build
+      - run: bun run build:examples
+      - run: node --test --test-shard=${{ matrix.shard }}/3 "src/**/*.test.js"
+        working-directory: tests
