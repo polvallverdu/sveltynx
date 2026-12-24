@@ -73,6 +73,8 @@ struct NodeModifiers: ViewModifier {
 			return AnyView(view.clipShape(RoundedRectangle(cornerRadius: number("value") ?? 0, style: .continuous)))
 		case "clipShape":
 			return AnyView(view.clipShape(ErasedShape(item["shape"]) ?? ErasedShape { Rectangle().path(in: $0) }))
+		case "contentShape":
+			return AnyView(view.contentShape(ErasedShape(item["shape"]) ?? ErasedShape { Rectangle().path(in: $0) }))
 		case "shadow":
 			return AnyView(view.shadow(
 				color: swiftColor(item["color"]) ?? Color.black.opacity(0.33),

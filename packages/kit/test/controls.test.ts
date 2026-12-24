@@ -73,3 +73,10 @@ test("the system's button gives its handler an event, which says where it is", (
 		expect(read(`src/native/${name}.svelte`)).toContain("bind:this={element}");
 	}
 });
+
+test("a button of iOS without a box is as high as the others, and all of it takes a tap", () => {
+	const button = read("src/native/Button.svelte");
+	expect(button).toContain("ghost: 'plain'");
+	expect(button).toContain("minHeight: heights[size]");
+	expect(button).toContain("contentShape(swift.shapes.rectangle())");
+});
