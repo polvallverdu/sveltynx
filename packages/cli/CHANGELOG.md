@@ -1,5 +1,15 @@
 # @sveltynx/cli
 
+## 0.1.1
+
+### Patch Changes
+
+- Updated dependencies [33b7780]
+  - @sveltynx/build@0.1.1
+  - @sveltynx/android@0.1.1
+  - @sveltynx/desktop@0.1.1
+  - @sveltynx/ios@0.1.1
+
 ## 0.1.0
 
 ### Minor Changes

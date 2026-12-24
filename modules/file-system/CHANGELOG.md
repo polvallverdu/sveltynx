@@ -1,5 +1,11 @@
 # @sveltynx/file-system
 
+## 0.1.1
+
+### Patch Changes
+
+- sveltynx@0.1.1
+
 ## 0.1.0
 
 ### Minor Changes

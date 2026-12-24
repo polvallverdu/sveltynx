@@ -1,6 +1,6 @@
 {
   "name": "@sveltynx/location",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Tells where the phone is and where it points, with the functions of expo-location",
   "license": "MIT",
   "type": "module",

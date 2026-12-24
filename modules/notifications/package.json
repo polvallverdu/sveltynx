@@ -1,6 +1,6 @@
 {
   "name": "@sveltynx/notifications",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Shows notifications, now or later, and tells when the user taps one, with the functions of expo-notifications",
   "license": "MIT",
   "type": "module",
