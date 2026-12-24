@@ -18,6 +18,8 @@ On iOS, pictures use ImageIO. It reads PNG, JPEG, HEIC, WebP and GIF. GIF, APNG 
 
 On Android, pictures use Fresco. GIF and animated WebP play in `<Image>` too. GIF is read by Android's own `Movie`, and WebP frame by frame by Android's WebP reader, so neither adds native code to the app. APNG has not been tried on Android.
 
+Android keeps a picture in memory with all of its pixels, 4 bytes for each, also when it is shown small. An app has room for a part of the phone's memory. On an emulator that was 150 MB: 20 photos of 1600 by 1200 on one page filled it, and pictures that came after stayed empty. Send the phone pictures of about the size in which it shows them.
+
 ## Icons
 
 [`Icon`](/components/icon/) draws a line icon on a 24 by 24 grid, in the color of the text around it. `path` takes what `d` has in icon sets such as [Lucide](https://lucide.dev). An icon of several lines takes an array. Keep the paths in one file, as the notes example does.
