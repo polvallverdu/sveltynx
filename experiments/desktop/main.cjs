@@ -5,20 +5,20 @@ const { app, devtool, LynxWindow, Menu } = lynx;
 const { registerNativeModules } = require("../../packages/desktop/native.cjs");
 
 const started = performance.now();
-const example = process.argv.includes("--notes") ? "notes" : "hello";
+const example = process.argv.includes("--gallery") ? "gallery" : "hello";
 const bundle = resolve(
 	__dirname,
 	"../../examples",
 	example,
-	example === "notes" ? ".sveltynx/bundle/main.lynx.bundle" : "dist/main.lynx.bundle",
+	example === "gallery" ? ".sveltynx/bundle/main.lynx.bundle" : "dist/main.lynx.bundle",
 );
 const globalProps = {
 	platform: "desktop",
 	colorScheme: "light",
-	...(example === "notes" && { server: "http://127.0.0.1:4173" }),
-	...(example === "notes" &&
+	...(example === "gallery" && { server: "http://127.0.0.1:4173" }),
+	...(example === "gallery" &&
 		process.argv.includes("--components") && {
-			link: "sveltynx-notes://components",
+			link: "sveltynx-gallery://components",
 		}),
 };
 
@@ -35,7 +35,7 @@ app
 			height: 720,
 			title: "Sveltynx Desktop",
 			show: false,
-			...(example === "notes" && {
+			...(example === "gallery" && {
 				lynxPreference: { preload: resolve(__dirname, "preload.cjs") },
 			}),
 		});
@@ -77,7 +77,7 @@ app
 								window.setGlobalProps(globalProps);
 							},
 						},
-						...(example === "notes"
+						...(example === "gallery"
 							? [
 									{
 										id: "components",
@@ -85,7 +85,7 @@ app
 										click() {
 											window.setGlobalProps({
 												...globalProps,
-												openedLink: "sveltynx-notes://components",
+												openedLink: "sveltynx-gallery://components",
 												openedAt: new Date().toISOString(),
 											});
 										},

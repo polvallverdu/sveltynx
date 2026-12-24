@@ -98,7 +98,7 @@ test("finds missing texts and reasons by what the app uses", () => {
 
 test("the Xcode projects take the privacy manifest", () => {
 	const folder = path.resolve(import.meta.dir, "../../..");
-	for (const app of ["packages/create/template", "examples/notes", "examples/native"]) {
+	for (const app of ["packages/create/template", "examples/gallery", "examples/notes", "examples/native"]) {
 		const project = path.join(folder, app, "ios/App.xcodeproj/project.pbxproj");
 		expect(fs.readFileSync(project, "utf8")).toContain("PrivacyInfo.xcprivacy in Resources");
 	}

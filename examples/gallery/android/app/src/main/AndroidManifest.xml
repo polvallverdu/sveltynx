@@ -1,0 +1,39 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+	<application
+		android:name="dev.sveltynx.SveltynxApplication"
+		android:localeConfig="@xml/sveltynx_languages"
+		android:enableOnBackInvokedCallback="true"
+		android:icon="@mipmap/ic_launcher"
+		android:label="@string/app_name"
+		android:theme="@style/Theme.App.Starting"
+		android:usesCleartextTraffic="${cleartext}">
+		<meta-data android:name="dev.sveltynx.server" android:value="${server}" />
+		<meta-data android:name="dev.sveltynx.devBundle" android:value="${devBundle}" />
+		<meta-data android:name="dev.sveltynx.devServer" android:value="${devServer}" />
+
+		<activity
+			android:name="dev.sveltynx.SveltynxActivity"
+			android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboard|keyboardHidden|uiMode|density|locale|layoutDirection|navigation|touchscreen|colorMode"
+			android:exported="true"
+			android:launchMode="singleTask"
+			android:windowSoftInputMode="adjustResize">
+			<intent-filter>
+				<action android:name="android.intent.action.MAIN" />
+				<category android:name="android.intent.category.LAUNCHER" />
+			</intent-filter>
+			<!-- Links that open the app: my-app://posts/1 and https://example.com/posts/1 -->
+			<intent-filter>
+				<action android:name="android.intent.action.VIEW" />
+				<category android:name="android.intent.category.DEFAULT" />
+				<category android:name="android.intent.category.BROWSABLE" />
+				<data android:scheme="${scheme}" />
+			</intent-filter>
+			<intent-filter android:autoVerify="true">
+				<action android:name="android.intent.action.VIEW" />
+				<category android:name="android.intent.category.DEFAULT" />
+				<category android:name="android.intent.category.BROWSABLE" />
+				<data android:scheme="https" android:host="${host}" />
+			</intent-filter>
+		</activity>
+	</application>
+</manifest>

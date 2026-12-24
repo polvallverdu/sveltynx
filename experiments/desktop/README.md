@@ -2,7 +2,7 @@
 
 Tested Lynxtron 0.0.34 on Apple Silicon macOS with Node 24 and Bun 1.4.2. The host loads the ordinary rspeedy bundles into a `LynxWindow`. Lynx's Clay engine draws the content. The macOS window and menu are native, while the controls, layout and interaction still feel like the phone app.
 
-This page records the original spike. See the [desktop host README](../../packages/desktop/README.md) for the current macOS port and `sveltynx desktop` instructions.
+This page records the original spike, which ran the old notes example. Its components are in `examples/gallery` now, without the login. See the [desktop host README](../../packages/desktop/README.md) for the current macOS port and `sveltynx desktop` instructions.
 
 ## Run from the repository root
 
@@ -14,18 +14,18 @@ npm --prefix experiments/desktop ci
 npm --prefix experiments/desktop start
 ```
 
-For Notes, build the bundle and server. Keep the server running in a separate terminal.
+For the gallery, build the bundle and server. Keep the server running in a separate terminal.
 
 ```sh
-bun run --cwd examples/notes build
-(cd examples/notes && HOST=127.0.0.1 PORT=4173 ORIGIN=http://127.0.0.1:4173 node build)
+bun run --cwd examples/gallery build
+(cd examples/gallery && HOST=127.0.0.1 PORT=4173 ORIGIN=http://127.0.0.1:4173 node build)
 ```
 
 ```sh
-npm --prefix experiments/desktop start -- --notes
+npm --prefix experiments/desktop start -- --gallery
 ```
 
-In Notes, use **Sveltynx → Toggle light/dark** or **Open Components**. Append `--check-menu` or `--check-menu=components` to invoke the corresponding registered menu callback after three seconds. Append `--components` to open the gallery via the initial deep link. Set `SVELTYNX_DESKTOP_DEVTOOL=1` on the start command to inspect or capture the page using `npx agent-lynx`. Quit the app and stop the server when finished.
+In the gallery, use **Sveltynx → Toggle light/dark** or **Open Components**. Append `--check-menu` or `--check-menu=components` to invoke the corresponding registered menu callback after three seconds. Append `--components` to open the gallery via the initial deep link. Set `SVELTYNX_DESKTOP_DEVTOOL=1` on the start command to inspect or capture the page using `npx agent-lynx`. Quit the app and stop the server when finished.
 
 ## Observed
 
@@ -136,14 +136,14 @@ Not tried in the app: the Apple and Google sign-in flows, Updates, and Sensors.
 
 Tested Lynxtron 0.0.34 (`win32-x64`) on Windows 11 24H2 (build 26100), with Node 24, Bun 1.4.2, Visual Studio 2022 Build Tools (MSVC, Windows 11 SDK 10.0.26100) and Windows App Runtime 1.8. The display was at 100 % scale.
 
-### Run Notes
+### Run the gallery
 
 ```sh
 bun install
 bun run build
-bun run --cwd examples/notes build
-(cd examples/notes && HOST=127.0.0.1 PORT=4173 ORIGIN=http://127.0.0.1:4173 node build)   # keep running
-cd examples/notes && NOTES_SERVER=http://127.0.0.1:4173 node node_modules/@sveltynx/cli/bin.js desktop
+bun run --cwd examples/gallery build
+(cd examples/gallery && HOST=127.0.0.1 PORT=4173 ORIGIN=http://127.0.0.1:4173 node build)   # keep running
+cd examples/gallery && GALLERY_SERVER=http://127.0.0.1:4173 node node_modules/@sveltynx/cli/bin.js desktop
 ```
 
 The native addon needs the same two development packages as on the Mac: `@lynx-js/lynx-library-headers` for the headers, and `@lynx-js/lynxtron` for `native-paths`'s `importLibraryPath` (`dist/<variant>/lynxtron.dll.lib`), which exports both Node's N-API and the Lynx C API. The Windows version of "the addon builds when the app resolves the headers" is therefore "when the app resolves the headers and Lynxtron's import library". Notes does not declare them in this commit, as on the Mac. Add both as devDependencies locally to build the addon. Bun skips Lynxtron's postinstall, so `sveltynx desktop` fetches the runtime itself with `runtime-manager` (`desktop-windows.ts`).

@@ -27,7 +27,7 @@ test("svelte-check finds a wrong prop, a wrong value and a wrong event, and noth
 }, 60_000);
 
 test("an editor offers the page's component first for a name that others have too", () => {
-	const root = path.resolve(import.meta.dir, "../../../examples/notes");
+	const root = path.resolve(import.meta.dir, "../../../examples/gallery");
 	const typed = path.join(root, "src/typed.ts");
 	const other = path.join(root, "src/other.ts");
 	const offers = (name: string, others: string) => {

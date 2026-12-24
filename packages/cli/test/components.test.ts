@@ -5,7 +5,7 @@ import path from "node:path";
 import { addComponents } from "../src/add.js";
 
 const SOURCE = path.resolve(import.meta.dir, "../components");
-const NOTES = path.resolve(import.meta.dir, "../../../examples/notes/src/lib/components/ui");
+const GALLERY = path.resolve(import.meta.dir, "../../../examples/gallery/src/lib/components/ui");
 const all = fs.mkdtempSync(path.join(os.tmpdir(), "sveltynx-add-"));
 afterAll(() => fs.rmSync(all, { recursive: true }));
 
@@ -21,9 +21,9 @@ test("a component brings the ones it is made of", () => {
 	expect(copied).toEqual(["Input.svelte", "Search.svelte", "Sheet.svelte"]);
 });
 
-test("the notes example's copies are the same as the components", () => {
-	for (const file of fs.readdirSync(NOTES)) {
-		expect(fs.readFileSync(path.join(NOTES, file), "utf8")).toBe(
+test("the gallery's copies are the same as the components", () => {
+	for (const file of fs.readdirSync(GALLERY)) {
+		expect(fs.readFileSync(path.join(GALLERY, file), "utf8")).toBe(
 			fs.readFileSync(path.join(SOURCE, file), "utf8"),
 		);
 	}

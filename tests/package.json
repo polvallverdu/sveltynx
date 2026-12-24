@@ -10,7 +10,7 @@
     "@sveltynx-internal/example-docs": "workspace:*",
     "@sveltynx-internal/example-hello": "workspace:*",
     "@sveltynx-internal/example-native": "workspace:*",
-    "@sveltynx-internal/example-notes": "workspace:*",
+    "@sveltynx-internal/example-gallery": "workspace:*",
     "@sveltynx-internal/example-tailwind": "workspace:*",
     "@sqlite.org/sqlite-wasm": "^3.55.0-build1",
     "@sveltynx/kit": "workspace:*",

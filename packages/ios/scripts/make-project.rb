@@ -4,7 +4,7 @@
 #   ruby make-project.rb <the app's ios folder>
 #
 # It needs the `xcodeproj` gem, which CocoaPods brings. Run it only to change the project itself.
-# The result is checked in, in packages/create/template/ios and in examples/notes/ios, and the
+# The result is checked in, in packages/create/template/ios and in examples/gallery/ios, and the
 # folders must stay the same.
 #
 # The project takes what "sveltynx ios" writes into ../.sveltynx/ios: the Info.plist, the build
