@@ -1,6 +1,6 @@
 {
   "name": "@sveltynx/cli",
-  "version": "0.0.0",
+  "version": "0.1.0",
   "description": "Runs and builds Sveltynx apps",
   "license": "MIT",
   "type": "module",

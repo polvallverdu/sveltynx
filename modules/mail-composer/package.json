@@ -1,6 +1,6 @@
 {
   "name": "@sveltynx/mail-composer",
-  "version": "0.0.0",
+  "version": "0.1.0",
   "description": "Write an email in the mail app of the phone, with the functions of expo-mail-composer",
   "license": "MIT",
   "type": "module",

@@ -1,6 +1,6 @@
 {
   "name": "@sveltynx/crypto",
-  "version": "0.0.0",
+  "version": "0.1.0",
   "description": "Hashes, random values and AES, with the functions of expo-crypto",
   "license": "MIT",
   "type": "module",
