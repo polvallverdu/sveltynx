@@ -1,6 +1,7 @@
 /**
  * The playground's links. The code is in the part after `#`, which a browser does not send to a
- * server: `#code=` and the code, packed, or `#demo=` and the name of an example of the docs.
+ * server: `#code=` and the code, packed, or `#demo=` and the name of an example of the docs. After
+ * them there can be `&view=`, which `size.ts` reads.
  */
 
 /** The most code a link can hold, in bytes. A small link can unpack to far more. */
@@ -53,7 +54,7 @@ export const linkTo = async (code: string) => `/playground/${await hashOf(code)}
 
 /** What the part after `#` asks for. */
 export async function readHash(hash: string): Promise<{ code?: string; demo?: string }> {
-	const [, kind, value = ""] = /^#(code|demo)=(.*)$/.exec(hash) ?? [];
+	const [, kind, value = ""] = /^#(code|demo)=([^&]*)/.exec(hash) ?? [];
 	if (kind === "code") return { code: await unpack(value) };
 	if (kind === "demo") return { demo: value };
 	return {};

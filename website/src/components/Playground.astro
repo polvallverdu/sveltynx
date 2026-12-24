@@ -1,10 +1,12 @@
 ---
 /**
  * Code on one side, and what it does on the other: the page `/demos/play/` of `examples/docs`, which
- * runs it, in a frame of a phone's shape. The code can come from a link, so it can be anybody's. The
+ * runs it, in a frame as wide as a phone, a tablet or a computer. The code can come from a link, so it can be anybody's. The
  * frame has `sandbox` without `allow-same-origin`: its origin is one of its own, so it reaches
  * neither this page nor what the site keeps. `allow-forms` only makes a form's submit event fire.
  */
+import { LEAST, MOST, VIEWS } from "../playground/size.ts";
+
 const groups = [
 	{
 		label: "Screens",
@@ -13,6 +15,7 @@ const groups = [
 			{ name: "form", label: "A form" },
 			{ name: "navigation", label: "Two screens, and back" },
 			{ name: "motion", label: "Scroll, drag and motion" },
+			{ name: "wide", label: "A layout for wide screens" },
 			{ name: "theming", label: "Colors, light and dark" },
 		],
 	},
@@ -31,9 +34,15 @@ const groups = [
 		],
 	},
 ];
+/** Each is a width of `size.ts`. */
+const views = [
+	{ name: "phone", label: "Phone" },
+	{ name: "tablet", label: "Tablet" },
+	{ name: "desktop", label: "Desktop" },
+];
 ---
 
-<div class="sx-play not-content">
+<div class="sx-play not-content" data-room="small">
 <div class="sx-play__sides">
 	<section class="sx-play__side sx-play__side--code" aria-label="Code">
 		<div class="sx-play__bar">
@@ -64,20 +73,50 @@ const groups = [
 
 	<section class="sx-play__side sx-play__side--result" aria-label="Result">
 		<div class="sx-play__bar">
-			<div class="sx-play__row" role="group" aria-label="The app's colors">
-				<button type="button" class="sx-play__button" data-scheme="light" aria-pressed="false">Light</button>
-				<button type="button" class="sx-play__button" data-scheme="dark" aria-pressed="false">Dark</button>
+			<div class="sx-play__row" role="group" aria-label="The preview's size">
+				{views.map(({ name, label }) => (
+					<button
+						type="button"
+						class="sx-play__button"
+						data-view={name}
+						aria-pressed={name === "phone" ? "true" : "false"}
+					>
+						{label}
+					</button>
+				))}
+				<button type="button" class="sx-play__button" data-turn aria-pressed="false" hidden>Landscape</button>
 			</div>
-			<button type="button" class="sx-play__button" data-restart>Restart</button>
+			<div class="sx-play__row">
+				<div class="sx-play__row" role="group" aria-label="The app's colors">
+					<button type="button" class="sx-play__button" data-scheme="light" aria-pressed="false">Light</button>
+					<button type="button" class="sx-play__button" data-scheme="dark" aria-pressed="false">Dark</button>
+				</div>
+				<button type="button" class="sx-play__button" data-restart>Restart</button>
+			</div>
 		</div>
 		<div class="sx-play__stage">
-			<div class="sx-play__phone">
-				<iframe
-					title="Your code, running"
-					sandbox="allow-scripts allow-forms"
-					referrerpolicy="no-referrer"></iframe>
+			<div class="sx-play__space" data-space>
+				<div class="sx-play__box" data-box>
+					<div class="sx-play__device" data-device>
+						<iframe
+							title="Your code, running"
+							sandbox="allow-scripts allow-forms"
+							referrerpolicy="no-referrer"></iframe>
+					</div>
+					<!-- For a mouse or a finger. The field below does the same for everyone else. -->
+					<div class="sx-play__handle" data-handle="-1" aria-hidden="true"></div>
+					<div class="sx-play__handle" data-handle="1" aria-hidden="true"></div>
+				</div>
 			</div>
-			<p class="sx-play__note">The website build, in your browser. Not native views.</p>
+			<div class="sx-play__under">
+				<label class="sx-play__width">
+					<span>Width</span>
+					<input type="number" data-width min={LEAST} max={MOST} value={VIEWS.phone} />
+					<span>px</span>
+				</label>
+				<span data-scale></span>
+				<span>The website build, in your browser. Not native views.</span>
+			</div>
 		</div>
 	</section>
 </div>
@@ -90,12 +129,21 @@ const groups = [
 <script>
 	import { createEditor } from "../playground/editor.ts";
 	import { examples } from "../playground/examples.ts";
+	import {
+		allowed,
+		fit,
+		roomFor,
+		VIEWS,
+		type View,
+		viewOf,
+		widthIn,
+		withWidth,
+	} from "../playground/size.ts";
 	import { hashOf, isTooLong, LIMIT, LinkError, readHash } from "../playground/link.ts";
 
 	const root = document.querySelector<HTMLElement>(".sx-play")!;
 	const find = <T extends HTMLElement>(name: string) => root.querySelector<T>(`[data-${name}]`)!;
 	let frame = root.querySelector("iframe")!;
-	const phone = root.querySelector(".sx-play__phone")!;
 	const pick = find<HTMLSelectElement>("examples");
 	const share = find<HTMLButtonElement>("share");
 	const notice = find("notice");
@@ -103,6 +151,12 @@ const groups = [
 	const line = find<HTMLButtonElement>("line");
 	const message = find("message");
 	const last = find<HTMLButtonElement>("last");
+	const space = find("space");
+	const box = find("box");
+	const device = find("device");
+	const widthField = find<HTMLInputElement>("width");
+	const turn = find<HTMLButtonElement>("turn");
+	const scaleText = find("scale");
 	const native = find("native");
 	const nativeList = find("native-list");
 
@@ -178,7 +232,7 @@ const groups = [
 		// Code with a loop that does not end keeps its process busy, and the new frame would share it.
 		// The browser stops a process without frames, for which it needs a moment.
 		clearTimeout(starting);
-		starting = window.setTimeout(() => phone.append(next), wasStuck ? 500 : 0);
+		starting = window.setTimeout(() => device.append(next), wasStuck ? 500 : 0);
 		clearTimeout(patience);
 		patience = window.setTimeout(() => {
 			say("busy", "Still loading. The connection may be slow. Your code is safe here.");
@@ -307,6 +361,88 @@ const groups = [
 		attributeFilter: ["data-theme"],
 	});
 
+	// --- The frame's size. It only changes how the frame is laid out, so what runs in it goes on. ---
+	/** The frame's width in its own pixels. */
+	let width: number = VIEWS.phone;
+	/** The scale when a drag of the edge began, so the edge stays under the finger. */
+	let held: number | undefined;
+	let scale = 1;
+
+	function layOut() {
+		const edge = device.clientLeft;
+		// Where the code is above the result, the space is as tall as what is in it, up to a limit.
+		const limit = Number.parseFloat(getComputedStyle(space).maxHeight);
+		const height = limit || space.clientHeight;
+		const fitted = fit(width, { width: space.clientWidth, height }, edge);
+		scale = Math.min(fitted.scale, held ?? 1);
+		device.style.width = `${width}px`;
+		device.style.height = `${fitted.height}px`;
+		device.style.transform = scale === 1 ? "" : `scale(${scale})`;
+		box.style.width = `${(width + 2 * edge) * scale}px`;
+		box.style.height = `${(fitted.height + 2 * edge) * scale}px`;
+		scaleText.textContent = scale === 1 ? "" : `shown at ${Math.round(scale * 100)}%`;
+	}
+
+	function resize(next: number) {
+		width = next;
+		const view = viewOf(width);
+		for (const button of views) {
+			const name = button.dataset.view!;
+			button.setAttribute("aria-pressed", String(view?.startsWith(name) ?? false));
+		}
+		turn.hidden = !view?.startsWith("tablet");
+		turn.setAttribute("aria-pressed", String(view === "tablet-landscape"));
+		widthField.value = String(width);
+		// Not in the middle of a drag, as the edge would jump.
+		if (held === undefined) root.dataset.room = roomFor(width);
+		layOut();
+	}
+	/** A choice of the visitor, which the address keeps. */
+	function choose(next: number) {
+		resize(next);
+		const hash = withWidth(location.hash, width);
+		history.replaceState(history.state, "", hash || location.pathname);
+	}
+
+	const views = [...root.querySelectorAll<HTMLElement>("[data-view]")];
+	for (const button of views) {
+		button.addEventListener("click", () => choose(VIEWS[button.dataset.view as View]));
+	}
+	turn.addEventListener("click", () => {
+		choose(VIEWS[width === VIEWS.tablet ? "tablet-landscape" : "tablet"]);
+	});
+	widthField.addEventListener("change", () => {
+		choose(widthField.value ? allowed(widthField.valueAsNumber) : width);
+	});
+	new ResizeObserver(layOut).observe(space);
+	addEventListener("resize", layOut);
+
+	for (const handle of root.querySelectorAll<HTMLElement>("[data-handle]")) {
+		const side = Number(handle.dataset.handle);
+		let from: { x: number; width: number; scale: number } | undefined;
+		handle.addEventListener("pointerdown", (event) => {
+			if (event.button !== 0 || held !== undefined) return;
+			// The frame would take the pointer when it is over it.
+			handle.setPointerCapture(event.pointerId);
+			event.preventDefault();
+			from = { x: event.clientX, width, scale };
+			held = scale;
+		});
+		handle.addEventListener("pointermove", (event) => {
+			if (!from) return;
+			// Twice, as the frame is in the middle and grows on both sides.
+			const moved = (2 * side * (event.clientX - from.x)) / from.scale;
+			resize(allowed(from.width + moved));
+		});
+		// After `pointerup` and `pointercancel` too.
+		handle.addEventListener("lostpointercapture", () => {
+			if (!from) return;
+			from = undefined;
+			held = undefined;
+			choose(width);
+		});
+	}
+
 	// --- The code, and the address that has it. ---
 	let timer = 0;
 	const editor = createEditor(find("editor"), () => {
@@ -332,10 +468,11 @@ const groups = [
 		const { code } = editor;
 		const { state } = history;
 		// A link that nobody can open is worse than none. The code itself stays here.
-		const hash = isTooLong(code) ? location.pathname : await hashOf(code);
+		const packed = isTooLong(code) ? "" : await hashOf(code);
 		if (code !== editor.code || state?.id !== history.state?.id) return false;
-		history.replaceState({ ...state, mine: true }, "", hash);
-		return hash !== location.pathname;
+		const hash = withWidth(packed, width);
+		history.replaceState({ ...state, mine: true }, "", hash || location.pathname);
+		return packed !== "";
 	}
 
 	function tell(text: string, offersLast = false) {
@@ -354,6 +491,7 @@ const groups = [
 	async function open() {
 		clearTimeout(timer);
 		notice.hidden = true;
+		resize(widthIn(location.hash));
 		let name = "birds";
 		const { mine, id } = history.state ?? {};
 		const step = mine && id ? keptIn("sessionStorage", STEP + id) : undefined;
@@ -383,7 +521,7 @@ const groups = [
 	}
 	pick.addEventListener("change", () => {
 		// A new step in the history, so Back has the code that was here.
-		history.pushState(null, "", `#demo=${pick.value}`);
+		history.pushState(null, "", withWidth(`#demo=${pick.value}`, width));
 		void open();
 	});
 	last.addEventListener("click", () => {
@@ -478,6 +616,13 @@ const groups = [
 		box-shadow: var(--sx-shadow);
 		overflow: hidden;
 	}
+	/* The whole window, for the result of a wide screen. The text of the page stays as it is. */
+	.sx-play[data-room="medium"],
+	.sx-play[data-room="large"] {
+		--sx-play-width: max(100%, min(112rem, 100vw - 2 * var(--sl-content-pad-x) - 1rem));
+		width: var(--sx-play-width);
+		margin-inline: calc(50% - var(--sx-play-width) / 2);
+	}
 	.sx-play__editor {
 		height: min(24rem, 50vh);
 		min-height: 0;
@@ -485,8 +630,15 @@ const groups = [
 	}
 	@media (min-width: 60rem) {
 		.sx-play__sides {
-			grid-template-columns: minmax(0, 1fr) 27rem;
+			grid-template-columns: minmax(0, 1fr) 28.5rem;
 			height: clamp(34rem, calc(100vh - var(--sl-nav-height) - 10rem), 58rem);
+		}
+		.sx-play[data-room="medium"] .sx-play__sides {
+			grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+			height: clamp(42rem, calc(100vh - var(--sl-nav-height) - 10rem), 72rem);
+		}
+		.sx-play[data-room="large"] .sx-play__sides {
+			grid-template-columns: minmax(20rem, 2fr) minmax(0, 5fr);
 		}
 		.sx-play__side {
 			min-height: 0;
@@ -498,6 +650,7 @@ const groups = [
 	}
 	.sx-play__bar {
 		display: flex;
+		flex-wrap: wrap;
 		align-items: center;
 		justify-content: space-between;
 		gap: var(--sx-space-2);
@@ -509,6 +662,12 @@ const groups = [
 	.sx-play__row {
 		display: flex;
 		gap: var(--sx-space-1);
+	}
+	.sx-play__side--result .sx-play__button {
+		padding-inline: var(--sx-space-2);
+	}
+	.sx-play__side--code .sx-play__bar {
+		flex-wrap: nowrap;
 	}
 	.sx-play__pick {
 		display: flex;
@@ -538,6 +697,9 @@ const groups = [
 		font: inherit;
 		font-weight: 550;
 		cursor: pointer;
+	}
+	.sx-play__button[hidden] {
+		display: none;
 	}
 	.sx-play__button:hover {
 		border-color: var(--sx-border-strong);
@@ -617,36 +779,90 @@ const groups = [
 		flex-direction: column;
 		align-items: center;
 		min-height: 0;
-		padding: var(--sx-space-4);
+		padding: var(--sx-space-4) var(--sx-space-5) var(--sx-space-2);
 		background-color: var(--sx-stage);
 		background-image: radial-gradient(var(--sx-stage-dot) 1px, transparent 1px);
 		background-size: 16px 16px;
 	}
-	.sx-play__phone {
+	.sx-play__space {
+		display: flex;
 		flex: 1;
+		align-items: center;
+		justify-content: center;
 		width: 100%;
-		max-width: 24.5rem;
 		min-height: 0;
-		max-height: 50rem;
+	}
+	/* As large as the device looks. The device in it has its real size, and a scale. */
+	.sx-play__box {
+		position: relative;
+		flex: none;
+	}
+	.sx-play__device {
+		box-sizing: content-box;
+		width: 390px;
+		height: 600px;
 		border: 8px solid var(--sx-zinc-800);
 		border-radius: 2.5rem;
 		background: #ffffff;
 		box-shadow: 0 0 0 1px var(--sx-border-strong), var(--sx-shadow);
 		overflow: hidden;
+		transform-origin: 0 0;
 	}
-	.sx-play[data-result="dark"] .sx-play__phone {
+	.sx-play[data-room="medium"] .sx-play__device {
+		border-width: 14px;
+	}
+	.sx-play[data-room="large"] .sx-play__device {
+		border-width: 10px;
+		border-radius: 1.5rem;
+	}
+	.sx-play[data-result="dark"] .sx-play__device {
 		background: var(--sx-zinc-950);
 	}
-	.sx-play__phone iframe {
+	.sx-play__device iframe {
 		display: block;
 		width: 100%;
 		height: 100%;
 		border: 0;
 	}
+	.sx-play__handle {
+		position: absolute;
+		inset-block: 0;
+		left: 100%;
+		display: flex;
+		align-items: center;
+		justify-content: center;
+		width: 1.25rem;
+		cursor: ew-resize;
+		touch-action: none;
+	}
+	.sx-play__handle[data-handle="-1"] {
+		right: 100%;
+		left: auto;
+	}
+	.sx-play__handle::before {
+		content: "";
+		width: 0.3125rem;
+		height: min(3rem, 60%);
+		border-radius: var(--sx-radius-full);
+		background: var(--sx-muted-fg);
+	}
+	.sx-play__handle:hover::before,
+	.sx-play__handle:active::before {
+		background: var(--sx-primary);
+	}
 	@media (max-width: 59.99rem) {
-		.sx-play__phone {
+		.sx-play__space {
 			flex: none;
-			height: min(38rem, 80vh);
+			max-height: min(38rem, 80vh);
+		}
+		.sx-play__stage {
+			padding-inline: var(--sx-space-3);
+		}
+		.sx-play__handle {
+			left: calc(100% - 0.5rem);
+		}
+		.sx-play__handle[data-handle="-1"] {
+			right: calc(100% - 0.5rem);
 		}
 	}
 	.sx-play__native {
@@ -678,13 +894,35 @@ const groups = [
 	/* iOS zooms into a field with smaller text, and does not zoom out. */
 	@media (pointer: coarse) {
 		.sx-play select,
+		.sx-play__width input,
 		.sx-play .cm-scroller {
 			font-size: 1rem !important;
 		}
 	}
-	.sx-play__note {
-		margin: var(--sx-space-3) 0 0;
+	.sx-play__under {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		justify-content: center;
+		gap: 0 var(--sx-space-3);
+		margin-top: var(--sx-space-2);
 		color: var(--sx-muted-fg);
 		font-size: var(--sl-text-xs);
+	}
+	.sx-play__width {
+		display: flex;
+		align-items: center;
+		gap: var(--sx-space-1);
+	}
+	.sx-play__width input {
+		width: 4.5em;
+		height: 1.75rem;
+		padding-inline: var(--sx-space-1);
+		border: 1px solid var(--sx-border);
+		border-radius: var(--sx-radius-sm);
+		background: var(--sx-bg);
+		color: var(--sx-fg);
+		font: inherit;
+		font-variant-numeric: tabular-nums;
 	}
 </style>
