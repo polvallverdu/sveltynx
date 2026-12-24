@@ -43,12 +43,15 @@ final class ScreenHeader: LynxUI<UIView> {
 	/// under another one is in no window either, and keeps its bar for when the user comes back.
 	func apply() {
 		let found = enclosingScreen()
-		if let old = screen, old !== found {
+		// Where another page took this one's place, that page's header has the bar already.
+		if let old = screen, old !== found, old.controller.header === self {
+			old.controller.header = nil
 			old.controller.insetsChanged = nil
 			old.controller.setHeader(shown: false)
 		}
 		screen = found
 		guard let controller = found?.controller else { return }
+		controller.header = self
 		controller.insetsChanged = { [weak self] in self?.measure() }
 
 		let item = controller.navigationItem

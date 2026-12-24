@@ -22,7 +22,7 @@
 	let given = [];
 	let inUse = new Map();
 	let free = [];
-	/** Whether a row has an `await` in it. The engine wants a row at once, so it may not wait for one. */
+	/** Whether rows wait for an `await`. The engine wants a row at once, so it may not wait for one. */
 	let awaits = false;
 
 	// The header scrolls with the rows, so it is one of them.
@@ -53,6 +53,17 @@
 			}
 			fill(found, index);
 			flushSync();
+			if (!awaits && found.drawn !== found.key) {
+				// A boundary in the row waits, with the old item still in it, and whatever else changes in
+				// this row waits with it. Another one takes its place, and from now on rows are made again.
+				awaits = true;
+				const stuck = found;
+				found = new Row();
+				rows = [...rows.filter((other) => other !== stuck), found];
+				inUse.set(name, found);
+				fill(found, index);
+				flushSync();
+			}
 			return found.node;
 		},
 		release(item) {
@@ -129,6 +140,9 @@
 			full-span
 			{@attach (node) => {
 				current.node = node;
+			}}
+			{@attach () => {
+				current.drawn = current.key;
 			}}
 		>
 			{#key current.round}
