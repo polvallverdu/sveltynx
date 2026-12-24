@@ -32,12 +32,32 @@
 				padding: 12px 20px;
 				font: inherit;
 			}
+			nav {
+				display: flex;
+				flex-wrap: wrap;
+				justify-content: center;
+			}
+			a {
+				padding: 12px;
+				color: inherit;
+			}
+			button + p {
+				margin-top: 24px;
+			}
 		</style>
 	</head>
 	<body>
 		<h1>No connection</h1>
 		<p>This page needs one. It opens by itself when you are back online.</p>
 		<button type="button" onclick="location.reload()">Try again</button>
+		<p>These pages work without one:</p>
+		<nav>
+			<a href="/">Home</a> <!--? minimal -->
+			<a href="/notes">Notes</a> <!--? sqlite -->
+			<a href="/reminder">Reminder</a> <!--? notifications -->
+			<a href="/settings">Settings</a> <!--? tabs -->
+			<a href="/about">About</a> <!--? tabs -->
+		</nav>
 		<script>
 			addEventListener("online", () => location.reload());
 		</script>

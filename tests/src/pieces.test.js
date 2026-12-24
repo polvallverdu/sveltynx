@@ -208,6 +208,11 @@ test("installs, opens offline after one visit, and takes a new version", async (
 		await page.goto(url + personal);
 		await page.getByRole("heading", { name: "No connection" }).waitFor();
 	}
+	// An installed app opens at the home page, so what works has to be reachable from here.
+	const links = await page.locator("nav a").evaluateAll((all) => all.map((a) => a.pathname));
+	assert.deepEqual(links.sort(), ["/about", "/notes", "/reminder", "/settings"]);
+	await page.getByRole("link", { name: "Notes" }).click();
+	await page.getByText("Without a connection").waitFor();
 
 	// The connection is back, and the server has another version. The page of the first one is open.
 	await start("build-1");

@@ -24,7 +24,7 @@ Every new app can be installed, with that piece or without. The [icons and the m
 | Links between such pages | Work |
 | A link to a page with a `load` on the server | Shows your `+error.svelte`, and its *Try again* works when the connection is back |
 | What such a page keeps in the browser, as with [SQLite](/guides/sqlite/) | Works |
-| Opening a page with a `load` on the server, also the starter's home page | Shows `static/offline.html`, which opens the page by itself when the connection is back |
+| Opening a page with a `load` on the server, also the starter's home page | Shows `static/offline.html`, which links to the pages that work, and opens the page by itself when the connection is back |
 | Forms, `fetch` to your server, and a map's pictures | Fail. Say so in the page |
 
 So a page that needs nothing from the server gets this file:
@@ -140,7 +140,7 @@ Nothing reloads by itself while somebody writes in a form.
 
    `svelte-check` does not check it then. Put `&& tsc -p src/service-worker` at the end of the `check` script. One file, `src/service-worker.ts`, works as well, but its types do not.
 
-4. Make `static/offline.html`: a small page with its styles in it, which says that there is no connection.
+4. Make `static/offline.html`: a small page with its styles in it, which says that there is no connection and links to the pages that work without one. The installed app opens at the home page, so if that one needs the server, people arrive here.
 
 5. Load a new version with the next link. Call this in the outermost `+layout.svelte`:
 
