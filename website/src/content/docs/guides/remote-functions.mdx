@@ -165,6 +165,8 @@ The phone has no file field of its own. An `<input type="file">` draws nothing t
 
 `query.live` needs an answer that comes in parts, and the phone's `fetch` gives an answer when it is whole. Calling one throws an error that says so. Use a `query` and call its `refresh()`, or a `WebSocket`. On the website it works.
 
+While you develop, `sveltynx dev` finds the remote files in `src`. Those that an npm package brings answer the phone only after a browser opened a page that uses them. A built server has them all.
+
 ## What gets into the app
 
 Only the names of the functions, and their file's name as a short code. What the functions do, what the file imports and the secrets in it stay on your server. A test of Sveltynx looks for them in the app's files.

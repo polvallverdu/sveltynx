@@ -9,7 +9,7 @@ import { after, before, test } from "node:test";
 import { fileURLToPath } from "node:url";
 import { launch } from "./browser.js";
 
-const PORT = 5196;
+const PORT = 5193;
 const url = `http://localhost:${PORT}`;
 const example = fileURLToPath(new URL("../../examples/native", import.meta.url));
 let server;
@@ -113,4 +113,23 @@ test("the build reads from the code what SvelteKit finds out by running it", asy
 	const code = stripTypeScriptTypes(fs.readFileSync(file, "utf8"));
 	const sorted = (kinds) => [...kinds].sort(([a], [b]) => (a < b ? -1 : 1));
 	assert.deepEqual(sorted(readKinds(code)), sorted(await askSvelteKit(example, file)));
+});
+
+test("the development server answers a phone, though no browser opened a page", async () => {
+	const vite = path.join(example, "node_modules/vite/bin/vite.js");
+	const dev = spawn(process.execPath, [vite, "dev", "--port", "5192", "--strictPort"], {
+		cwd: example,
+		stdio: ["ignore", "pipe", "inherit"],
+	});
+	try {
+		await new Promise((resolve, reject) => {
+			dev.stdout.on("data", (text) => String(text).includes("5192") && resolve());
+			dev.once("exit", () => reject(new Error("The server did not start")));
+		});
+		const hash = await hashOf("src/routes/remote/shop.remote.ts");
+		const answer = await fetch(`http://localhost:5192/_app/remote/${hash}/getItems`);
+		assert.equal((await answer.json()).type, "result");
+	} finally {
+		dev.kill();
+	}
 });

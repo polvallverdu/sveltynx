@@ -48,6 +48,16 @@ async function webMaps(root: string): Promise<{ provider: string; googleMapsApiK
 	return { provider, ...(key && { googleMapsApiKey: key }) };
 }
 
+/** The app's files of remote functions, as addresses on Vite's server. */
+export function remoteFiles(root: string): string[] {
+	const source = path.join(root, "src");
+	if (!fs.existsSync(source)) return [];
+	return fs
+		.readdirSync(source, { recursive: true, encoding: "utf8" })
+		.map((file) => `/src/${file.split(path.sep).join("/")}`)
+		.filter((file) => /[/.]remote\.[^/.]+(?:\.[jt]s)?$/.test(file));
+}
+
 /** The part of Rollup's that is used here. */
 interface PluginContext {
 	environment: { name: string };
@@ -180,14 +190,42 @@ export function sveltynx() {
 			const options = kit?.api?.options;
 			if (options) options.preprocess = [preprocessor, options.preprocess ?? []].flat();
 		},
-		/** Serves the icons and the manifest while developing. */
+		/**
+		 * Serves the icons and the manifest while developing, and tells SvelteKit of the remote files
+		 * that a phone calls.
+		 */
 		configureServer(server: {
+			environments: { ssr: { transformRequest(url: string): Promise<unknown> } };
 			middlewares: {
 				use(
 					handle: (request: { url?: string }, response: ServerResponse, next: () => void) => void,
 				): void;
 			};
 		}) {
+			// SvelteKit's development server knows a remote file once it read it, which a page in a browser
+			// makes it do. A phone calls the functions without such a page.
+			const asked = new Set<string>();
+			const read = new Set<string>();
+			server.middlewares.use((request, _, next) => {
+				const hash = /\/remote\/(\w+)\//.exec(request.url ?? "")?.[1];
+				if (!hash || asked.has(hash)) return next();
+				asked.add(hash);
+				const fresh = remoteFiles(root).filter((file) => !read.has(file));
+				Promise.all(
+					fresh.map(async (file) => {
+						await server.environments.ssr.transformRequest(file);
+						read.add(file);
+					}),
+				).then(
+					() => next(),
+					(error: Error) => {
+						// SvelteKit says what is wrong with the file, once it runs it.
+						console.error(error.message);
+						asked.delete(hash);
+						next();
+					},
+				);
+			});
 			server.middlewares.use((request, response, next) => {
 				const name = request.url?.split("?")[0]?.slice(1);
 				if (!name?.startsWith("_sveltynx/")) return next();
