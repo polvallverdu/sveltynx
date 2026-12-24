@@ -6,4 +6,6 @@ export class Row {
 	/** Goes up when its elements are to be made again. */
 	round = $state(0);
 	node = null;
+	/** The key of what its elements show. Behind `key` while they wait for something. */
+	drawn = "";
 }

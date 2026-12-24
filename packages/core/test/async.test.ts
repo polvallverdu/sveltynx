@@ -177,6 +177,41 @@ test("a row of a list waits by itself, as the engine wants its element at once",
 	]);
 });
 
+test("a row with a boundary of its own does not show the item it had before", async () => {
+	await list();
+	const answers = { a: later<string>(), b: later<string>(), c: later<string>(), d: later<string>() };
+	const get = (id: keyof typeof answers) => answers[id].promise;
+	await render(
+		`<script>import List from './List.svelte'; let { get, items } = $props()</script>
+		<List {items}>{#snippet row(item)}<svelte:boundary><text>{item.id}: {await get(item.id)}</text>
+			{#snippet pending()}<text>{item.id}</text>{/snippet}</svelte:boundary>{/snippet}</List>`,
+		{ get, items: ["a", "b", "c", "d"].map((id) => ({ id })) },
+	);
+	const [engine] = lists as [FakeList];
+	const row = (text: string) => `<list-item><text>${text}</text></list-item>`;
+	const first = engine.draw(engine, engine.id, 0, 0);
+	const second = engine.draw(engine, engine.id, 1, 0);
+	expect(shown()).toEqual([row("a"), row("b")]);
+	answers.a.resolve("A");
+	answers.b.resolve("B");
+	await rest();
+	expect(shown()).toEqual([row("a: A"), row("b: B")]);
+	const keyOf = (id: number) =>
+		engine.children.find((child) => child.id === id)?.attributes["item-key"];
+	// The first one that waits gives its place to another. Later ones are made again in their element.
+	engine.free(engine, engine.id, first);
+	expect(keyOf(engine.draw(engine, engine.id, 2, 0))).toBe("c");
+	expect(shown().toSorted()).toEqual([row("b: B"), row("c")]);
+	engine.free(engine, engine.id, second);
+	expect(engine.draw(engine, engine.id, 3, 0)).toBe(second);
+	expect(keyOf(second)).toBe("d");
+	expect(shown().toSorted()).toEqual([row("c"), row("d")]);
+	answers.d.resolve("D");
+	answers.c.resolve("C");
+	await rest();
+	expect(shown().toSorted()).toEqual([row("c: C"), row("d: D")]);
+});
+
 test("a row that awaits nothing keeps its elements when it shows another item", async () => {
 	await list();
 	await render(
