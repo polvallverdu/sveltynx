@@ -11,6 +11,7 @@ final class Pointer: NSObject, UIPointerInteractionDelegate {
 			!view.interactions.contains(where: { $0 is UIPointerInteraction })
 		else { return }
 		view.addInteraction(UIPointerInteraction(delegate: shared))
+		view.addGestureRecognizer(UIHoverGestureRecognizer(target: shared, action: #selector(hover)))
 	}
 
 	func pointerInteraction(_ interaction: UIPointerInteraction, styleFor region: UIPointerRegion) -> UIPointerStyle? {
@@ -18,16 +19,10 @@ final class Pointer: NSObject, UIPointerInteractionDelegate {
 		return UIPointerStyle(effect: .automatic(UITargetedPreview(view: view)))
 	}
 
-	func pointerInteraction(
-		_ interaction: UIPointerInteraction, willEnter region: UIPointerRegion, animator: UIPointerInteractionAnimating
-	) { hover(interaction, true) }
-
-	func pointerInteraction(
-		_ interaction: UIPointerInteraction, willExit region: UIPointerRegion, animator: UIPointerInteractionAnimating
-	) { hover(interaction, false) }
-
-	private func hover(_ interaction: UIPointerInteraction, _ isOver: Bool) {
-		guard let ui = (interaction.view as? SemanticView)?.semantics.ui else { return }
+	/// Also for an Apple Pencil held over the screen, which moves no pointer.
+	@objc private func hover(_ gesture: UIHoverGestureRecognizer) {
+		guard let ui = (gesture.view as? SemanticView)?.semantics.ui else { return }
+		let isOver = gesture.state == .began || gesture.state == .changed
 		let before = ui.pseudoStatus()
 		let now = isOver ? before | LynxTouchPseudoStateHover : before & ~LynxTouchPseudoStateHover
 		guard now != before else { return }
