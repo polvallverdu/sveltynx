@@ -262,7 +262,7 @@ final class ScreenStack: LynxUI<StackView>, UINavigationControllerDelegate, UIGe
 
 	private func header(in ui: LynxUI<UIView>) -> ScreenHeader? {
 		// A stack inside, as in tabs, has headers of its own.
-		if ui is ScreenStack { return nil }
+		if ui.isKind(of: ScreenStack.self) { return nil }
 		return ui as? ScreenHeader ?? ui.children.lazy.compactMap { ($0 as? LynxUI<UIView>).flatMap(self.header) }.first
 	}
 
