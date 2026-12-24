@@ -26,6 +26,18 @@ Write a screen and see it run. This is the **website build** of your code, in yo
 - Every Tailwind class of an app. The playground runs Tailwind on your code.
 - With one page, links and `goto` only say where they lead.
 
+## Phone, tablet and desktop
+
+**Phone**, **Tablet** and **Desktop** over the result change how wide it is: 390, 820 and 1280 pixels. **Landscape** turns the tablet, which makes it 1180 wide. For any other width from 320 to 1920, drag the edge of the result or write the number in **Width**.
+
+The result really has that width. Rules in `@media` and Tailwind's `md:` and `lg:` answer as in a browser window of that size. Where there is less space on the page, the result is drawn smaller, and the line under it says how much.
+
+Changing the size does not start your code again: what you typed and opened in it stays. The size is in the address, so a reload and a shared link keep it.
+
+These are the **website build** at that width, and nothing more. **Tablet** is not an iPad or an Android tablet, and **Desktop** is not a Chromebook or a desktop app. None of them shows what the native app does on such a screen. In the native apps `@media`, `md:` and `lg:` do [nothing today](/reference/what-is-missing/).
+
+The example **A layout for wide screens** has one column on a phone, and a list beside its details when there is room. It asks the page for its width with `onlayoutchange` in place of `md:`.
+
 ## What is only on a phone
 
 The box **On a phone** under the result reads your code. It says what a phone does in its own way, and what works here and not there, such as a `<div>`, text outside of a `<Text>`, or `onclick`. It finds the usual mistakes, not all of them.
@@ -45,7 +57,7 @@ The others need an app. The playground says so when you import one. See [Native 
 
 ## Sharing
 
-**Share** copies the address of this page. Your code is in the address, after the `#`. A browser does not send that part to a server. A link holds up to 200 kB of code. A link you shared keeps the code it had, also when you go on editing.
+**Share** copies the address of this page. Your code is in the address, after the `#`, with the size of the result. A browser does not send that part to a server. A link holds up to 200 kB of code. A link you shared keeps the code it had, also when you go on editing.
 
 Code from a link runs in a closed frame. It cannot read this page, its address or anything the site keeps. It can still show what it likes and use the network, so do not type a password into the code of a person you do not know.
 

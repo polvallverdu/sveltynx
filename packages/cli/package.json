@@ -22,6 +22,7 @@
     "docs",
     "themes"
   ],
+  "types": "./dist/config.d.ts",
   "exports": {
     ".": {
       "types": "./dist/config.d.ts",

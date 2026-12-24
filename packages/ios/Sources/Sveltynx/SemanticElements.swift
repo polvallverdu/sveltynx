@@ -29,6 +29,22 @@ final class TextElement: LynxUIText, HasSemantics {
 		view.ui = self
 		return view
 	}
+
+	/// Lynx removes the picture of the text here, and draws the new one when the frame is committed. A
+	/// native control may tell of a change during that commit, after it has drawn the layers, as a slider
+	/// does on iOS 26. The text would be blank for that frame, so it keeps the old picture until then.
+	override func updateFrame(
+		_ frame: CGRect, withPadding padding: UIEdgeInsets, border: UIEdgeInsets, margin: UIEdgeInsets,
+		withLayoutAnimation animated: Bool
+	) {
+		let layer = view().layer.sublayers?.first { $0 is LynxTextOverflowLayer }
+		let picture = layer?.contents
+		super.updateFrame(frame, withPadding: padding, border: border, margin: margin, withLayoutAnimation: animated)
+		if let layer, let picture, layer.contents == nil {
+			layer.contents = picture
+			layer.setNeedsDisplay()
+		}
+	}
 }
 
 /// Lynx looks for attributes in the classes above too, so this is there once for both.

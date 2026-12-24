@@ -17,7 +17,10 @@
 		private var styleUrl: String?
 		private var state = MapState()
 		private var drawn = MapState()
-		private var icons: [String: UIImage] = [:]
+		private lazy var icons = MarkerIcons { [weak self] _ in
+			self?.drawn.markers = []
+			self?.draw()
+		}
 		private var isLoaded = false
 		private var isQuiet = false
 
@@ -85,6 +88,8 @@
 
 		func mapView(_ mapView: MLNMapView, didFinishLoading style: MLNStyle) {
 			self.style = style
+			// A marker that moves would fade in again at each step.
+			style.performsPlacementTransitions = false
 			addLayers(style)
 			draw()
 		}
@@ -172,20 +177,21 @@
 					symbol.textColor = NSExpression(forConstantValue: state.dark ? UIColor.white : UIColor(white: 0.07, alpha: 1))
 					symbol.textHaloColor = NSExpression(forConstantValue: state.dark ? UIColor.black : UIColor.white)
 				}
-				source.shape = MLNShapeCollectionFeature(shapes: state.markers.map { markerFeature(style, $0) })
+				source.shape = MLNShapeCollectionFeature(shapes: state.markers.compactMap { markerFeature(style, $0) })
 			}
 			drawn = state
 		}
 
-		/// A pin of its tint, or the marker's own picture once it has loaded.
-		private func markerFeature(_ style: MLNStyle, _ marker: MarkerData) -> MLNPointFeature {
+		/// A pin of its tint, or the marker's own picture. Nothing while that loads.
+		private func markerFeature(_ style: MLNStyle, _ marker: MarkerData) -> MLNPointFeature? {
 			let name: String
 			let image: UIImage
-			if let address = marker.icon, let icon = icons[address] {
-				name = "sveltynx-icon-\(address.hashValue)"
+			switch icons.icon(of: marker) {
+			case .loading: return nil
+			case .picture(let icon):
+				name = "sveltynx-icon-\(marker.icon.hashValue)"
 				image = icon
-			} else {
-				if let address = marker.icon { loadIcon(address) }
+			case .pin:
 				let tint = marker.tint ?? UIColor(red: 239 / 255, green: 68 / 255, blue: 68 / 255, alpha: 1)
 				name = "sveltynx-pin-\(tint.css)-\(marker.text ?? "")"
 				image = style.image(forName: name) ?? pin(tint, marker.text)
@@ -227,21 +233,6 @@
 					context.cgContext.fillEllipse(
 						in: CGRect(x: radius * 0.65, y: radius * 0.65, width: radius * 0.7, height: radius * 0.7))
 				}
-			}
-		}
-
-		private var loading: Set<String> = []
-
-		private func loadIcon(_ address: String) {
-			guard !loading.contains(address), let url = URL(string: currentAddress(address)) else { return }
-			loading.insert(address)
-			Task {
-				let data = url.isFileURL ? try? Data(contentsOf: url) : try? await URLSession.shared.data(from: url).0
-				guard let data, let image = UIImage(data: data) else { return }
-				let size = CGSize(width: 32, height: 32 * image.size.height / max(image.size.width, 1))
-				icons[address] = UIGraphicsImageRenderer(size: size).image { _ in image.draw(in: CGRect(origin: .zero, size: size)) }
-				drawn.markers = []
-				draw()
 			}
 		}
 

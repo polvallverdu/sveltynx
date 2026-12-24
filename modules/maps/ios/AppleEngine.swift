@@ -29,7 +29,10 @@ private final class Round: MKCircle { var data: ShapeData? }
 	private var overlays: [String: (Any, MKOverlay)] = [:]
 	private var isLoaded = false
 	private var pendingCamera: CameraData?
-	private var icons: [String: UIImage] = [:]
+	private lazy var icons = MarkerIcons { [weak self] address in
+		guard let self else { return }
+		for pin in self.pins.values where pin.data.icon == address { self.show(pin) }
+	}
 
 	var view: UIView { map }
 
@@ -98,31 +101,15 @@ private final class Round: MKCircle { var data: ShapeData? }
 			}
 			let pin = Pin(data)
 			pins[key] = pin
-			map.addAnnotation(pin)
-			if data.showCallout { map.selectAnnotation(pin, animated: false) }
-			if let icon = data.icon, icons[icon] == nil { loadIcon(icon) }
+			show(pin)
 		}
 	}
 
-	private func loadIcon(_ address: String) {
-		guard let url = URL(string: currentAddress(address)) else { return }
-		Task {
-			let data: Data?
-			if url.isFileURL {
-				data = try? Data(contentsOf: url)
-			} else {
-				data = try? await URLSession.shared.data(from: url).0
-			}
-			guard let data, let image = UIImage(data: data) else { return }
-			let width: CGFloat = 32
-			let size = CGSize(width: width, height: width * image.size.height / max(image.size.width, 1))
-			icons[address] = UIGraphicsImageRenderer(size: size).image { _ in image.draw(in: CGRect(origin: .zero, size: size)) }
-			// Shown again, now with the picture.
-			for pin in pins.values where pin.data.icon == address {
-				map.removeAnnotation(pin)
-				map.addAnnotation(pin)
-			}
-		}
+	/// A marker whose picture is still loading is shown when that has loaded.
+	private func show(_ pin: Pin) {
+		if case .loading = icons.icon(of: pin.data) { return }
+		map.addAnnotation(pin)
+		if pin.data.showCallout { map.selectAnnotation(pin, animated: false) }
 	}
 
 	private func placeOverlays(_ next: MapState) {
@@ -253,7 +240,7 @@ private final class Round: MKCircle { var data: ShapeData? }
 
 	func mapView(_ mapView: MKMapView, viewFor annotation: MKAnnotation) -> MKAnnotationView? {
 		guard let pin = annotation as? Pin else { return nil }
-		if let icon = pin.data.icon, let image = icons[icon] {
+		if case .picture(let image) = icons.icon(of: pin.data) {
 			let view = MKAnnotationView(annotation: pin, reuseIdentifier: nil)
 			view.image = image
 			view.centerOffset = CGPoint(

@@ -5,9 +5,10 @@ import UIKit
 final class Slider: LynxUI<SliderView> {
 	override func createView() -> SliderView? {
 		let slider = SliderView()
+		// iOS 26 tells of a move while it commits a frame, when the layers are already drawn. What the app
+		// changes then would show in parts, so it hears of it right after, in time for the next frame.
 		slider.onStep = { [weak self] event, step in
-			guard let self else { return }
-			context?.eventEmitter?.send(LynxDetailEvent(name: event, targetSign: sign, detail: ["step": step]))
+			DispatchQueue.main.async { self?.send(event, ["step": step]) }
 		}
 		return slider
 	}
