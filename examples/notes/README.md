@@ -146,6 +146,8 @@ website and in the app.
 
 Cloudflare's free plan gives a request 10 ms of work. Reading and saving a note take less. Turning a password into what
 is kept of it takes about 50 ms, on purpose, so the helper does that in a Durable Object, which may take 30 seconds.
+Measured on sveltynx-notes.polv.dev, saving took about 6 ms, a page 4 to 12 ms, signing in 12 ms, and making an account
+22 ms. When a Worker had just started it was up to 50 ms. Nothing was refused, but with many visitors, take the paid plan.
 Photos are made smaller by Cloudflare Images, twice for each: the free plan has 5,000 of these in a month.
 
 ## Licences

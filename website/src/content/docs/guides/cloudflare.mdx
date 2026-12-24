@@ -159,7 +159,7 @@ server: "https://app.example.com",
 
 These are of December 2026. [Cloudflare's page](https://developers.cloudflare.com/workers/platform/limits/) has the current ones.
 
-- **CPU time.** Waiting for D1 or R2 does not count. Drawing a page does. At Cloudflare the first page of Trails mostly took 3 to 8 ms, and 10 to 50 ms when a Worker had just started. None of these requests was refused, but Cloudflare can stop a Worker that is over the limit often. Hashing a password is the usual problem: Node's `scrypt` with its usual settings took 28 ms there. Do not make the hash weaker. Use the paid plan, let another service sign people in, or do that part in a Durable Object, which may take 30 seconds.
+- **CPU time.** Waiting for D1 or R2 does not count. Drawing a page does. At Cloudflare the first page of Trails mostly took 3 to 8 ms, and 10 to 50 ms when a Worker had just started. None of these requests was refused, but Cloudflare can stop a Worker that is over the limit often. Hashing a password is the usual problem: Node's `scrypt` with its usual settings took 28 ms on our computer. Do not make the hash weaker. Use the paid plan, let another service sign people in, or do that part in a Durable Object, which may take 30 seconds.
 - **Memory.** `request.formData()` has the whole form in memory. Refuse a large `content-length` before you call it, and make photos smaller on the phone, with `maxSize` of [`takePictureAsync`](/guides/camera/). To send a file, return the `body` that R2 gives in a `Response`, and it is never in memory as a whole.
 - **Files.** There is no file system. `fs` does not work.
 - **Requests share a Worker, and also do not.** A variable of a module may be there for the next request, or not. Do not keep anything in one that matters.

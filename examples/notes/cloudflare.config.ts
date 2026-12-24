@@ -1,7 +1,7 @@
 import { bindings, defineConfig } from "cf/config";
 
-/** The id that `cf d1 create` prints goes here. */
-export const DATABASE_ID = "00000000-0000-4000-8000-000000000000";
+/** Of our own database. The id that `cf d1 create` prints for yours goes here. */
+export const DATABASE_ID = "8c47391b-709e-47cf-a01d-21449495b0a7";
 
 /** Set it to `true` for a login with GitHub, once both of its secrets are there: see the README. */
 const HAS_GITHUB = false;

@@ -125,7 +125,10 @@ test("a guest writes, ticks, labels, searches, deletes and takes it back", async
 	await page.getByText("Change labels…").click();
 	await page.waitForURL(`${url}/labels`);
 	await page.getByRole("textbox", { name: "A new label" }).fill("Urgent");
+	// It is in the list at once, so wait for the server before leaving the page.
+	const added = page.waitForResponse(/addLabel/);
 	await page.getByRole("button", { name: "Add", exact: true }).click();
+	await added;
 	await page.getByRole("button", { name: "Change Urgent" }).waitFor();
 	await page.goto(address, { waitUntil: "networkidle" });
 	await labels.click();
