@@ -1,5 +1,6 @@
 import { createSubscriber } from "svelte/reactivity";
-import type { Change, Note, Place, Row, Saved } from "./note.ts";
+import type { Note, Place, Row, Saved } from "./note.ts";
+import type { Change } from "./note-schema.ts";
 import { glance } from "./text.ts";
 
 /** What the person can change. */

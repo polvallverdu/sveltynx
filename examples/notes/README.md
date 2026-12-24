@@ -32,7 +32,8 @@ bun run test
 ```
 
 The first time, `dev` makes a `.env` with a secret for your computer. It also brings the database up to date, each
-time. The notes are in `.cloudflare/state`.
+time. The notes are in `.cloudflare/state`. Cloudflare's tool warns that `BETTER_AUTH_SECRET` is missing: `dev` takes it from
+`.env` in another way, so that does no harm.
 
 `dev` runs the server in Node. `bun run build` and then `bun run preview` run it in Cloudflare's own runtime, still on
 your computer. A line says then that the helper does not answer: that is a second Worker, which `bun run helper` starts

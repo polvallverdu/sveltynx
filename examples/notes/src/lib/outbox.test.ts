@@ -1,6 +1,7 @@
 import { expect, test } from "bun:test";
 import { database } from "../../test/d1.ts";
-import type { Change, Saved } from "./note.ts";
+import type { Saved } from "./note.ts";
+import type { Change } from "./note-schema.ts";
 import { blank, type Content, Outbox } from "./outbox.ts";
 import { list, read } from "./server/notes.ts";
 import { type Owner, save } from "./server/save.ts";

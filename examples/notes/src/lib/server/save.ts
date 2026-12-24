@@ -1,6 +1,7 @@
 import { and, count, eq, inArray, notInArray, sql } from "drizzle-orm";
 import type { BatchItem } from "drizzle-orm/batch";
-import type { Change, Place, Saved } from "../note.ts";
+import type { Place, Saved } from "../note.ts";
+import type { Change } from "../note-schema.ts";
 import { glance, picturesIn } from "../text.ts";
 import type { Database } from "./db.ts";
 import { limitsOf } from "./limits.ts";

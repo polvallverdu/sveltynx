@@ -1,6 +1,4 @@
-import * as v from "valibot";
-
-/** What the server and the app agree on. Installed apps send these too, so only add to them. */
+/** What a note is, for the server and the app. */
 
 export const PLACES = ["notes", "archive", "bin"] as const;
 export type Place = (typeof PLACES)[number];
@@ -36,30 +34,6 @@ export interface Row extends Omit<Note, "body"> {
 	checks: number;
 }
 
-export const Id = v.pipe(v.string(), v.uuid());
-
-/** What a device sends after somebody wrote. See `server/save.ts` for what happens to it. */
-export const Change = v.object({
-	id: Id,
-	/** The version that this was written on, or 0 for a new note. */
-	base: v.pipe(v.number(), v.integer(), v.minValue(0)),
-	/** A new one for each text that is sent. */
-	edit: Id,
-	/** The edits before it that got no answer. The server may have them all the same. */
-	sent: v.pipe(v.array(Id), v.maxLength(80)),
-	at: v.pipe(v.number(), v.integer(), v.minValue(0)),
-	text: v.optional(
-		v.object({
-			title: v.pipe(v.string(), v.maxLength(LONGEST_TITLE)),
-			body: v.pipe(v.string(), v.maxLength(LONGEST_TEXT)),
-		}),
-	),
-	pinned: v.optional(v.boolean()),
-	place: v.optional(v.picklist(PLACES)),
-	labels: v.optional(v.pipe(v.array(Id), v.maxLength(MOST_LABELS))),
-});
-export type Change = v.InferOutput<typeof Change>;
-
 /** The answer: which note has the text now, as it may be another one. */
 export interface Saved {
 	id: string;
@@ -69,13 +43,6 @@ export interface Saved {
 
 /** Highlighters, by their place in the theme: `--marker-0` and so on. */
 export const COLORS = ["Yellow", "Pink", "Green", "Blue", "Orange", "Violet"] as const;
-export const LabelName = v.pipe(
-	v.string(),
-	v.trim(),
-	v.nonEmpty("Give it a name"),
-	v.maxLength(30),
-);
-export const Color = v.pipe(v.number(), v.integer(), v.minValue(0), v.maxValue(COLORS.length - 1));
 
 export interface Label {
 	id: string;

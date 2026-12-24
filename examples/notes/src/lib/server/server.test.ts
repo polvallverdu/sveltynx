@@ -1,7 +1,7 @@
 import { expect, test } from "bun:test";
 import { eq } from "drizzle-orm";
 import { bucket, database } from "../../../test/d1.ts";
-import type { Change } from "../note.ts";
+import type { Change } from "../note-schema.ts";
 import { clean } from "./clean.ts";
 import { handOver } from "./hand-over.ts";
 import { count, DAY } from "./limits.ts";

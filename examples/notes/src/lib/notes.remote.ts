@@ -3,16 +3,8 @@ import { error, invalid, redirect } from "@sveltejs/kit";
 import { and, eq } from "drizzle-orm";
 import * as v from "valibot";
 import { command, form, query } from "$app/server";
-import {
-	Change,
-	Color,
-	Id,
-	LabelName,
-	LONGEST_TEXT,
-	LONGEST_TITLE,
-	MOST_LABELS,
-	PLACES,
-} from "./note.ts";
+import { LONGEST_TEXT, LONGEST_TITLE, MOST_LABELS, PLACES } from "./note.ts";
+import { Change, Color, Id, LabelName } from "./note-schema.ts";
 import * as notes from "./server/notes.ts";
 import { keep } from "./server/pictures.ts";
 import { Refused, save } from "./server/save.ts";

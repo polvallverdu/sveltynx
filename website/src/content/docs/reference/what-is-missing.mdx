@@ -32,6 +32,7 @@ This page was checked against the code on `main` on 23 December 2026.
 
 ## Known problems
 
+- The phone's engine does not know `\p{…}` in a regular expression. A file with one stops the build. Valibot has one, for emoji: a release leaves it out when nothing uses it, and `sveltynx dev` does not. Import Valibot only in files of the server, such as a `*.remote.ts`, and only its types in the app.
 - Lynx's own `<svg>` has no build for x86_64 emulators, so it draws nothing there. `Icon` works everywhere.
 - A font size in `vw` that a rule in `@media` replaces, such as `text-[8vw] sm:text-4xl`, leaves the space of the old size around the text when the window crosses that width, until the text changes or the page opens again.
 - Lynx's Tailwind preset is for Tailwind 3. Tailwind 4 is untested.
