@@ -218,8 +218,8 @@ const views = [
 	// The frame has no origin that could be named, so messages to it go to any. It is this window's own.
 	const send = (data: unknown) => frame.contentWindow?.postMessage(data, "*");
 
-	function restart() {
-		const wasStuck = isStuck;
+	/** `rest` is how long the page is without a frame first, in milliseconds. */
+	function restart(rest = isStuck ? 500 : 0) {
 		isReady = false;
 		isSpoiled = false;
 		isStuck = false;
@@ -232,7 +232,16 @@ const views = [
 		// Code with a loop that does not end keeps its process busy, and the new frame would share it.
 		// The browser stops a process without frames, for which it needs a moment.
 		clearTimeout(starting);
-		starting = window.setTimeout(() => device.append(next), wasStuck ? 500 : 0);
+		starting = window.setTimeout(() => {
+			device.append(next);
+			// On a busy computer the browser needs longer. Then the new frame is in the old process, and
+			// never answers.
+			if (rest) {
+				starting = window.setTimeout(() => {
+					if (!isReady) restart(Math.min(rest * 2, 8000));
+				}, 5000);
+			}
+		}, rest);
 		clearTimeout(patience);
 		patience = window.setTimeout(() => {
 			say("busy", "Still loading. The connection may be slow. Your code is safe here.");
