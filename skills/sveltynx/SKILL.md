@@ -33,6 +33,8 @@ that folder, use https://sveltynx.polv.dev/llms.txt.
 | `react-native`, `expo-camera` | `@sveltynx/camera` and so on, with Expo's function names. Expo's hooks are classes. After `bun add` of one with native code, run `bun run android` or `bun run ios` again |
 | `$lib/x`, `$app/environment`, `$env/...` | `#lib/x.ts` with the file's extension, `$app/env`, and `src/env.ts` with `$app/env/private` |
 | `class="hidden"`, `sm:` and `md:`, `bg-primary/50`, `oklch()` | `{#if}`, flex, a color of its own in `src/theme.json`, `#rrggbb`. Then run `bunx sveltynx theme` |
+| `query.live`, or a `fetch` that reads an answer in parts | `query` with `refresh()`, or a `WebSocket`. `query`, `query.batch`, `command`, `form` and `prerender` of `*.remote.ts` work. Read `guides/remote-functions.md` |
+| Compiler options for the phone in a file of their own | `sveltekit({ compilerOptions, experimental })` in `vite.config.js`. The phone's build reads it |
 | A long loop, or sorting thousands of items, on the phone | Do it on the server, in SQLite, or in steps with `setTimeout`. Svelte runs on the UI thread, so long JavaScript stops scrolling. Read `guides/heavy-work.md` |
 | `Page.android.svelte`, two versions of a page | One `+page.svelte`, and `device.platform` where they differ |
 

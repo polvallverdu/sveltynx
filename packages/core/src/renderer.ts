@@ -92,6 +92,10 @@ export function flush(): void {
 	desktopOverlays?.afterLayout();
 }
 
+/** An input that only holds a value for its form. */
+const isHidden = (node: LynxNode) =>
+	node.data === "input" && ["hidden", "file"].includes(String(node.attributes?.get("type")));
+
 const isField = (node: LynxNode) => node.data === "input" || node.data === "textarea";
 
 export function setValue(field: LynxNode, value: string): void {
@@ -230,13 +234,14 @@ function setAttribute(element: LynxNode, name: string, value: unknown): void {
 		__SetAttribute(native, name, imageBase + value);
 	} else if (name === "value" && isField(element))
 		setValue(element, value == null ? "" : String(value));
-	else if (name === "type" && element.data === "input" && value === "hidden") {
+	else if (name === "files" && isField(element)) {
+		// Only the form asks for them.
+	} else if (name === "type" && isHidden(element)) {
 		__SetInlineStyles(native, "display: none");
 		__SetAttribute(native, "accessibility-elements-hidden", true);
 	} else if ((name === "type" || name === "inputmode") && element.data === "input") {
-		if (element.attributes.get("type") !== "hidden")
-			__SetAttribute(native, "type", keyboardOf(element));
-	} else if (name === "disabled" && element.attributes.get("type") === "hidden") {
+		if (!isHidden(element)) __SetAttribute(native, "type", keyboardOf(element));
+	} else if (name === "disabled" && isHidden(element)) {
 		// Only the form asks for it. A screen reader would say that a field went off.
 	} else if (name === "class") __SetClasses(native, value == null ? "" : String(value));
 	else if (name === "style") __SetInlineStyles(native, stylesOf(element));
@@ -396,7 +401,7 @@ function createElement(name: string): LynxNode {
 		updateListener(node, "input");
 	}
 	if (name in ROLES) setAttribute(node, "role", null);
-	for (const source of ["tap", "confirm"])
+	for (const source of ["tap", "confirm", "blur"])
 		if (hasDefault(node, source)) updateListener(node, source);
 	return node;
 }

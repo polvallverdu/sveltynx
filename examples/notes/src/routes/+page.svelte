@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { Button, getDrawer, Header, List, Text, View } from '@sveltynx/kit/components';
 	import { device } from 'sveltynx/device';
-	import { readNotes } from '#lib/api.ts';
+	import { findNotes } from '#lib/notes.remote.ts';
 	import { menu, plus } from '#lib/icons.ts';
 	import NoteRow from '#lib/NoteRow.svelte';
 	import type { PageProps } from './$types';
@@ -18,8 +18,7 @@
 		loading = true;
 		const before = notes;
 		try {
-			const response = await fetch(`/api/notes?after=${notes.length}`);
-			const next = await readNotes(response);
+			const next = await findNotes({ after: notes.length });
 			if (notes === before) notes = [...notes, ...next];
 		} catch {
 			// Without a connection the list ends here. Scrolling again tries again.

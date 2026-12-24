@@ -1,11 +1,11 @@
 <script lang="ts">
 	import { Header, List, Text, View } from '@sveltynx/kit/components';
-	import { readNotes } from '#lib/api.ts';
+	import { findNotes } from '#lib/notes.remote.ts';
 	import Input from '#lib/components/ui/Input.svelte';
 	import NoteRow from '#lib/NoteRow.svelte';
 
 	let query = $state('');
-	let found = $state.raw<Awaited<ReturnType<typeof readNotes>> | null>(null);
+	let found = $state.raw<Awaited<ReturnType<typeof findNotes>> | null>(null);
 	let problem = $state('');
 
 	$effect(() => {
@@ -15,22 +15,16 @@
 			found = null;
 			return;
 		}
-		const stop = new AbortController();
+		const isCurrent = () => query.trim() === asked;
 		const timer = setTimeout(async () => {
 			try {
-				const response = await fetch(`/api/notes?q=${encodeURIComponent(asked)}`, {
-					signal: stop.signal
-				});
-				const notes = await readNotes(response);
-				if (!stop.signal.aborted) found = notes;
+				const notes = await findNotes({ text: asked });
+				if (isCurrent()) found = notes;
 			} catch {
-				if (!stop.signal.aborted) problem = 'The search needs a connection';
+				if (isCurrent()) problem = 'The search needs a connection';
 			}
 		}, 250);
-		return () => {
-			clearTimeout(timer);
-			stop.abort();
-		};
+		return () => clearTimeout(timer);
 	});
 </script>
 

@@ -23,6 +23,8 @@ export const sidebar = [
 			"guides/forms",
 			"guides/dialogs",
 			"guides/data-and-your-server",
+			"guides/remote-functions",
+			"guides/await",
 			"guides/keeping-data",
 			"guides/pictures-and-icons",
 			"guides/home-screen",

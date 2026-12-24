@@ -31,9 +31,14 @@ declare const lynx: {
 declare function __FlushElementTree(): void;
 declare const console: { warn(...values: unknown[]): void; info(...values: unknown[]): void };
 
-/** Only a component or a style is replaced. Other modules may have done things that stay. */
+/**
+ * Only a component, a style or a file of remote functions is replaced, which has only their names on
+ * the phone. Other modules may have done things that stay.
+ */
 export const isReplaceable = (id: string | number): boolean =>
-	/\.svelte$|\.css$|\.css!=!|[\\/]css-extract-webpack-plugin[\\/]/.test(String(id));
+	/\.svelte$|[\\/.]remote\.[jt]s$|\.css$|\.css!=!|[\\/]css-extract-webpack-plugin[\\/]/.test(
+		String(id),
+	);
 
 /** The dev server as the phone reaches it, which may not be the address the build knows. */
 let server = "";

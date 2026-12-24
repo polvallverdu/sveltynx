@@ -1,6 +1,7 @@
 import { expect, test } from "bun:test";
 import { originalPositionFor, type SourceMapInput, TraceMap } from "@jridgewell/trace-mapping";
 import { compile } from "svelte/compiler";
+import { elementProps } from "../src/element-props.js";
 import { toWeb } from "../src/to-web.js";
 import { webProps } from "../src/web-props.js";
 
@@ -134,4 +135,11 @@ test("keeps the place in the file that was written", () => {
 	const map = new TraceMap(web?.map as unknown as SourceMapInput);
 	const found = originalPositionFor(map, at("go}", web?.code ?? ""));
 	expect(found).toMatchObject(at("go}", source));
+});
+
+test("keeps what {@attach} and a remote form put in a spread", () => {
+	const key = Symbol("@attach");
+	const attach = () => {};
+	expect(webProps({ [key]: attach, class: "a" } as never)).toEqual({ [key]: attach, class: "a" });
+	expect(elementProps("view", { [key]: attach } as never)).toEqual({ [key]: attach });
 });

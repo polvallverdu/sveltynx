@@ -21,6 +21,20 @@ export function setRouter(next: Router): void {
 	router = next;
 }
 
+/** What happens in the fields of a form, for SvelteKit's remote forms, which show it. */
+type Watcher = (type: "input" | "focusout", field: LynxNode) => void;
+const watchers = new WeakMap<LynxNode, Watcher>();
+let isWatching = false;
+
+/** Makes fields tell when they lose the focus. An app without remote forms does not need to know. */
+export function watchFields(): void {
+	isWatching = true;
+}
+export function watchForm(form: LynxNode, watcher: Watcher | undefined): void {
+	if (watcher) watchers.set(form, watcher);
+	else watchers.delete(form);
+}
+
 const attribute = (node: LynxNode, name: string) => node.attributes?.get(name);
 
 /** As on the web, a disabled button hears no taps. */
@@ -33,7 +47,8 @@ export function isDisabled(node: LynxNode): boolean {
 export function hasDefault(node: LynxNode, source: string): boolean {
 	if (source === "tap") return node.data === "a" || node.data === "button";
 	if (source === "confirm") return node.data === "input";
-	return source === "input" && (node.data === "input" || node.data === "textarea");
+	if (source !== "input" && !(source === "blur" && isWatching)) return false;
+	return node.data === "input" || node.data === "textarea";
 }
 
 export function runDefault(node: LynxNode, source: string): void {
@@ -41,8 +56,11 @@ export function runDefault(node: LynxNode, source: string): void {
 		if (attribute(node, "href") != null) router?.follow(node);
 		return;
 	}
-	if (source === "input") return;
 	const form = node.closest("form");
+	if (source === "input" || source === "blur") {
+		if (form) watchers.get(form)?.(source === "input" ? source : "focusout", node);
+		return;
+	}
 	if (form && (source === "confirm" || (attribute(node, "type") ?? "submit") === "submit")) {
 		submit(form, source === "tap" ? node : null);
 	}
@@ -63,15 +81,21 @@ export function submit(form: LynxNode, submitter: LynxNode | null = null): void 
 	if (!event.defaultPrevented) router?.submit(form, submitter);
 }
 
-/** A form's fields as a browser would send them. */
+/**
+ * A form's fields as a browser would send them. An `<input type="file">` has the files that the app
+ * gave its `files`, as the phone has no such field of its own.
+ */
 export function* fields(
 	form: LynxNode,
 	submitter: LynxNode | null = null,
-): Generator<[string, string]> {
+): Generator<[string, unknown]> {
 	for (let node = form.first; node; node = node.next) {
 		const name = attribute(node, "name");
 		if (typeof name === "string" && !isDisabled(node)) {
-			if (node.data === "input" || node.data === "textarea") yield [name, node.value];
+			if (attribute(node, "type") === "file") {
+				const files = attribute(node, "files") as ArrayLike<unknown> | null | undefined;
+				for (const file of Array.from(files ?? [])) yield [name, file];
+			} else if (node.data === "input" || node.data === "textarea") yield [name, node.value];
 			else if (node === submitter) yield [name, String(attribute(node, "value") ?? "")];
 		}
 		yield* fields(node, submitter);
@@ -83,7 +107,8 @@ export function reset(form: LynxNode, setValue: (node: LynxNode, value: string) 
 	for (let node = form.first; node; node = node.next) {
 		if (
 			(node.data === "input" || node.data === "textarea") &&
-			attribute(node, "type") !== "hidden"
+			attribute(node, "type") !== "hidden" &&
+			attribute(node, "type") !== "file"
 		) {
 			const value = node.initial ?? "";
 			setValue(node, value);

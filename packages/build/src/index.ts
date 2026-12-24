@@ -11,10 +11,12 @@ import {
 	WebEncodePlugin,
 } from "@lynx-js/template-webpack-plugin";
 import { GLOBALS } from "sveltynx/globals";
+import { type AppOptions, chooseOptions, readAppOptions } from "./app-options.js";
 import { DevServer } from "./dev-server.js";
 import { writePublicEnv } from "./env.js";
 import { INSTALL } from "./locale-loader.js";
 import { MainThreadPlugin } from "./main-thread-plugin.js";
+import { addRemoteFunctions } from "./remote.js";
 import { writeEntry } from "./routes.js";
 
 const MAIN_THREAD = "sveltynx:main-thread";
@@ -87,8 +89,15 @@ export function sveltynx({ routes, tasks, devManifest }: Options = {}): RsbuildP
 				const old = fs.existsSync(entry) ? fs.readFileSync(entry, "utf8") : "";
 				if (old !== fresh.code) fs.writeFileSync(entry, fresh.code);
 			};
+			let app: AppOptions = chooseOptions();
 			if (routes) {
 				writeRoutes();
+				app = await readAppOptions(root, api.context.action === "dev");
+				if (app.ignored.length) {
+					api.logger.warn(
+						`The phone's build does not use ${app.ignored.join(", ")} of sveltekit() in your Vite config. Only the website does.`,
+					);
+				}
 				fs.writeFileSync(publicEnv, await writePublicEnv(source));
 			}
 
@@ -145,7 +154,19 @@ export function sveltynx({ routes, tasks, devManifest }: Options = {}): RsbuildP
 				}),
 			);
 
-			api.modifyRspackConfig((_, { appendPlugins, rspack, environment }) => {
+			api.modifyRspackConfig((config, { appendPlugins, rspack, environment }) => {
+				if (routes) {
+					addRemoteFunctions(
+						{
+							root,
+							appDir: app.appDir,
+							isEnabled: app.remoteFunctions,
+							resolve: (name) => fromApp.resolve(name),
+						},
+						config,
+						rspack,
+					);
+				}
 				if (isHot(environment.name)) {
 					appendPlugins(new rspack.HotModuleReplacementPlugin());
 					// Lynx's CSS update runs on the background thread. `sveltynx/hot` does its work.
@@ -233,13 +254,15 @@ export function sveltynx({ routes, tasks, devManifest }: Options = {}): RsbuildP
 					.options(swc(true))
 					.end()
 					.use("svelte")
-					.loader(fileURLToPath(new URL("./svelte-loader.js", import.meta.url)));
+					.loader(fileURLToPath(new URL("./svelte-loader.js", import.meta.url)))
+					.options(app.component);
 				const modules = chain.module
 					.rule("sveltynx:modules")
 					.test(/\.svelte\.[jt]s$/)
 					.enforce("pre")
 					.use("svelte")
 					.loader(fileURLToPath(new URL("./svelte-module-loader.js", import.meta.url)))
+					.options(app.module)
 					.end();
 				// Svelte reads only JavaScript here. The last loader runs first.
 				modules
@@ -249,7 +272,7 @@ export function sveltynx({ routes, tasks, devManifest }: Options = {}): RsbuildP
 				// Below ES2022 private fields become WeakMaps, which PrimJS never frees in a cycle
 				// (lynx-family/primjs#406). Svelte has such cycles, so its fields become properties. That
 				// breaks `#field in object`, which other packages may use, so they keep the WeakMaps.
-				const svelte = /[\\/]node_modules[\\/](?:svelte|sveltynx|@sveltynx)[\\/]/;
+				const svelte = /[\\/]node_modules[\\/](?:svelte|@sveltejs[\\/]kit|sveltynx|@sveltynx)[\\/]/;
 				chain.module
 					.rule("sveltynx:svelte-packages")
 					.test(/\.m?js$/)

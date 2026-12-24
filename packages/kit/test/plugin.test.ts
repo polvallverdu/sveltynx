@@ -2,7 +2,7 @@ import { afterAll, expect, test } from "bun:test";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import { sveltynx } from "../src/index.js";
+import { remoteFiles, sveltynx } from "../src/index.js";
 
 const root = fs.mkdtempSync(path.join(os.tmpdir(), "sveltynx-plugin-"));
 afterAll(() => fs.rmSync(root, { recursive: true }));
@@ -72,4 +72,14 @@ test("puts the phone's bundle on the website", async () => {
 
 test("works without a package.json", () => {
 	expect(sveltynx().config({ root: path.join(root, "nothing") }).resolve.alias).toEqual([]);
+});
+
+test("finds the files of remote functions", () => {
+	const app = path.join(root, "remote");
+	for (const file of ["lib/a.remote.ts", "routes/x/remote.js", "lib/remote/b.ts", "lib/c.ts"]) {
+		fs.mkdirSync(path.dirname(path.join(app, "src", file)), { recursive: true });
+		fs.writeFileSync(path.join(app, "src", file), "");
+	}
+	expect(remoteFiles(app).sort()).toEqual(["/src/lib/a.remote.ts", "/src/routes/x/remote.js"]);
+	expect(remoteFiles(path.join(root, "nothing"))).toEqual([]);
 });

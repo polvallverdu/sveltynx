@@ -10,6 +10,7 @@ test("replaces components and their styles, and nothing else", () => {
 		),
 	).toBe(true);
 	expect(isReplaceable("(sveltynx:main-thread)/./src/app.css")).toBe(true);
+	expect(isReplaceable("(sveltynx:main-thread)/./src/lib/posts.remote.ts")).toBe(true);
 	expect(isReplaceable("./src/lib/api.ts")).toBe(false);
 	expect(isReplaceable("./src/lib/count.svelte.ts")).toBe(false);
 	expect(isReplaceable("./.sveltynx/entry.js")).toBe(false);

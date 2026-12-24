@@ -1,5 +1,5 @@
 import { fileURLToPath } from "node:url";
-import { compile } from "svelte/compiler";
+import { type CompileOptions, compile } from "svelte/compiler";
 import { chain, toElements } from "sveltynx/internal/to-elements";
 import { toNative } from "./to-native.js";
 
@@ -11,6 +11,8 @@ interface LoaderContext {
 	readonly resourceQuery: string;
 	readonly context: string;
 	readonly mode: string;
+	/** What the app's own options say, from `app-options.ts`. */
+	getOptions(): CompileOptions;
 	utils: { contextify(context: string, request: string): string };
 	callback(error: Error | null, code?: string, map?: unknown): void;
 	emitWarning(warning: Error): void;
@@ -54,13 +56,15 @@ export default function svelteLoader(this: LoaderContext, source: string): void 
 		const native = toNative(elements?.code ?? source, this.resourcePath);
 		const map =
 			native.map && elements ? chain(native.map, elements.map) : (native.map ?? elements?.map);
+		const options = this.getOptions();
 		const result = compile(native.code, {
+			...options,
 			filename: this.resourcePath,
 			sourcemap: map,
 			generate: "client",
 			css: "external",
 			dev: this.mode === "development",
-			experimental: { customRenderer: RENDERER },
+			experimental: { ...options.experimental, customRenderer: RENDERER },
 			...(this.hot && {
 				hmr: true,
 				// By file, so a change of style only changes the style, and no component is made again.
@@ -77,10 +81,12 @@ export default function svelteLoader(this: LoaderContext, source: string): void 
 			this.callback(null, code, result.js.map);
 			return;
 		}
-		// `name.css!=!request` makes the request match the rules for `name.css`.
+		// `name.css!=!request` makes the request match the rules for `name.css`. The options go along, as
+		// the component is compiled again: without `async` an `await` in it is an error.
+		const loader = `${THIS_FILE}?${JSON.stringify(options)}`;
 		const request = this.utils.contextify(
 			this.context,
-			`${this.resourcePath}.css!=!${THIS_FILE}!${this.resourcePath}${CSS_QUERY}`,
+			`${this.resourcePath}.css!=!${loader}!${this.resourcePath}${CSS_QUERY}`,
 		);
 		// Imports are hoisted, so the end of the file keeps the source map's lines right.
 		this.callback(null, `${code}\nimport ${JSON.stringify(request)};\n`, result.js.map);

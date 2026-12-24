@@ -22,12 +22,19 @@
 	{#if index < layouts.length}
 		{@const Layout = layouts[index] && nodes[layouts[index].node].component}
 		{#if Layout}
-			<Layout data={data(index + 2)} params={content.params}>{@render inside(index + 1)}</Layout>
+			<svelte:boundary onerror={(error) => router.showError(entry, error, index + 1)}>
+				<Layout data={data(index + 2)} params={content.params}>{@render inside(index + 1)}</Layout>
+				{#snippet failed()}{/snippet}
+			</svelte:boundary>
 		{:else}
 			{@render inside(index + 1)}
 		{/if}
 	{:else if Page}
-		<Page data={data()} params={content.params} form={entry.form.value} />
+		<!-- An error while it draws leads to `+error.svelte`, as one in its `load` does. -->
+		<svelte:boundary onerror={(error) => router.showError(entry, error)}>
+			<Page data={data()} params={content.params} form={entry.form.value} />
+			{#snippet failed()}{/snippet}
+		</svelte:boundary>
 	{:else}
 		<ErrorPage error={content.error} />
 	{/if}

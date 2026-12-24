@@ -1,8 +1,10 @@
-import { compileModule } from "svelte/compiler";
+import { compileModule, type ModuleCompileOptions } from "svelte/compiler";
 
 interface LoaderContext {
 	readonly resourcePath: string;
 	readonly mode: string;
+	/** What the app's own options say, from `app-options.ts`. */
+	getOptions(): ModuleCompileOptions;
 	callback(error: Error | null, code?: string, map?: unknown): void;
 }
 
@@ -10,6 +12,7 @@ interface LoaderContext {
 export default function svelteModuleLoader(this: LoaderContext, source: string): void {
 	try {
 		const { js } = compileModule(source, {
+			...this.getOptions(),
 			filename: this.resourcePath,
 			generate: "client",
 			dev: this.mode === "development",
