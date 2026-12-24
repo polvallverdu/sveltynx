@@ -24,6 +24,7 @@ open class SveltynxApplication : Application() {
 			// Its native code is left out, see build.gradle.kts.
 			ImagePipelineConfig.newBuilder(this)
 				.setMemoryChunkType(MemoryChunkType.BUFFER_MEMORY)
+				.setNetworkFetcher(Pictures(this))
 				// Pictures that move. Fresco's own readers of them are native code too.
 				.setImageDecoderConfig(
 					ImageDecoderConfig.newBuilder()

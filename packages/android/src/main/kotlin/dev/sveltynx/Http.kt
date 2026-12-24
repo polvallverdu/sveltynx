@@ -49,7 +49,10 @@ internal class Http private constructor(private val context: Context) : ILynxHtt
 	/** Keeps the cookies of an answer. */
 	fun keepCookies(uri: URI, headers: Map<out String?, List<String>>) {
 		// The answers may hold what only the one who was signed in should see.
-		if (cookies.store(uri, headers)) answers.deleteRecursively()
+		if (cookies.store(uri, headers)) {
+			answers.deleteRecursively()
+			Pictures.forgetPersonal(context)
+		}
 	}
 
 	override fun request(request: HttpRequest, callback: LynxHttpRequestCallback) =

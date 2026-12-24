@@ -1,5 +1,5 @@
 <script lang="ts">
-	import type { ComponentProps } from 'svelte';
+	import { type ComponentProps, onMount } from 'svelte';
 	import { Image, Text, View } from '@sveltynx/kit/components';
 	import favicon from '../../../static/favicon.png';
 	import movingGif from './moving/moving.gif';
@@ -24,9 +24,29 @@
 		['gif from the web', 'https://upload.wikimedia.org/wikipedia/commons/d/d3/Newtons_cradle_animation_book_2.gif'],
 		['moving webp from the web', 'https://www.gstatic.com/webp/animated/1.webp']
 	];
-	const expected = pictures.length + moving.length * 2;
+	const expected = pictures.length + moving.length * 2 + 2;
 	let done = 0;
 	let failed = 0;
+
+	// One that the server shows only with a cookie, which `fetch` got. After signing out it is gone
+	// from what the phone keeps.
+	const personal = '/api/picture?of=ana';
+	let shown = $state<'signed in' | 'signed out'>();
+	const sign = (show: boolean) =>
+		fetch('/api/picture', {
+			method: 'POST',
+			headers: { 'content-type': 'application/json' },
+			body: JSON.stringify({ show })
+		});
+	onMount(async () => {
+		await sign(true);
+		shown = 'signed in';
+	});
+	async function signOut() {
+		report('with a cookie');
+		await sign(false);
+		shown = 'signed out';
+	}
 
 	function report(name: string, error?: unknown) {
 		if (error) failed++;
@@ -48,6 +68,14 @@
 			/>
 		</View>
 	{/each}
+	{#if shown === 'signed in'}
+		<Image src={personal} class="h-24 w-32" onload={signOut} onerror={(event) => {
+			report('with a cookie', event.detail ?? 'failed');
+			report('without the cookie', 'not tried');
+		}} />
+	{:else if shown}
+		<Image src={personal} class="h-24 w-32" onload={() => report('without the cookie', 'it shows')} onerror={() => report('without the cookie')} />
+	{/if}
 	{#each moving as [name, src] (name)}
 		<View>
 			<Text>{name}</Text>
