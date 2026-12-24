@@ -1,5 +1,13 @@
 # @sveltynx/build
 
+## 0.1.1
+
+### Patch Changes
+
+- 33b7780: An app that uses `crypto` starts on the phone. With the packages from npm it showed an empty screen
+- sveltynx@0.1.1
+  - @sveltynx/kit@0.1.1
+
 ## 0.1.0
 
 ### Minor Changes

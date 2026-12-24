@@ -1,6 +1,6 @@
 {
   "name": "@sveltynx/speech",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Reads a text aloud, with the functions of expo-speech",
   "license": "MIT",
   "type": "module",

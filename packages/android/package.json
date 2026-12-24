@@ -1,6 +1,6 @@
 {
   "name": "@sveltynx/android",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "The Android half of a Sveltynx app: its activity, screens, tabs and network",
   "license": "MIT",
   "type": "module",
