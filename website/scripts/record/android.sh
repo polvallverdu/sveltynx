@@ -4,7 +4,7 @@
 #
 #   ANDROID_SERIAL=emulator-5554 website/scripts/record/android.sh [clip...]
 #
-# Without a clip it records all of them. Build the apps first with build-android.sh notes and
+# Without a clip it records all of them. Build the apps first with build-android.sh gallery and
 # build-android.sh native. The emulator is a Pixel 8 (1080 x 2400); the taps find their buttons by
 # their text where Android can see it, and use places on that screen otherwise.
 set -euo pipefail
@@ -26,7 +26,7 @@ trap cleanup EXIT
 
 # --- The apps and their servers. ---
 
-notes_id=dev.sveltynx.notes
+gallery_id=dev.sveltynx.gallery
 native_id=dev.sveltynx.modules
 
 # Installs an app and starts its website's server, which the app reaches at localhost:$port.
@@ -124,7 +124,7 @@ encode() {
 # --- The clips. Each is short, and shows one thing. ---
 
 clip_components() {
-	fresh "$notes_id" "sveltynx-notes://components"
+	fresh "$gallery_id" "sveltynx-gallery://components"
 	scroll 1900 900 1400
 	wait_for 1
 	scroll 1900 700 1400
@@ -134,7 +134,7 @@ clip_components() {
 }
 
 clip_dialog() {
-	fresh "$notes_id" "sveltynx-notes://components"
+	fresh "$gallery_id" "sveltynx-gallery://components"
 	tap 632 600 # Show dialog
 	wait_for 2.2
 	back
@@ -142,7 +142,7 @@ clip_dialog() {
 }
 
 clip_drawer() {
-	fresh "$notes_id" "sveltynx-notes://components"
+	fresh "$gallery_id" "sveltynx-gallery://components"
 	tap 237 600 # Open drawer
 	wait_for 1.8
 	back
@@ -166,18 +166,18 @@ clip_video() {
 	wait_for 7
 }
 
-notes_clips=(components dialog drawer)
+gallery_clips=(components dialog drawer)
 native_clips=(dialogs camera video)
 wanted=("$@")
-[ ${#wanted[@]} -eq 0 ] && wanted=("${notes_clips[@]}" "${native_clips[@]}")
+[ ${#wanted[@]} -eq 0 ] && wanted=("${gallery_clips[@]}" "${native_clips[@]}")
 
 has() { local item; for item in "${@:2}"; do [ "$item" = "$1" ] && return 0; done; return 1; }
 
-if printf '%s\n' "${wanted[@]}" | grep -qxF -f <(printf '%s\n' "${notes_clips[@]}"); then
-	use_app notes "$notes_id"
-	restart "$notes_id"
+if printf '%s\n' "${wanted[@]}" | grep -qxF -f <(printf '%s\n' "${gallery_clips[@]}"); then
+	use_app gallery "$gallery_id"
+	restart "$gallery_id"
 	sleep 3
-	for clip in "${notes_clips[@]}"; do has "$clip" "${wanted[@]}" && record "$clip" "clip_$clip"; done
+	for clip in "${gallery_clips[@]}"; do has "$clip" "${wanted[@]}" && record "$clip" "clip_$clip"; done
 fi
 if printf '%s\n' "${wanted[@]}" | grep -qxF -f <(printf '%s\n' "${native_clips[@]}"); then
 	use_app native "$native_id"

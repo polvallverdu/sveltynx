@@ -1,0 +1,10 @@
+node_modules
+build
+.svelte-kit
+.sveltynx
+.env
+.env.*
+!.env.example
+*.log
+.cloudflare
+.wrangler

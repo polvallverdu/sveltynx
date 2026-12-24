@@ -53,7 +53,7 @@
 						</Text>
 					{/if}
 					{#if problem}<Text class="text-base text-destructive" role="alert">{problem}</Text>{/if}
-					<Button type="submit" disabled={form.pending > 0}>{isNew ? 'Make the account' : 'Sign in'}</Button>
+					<Button type="submit" class="w-full" disabled={form.pending > 0}>{isNew ? 'Make the account' : 'Sign in'}</Button>
 				</form>
 				<GitHub />
 				<Button href={isNew ? '/sign-in' : '/sign-up'} variant="ghost">

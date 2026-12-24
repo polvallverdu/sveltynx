@@ -88,12 +88,19 @@ whether the note is saved. Every key goes to the outbox, so there is nothing to 
 		return added;
 	}
 
-	/** Enter at the end of a line of a checklist makes the next one, and in an empty one ends the list. */
-	function next(index: number) {
+	/**
+	 * Enter in a line of a checklist makes the next one, with what was after the cursor, and in an empty
+	 * line it ends the list. Several lines that are pasted become as many things to do.
+	 */
+	function split(index: number) {
 		const line = lines[index];
-		if (line?.kind !== 'check') return;
-		if (line.text) fresh = insert(index, { kind: 'check', text: '', done: false })[0]?.key;
-		else {
+		if (line?.kind !== 'check' || !line.text.includes('\n')) return keep();
+		const [first = '', ...others] = line.text.split('\n');
+		line.text = first;
+		if (first || others.some(Boolean)) {
+			const added = insert(index, ...others.map((text): Block => ({ kind: 'check', text, done: false })));
+			fresh = added.at(-1)?.key;
+		} else {
 			lines[index] = { kind: 'text', text: '', key: line.key };
 			fresh = line.key;
 		}
@@ -240,7 +247,7 @@ whether the note is saved. Every key goes to the outbox, so there is nothing to 
 <Header
 	title=""
 	back="/"
-	native={isSide ? false : undefined}
+	native={device.platform === 'ios' && isSide ? false : undefined}
 	class="sticky top-0 z-10 bg-background px-2"
 	items={outbox ? actions : []}
 />
@@ -297,18 +304,17 @@ whether the note is saved. Every key goes to the outbox, so there is nothing to 
 						</View>
 					{/snippet}
 					{@render margin(box)}
-					<input
+					<textarea
 						bind:value={line.text}
-						oninput={keep}
-						onconfirm={() => next(index)}
+						oninput={() => split(index)}
 						onkeydown={(event) => keydown(event, index)}
 						onfocus={() => (at = line.key)}
 						placeholder="Something to do"
 						aria-label="Line {index + 1} of the checklist"
-						enterkeyhint="next"
-						class="h-11 min-w-0 flex-1 bg-transparent px-4 text-[17px] md:px-6 {line.done ? 'text-muted-foreground line-through' : 'text-foreground'}"
+						rows="1"
+						class="grows min-h-[44px] min-w-0 flex-1 bg-transparent px-4 py-2 text-[17px] leading-relaxed md:px-6 {line.done ? 'text-muted-foreground line-through' : 'text-foreground'}"
 						{@attach focus(line.key)}
-					/>
+					></textarea>
 					{#if at === line.key || !line.text}
 						<Button variant="ghost" size="icon" aria-label="Remove the line" systemImage="xmark" ontap={() => remove(index)}>×</Button>
 					{/if}
@@ -322,7 +328,7 @@ whether the note is saved. Every key goes to the outbox, so there is nothing to 
 							style="aspect-ratio: {line.width} / {line.height}"
 						/>
 						<View class="flex flex-row">
-							<Button variant="ghost" size="sm" ontap={() => remove(index)}>Take it out</Button>
+							<Button variant="ghost" size="sm" ontap={() => remove(index)}>Remove the photo</Button>
 						</View>
 					</View>
 				{:else}

@@ -112,7 +112,7 @@ export const actions = {
 ## After the action
 
 - `fail(400, { errors })` shows the errors on the same screen. The page gets them as `form`.
-- `redirect(303, '/')` in an action opens that screen. The notes example does this after it saves a note, and shows a toast when `result.type === 'redirect'`.
+- `redirect(303, '/')` in an action opens that screen. The gallery example does this after it saves its form, and shows a toast when `result.type === 'redirect'`.
 - A returned value, such as `{ sent: true }`, is `form` and has `result.type === 'success'`.
 
 ## Remote forms
@@ -135,5 +135,5 @@ There is nothing to set. While the keyboard is open the page ends above it, and 
 In a field, `onconfirm` fires on the keyboard's enter key. See [Elements and events](/guides/elements-and-events/#events).
 
 <Aside>
-The notes example has two forms like this one: `src/lib/NoteForm.svelte` and `src/routes/login`.
+The gallery example has a form like this one, in `src/routes/form`. The notes example signs people in with [remote forms](/guides/remote-functions/#forms).
 </Aside>

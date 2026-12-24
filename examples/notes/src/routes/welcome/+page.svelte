@@ -16,7 +16,7 @@
 
 <ScrollView class="h-full">
 	<View class="flex min-h-full flex-row">
-		<View class="w-14 shrink-0 border-r border-margin md:w-[22vw]"></View>
+		<View class="mt-[var(--safe-top)] w-14 shrink-0 border-r border-margin md:w-[22vw]"></View>
 		<View class="flex min-w-0 max-w-xl flex-1 flex-col px-5 pb-[calc(24px+var(--safe-bottom))] pt-[calc(48px+var(--safe-top))] md:px-8 md:pt-[14vh]">
 			<View class="flex flex-row">
 				<View class="stroke bg-marker-0 px-3">
@@ -35,7 +35,7 @@
 			</View>
 			<View class="min-h-10 flex-1 md:flex-none"></View>
 			<form {...tryIt} class="flex flex-col">
-				<Button type="submit" size="lg" disabled={tryIt.pending > 0}>Try it without an account</Button>
+				<Button type="submit" size="lg" class="w-full" disabled={tryIt.pending > 0}>Try it without an account</Button>
 			</form>
 			{#if problem}<Text class="mt-3 text-base text-destructive" role="alert">{problem}</Text>{/if}
 			<View class="mt-3 flex flex-row gap-3">

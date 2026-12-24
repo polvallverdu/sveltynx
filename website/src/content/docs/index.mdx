@@ -24,6 +24,7 @@ import { Aside, Card, CardGrid } from '@astrojs/starlight/components';
 import { Image } from 'astro:assets';
 import Demo from '../../components/Demo.astro';
 import notes from '../../assets/notes-android.png';
+import notesWeb from '../../assets/notes-web.png';
 
 <Aside type="caution" title="Alpha">
 Sveltynx is in alpha: expect bugs, and changes that break your app between versions. Android, iOS and the website work. Most phone testing was on an Android emulator and the iOS Simulator. The only real phone so far was a Pixel 9 Pro XL, with the app [Trails](/start/trails/). No real iPhone has been tried. See [what is missing](/reference/what-is-missing/).
@@ -67,9 +68,11 @@ Camera, video, sound, notifications, location, SQLite, sign-in and more, with Ex
 
 ## The notes example
 
-`examples/notes` is a whole app: login, tabs, a list of 1,000 notes, forms, dark mode. This is its list on an Android emulator.
+[Notes](https://sveltynx-notes.polv.dev) is a whole app, in `examples/notes`: accounts with Better Auth, a database, photos, search, and writing without a connection. It is ordinary SvelteKit, with one server on [Cloudflare](/guides/cloudflare/) for the website and the phone. This is the same page in both.
 
-<Image src={notes} alt="The notes list on an Android emulator: a Notes title with a plus button, rows of note titles with the time and a line of text, and three tabs at the bottom: Notes, Search and Settings." width={270} class="phone" />
+<Image src={notesWeb} alt="A note on the website, with the list of notes next to it: a shopping list with boxes to tick in the margin, a label like a stroke with a yellow highlighter, and a photo of a village by the sea." width={640} />
+
+<Image src={notes} alt="The same note in the app on Android, on a screen of its own, with the phone's own bar, boxes and buttons." width={270} class="phone" />
 
 [Trails](/start/trails/) is a larger one: a hiking recorder with a map, the GPS, a database and a home screen widget.
 

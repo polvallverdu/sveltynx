@@ -3,7 +3,7 @@
 # `sveltynx android --release` does. The app finds its server at http://localhost:<port>, which
 # android.sh forwards from the emulator to a server on this computer.
 #
-# Usage: build-android.sh notes|native [port]
+# Usage: build-android.sh gallery|native [port]
 # Leaves examples/<app>/build (the website's server) and android/app/build/outputs/apk/release.
 set -euo pipefail
 app="$1"
@@ -12,9 +12,9 @@ repo="$(cd "$(dirname "$0")/../../.." && pwd)"
 
 cd "$repo/examples/$app"
 case "$app" in
-	notes) export NOTES_SERVER="http://localhost:$port" ;;
+	gallery) export GALLERY_SERVER="http://localhost:$port" ;;
 	native) export MODULES_SERVER="http://localhost:$port" ;;
-	*) echo "Only notes and native have recordings" >&2; exit 1 ;;
+	*) echo "Only gallery and native have recordings" >&2; exit 1 ;;
 esac
 
 # The phone's bundle and the website, whose server the app talks to.

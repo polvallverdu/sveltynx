@@ -1,7 +1,9 @@
 <script lang="ts">
 	import * as compose from '@sveltynx/kit/jetpack-compose';
 	import { Text, View } from '@sveltynx/kit/components';
+	import { theme } from 'sveltynx/device';
 	import { notice } from '#lib/notice.svelte.ts';
+	import tokens from '../../theme.json';
 </script>
 
 {#if notice.current}
@@ -12,10 +14,10 @@
 		notice.close();
 		act?.();
 	}}
-	<View class="notice fixed left-4 right-4 z-50 flex flex-row justify-center">
+	<View class="{compose.available ? '' : 'rises'} notice fixed left-4 right-4 z-50 flex flex-row justify-center">
 		{#if compose.available}
 			<!-- Android has one of its own. iOS has nothing like it. -->
-			<compose.Host matchContents style="width: 100%">
+			<compose.Host class="flex-1" colorOverrides={{ primary: tokens[theme.current === 'dark' ? 'light' : 'dark'].primary }}>
 				<compose.Snackbar message={text} actionLabel={undo ? 'Undo' : undefined} onAction={run} />
 			</compose.Host>
 		{:else}
@@ -37,6 +39,8 @@
 <style>
 	.notice {
 		bottom: calc(var(--safe-bottom) + 80px);
+	}
+	.rises {
 		animation: rise 180ms ease-out;
 	}
 	@keyframes rise {

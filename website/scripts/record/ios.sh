@@ -48,7 +48,7 @@ mkdir -p "$out"
 
 # --- The apps and their servers. ---
 
-notes_id=dev.sveltynx.notes
+gallery_id=dev.sveltynx.gallery
 native_id=dev.sveltynx.modules
 
 use_app() {
@@ -149,17 +149,17 @@ clip_dialogs() {
 
 clip_video() { sleep 7; }
 
-notes_clips=(components dialog drawer)
+gallery_clips=(components dialog drawer)
 native_clips=(dialogs video)
 wanted=("$@")
-if [ "$#" -eq 0 ]; then wanted=("${notes_clips[@]}" "${native_clips[@]}"); fi
+if [ "$#" -eq 0 ]; then wanted=("${gallery_clips[@]}" "${native_clips[@]}"); fi
 
 has() { local item; for item in "${@:2}"; do [ "$item" = "$1" ] && return 0; done; return 1; }
 
-if printf '%s\n' "${wanted[@]}" | grep -qxF -f <(printf '%s\n' "${notes_clips[@]}"); then
-	use_app notes "$notes_id"
-	for clip in "${notes_clips[@]}"; do
-		if has "$clip" "${wanted[@]}"; then record "$clip" "$notes_id" sveltynx-notes://components; fi
+if printf '%s\n' "${wanted[@]}" | grep -qxF -f <(printf '%s\n' "${gallery_clips[@]}"); then
+	use_app gallery "$gallery_id"
+	for clip in "${gallery_clips[@]}"; do
+		if has "$clip" "${wanted[@]}"; then record "$clip" "$gallery_id" sveltynx-gallery://components; fi
 	done
 fi
 if printf '%s\n' "${wanted[@]}" | grep -qxF -f <(printf '%s\n' "${native_clips[@]}"); then

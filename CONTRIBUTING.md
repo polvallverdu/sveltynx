@@ -12,7 +12,7 @@ bun run test:e2e     # builds the examples and drives both in Chrome
 
 The docs site is in `website/`: `bun run dev` in there opens it.
 
-To try the notes app, run `bun run android` in `examples/notes`. The [plan](docs/PLAN.md) says what
+To try the notes app, run `bun run android` in `examples/notes`. `examples/gallery` has every component. The [plan](docs/PLAN.md) says what
 comes next.
 
 Run `bun run changeset` in a pull request that changes a package.

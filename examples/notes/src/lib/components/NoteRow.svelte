@@ -34,15 +34,10 @@
 				{note.title || 'An empty note'}
 			</Text>
 			{#if parts}
-				<View class="flex flex-row flex-wrap items-center">
-					{#each parts as part, index (index)}
-						{#if part.isMatch}
-							<Marked text={part.text} />
-						{:else}
-							<Text class="text-[15px] text-muted-foreground" maxLines={2}>{part.text}</Text>
-						{/if}
-					{/each}
-				</View>
+				<!-- One text, so that it breaks as one. -->
+				<Text class="text-[15px] leading-snug text-muted-foreground" maxLines={3}>
+					{#each parts as part, index (index)}{#if part.isMatch}<Text class="bg-marker-0 text-marker-ink">{part.text}</Text>{:else}{part.text}{/if}{/each}
+				</Text>
 			{:else if note.preview}
 				<Text class="text-[15px] leading-snug text-muted-foreground" maxLines={2}>{note.preview}</Text>
 			{/if}

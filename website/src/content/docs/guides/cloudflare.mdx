@@ -5,7 +5,7 @@ description: Your website, and the server of your app, on Cloudflare Workers wit
 
 A new app comes with a Node server. It can also run on [Cloudflare Workers](https://developers.cloudflare.com/workers/), where there is no server to look after, and small apps cost nothing. The website, the phone's `load` functions and forms, and the files of [updates](/guides/updates/) all come from there.
 
-[Trails](/start/trails/) is made this way, and runs at [sveltynx-trails.polv.dev](https://sveltynx-trails.polv.dev). It keeps photos in R2 and facts about them in D1.
+[Trails](/start/trails/) is made this way, and runs at [sveltynx-trails.polv.dev](https://sveltynx-trails.polv.dev). It keeps photos in R2 and facts about them in D1. The [notes example](https://github.com/polvallverdu/sveltynx/tree/main/examples/notes) has [accounts](/guides/sign-in/#accounts-of-your-own-with-better-auth) too, and a second Worker for a Cron Trigger and a Durable Object.
 
 ## Change the adapter
 
@@ -159,11 +159,11 @@ server: "https://app.example.com",
 
 These are of December 2026. [Cloudflare's page](https://developers.cloudflare.com/workers/platform/limits/) has the current ones.
 
-- **CPU time.** Waiting for D1 or R2 does not count. Drawing a page does. At Cloudflare the first page of Trails mostly took 3 to 8 ms, and 10 to 50 ms when a Worker had just started. None of these requests was refused, but Cloudflare can stop a Worker that is over the limit often. Hashing a password is the usual problem: Node's `scrypt` with its usual settings took 28 ms there. Do not make the hash weaker. Use the paid plan, or let another service sign people in.
+- **CPU time.** Waiting for D1 or R2 does not count. Drawing a page does. At Cloudflare the first page of Trails mostly took 3 to 8 ms, and 10 to 50 ms when a Worker had just started. None of these requests was refused, but Cloudflare can stop a Worker that is over the limit often. Hashing a password is the usual problem: Node's `scrypt` with its usual settings took 28 ms there. Do not make the hash weaker. Use the paid plan, let another service sign people in, or do that part in a Durable Object, which may take 30 seconds.
 - **Memory.** `request.formData()` has the whole form in memory. Refuse a large `content-length` before you call it, and make photos smaller on the phone, with `maxSize` of [`takePictureAsync`](/guides/camera/). To send a file, return the `body` that R2 gives in a `Response`, and it is never in memory as a whole.
 - **Files.** There is no file system. `fs` does not work.
 - **Requests share a Worker, and also do not.** A variable of a module may be there for the next request, or not. Do not keep anything in one that matters.
-- **Timers.** The adapter's Worker answers requests only. It has no place for a Cron Trigger or a Durable Object. To delete old files, give the bucket a lifecycle rule.
+- **Timers.** The adapter's Worker answers requests only. It has no place for a Cron Trigger or a Durable Object. To delete old files, give the bucket a lifecycle rule. For anything else, deploy a second Worker beside it, as `examples/notes/helper` is.
 
 ## Open to everyone
 

@@ -70,7 +70,7 @@ Before, on 18 December 2026 (Lighthouse 13.9, phone settings, `astro preview` on
 ## 3. Recordings
 
 - Scripts in `website/scripts/record/`: one for Android (`adb shell screenrecord`, the screens are
-  opened with links into `examples/notes` and `examples/native`), one for the iPhone Simulator.
+  opened with links into `examples/gallery` and `examples/native`), one for the iPhone Simulator.
   `ffmpeg` makes each a short MP4 (H.264, about 360 px wide, no sound) and a poster JPEG.
 - The files go to `website/public/recordings/`. A `<Recording>` component shows one with
   `preload="none"`, `muted`, `playsinline` and controls. It does not play by itself; with reduced

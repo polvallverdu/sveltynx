@@ -126,7 +126,7 @@ Screens stay open under the current one. When something changes, `depends('app:b
 
 ## Login and cookies
 
-Cookies work, so a login as in the [SvelteKit docs](https://svelte.dev/docs/kit/auth) does too. They stay when the app closes. This is the shape the notes example uses: an action sets a session cookie, and `hooks.server.ts` sends visitors without one to `/login`.
+Cookies work, so a login as in the [SvelteKit docs](https://svelte.dev/docs/kit/auth) does too. They stay when the app closes. In its shortest shape, an action sets a session cookie, and `hooks.server.ts` sends visitors without one to `/login`.
 
 ```ts title="src/hooks.server.ts"
 import { redirect } from '@sveltejs/kit';
@@ -159,7 +159,7 @@ export const actions = {
 } satisfies Actions;
 ```
 
-`userOf` and `signIn` are your own code, which looks the session up in your database. `examples/notes/src/lib/server/store.ts` has a small one. The user's name reaches the screens through a `+layout.server.ts` that returns `locals.user`, and from there through `page.data`.
+`userOf` and `signIn` are your own code, which looks the session up in your database. For a login that is ready to use, take [Better Auth](/guides/sign-in/#accounts-of-your-own-with-better-auth), as the notes example does. The user's name reaches the screens through a `+layout.server.ts` that returns `locals.user`, and from there through `page.data`.
 
 To sign in with Google, Apple or another login server, see [Sign in](/guides/sign-in/).
 

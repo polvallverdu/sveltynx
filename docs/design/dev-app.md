@@ -183,13 +183,13 @@ Built and run on the Android emulator on 18 December 2026 **[measured]**:
   finds nothing in them; `@sveltynx/camera`'s own `CameraView` finds nothing in the same picture
   either, also mirrored. Our emulators show a picture file as the camera, not Google's virtual scene.
   The launcher's scanner is the same code as the camera's, so it needs a real phone to be shown.
-- **Release builds**: `examples/notes`, built with this branch and with main. The APKs have the same
+- **Release builds**: the first `examples/notes`, built with this branch and with main. The APKs have the same
   size, 48,201,557 bytes; the code in them is 2.6 kB smaller with this branch, as the dev server
   moved to the debug source set. Neither has the `sveltynx-dev` link. Cold start, 10 times each on
   a shared emulator: a median of 963 ms with this branch and 905 ms with main, with spreads of 709 to
   1,170 and 715 to 1,359 ms. That is within what this machine varies; a release build does no more
   work than before.
-- **The inspector** makes the debug APK of `examples/notes` 173 MB instead of 62 MB: Lynx DevTool has
+- **The inspector** makes the debug APK of that app 173 MB instead of 62 MB: Lynx DevTool has
   27 MB of native code for each of four kinds of processor, and V8. So it is off until
   `android.inspector` asks for it. Whether the desktop app connects was not tried: it needs a
   desktop with Lynx DevTool and a phone on USB.

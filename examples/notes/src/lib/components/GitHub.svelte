@@ -33,6 +33,6 @@
 </script>
 
 {#if page.data.hasGitHub}
-	<Button variant="outline" ontap={start}>Go on with GitHub</Button>
+	<Button variant="outline" class="w-full" ontap={start}>Go on with GitHub</Button>
 	{#if problem}<Text class="text-base text-destructive" role="alert">{problem}</Text>{/if}
 {/if}

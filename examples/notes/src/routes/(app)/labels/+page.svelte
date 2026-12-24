@@ -59,7 +59,7 @@
 </script>
 
 <View class="flex h-full min-h-0 flex-col">
-	<Header title="Labels" back="/" native={device.window.width >= 768 ? false : undefined} class="sticky top-0 z-10 bg-background px-2" />
+	<Header title="Labels" back="/" native={device.platform === 'ios' && device.window.width >= 768 ? false : undefined} class="sticky top-0 z-10 bg-background px-2" />
 	<ScrollView class="min-h-0 flex-1">
 		<View class="flex min-h-full flex-row">
 			<View class="w-14 shrink-0 border-r border-margin md:w-16"></View>

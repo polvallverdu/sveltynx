@@ -64,7 +64,7 @@ sveltynx.config.js                name, icon, splash screen, app id
 5. **It has data.** Done: `load`, `fetch`, `+page.server.js`, form actions, login, the missing standard
    globals, and what the server said last when there is no connection.
 6. **It looks good.** Done: the phone's controls in the package, components copied into the app, and a recycled list.
-7. **The test: a real app.** Done: `examples/notes`, with the measurements below. 0.1 is ready to go
+7. **The test: a real app.** Done: the first notes app, with the measurements below. `examples/notes` is a new one since, and the components of the first are in `examples/gallery`. 0.1 is ready to go
    out, and not published.
 
 Left from this part:
@@ -128,7 +128,7 @@ Left from this part:
 
 ## Measurements
 
-`examples/notes`, release build, Pixel 8 emulator (Android 16, x86_64, no graphics card) on a server
+The first notes app, now `examples/gallery` without its login, release build, Pixel 8 emulator (Android 16, x86_64, no graphics card) on a server
 CPU, 16 December 2026. The list has 1,000 notes.
 
 | Test                                            | Result                                            |

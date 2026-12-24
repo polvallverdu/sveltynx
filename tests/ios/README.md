@@ -1,10 +1,10 @@
 # iOS tests
 
-XCUITest tests that drive the notes example in the iOS Simulator. They are not part of the template's Xcode project, and `bun run test` does not run them.
+XCUITest tests that drive the first notes example in the iOS Simulator. That app is gone: its components are in `examples/gallery`, and `examples/notes` is a new app, which these tests do not know yet. Check out commit `304fe2e` to run them, or change them to the new app on a Mac. They are not part of the template's Xcode project, and `bun run test` does not run them.
 
 ## Run them
 
-1. Start the example on a simulator. From `examples/notes`, `sveltynx ios` builds the app, installs it and keeps the dev server running.
+1. Start the example on a simulator. From `examples/notes` of that commit, `sveltynx ios` builds the app, installs it and keeps the dev server running.
 2. Find the simulator: `xcrun simctl list devices booted`.
 3. From the repository root, with the `xcodeproj` gem (CocoaPods brings it):
 
