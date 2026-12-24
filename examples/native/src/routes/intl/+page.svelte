@@ -32,7 +32,7 @@
 		'writes money': () => {
 			equal(number('de-DE', euros, 1234.5), '1.234,50 €');
 			equal(number('en-US', euros, -1234.5), '-€1,234.50');
-			equal(number('ja-JP', { style: 'currency', currency: 'JPY' }, 1234.5).normalize('NFKC'), '¥1,235');
+			equal(number('ja-JP', { style: 'currency', currency: 'JPY' }, 1234.5).replace('￥', '¥'), '¥1,235');
 			equal(number('en-CA', { style: 'currency', currency: 'USD', currencyDisplay: 'narrowSymbol' }, 1), '$1.00');
 			equal(number('en-US', { ...euros, currencyDisplay: 'name' }, 1), '1.00 euros');
 			equal(number('en-US', { ...euros, currencySign: 'accounting' }, -1), '(€1.00)');
