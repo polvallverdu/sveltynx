@@ -15,7 +15,9 @@ Android, and a server-rendered page on your SvelteKit website.
 </View>
 ```
 
-**Early development.** Nothing is published yet. Android, iOS and the website work. iOS runs in the simulator only: no real iPhone has been tried.
+**Alpha.** Nothing is published yet. Expect bugs, and changes that break your app between versions. Android, iOS and the website work. iOS runs in the simulator only: no real iPhone has been tried.
+
+**Desktop is pre-alpha and unusable.** It is an experiment that mostly does not work. Do not build anything with it.
 
 ## Start an app
 

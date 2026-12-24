@@ -37,7 +37,7 @@ const HELP = `sveltynx <command>
     --store --unsigned  All but the signature, to try it without an Apple account
   key                 Makes the key that android --store signs the app with. Once for each app
   build               Builds the website and the phone's bundle
-  desktop             Pre-alpha, not for real apps. Builds the Lynx bundle and opens it in
+  desktop             Pre-alpha, unusable. Builds the Lynx bundle and opens it in
                       Lynxtron
     --link <url>      Opens a route via its deep link
     --package         On macOS, writes a standalone .app into .sveltynx/desktop/package
@@ -331,7 +331,7 @@ async function main(): Promise<void> {
 	}
 	if (command === "desktop") {
 		console.warn(
-			"sveltynx desktop is pre-alpha: much of it is broken or untried, and it will change. Do not ship an app with it.",
+			"sveltynx desktop is pre-alpha and unusable: most of it is broken or untried, and it will change. Do not build anything with it.",
 		);
 		if (values.package && process.platform !== "darwin") {
 			throw new Error("Standalone desktop packaging is currently available on macOS");

@@ -25,7 +25,7 @@ This page was checked against the code on `main` on 23 December 2026.
 - **`pushState`, remote functions and promises that a server `load` streams.**
 - **Keeping `$state` when a `.js` or `.ts` file changes.** A changed component goes into the running app, but a changed module loads the app again. See [Hot reload](/guides/hot-reload/).
 - **Your own JavaScript on another thread.** There is no `background()` and there are no web workers. Svelte runs on the UI thread, so a long function stops scrolling and taps until it ends. [Heavy work](/guides/heavy-work/) says what to do instead.
-- **Desktop.** [Desktop](/guides/desktop/) is pre-alpha and very broken: it runs on Lynxtron, which is itself in beta. There is no installer, Linux is not started, and keyboard, screen readers and most native modules were not tried. Do not ship an app with it.
+- **Desktop.** [Desktop](/guides/desktop/) is pre-alpha and unusable: it runs on Lynxtron, which is itself in beta. There is no installer, Linux is not started, and keyboard, screen readers and most native modules were not tried. Do not build anything with it.
 
 ## Known problems
 

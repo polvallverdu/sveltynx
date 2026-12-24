@@ -1,6 +1,6 @@
 # Sveltynx desktop host
 
-> **Pre-alpha.** This is an experiment on Lynxtron, which is itself in beta. Much of it is broken or untried, and it will change without notice. Do not ship an app with it.
+> **Pre-alpha and unusable.** This is an experiment on Lynxtron, which is itself in beta. Most of it is broken or untried, and it will change without notice. Do not build anything with it.
 
 Run `sveltynx desktop` from a Sveltynx app to build its Lynx bundle and open it in Lynxtron. Add `@lynx-js/lynxtron@0.0.34` as an app dev dependency. On macOS, add `@lynx-js/lynx-library-headers@0.0.34` and use the Xcode toolchain to build the AppKit controls. On Windows, add the same headers package; the WinUI 3 controls then build with MSVC (Visual Studio Build Tools with the C++ workload and a Windows SDK) and need the Windows App Runtime 1.8 (`winget install Microsoft.WindowsAppRuntime.1.8`). The first build downloads the pinned Windows App SDK NuGet packages into `%LOCALAPPDATA%\sveltynx` and generates their C++/WinRT headers. Use `--link <url>` to open a route by deep link.
 
