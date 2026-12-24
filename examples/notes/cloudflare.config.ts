@@ -3,6 +3,9 @@ import { bindings, defineConfig } from "cf/config";
 /** The id that `cf d1 create` prints goes here. */
 export const DATABASE_ID = "00000000-0000-4000-8000-000000000000";
 
+/** Set it to `true` for a login with GitHub, once both of its secrets are there: see the README. */
+const HAS_GITHUB = false;
+
 /**
  * What the website uses at Cloudflare. On your own computer all of it is imitated, and the ids mean
  * nothing. To put it on your account, read "On Cloudflare" in the README.
@@ -25,6 +28,8 @@ export default defineConfig({
 			// Turns passwords into what is kept of them. It is in the other Worker: see `helper/`.
 			PASSWORDS: bindings.durableObject({ worker: "notes-helper", exportName: "Passwords" }),
 			BETTER_AUTH_SECRET: bindings.secret(),
+			GITHUB_CLIENT_ID: HAS_GITHUB && bindings.secret(),
+			GITHUB_CLIENT_SECRET: HAS_GITHUB && bindings.secret(),
 		},
 		observability: { enabled: true },
 	},

@@ -9,7 +9,7 @@ export default defineConfig({
 	server: process.env.NOTES_SERVER,
 	icon: "icon.png",
 	iconBackground: "#ffef5c",
-	splash: { background: "#ffffff", darkBackground: "#11131f" },
+	splash: { background: "#ffef5c", darkBackground: "#ffef5c" },
 	// A long press on the app's icon.
 	quickActions: {
 		actions: [{ id: "new", title: "New note", icon: "pen", params: { href: "/notes/new" } }],
