@@ -151,6 +151,9 @@ export function sveltynx() {
 				// Vite has to read the kit to find the elements' stylesheet when it renders on the server, and
 				// the others to put the right name in place of Expo's.
 				ssr: { noExternal: ["@sveltynx/kit", ...users] },
+				// An adapter may have Vite prepare the server's packages too, as Cloudflare's does. The scan for
+				// them does not see the imports that `toWeb` adds, and one that is found by a request breaks it.
+				environments: { ssr: { optimizeDeps: { exclude: ["@sveltynx/kit"] } } },
 				// Vite would move its code away from the worker and the WebAssembly next to it.
 				// And it would load the page again when a page first reads a code.
 				optimizeDeps: {
