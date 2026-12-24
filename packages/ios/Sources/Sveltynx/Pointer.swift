@@ -28,7 +28,7 @@ final class Pointer: NSObject, UIPointerInteractionDelegate {
 
 	private func hover(_ interaction: UIPointerInteraction, _ isOver: Bool) {
 		guard let ui = (interaction.view as? SemanticView)?.semantics.ui else { return }
-		let before = ui.pseudoStatus
+		let before = ui.pseudoStatus()
 		let now = isOver ? before | LynxTouchPseudoStateHover : before & ~LynxTouchPseudoStateHover
 		guard now != before else { return }
 		ui.context?.eventEmitter?.onPseudoStatusChanged(Int32(ui.sign), fromPreStatus: before, toCurrentStatus: now)

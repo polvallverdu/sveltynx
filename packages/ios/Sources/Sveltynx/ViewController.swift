@@ -261,7 +261,7 @@ open class SveltynxViewController: UIViewController {
 	func updateProps() {
 		let style = Self.interfaceStyle
 		if view.window?.overrideUserInterfaceStyle != style { view.window?.overrideUserInterfaceStyle = style }
-		lynxView?.updateColorScheme(systemColors)
+		lynxView?.update(systemColors)
 		lynxView?.updateGlobalProps(with: shellProps())
 	}
 
