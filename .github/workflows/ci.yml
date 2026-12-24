@@ -17,8 +17,10 @@ jobs:
         with:
           node-version: 24
       - run: bun install --frozen-lockfile
-      # Fails when a changeset names a package that does not exist, which would stop the release.
-      - run: bunx changeset status
+      # Fails when a changeset names a package that does not exist, which would stop the release. A pull
+      # request has no local `main` to compare with, and its own check at the end.
+      - if: github.event_name == 'push'
+        run: bunx changeset status
       - run: bun run build
       - run: bun run check
       - run: bun run --filter @sveltynx-internal/website build
