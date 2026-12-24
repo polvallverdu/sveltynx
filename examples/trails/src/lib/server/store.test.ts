@@ -25,7 +25,8 @@ const { env, dispose } = await getPlatformProxy<Pick<Env, "HIKES" | "DB">>({
 	persist: false,
 	remoteBindings: false,
 });
-mock.module("cloudflare:workers", () => ({ env }));
+const BURSTS = { limit: async () => ({ success: true }) };
+mock.module("cloudflare:workers", () => ({ env: { ...env, BURSTS } }));
 afterAll(async () => {
 	await dispose();
 	fs.rmSync(folder, { recursive: true });
@@ -33,6 +34,7 @@ afterAll(async () => {
 const { getPhoto, getPublished, publish, report, unpublish } = await import("./store.ts");
 const { networkOf, visitorOf, whyNot } = await import("./limits.ts");
 const { database } = await import("./database.ts");
+const { actions } = await import("../../routes/h/+page.server.ts");
 
 const files = async () => (await env.HIKES.list()).objects.map(({ key }) => key);
 const rows = async (table: string) =>
@@ -210,4 +212,20 @@ test("a visitor is a network, and its address is not kept", async () => {
 	expect(await visitorOf("2001:db8:1:2:bbbb::2")).toBe(visitor);
 	await whyNot(visitor);
 	expect(JSON.stringify([await rows("day"), await rows("visit")])).not.toContain("2001");
+});
+
+// Not in the tests with a browser: Cloudflare's server on this computer sometimes breaks off when the
+// answer comes before the end of what is sent.
+test("refuses a hike that is too large, or of an unknown size, before it reads any of it", async () => {
+	for (const headers of [{ "content-length": "17000000" }, {}]) {
+		const request = {
+			headers: new Headers(headers as Record<string, string>),
+			formData: () => {
+				throw new Error("It was read");
+			},
+		};
+		const event = { request, getClientAddress: () => "192.0.2.1" };
+		const answer = await actions.publish(event as never);
+		expect(answer).toMatchObject({ status: 413 });
+	}
 });
