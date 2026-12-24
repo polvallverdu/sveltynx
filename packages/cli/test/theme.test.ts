@@ -76,3 +76,13 @@ test("a preset is written to the app, and the app then passes the check", () => 
 	fs.writeFileSync(path.join(all, "src/theme.json"), JSON.stringify(theme));
 	expect(checkTheme(all).join()).toContain("src/app.css is not what src/theme.json makes");
 });
+
+test("an app without Tailwind gets the colors, and no config of Tailwind", () => {
+	const root = path.join(all, "plain");
+	fs.mkdirSync(root);
+	fs.writeFileSync(path.join(root, "package.json"), '{"devDependencies":{"svelte":"1"}}');
+	expect(writeTheme(root, readPreset("zinc"))).toEqual(["src/theme.json", "src/app.css"]);
+	expect(fs.readFileSync(path.join(root, "src/app.css"), "utf8")).not.toContain("@tailwind");
+	expect(fs.existsSync(path.join(root, "tailwind.config.js"))).toBe(false);
+	expect(checkTheme(root)).toEqual([]);
+});

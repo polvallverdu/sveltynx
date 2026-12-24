@@ -1,6 +1,8 @@
 <script lang="ts">
 	import '../app.css';
 	import { Icon, Tabs } from '@sveltynx/kit/components';
+	import { openTapped } from '#lib/notifications.ts'; //? notifications
+	import { useNewVersion } from '#lib/new-version.ts'; //? pwa
 	import type { LayoutProps } from './$types';
 
 	let { children }: LayoutProps = $props();
@@ -14,13 +16,16 @@
 			icon: ['M4 8h10', 'M18 8h2', 'M16 6v4', 'M4 16h2', 'M10 16h10', 'M8 14v4']
 		}
 	];
+ //? notifications | pwa
+	openTapped(); //? notifications
+	useNewVersion(); //? pwa
 </script>
 
 <svelte:head><title>__NAME__</title></svelte:head>
 
 <Tabs {items}>
 	{#snippet icon(item, active)}
-		<Icon path={item.icon} class={active ? 'text-primary' : 'text-muted-foreground'} />
+		<Icon path={item.icon} class={active ? 'active' : 'quiet'} />
 	{/snippet}
 	{@render children()}
 </Tabs>

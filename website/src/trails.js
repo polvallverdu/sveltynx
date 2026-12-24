@@ -3,7 +3,7 @@
  * "https://github.com/someone/trails". Set it here only. Then the page about it links to the repository
  * and to each file on its branch `main`. While it is empty, the page names the files without links.
  */
-export const TRAILS = "";
+export const TRAILS = /** @type {string} */ ("");
 
 /** The address of a file of the app. */
 export const fileOf = (/** @type {string} */ file) =>

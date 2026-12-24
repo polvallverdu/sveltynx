@@ -403,6 +403,18 @@ export function gradle(root: string, tasks: string[], env: NodeJS.ProcessEnv): v
 }
 
 /** Builds the app, and installs and opens it on the connected phone or emulator. */
+/** Where Gradle puts the app. */
+const apkOf = (type: string) => `android/app/build/outputs/apk/${type}/app-${type}.apk`;
+
+/** Builds the app without a phone, such as on a build server. */
+export function buildAndroid(root: string, release: boolean): void {
+	const type = release ? "release" : "debug";
+	gradle(root, [release ? "assembleRelease" : "assembleDebug"], environment());
+	const file = apkOf(type);
+	const size = (fs.statSync(path.join(root, file)).size / 1e6).toFixed(1);
+	console.log(`\nBuilt ${file}, ${size} MB\n`);
+}
+
 export function runAndroid(
 	root: string,
 	{ id }: ResolvedConfig,
@@ -423,17 +435,7 @@ export function runAndroid(
 	const type = release ? "release" : "debug";
 	gradle(root, [release ? "assembleRelease" : "assembleDebug"], env);
 	const adb = adbOf(env);
-	run(
-		adb,
-		[
-			"-s",
-			serial,
-			"install",
-			"-r",
-			path.join(root, `android/app/build/outputs/apk/${type}/app-${type}.apk`),
-		],
-		{ env },
-	);
+	run(adb, ["-s", serial, "install", "-r", path.join(root, apkOf(type))], { env });
 	if (ports) connectPhones(ports);
 	run(adb, ["-s", serial, "shell", "am", "start", "-n", `${id}/${ACTIVITY}`], { env });
 }

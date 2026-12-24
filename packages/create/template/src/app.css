@@ -1,7 +1,9 @@
+/*? tailwind { */
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
 
+/*? } */
 /* sveltynx:theme start. `sveltynx theme` writes this from src/theme.json */
 :root,
 .light {
@@ -61,3 +63,31 @@
 	--tab-active-color: var(--primary);
 }
 /* sveltynx:theme end */
+/*? css { */
+
+/* What the screens share. What only one of them has is in its own <style>. */
+.screen {
+	display: flex;
+	flex-direction: column;
+	height: 100%;
+}
+.fill {
+	flex: 1;
+}
+.content {
+	display: flex;
+	flex-direction: column;
+	gap: 16px;
+	padding: 16px;
+}
+.text {
+	font-size: 16px;
+	line-height: 24px;
+}
+.quiet {
+	color: var(--muted-foreground);
+}
+.active {
+	color: var(--primary);
+}
+/*? } */

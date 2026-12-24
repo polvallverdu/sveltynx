@@ -21,10 +21,48 @@ import { Aside, FileTree, Steps } from '@astrojs/starlight/components';
 
 `sveltynx android` looks for the Android SDK in `ANDROID_HOME`, `ANDROID_SDK_ROOT` and the SDK's usual folders. It needs Java too, and uses the one in Android Studio if `JAVA_HOME` is not set.
 
-## Commands
+## Make it
 
 ```sh
-bun create sveltynx my-app
+bun create sveltynx
+```
+
+It asks where the app goes, its name, its id in the stores, how to start, what to add, and whether to install the packages.
+
+```
+┌  Sveltynx: one app for Android, iOS and the web
+│
+◇  Where should the app go?
+│  my-app
+│
+◇  What is it called?
+│  My App
+│
+◇  What is its id in the stores? It cannot change after a release
+│  com.example.myapp
+│
+◇  How do you want to start?
+│  Starter
+│
+◆  What do you want to add? (arrow keys and the space bar)
+│  ◼ Tailwind (without it: plain CSS and <style>)
+│  ◻ Sign-in
+│  ◻ Database on the phone
+│  ◻ Map
+│  ◻ Notifications
+│  ◻ Offline website (PWA)
+│  ◻ GitHub Actions
+└
+```
+
+- **Starter** has two tabs, a few screens, and data that comes from your server.
+- **Minimal** has one screen.
+
+At the end it prints the command that makes the same app again without questions.
+
+Then:
+
+```sh
 cd my-app
 bun install
 bun run dev        # the website, and the phone's bundle. Both reload when you save
@@ -32,15 +70,41 @@ bun run android    # builds the app, installs it and opens it
 bun run check      # looks for mistakes in the types
 ```
 
-The app's name is the folder's name, written as words. Set it, and the id the stores use, with flags:
+## Without questions
+
+Each question is an option too. It does not ask for what you say, and with `--yes` it asks nothing:
 
 ```sh
-bun create sveltynx my-app --name "My App" --id com.example.myapp
+bun create sveltynx my-app --yes                       # the starter, with Tailwind
+bun create sveltynx my-app --template minimal --no-tailwind --yes
+bun create sveltynx my-app --name "My App" --id com.acme.myapp --sign-in --pwa --yes
 ```
 
-Without `--id` the id is `com.example.` and the folder's name in lowercase letters and digits. The id cannot change after a release.
+Without a terminal, as in a script or for an AI agent, it asks nothing either. The app's name is then the folder's name, written as words, and the id is `com.example.` and the folder's name in lowercase letters and digits. [All the options](/reference/commands/#create-sveltynx).
+
+## The pieces
+
+They go together in any way. Each one that has a page gets a button on the home screen. `README.md` and `AGENTS.md` of the app say which ones it has.
+
+| Piece | Option | What you get |
+| ----- | ------ | ------------ |
+| Tailwind | on, unless `--no-tailwind` | Tailwind 3 with Lynx's preset. Without it, the few classes that screens share are in `src/app.css`, and the rest in each page's `<style>` |
+| Sign-in | `--sign-in` | Accounts with a name and a password, and sessions in a cookie. `/login`, `/account`, and `src/lib/server/accounts.ts`, which keeps them in a file on your server |
+| Database on the phone | `--sqlite` | [`@sveltynx/sqlite`](/guides/sqlite/), tables that can change with later versions, and `/notes`, which adds and deletes |
+| Map | `--map` | [`@sveltynx/maps`](/guides/maps/) and `/map` with two markers. MapLibre on Android and the website, Apple's map on the iPhone, so no key |
+| Notifications | `--notifications` | [`@sveltynx/notifications`](/guides/notifications/), `/reminder`, and a tap that opens the right page. From the app itself, not from a server |
+| Offline website | `--pwa` | A service worker, so that the installed website opens without a connection. See [The website as an app](/guides/pwa/) |
+| GitHub Actions | `--github` | A workflow that runs `check`, builds the website, and builds the Android app as a file to install |
+
+<Aside>
+Sign-in keeps its accounts in one JSON file, which is right for one server and some hundred people. For more, put your database behind the functions of `accounts.ts`. Limit how often somebody may try a password before you release it.
+</Aside>
+
+The pieces are for a new app. To add one to an app you have, make a new app with that piece beside it, and copy its files: `git diff --no-index` between one with the piece and one without shows all of them.
 
 ## The files
+
+These are the starter's, with Tailwind and nothing added.
 
 <FileTree>
 - android/ An ordinary Gradle project. Open it in Android Studio
@@ -50,7 +114,7 @@ Without `--id` the id is `com.example.` and the folder's name in lowercase lette
   - theme.json The colors for light and for dark, and the radius
   - app.d.ts
   - app.html
-  - lib/components/ui/ Button, Card, Header, Segments and Tabs. They are yours to change
+  - lib/components/ui/ Card. It is yours to change
   - routes
     - +layout.svelte Tabs, around every screen
     - +page.svelte The home screen

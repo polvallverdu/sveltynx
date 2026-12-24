@@ -1,0 +1,5 @@
+{
+  "scripts": {
+    "check": "svelte-kit sync && svelte-check && tsc -p src/service-worker"
+  }
+}

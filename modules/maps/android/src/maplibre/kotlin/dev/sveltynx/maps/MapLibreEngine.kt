@@ -67,6 +67,9 @@ private class MapLibreEngine(
 	private var state = MapState()
 	private var drawn = MapState()
 	private val loadedIcons = mutableMapOf<String, Bitmap>()
+	private val loadingIcons = mutableSetOf<String>()
+	/** Those that could not be read. Their markers get a pin. */
+	private val failedIcons = mutableSetOf<String>()
 	private var isLoaded = false
 	private var isDestroyed = false
 	private val main = Handler(Looper.getMainLooper())
@@ -275,16 +278,19 @@ private class MapLibreEngine(
 				PropertyFactory.textHaloColor(if (state.dark) Color.BLACK else Color.WHITE),
 			)
 			style.getSourceAs<GeoJsonSource>(MARKERS)?.setGeoJson(
-				FeatureCollection.fromFeatures(state.markers.map { marker -> markerFeature(style, marker) }),
+				FeatureCollection.fromFeatures(state.markers.mapNotNull { marker -> markerFeature(style, marker) }),
 			)
 		}
 		drawn = state
 	}
 
-	/** A pin of its tint, or the marker's own picture once it has loaded. */
-	private fun markerFeature(style: Style, marker: MarkerData): Feature {
+	/** The marker's own picture, or a pin of its tint. Nothing while the picture loads, so no pin flashes. */
+	private fun markerFeature(style: Style, marker: MarkerData): Feature? {
 		val icon = marker.icon?.let { loadedIcons[it] }
-		if (marker.icon != null && icon == null) loadIcon(marker.icon)
+		if (marker.icon != null && icon == null && marker.icon !in failedIcons) {
+			loadIcon(marker.icon)
+			return null
+		}
 		val name: String
 		val bitmap: Bitmap
 		if (icon != null) {
@@ -351,17 +357,18 @@ private class MapLibreEngine(
 
 	/** Off the main thread. Then the markers are drawn again. */
 	private fun loadIcon(address: String) {
-		if (loadedIcons.containsKey(address)) return
+		if (!loadingIcons.add(address)) return
 		pictures.execute {
 			val bitmap = runCatching {
 				val bytes = activity.bytesOf(address)
 				BitmapFactory.decodeByteArray(bytes, 0, bytes.size)
-			}.getOrNull() ?: return@execute
+			}.getOrNull()
 			// Pictures are drawn at their size in points, as on the web.
-			val scaled = Bitmap.createScaledBitmap(bitmap, (32 * density).toInt(), (32 * density * bitmap.height / bitmap.width).toInt(), true)
+			val scaled = bitmap?.let { Bitmap.createScaledBitmap(it, (32 * density).toInt(), (32 * density * it.height / it.width).toInt(), true) }
 			main.post {
 				if (isDestroyed) return@post
-				loadedIcons[address] = scaled
+				loadingIcons.remove(address)
+				if (scaled != null) loadedIcons[address] = scaled else failedIcons.add(address)
 				drawn = drawn.copy(markers = emptyList())
 				draw(state)
 			}

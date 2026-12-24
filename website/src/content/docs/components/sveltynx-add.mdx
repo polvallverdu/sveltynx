@@ -34,6 +34,7 @@ They land in `src/lib/components/ui`, and you import them with the `#lib` alias.
 - A component that uses another brings it along. `Search` copies `Input` too.
 - `DatePicker` and `Menu` use a package with native code. If your app does not have it, the command says what to install.
 - A file that is there already is kept, and the command says `kept`. `--force` writes over it, so commit your own changes first.
+- They need Tailwind. In an app without it the command says so, and they have no look until you give them a `<style>`.
 - A new app starts with `Card`.
 
 They are drawn with `<View>`, `<Text>` and Tailwind classes that use [your color variables](/guides/styling/#color-variables), such as `bg-primary` and `text-foreground`. `Dialog` and `Sheet` import `BackHandler` from `@sveltynx/kit/components`. `Drawer` draws its look and uses `DrawerHost` from the same package, which keeps the drag and the back button.
