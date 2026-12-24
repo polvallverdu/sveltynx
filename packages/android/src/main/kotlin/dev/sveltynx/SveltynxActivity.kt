@@ -83,6 +83,10 @@ open class SveltynxActivity : FragmentActivity() {
 		}
 		setContentView(root)
 
+		root.addOnLayoutChangeListener { _, left, top, right, bottom, oldLeft, oldTop, oldRight, oldBottom ->
+			if (right - left != oldRight - oldLeft || bottom - top != oldBottom - oldTop)
+				view?.updateGlobalProps(mapOf("window" to windowSize()))
+		}
 		keyboard = Keyboard(root, { view }) { view?.updateGlobalProps(props()) }
 		ViewCompat.setOnApplyWindowInsetsListener(root) { _, all ->
 			val bars = all.getInsets(
@@ -242,11 +246,21 @@ open class SveltynxActivity : FragmentActivity() {
 		"locale" to resources.configuration.locales[0].toLanguageTag(),
 		"safeArea" to insets + ("bottom" to (keyboard.bottom / resources.displayMetrics.density).toInt()),
 		"keyboard" to keyboard.isOpen,
+		"window" to windowSize(),
 		"colorSchemeChoice" to colorSchemeChoice,
 		"colorScheme" to if (isDark) "dark" else "light",
 	)
 
 	/** Where an element is in the window, or null if it is not there any more. */
+	/** In the units of CSS, as `@media (min-width)` counts them. */
+	private fun windowSize(): Map<String, Double> {
+		val metrics = resources.displayMetrics
+		// Before the first layout. The app's own part of the screen, also next to another app.
+		val width = if (root.width > 0) root.width else metrics.widthPixels
+		val height = if (root.height > 0) root.height else metrics.heightPixels
+		return mapOf("width" to width.toDouble() / metrics.density, "height" to height.toDouble() / metrics.density)
+	}
+
 	internal fun frameOf(element: Int): Rect? {
 		val page = view ?: return null
 		val ui = page.lynxContext?.lynxUIOwner?.findLynxUIBySign(element) ?: return null

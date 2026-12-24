@@ -26,6 +26,7 @@ open class SveltynxViewController: UIViewController {
 	/// What Lynx draws in.
 	var pageView: UIView? { lynxView }
 	private var laidOut = CGSize.zero
+	private var toldSize = CGSize.zero
 	private var ready = false
 	private let updates = Updates.shared
 	private let pictures = Pictures()
@@ -228,10 +229,16 @@ open class SveltynxViewController: UIViewController {
 
 	static var interfaceStyle: UIUserInterfaceStyle {
 		switch Storage.colorScheme {
+			"window": windowSize(),
 		case "dark": return .dark
 		case "light": return .light
 		default: return .unspecified
 		}
+	}
+
+	/// In points, as `@media (min-width)` counts them. The keyboard does not change it.
+	private func windowSize() -> [String: Any] {
+		["width": Double(view.bounds.width), "height": Double(view.bounds.height)]
 	}
 
 	func updateProps() {
@@ -286,6 +293,9 @@ open class SveltynxViewController: UIViewController {
 
 	@objc private func enterBackground() {
 		modules?.each { $0.onBackground() }
+		guard force || view.bounds.size != toldSize else { return }
+		toldSize = view.bounds.size
+		lynxView.updateGlobalProps(with: ["window": windowSize()])
 		lynxView?.onEnterBackground()
 	}
 

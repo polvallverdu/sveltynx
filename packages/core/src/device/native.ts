@@ -37,6 +37,15 @@ export const device = {
 		subscribe();
 		return props.safeArea ?? { top: 0, right: 0, bottom: 0, left: 0 };
 	},
+	/**
+	 * The size of the app's window in the pixels of CSS, which `@media (min-width: 640px)` asks for too.
+	 * It changes when the phone turns, and when the user resizes the window or puts another app next to it.
+	 */
+	get window(): { readonly width: number; readonly height: number } {
+		subscribe();
+		const [width, height] = props.desktopViewport ?? [0, 0];
+		return props.window ?? { width, height };
+	},
 	/** Whether the on-screen keyboard is open. The page ends above it. */
 	get keyboard(): boolean {
 		subscribe();
