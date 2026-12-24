@@ -5,7 +5,7 @@
 
 	let {
 		children, colorScheme, seedColor, colorOverrides, matchContents = false, modifiers, class: className = '', style = '',
-		'aria-label': accessibilityLabel
+		'aria-label': accessibilityLabel, element = $bindable()
 	} = $props();
 	requireCompose('Host');
 	enterHost();
@@ -23,6 +23,7 @@
 </script>
 
 <native-compose-host
+	bind:this={element}
 	flatten={false}
 	kind="Host"
 	props={{

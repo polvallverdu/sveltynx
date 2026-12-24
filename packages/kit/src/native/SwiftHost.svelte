@@ -4,7 +4,7 @@
 
 	let {
 		children, colorScheme, matchContents = false, modifiers, class: className = '', style = '',
-		'aria-label': accessibilityLabel
+		'aria-label': accessibilityLabel, element = $bindable()
 	} = $props();
 	requireSwiftUI('Host');
 	enterHost();
@@ -16,6 +16,7 @@
 </script>
 
 <native-swift-host
+	bind:this={element}
 	flatten={false}
 	kind="Host"
 	props={{ colorScheme: colorScheme ?? theme.current }}

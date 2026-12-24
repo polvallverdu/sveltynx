@@ -61,3 +61,13 @@ test("the white knob of a switch of iOS can be seen on the color behind it", () 
 	// The yellow of Trails is bright, but no white.
 	expect(behindKnob({ ...theme.dark, primary: "#ffcb05" })).toBe("#ffcb05");
 });
+
+test("the system's button gives its handler an event, which says where it is", () => {
+	const button = read("src/native/Button.svelte");
+	expect(button).not.toContain("ontap?.()");
+	expect(button).toContain("currentTarget: host");
+	for (const name of ["SwiftHost", "ComposeHost"]) {
+		expect(button).toContain(`<${name} bind:element={host}`);
+		expect(read(`src/native/${name}.svelte`)).toContain("bind:this={element}");
+	}
+});

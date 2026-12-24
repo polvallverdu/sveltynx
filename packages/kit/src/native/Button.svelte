@@ -31,6 +31,19 @@
 	} = $props();
 
 	const label = $derived(rest['aria-label']);
+	let host = $state.raw();
+	/** The system's button has no event of the page. This one says which button it was, as a menu opens next to it. */
+	function tap() {
+		const event = {
+			type: 'tap',
+			detail: {},
+			currentTarget: host,
+			target: host,
+			defaultPrevented: false,
+			preventDefault: () => (event.defaultPrevented = true)
+		};
+		ontap?.(event);
+	}
 	const c = $derived(colors());
 	/** Material's button for each variant, its roles, and SwiftUI's `tint` and color of the words. */
 	const look = $derived(
@@ -86,10 +99,10 @@
 
 <!-- The system sizes the button. A class that makes it wider, such as w-full, stretches it. -->
 {#if whose === 'ios'}
-	<SwiftHost matchContents class={className}>
+	<SwiftHost bind:element={host} matchContents class={className}>
 		<SwiftButton
 			role={variant === 'destructive' ? 'destructive' : undefined}
-			onPress={() => ontap?.()}
+			onPress={tap}
 			modifiers={[
 				swift.buttonStyle(swiftVariants[variant]),
 				swift.controlSize(swiftSizes[size]),
@@ -108,10 +121,10 @@
 		</SwiftButton>
 	</SwiftHost>
 {:else if whose === 'android'}
-	<ComposeHost matchContents colorOverrides={look.roles} class={className}>
+	<ComposeHost bind:element={host} matchContents colorOverrides={look.roles} class={className}>
 		<look.Material
 			enabled={!disabled}
-			onClick={() => ontap?.()}
+			onClick={tap}
 			modifiers={[height(heights[size]), fillMaxWidth(), label ? semantics({ contentDescription: label }) : undefined]}
 		>
 			{#if children}<ComposeText>{@render children()}</ComposeText>{/if}
