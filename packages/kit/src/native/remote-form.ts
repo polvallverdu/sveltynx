@@ -22,7 +22,14 @@ function* below(node: LynxNode): Generator<LynxNode> {
 
 /** A field, or the button that sent the form. */
 class FieldElement {
-	constructor(readonly node: LynxNode) {}
+	readonly #node: LynxNode;
+	constructor(node: LynxNode) {
+		this.#node = node;
+	}
+	/** Not a field of its own, see `FormElement`. */
+	get node() {
+		return this.#node;
+	}
 	get name() {
 		return text(this.node, "name");
 	}
@@ -58,9 +65,18 @@ type Listener = (event: object) => unknown;
 /** What a page gets as `form.element`, too. */
 export class FormElement extends HTMLFormElement {
 	readonly #listeners = new Map<string, Set<Listener>>();
+	readonly #node: LynxNode;
 
-	constructor(readonly node: LynxNode) {
+	constructor(node: LynxNode) {
 		super();
+		this.#node = node;
+	}
+	/**
+	 * Not a field of its own. SvelteKit prints the form with a warning, and Lynx's `console` ends the
+	 * app when it prints something that leads back to itself, as nodes do.
+	 */
+	get node() {
+		return this.#node;
 	}
 	get method() {
 		return (text(this.node, "method") || "get").toLowerCase();
