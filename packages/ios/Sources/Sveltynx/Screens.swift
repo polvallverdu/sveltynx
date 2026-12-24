@@ -123,6 +123,13 @@ final class ScreenController: UIViewController {
 }
 
 extension UIView {
+	/// What the status bar covers, and in a free window of iPadOS its three buttons too. The page has it
+	/// as `--safe-top`.
+	var roomAtTop: CGFloat {
+		guard #available(iOS 26, *), UIDevice.current.userInterfaceIdiom == .pad else { return safeAreaInsets.top }
+		return edgeInsets(for: .safeArea(cornerAdaptation: .vertical)).top
+	}
+
 	/// The controller that shows this view, for another one that goes inside.
 	var nearestController: UIViewController? {
 		var responder: UIResponder? = self

@@ -50,6 +50,7 @@ open class SveltynxViewController: UIViewController {
 		view.addSubview(cover)
 
 		keyboard = Keyboard(self)
+		followCorner()
 		let center = NotificationCenter.default
 		center.addObserver(
 			self, selector: #selector(enterForeground), name: UIApplication.willEnterForegroundNotification, object: nil
@@ -224,7 +225,7 @@ open class SveltynxViewController: UIViewController {
 			"platform": "ios",
 			"locale": Locale.preferredLanguages.first ?? "en-US",
 			"safeArea": [
-				"top": Int(insets.top.rounded()),
+				"top": Int(view.roomAtTop.rounded()),
 				"right": Int(insets.right.rounded()),
 				"bottom": keyboard ? 0 : Int(insets.bottom.rounded()),
 				"left": Int(insets.left.rounded()),
@@ -268,6 +269,27 @@ open class SveltynxViewController: UIViewController {
 	open override func viewSafeAreaInsetsDidChange() {
 		super.viewSafeAreaInsetsDidChange()
 		updateProps()
+	}
+
+	/// The three buttons of a free window come and go without a change of UIKit's safe area.
+	private func followCorner() {
+		guard #available(iOS 26, *), UIDevice.current.userInterfaceIdiom == .pad else { return }
+		let tracker = SizeTracker()
+		tracker.isUserInteractionEnabled = false
+		tracker.translatesAutoresizingMaskIntoConstraints = false
+		tracker.moved = { [weak self] in
+			guard let self else { return }
+			updateProps()
+			NotificationCenter.default.post(name: Self.interfaceGeometryDidChange, object: self)
+		}
+		view.insertSubview(tracker, at: 0)
+		let free = view.layoutGuide(for: .safeArea(cornerAdaptation: .vertical))
+		NSLayoutConstraint.activate([
+			tracker.topAnchor.constraint(equalTo: free.topAnchor),
+			tracker.bottomAnchor.constraint(equalTo: free.bottomAnchor),
+			tracker.leadingAnchor.constraint(equalTo: free.leadingAnchor),
+			tracker.widthAnchor.constraint(equalToConstant: 1),
+		])
 	}
 
 	/// The page gets shorter above the keyboard, so what is at its end stays in sight.

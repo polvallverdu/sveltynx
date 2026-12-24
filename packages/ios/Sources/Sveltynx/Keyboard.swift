@@ -15,7 +15,7 @@ final class Keyboard {
 	private(set) var height: CGFloat = 0
 
 	/// The top of the keyboard, also while a finger drags it down.
-	private let tracker = KeyboardTracker()
+	private let tracker = SizeTracker()
 	/// Moves with the keyboard, only to tell how the keyboard moves.
 	private let probe = UIView()
 	private var motion: CABasicAnimation?
@@ -426,8 +426,8 @@ private final class Underlay {
 	}
 }
 
-/// Changes its size with the keyboard.
-private final class KeyboardTracker: UIView {
+/// Says when its size changes, for what only a layout guide knows, such as the keyboard's place.
+final class SizeTracker: UIView {
 	var moved: (() -> Void)?
 
 	override func layoutSubviews() {

@@ -26,6 +26,12 @@ final class ScreenHeader: LynxUI<UIView> {
 		apply()
 	}
 
+	override init(view: UIView?) {
+		super.init(view: view)
+		NotificationCenter.default.addObserver(
+			self, selector: #selector(measure), name: SveltynxViewController.interfaceGeometryDidChange, object: nil)
+	}
+
 	private func enclosingScreen() -> Screen? {
 		var ui: AnyObject? = parent
 		while let current = ui {
@@ -92,11 +98,11 @@ final class ScreenHeader: LynxUI<UIView> {
 	}
 
 	/// Tells the page how much room to keep free, as the bar's height is UIKit's to choose.
-	private func measure() {
+	@objc private func measure() {
 		guard let controller = screen?.controller, controller.showsHeader, controller.isViewLoaded,
 			let page = controller.navigationController?.parent?.view
 		else { return }
-		let height = controller.view.safeAreaInsets.top - page.safeAreaInsets.top
+		let height = controller.view.safeAreaInsets.top - page.roomAtTop
 		let isInset = controller.titleScroll != nil
 		guard height > 0, height != told?.height || isInset != told?.isInset else { return }
 		// A large title changes the height all the time, and the scroll view knows it already.
