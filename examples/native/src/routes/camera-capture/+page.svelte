@@ -71,6 +71,13 @@
 			if (!(photo.height > photo.width)) throw new Error(`it is ${photo.width} × ${photo.height}`);
 			console.info(`CHECK NOTE camera-capture: ${photo.width} × ${photo.height}, ${bytes.length} bytes, ${photo.uri}`);
 		},
+		'a photo can be made smaller': async () => {
+			await open('picture');
+			const photo = await view!.takePictureAsync({ maxSize: 320 });
+			equal(Math.max(photo.width, photo.height), 320);
+			if (device.platform === 'web') return;
+			equal(sizeOf(await new File(photo.uri).bytes()), { width: photo.width, height: photo.height });
+		},
 		'zoom, focus and the flash do not stop it': async () => {
 			zoom = 0.5;
 			flash = 'on';

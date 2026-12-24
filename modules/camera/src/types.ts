@@ -55,6 +55,11 @@ export type VideoQuality = "2160p" | "1080p" | "720p" | "480p";
 export interface CameraPictureOptions {
 	/** The JPEG's quality, from 0 to 1. 1 by default. */
 	quality?: number;
+	/**
+	 * The most pixels that its longer side may have. A larger photo is made smaller. Without it the photo
+	 * has all that the camera gives, which is several megabytes on many phones.
+	 */
+	maxSize?: number;
 	/** Also gives the file's bytes in base64. */
 	base64?: boolean;
 	/** A front camera's photo as the preview showed it, mirrored. */

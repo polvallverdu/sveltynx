@@ -18,6 +18,7 @@ class CameraModule : Module() {
 			val options = args.options(1)
 			element<CameraElement>(args.int(0)).view.takePicture(
 				options.doubleOrNull("quality") ?: 1.0,
+				options.doubleOrNull("maxSize"),
 				options.booleanOrNull("base64") ?: false,
 				options.booleanOrNull("mirror") ?: false,
 			)

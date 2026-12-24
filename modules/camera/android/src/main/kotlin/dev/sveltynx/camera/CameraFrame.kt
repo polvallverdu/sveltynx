@@ -288,10 +288,11 @@ class CameraFrame(
 	private fun folder() = File(activity.cacheDir, "Camera").apply { mkdirs() }
 
 	/**
-	 * A photo in the app's cache, standing as the phone stood, as JPEG. [quality] is from 0 to 1.
+	 * A photo in the app's cache, standing as the phone stood, as JPEG. [quality] is from 0 to 1,
+	 * and [maxSize] the most pixels of the longer side.
 	 * [mirror] keeps a front camera's photo as the preview showed it.
 	 */
-	suspend fun takePicture(quality: Double, base64: Boolean, mirror: Boolean): Map<String, Any?> {
+	suspend fun takePicture(quality: Double, maxSize: Double?, base64: Boolean, mirror: Boolean): Map<String, Any?> {
 		val capture = pictures ?: throw ModuleError(
 			"ERR_CAMERA_NOT_READY",
 			if (mode == "picture") "The camera is not running" else "The camera is in the mode \"video\"",
@@ -314,6 +315,8 @@ class CameraFrame(
 				val turn = android.graphics.Matrix().apply {
 					postRotate(it.imageInfo.rotationDegrees.toFloat())
 					if (wasFront && mirror) postScale(-1f, 1f)
+					val scale = (maxSize ?: Double.MAX_VALUE) / maxOf(raw.width, raw.height)
+					if (scale > 0 && scale < 1) postScale(scale.toFloat(), scale.toFloat())
 				}
 				android.graphics.Bitmap.createBitmap(raw, 0, 0, raw.width, raw.height, turn, true)
 			}

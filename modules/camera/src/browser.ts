@@ -1,5 +1,6 @@
 import { NativeError } from "sveltynx/module";
 import { around, isInside, nameCode, place, Sightings } from "./codes.js";
+import { sizeWithin } from "./size.js";
 import type {
 	BarcodeScanningResult,
 	BarcodeType,
@@ -225,18 +226,19 @@ export function openCamera(
 			zoom = next;
 			magnify();
 		},
-		async takePicture({ quality = 1, base64 = false, mirror = false }) {
+		async takePicture({ quality = 1, maxSize, base64 = false, mirror = false }) {
 			if (!stream || video.readyState < video.HAVE_CURRENT_DATA) throw notReady();
 			const canvas = document.createElement("canvas");
-			canvas.width = video.videoWidth;
-			canvas.height = video.videoHeight;
+			const { width, height } = sizeWithin(video.videoWidth, video.videoHeight, maxSize);
+			canvas.width = width;
+			canvas.height = height;
 			const context = canvas.getContext("2d");
 			if (!context) throw new NativeError("ERR_PICTURE", "The browser cannot draw the photo");
 			if (facing === "front" && mirror) {
 				context.translate(canvas.width, 0);
 				context.scale(-1, 1);
 			}
-			context.drawImage(video, 0, 0);
+			context.drawImage(video, 0, 0, width, height);
 			const uri = canvas.toDataURL("image/jpeg", quality);
 			return {
 				uri,

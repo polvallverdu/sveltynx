@@ -26,6 +26,7 @@ final class CameraModule: NativeModule {
 			let options = try args.options(1)
 			return try await self?.preview(args.int(0)).takePicture(
 				quality: try options.doubleOrNil("quality") ?? 1,
+				maxSize: try options.doubleOrNil("maxSize"),
 				base64: try options.boolOrNil("base64") ?? false,
 				mirror: try options.boolOrNil("mirror") ?? false)
 		}

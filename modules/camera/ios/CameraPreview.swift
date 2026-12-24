@@ -253,7 +253,7 @@ final class CameraPreview: UIView, AVCaptureMetadataOutputObjectsDelegate {
 		return url
 	}
 
-	func takePicture(quality: Double, base64: Bool, mirror: Bool) async throws -> [String: Any] {
+	func takePicture(quality: Double, maxSize: Double?, base64: Bool, mirror: Bool) async throws -> [String: Any] {
 		guard let photos, running != nil else {
 			throw ModuleError("ERR_CAMERA_NOT_READY", mode == "picture" ? "The camera is not running" : "The camera is in the mode \"video\"")
 		}
@@ -275,7 +275,12 @@ final class CameraPreview: UIView, AVCaptureMetadataOutputObjectsDelegate {
 		guard let image = UIImage(data: data) else { throw ModuleError("ERR_PICTURE", "The photo could not be read") }
 		let format = UIGraphicsImageRendererFormat()
 		format.scale = 1
-		let upright = UIGraphicsImageRenderer(size: image.size, format: format).image { _ in image.draw(at: .zero) }
+		let longest = Double(max(image.size.width, image.size.height))
+		let scale = maxSize.map { $0 > 0 ? min(1, $0 / longest) : 1 } ?? 1
+		let size = CGSize(width: (image.size.width * scale).rounded(), height: (image.size.height * scale).rounded())
+		let upright = UIGraphicsImageRenderer(size: size, format: format).image { _ in
+			image.draw(in: CGRect(origin: .zero, size: size))
+		}
 		guard let jpeg = upright.jpegData(compressionQuality: min(max(quality, 0), 1)) else {
 			throw ModuleError("ERR_PICTURE", "The photo could not be written")
 		}
