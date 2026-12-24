@@ -68,6 +68,7 @@ internal class ScrollArea(context: LynxContext, params: Any?) : UIScrollView(con
 			if (view == null) continue
 			ViewCompat.setAccessibilityDelegate(view, null)
 			view.importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_AUTO
+			view.hideFocus()
 		}
 	}
 }

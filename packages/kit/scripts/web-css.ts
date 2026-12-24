@@ -10,5 +10,8 @@ const root = path.resolve(import.meta.dir, "..");
 const css = fs.readFileSync(path.join(root, "src/controls.css"), "utf8");
 fs.writeFileSync(
 	path.join(root, "dist/web/controls.css"),
-	css.replace(/^(\.[\w-]+(?::[\w-]+)?) \{$/gm, "html body :where($1) {"),
+	css
+		.replace(/^(\.[\w-]+(?::[\w-]+)?) \{$/gm, "html body :where($1) {")
+		// On the phone a tap gives a button no focus. A browser does, and shows it only for a keyboard.
+		.replaceAll(":focus)", ":focus-visible)"),
 );

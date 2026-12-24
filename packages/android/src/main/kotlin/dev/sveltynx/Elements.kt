@@ -59,7 +59,7 @@ private val SCROLL_VIEW = object : Behavior("scroll-view", false, true) {
 }
 private val LIST = object : Behavior("list-container", false, true) {
 	override fun createUIWithParams(context: LynxContext, params: Any?) =
-		UIListContainer(context, params).describedBy(ListDelegate)
+		UIListContainer(context, params).describedBy(ListDelegate).also { it.view.takeWheel() }
 }
 
 /** The elements Lynx's own package does not have, and the ones that differ. */

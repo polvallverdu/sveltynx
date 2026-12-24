@@ -11,7 +11,8 @@ const selectors = [...css.matchAll(/^([^\s@/*}][^{]*) \{$/gm)].map(
 
 test("the look of a control is one class, which any class of the app can win over", () => {
 	expect(selectors.length).toBeGreaterThan(50);
-	for (const selector of selectors) expect(selector).toMatch(/^\.sveltynx-[\w-]+(:active)?$/);
+	for (const selector of selectors)
+		expect(selector).toMatch(/^\.sveltynx-[\w-]+(:active|:focus)?$/);
 });
 
 test("every class of a drawn control has a look", () => {
