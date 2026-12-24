@@ -57,6 +57,7 @@ export const sidebar = [
 			"guides/development-app",
 			"guides/hot-reload",
 			"guides/release",
+			"guides/cloudflare",
 			"guides/pwa",
 			"guides/updates",
 			{ label: "Desktop (pre-alpha)", slug: "guides/desktop" },

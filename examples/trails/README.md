@@ -10,8 +10,8 @@ A hiking recorder and journal for Android, iOS and the web, from one codebase. I
 - **Record**: draws your route as you walk, also with the screen off or the app closed. Take photos and speak
   voice notes, and they are pinned to the map. A notification, or an iPhone's lock screen, shows how far you are.
   If the app ends in the middle of a hike, nothing is lost: it asks whether to go on.
-- **Share**: publish a hike as a page on the website, without its start and end if you like, or send the
-  route as a GPX file.
+- **Share**: publish a hike as a page on the website for 30 days, without its start and end if you like, or
+  send the route as a GPX file.
 - **Around it**: a home screen widget with this week's distance, and "Start a hike" in the menu of the icon.
 
 At a desk? Choose **Simulate a hike** on the record screen. It walks a made-up loop above Barcelona, sixty
@@ -19,7 +19,7 @@ times as fast.
 
 ## Run it
 
-You need [Bun](https://bun.sh). For Android you also need Android Studio's SDK, and for iOS a Mac with Xcode.
+You need [Bun](https://bun.sh) and [Node](https://nodejs.org) 24. For Android you also need Android Studio's SDK, and for iOS a Mac with Xcode.
 
 ```sh
 bun install
@@ -34,17 +34,61 @@ No account or key is needed. The map comes from [OpenFreeMap](https://openfreema
 
 ### The website, and publishing
 
-`bun run build` makes the website, and `bun run start` runs it. It keeps the published hikes in the folder
-`data`, or in the one that `DATA_DIR` names. Set `ORIGIN` to its address, such as `https://trails.example.com`.
+The website runs on [Cloudflare Workers](https://developers.cloudflare.com/workers/). On your own computer it needs
+no account: `bun run dev` has a small copy of Cloudflare, with its data in `.cloudflare/state`. `bun run build` and
+then `bun run start` run the finished Worker, also on your computer.
 
-While you develop, the app finds the website on your computer. A released app has to know its address:
+There are no accounts. The app gets a key for each hike it publishes, and only that key can change the page or take
+it down. Anyone can publish, so there are limits:
+
+- A page is gone after 30 days. Publishing it again starts them anew.
+- One visitor can publish 20 times a day, and send 6 forms a minute. All hikes together have 4 GB.
+- A hike has 20 photos at most, and 16 MB with them. The camera makes photos of 1600 pixels.
+- The server takes everything but the picture out of a photo, such as the place where it was taken.
+- Search engines are told to leave the pages out.
+- Each page has "Report this page". When three visitors have reported it, nobody sees it any more.
+
+To count, the server keeps a hash of a visitor's address with a random salt. Both are deleted when somebody
+publishes or reports on a later day.
+
+### Put it on your own Cloudflare account
+
+These steps need an account, and R2 has to be turned on in it.
+
+1. Sign in: `bunx cf auth login`.
+2. Make the database and the bucket:
+
+   ```sh
+   bunx cf d1 create --name trails
+   bunx cf r2 buckets create --name trails-hikes
+   ```
+
+   Write the `id` of the database into `cloudflare.config.ts`. The tables make themselves.
+3. Let the bucket delete what is older than 30 days. Without this the pages go, and their files stay:
+
+   ```sh
+   bunx cf r2 buckets lifecycle replace trails-hikes --body "$(cat lifecycle.json)"
+   ```
+4. Build and deploy. `TRAILS_DOMAIN` is a domain of your account. Without it the website is on `workers.dev`:
+
+   ```sh
+   TRAILS_DOMAIN=trails.example.com bun run build
+   bunx cf deploy --prebuilt
+   ```
+5. Build the app with that address:
+
+   ```sh
+   TRAILS_SERVER=https://trails.example.com bun run android --release
+   ```
+
+To see what was reported, and to remove a page:
 
 ```sh
-TRAILS_SERVER=https://trails.example.com bun run android --release
+bunx cf d1 raw <id> --sql "SELECT hike, reason, count(*) FROM report GROUP BY hike, reason"
+bunx cf d1 raw <id> --sql "DELETE FROM hike WHERE id = '<the end of its address>'"
 ```
 
-There are no accounts. The app gets a key for each hike it publishes, and only that key can change the page or
-take it down. A website for many people should also limit how much one visitor can publish.
+The page and its photos are gone at once, and the files with the rule of step 3.
 
 ## Where things are
 
@@ -62,6 +106,7 @@ take it down. A website for many people should also limit how much one visitor c
 | Native questions before something is lost   | `src/routes/hikes/[id]/+page.svelte`                                                 | `@sveltynx/dialogs`                     |
 | The climb with a native slider              | `src/lib/components/Climb.svelte`                                                    | `Shape` and `Slider` of `@sveltynx/kit` |
 | The hills at the bottom of each photo       | `src/lib/components/Ridge.svelte`                                                    | `Shape` of `@sveltynx/kit`              |
+| The published hikes, in D1 and R2           | `src/lib/server/store.ts`                                                            | `@sveltejs/adapter-cloudflare`          |
 | A native switch                             | `src/routes/record/+page.svelte`                                                     | `Switch` of `@sveltynx/kit`             |
 | Kilometers or miles                         | `src/lib/format.ts`                                                                  | `@sveltynx/localization`                |
 | Colors, light and dark                      | `src/theme.json`, then `bunx sveltynx theme`                                         | `@sveltynx/cli`                         |

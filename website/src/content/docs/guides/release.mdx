@@ -27,6 +27,8 @@ ORIGIN=https://example.com BODY_SIZE_LIMIT=20M node build/index.js
 
 Without `ORIGIN`, its own address, it can refuse forms and uploads from the app. Without `BODY_SIZE_LIMIT` it refuses anything above 512 KB, such as a photo. Both are [adapter-node's](https://svelte.dev/docs/kit/adapter-node#Environment-variables).
 
+To do without a server of your own, see [Host on Cloudflare](/guides/cloudflare/).
+
 ## The app
 
 Before a release, set these in [`sveltynx.config.js`](/reference/config/):

@@ -8,8 +8,8 @@ export default defineConfig({
 		env: {
 			// The published hikes: a file for each, and its photos.
 			HIKES: bindings.r2({ name: "trails-hikes" }),
-			// Which hikes there are, whose they are, and who published how much today. Cloudflare finds the
-			// database by its name. With several of that name, write the `id` of yours here too.
+			// Which hikes there are, whose they are, and who published how much today. Once you have the
+			// database at Cloudflare, write its `id` here, next to the name.
 			DB: bindings.d1({ name: "trails" }),
 			// Stops a script before it costs anything. store.ts has the limits for a day.
 			BURSTS: bindings.rateLimit({ namespace: "7601", simple: { limit: 6, period: 60 } }),

@@ -31,7 +31,7 @@ These are from an Android emulator. The same pages in a browser, in a wide windo
 - **Journal.** Your hikes, and how far you walked in the last eight weeks. They are in a database on the phone, so it works without a connection. Five example hikes are there from the start.
 - **Hike.** The route on a map, the climb, the photos and the voice notes. The slider walks along the route.
 - **Record.** It draws your route while you walk, also with the screen off or the app closed. Photos and voice notes are pinned to the map. If the app ends in the middle of a hike, it asks whether to go on.
-- **Share.** It publishes a hike as a page on the website, without its start and end if you like, or sends the route as a GPX file.
+- **Share.** It publishes a hike as a page on the website for 30 days, without its start and end if you like, or sends the route as a GPX file.
 - **Around the app.** A widget with the distance of the last seven days, the recording in a notification or on an iPhone's lock screen, and "Start a hike" in the menu of the app's icon.
 
 At a desk, choose **Simulate a hike** on the record screen. It walks a made-up route, sixty times as fast.
@@ -55,6 +55,9 @@ At a desk, choose **Simulate a hike** on the record screen. It walks a made-up r
 | The system's question before something is lost | <Trails file="src/routes/hikes/[id]/+page.svelte" /> | [Dialogs](/guides/dialogs/) |
 | The profile of the climb, with a slider | <Trails file="src/lib/components/Climb.svelte" /> | [Slider](/components/slider/) |
 | Sending a hike with its photos to the server | <Trails file="src/routes/hikes/[id]/share/+page.svelte" /> | [Forms](/guides/forms/) |
+| The published hikes, in Cloudflare's D1 and R2 | <Trails file="src/lib/server/store.ts" /> | [Host on Cloudflare](/guides/cloudflare/) |
+| How much one visitor can publish | <Trails file="src/lib/server/limits.ts" /> | [Host on Cloudflare](/guides/cloudflare/#open-to-everyone) |
+| Photos without the place where they were taken | <Trails file="src/lib/server/jpeg.ts" /> | |
 | The published page, drawn by the server | <Trails file="src/routes/h/[id]/+page.svelte" /> | [Data and your server](/guides/data-and-your-server/) |
 | Kilometers or miles | <Trails file="src/lib/format.ts" /> | [Languages and regions](/guides/languages/) |
 | Colors for light and dark | <Trails file="src/theme.json" /> | [Theming](/guides/theming/) |

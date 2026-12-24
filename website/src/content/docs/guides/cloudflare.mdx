@@ -1,0 +1,193 @@
+---
+title: Host on Cloudflare
+description: Your website, and the server of your app, on Cloudflare Workers with D1 and R2.
+---
+
+import { Aside } from '@astrojs/starlight/components';
+
+A new app comes with a Node server. It can also run on [Cloudflare Workers](https://developers.cloudflare.com/workers/), where there is no server to look after, and small apps cost nothing. The website, the phone's `load` functions and forms, and the files of [updates](/guides/updates/) all come from there.
+
+[Trails](/start/trails/) is made this way. It keeps photos in R2 and facts about them in D1.
+
+## Change the adapter
+
+```sh
+bun remove @sveltejs/adapter-node
+bun add -d @sveltejs/adapter-cloudflare cf
+```
+
+```js title="vite.config.js" ins={1}
+import adapter from "@sveltejs/adapter-cloudflare";
+import { sveltekit } from "@sveltejs/kit/vite";
+import { sveltynx } from "@sveltynx/kit";
+import { defineConfig } from "vite";
+
+export default defineConfig({ plugins: [sveltynx(), sveltekit({ adapter: adapter() })] });
+```
+
+Version 10 of the adapter reads `cloudflare.config.ts`. Older guides have a `wrangler.jsonc` there, which it does not read.
+
+```ts title="cloudflare.config.ts"
+import { bindings, defineConfig } from "cf/config";
+
+export default defineConfig({
+	worker: {
+		name: "my-app",
+		compatibilityDate: "2026-12-01",
+		env: {
+			DB: bindings.d1({ name: "my-app", id: "8d6f0a4e-5b1c-4a0e-9a57-2f1c6b7d3e90" }),
+			PHOTOS: bindings.r2({ name: "my-app-photos" }),
+		},
+	},
+});
+```
+
+Add the types, which `sveltynx dev` and `svelte-kit sync` write, and keep the folder `.cloudflare` out of Git:
+
+```json title="tsconfig.json"
+{
+	"extends": "$app/tsconfig",
+	"include": ["src", "cloudflare.config.ts", ".cloudflare/types"]
+}
+```
+
+You need Node, also if you use Bun for the rest. Cloudflare's tools do not read their config with Bun.
+
+## D1 and R2
+
+D1 is a database, SQLite. R2 is for files. What `env` names in the config is in `env` from `cloudflare:workers`, in the files that run on the server:
+
+```ts title="src/lib/server/photos.ts"
+import { env } from 'cloudflare:workers';
+
+export async function keep(id: string, photo: Uint8Array) {
+	await env.PHOTOS.put(id, photo);
+	await env.DB.prepare('INSERT INTO photo (id, bytes) VALUES (?, ?)').bind(id, photo.length).run();
+}
+```
+
+Older guides use `platform.env`. Nothing of these files gets into the app on the phone.
+
+The tables of D1 come from files in `migrations`. The command makes an empty one, for you to write the SQL in:
+
+```sh
+bunx cf d1 migrations create photos
+bunx cf d1 migrations apply 8d6f0a4e-5b1c-4a0e-9a57-2f1c6b7d3e90 --local
+```
+
+It wants the `id` of the config and not the name. Until you have a database at Cloudflare, any UUID will do.
+
+## Secrets
+
+Name them in `src/env.ts`, and write their values into `.env`, which Git leaves out:
+
+```ts title="src/env.ts"
+import { defineEnvVars } from '@sveltejs/kit/env';
+
+export const variables = defineEnvVars({ API_KEY: {} });
+```
+
+Name them in the config too, with `API_KEY: bindings.secret()` in `env`. Then import them from `$app/env/private`. In development `env.API_KEY` of `cloudflare:workers` does not have what is in `.env`, and the built Worker does.
+
+## Develop without an account
+
+`sveltynx dev` and `sveltynx android` work as before. D1, R2 and the others run on your computer, and keep their data in `.cloudflare/state`. The phone finds them through your development server, so there is nothing to set.
+
+`dev` runs your server code in Node. To run the Worker itself, in Cloudflare's own runtime and still on your computer:
+
+```sh
+bun run build
+bunx vite preview --port 4200
+```
+
+A release build of the app can use that too, on an emulator or a phone with a cable:
+
+```sh
+adb reverse tcp:4200 tcp:4200
+```
+
+Set `server: "http://localhost:4200"` for that build.
+
+## Deploy
+
+<Aside type="caution" title="Not tried yet">
+The steps of this section need a Cloudflare account. They are from Cloudflare's documentation, and we have not run them.
+</Aside>
+
+Once:
+
+```sh
+bunx cf auth login
+bunx cf d1 create --name my-app
+bunx cf r2 buckets create --name my-app-photos
+```
+
+Write the `id` that the second one prints into `cloudflare.config.ts`. Then make the tables, build, and deploy what was built:
+
+```sh
+bunx cf d1 migrations apply <the id>
+bun run build
+bunx cf deploy --prebuilt
+```
+
+Keep `--prebuilt`. Without it `cf deploy` runs `vite build` and not `sveltynx build`, and the website has no [update](/guides/updates/) for installed apps.
+
+`bunx cf deploy --prebuilt --secrets-file <file>` uploads the values of secrets, from a file like `.env`.
+
+### Your own domain
+
+If the domain is in your Cloudflare account, name it in the config, next to `name`:
+
+```ts title="cloudflare.config.ts"
+domains: ["app.example.com"],
+```
+
+Without one the address is `my-app.<your name>.workers.dev`.
+
+### The address in the app
+
+Installed apps have the address in them, so choose it before the first release:
+
+```js title="sveltynx.config.js"
+server: "https://app.example.com",
+```
+
+`ORIGIN` and `BODY_SIZE_LIMIT`, which the Node server needs, are not used here.
+
+## Limits to know
+
+| | Free plan | Paid plan |
+| --- | --- | --- |
+| CPU time for a request | 10 ms | 30 seconds, up to 5 minutes |
+| Memory, for all requests that a Worker has at once | 128 MB | 128 MB |
+| Size of a request, by the plan of your domain | 100 MB | 100 MB |
+| Requests | 100,000 a day | no limit |
+
+These are of December 2026. [Cloudflare's page](https://developers.cloudflare.com/workers/platform/limits/) has the current ones.
+
+- **CPU time.** Waiting for D1 or R2 does not count. Drawing a page does: those of Trails took 1 to 4 ms on our computer. Hashing a password is the usual problem: Node's `scrypt` with its usual settings took 28 ms there. Do not make the hash weaker. Use the paid plan, or let another service sign people in.
+- **Memory.** `request.formData()` has the whole form in memory. Refuse a large `content-length` before you call it, and make photos smaller on the phone, with `maxSize` of [`takePictureAsync`](/guides/camera/). To send a file, return the `body` that R2 gives in a `Response`, and it is never in memory as a whole.
+- **Files.** There is no file system. `fs` does not work.
+- **Requests share a Worker, and also do not.** A variable of a module may be there for the next request, or not. Do not keep anything in one that matters.
+- **Timers.** The adapter's Worker answers requests only. It has no place for a Cron Trigger or a Durable Object. To delete old files, give the bucket a lifecycle rule.
+
+## Open to everyone
+
+What strangers can send costs you storage and requests. A rate limit stops who sends too much. Cloudflare counts for each of its locations, and roughly:
+
+```ts title="cloudflare.config.ts"
+BURSTS: bindings.rateLimit({ namespace: "1001", simple: { limit: 6, period: 60 } }),
+```
+
+```ts title="src/routes/photos/+page.server.ts"
+const { success } = await env.BURSTS.limit({ key: getClientAddress() });
+if (!success) return fail(429, { error: 'Try again in a minute' });
+```
+
+The period is 10 or 60 seconds. For a limit by the day, count in D1, as Trails does in `src/lib/server/limits.ts`.
+
+## After a deploy
+
+- **Installed apps** ask the new server with the old pages. Keep what they ask for: see [Old installed apps](/guides/data-and-your-server/#old-installed-apps).
+- **D1** changes for old and new code at once. Add columns first, and remove one only when nothing asks for it any more.
+- **An open website** has the old version. SvelteKit loads the page again when it finds a new one.
