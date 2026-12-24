@@ -4,12 +4,13 @@
 	import { getRouter } from './router.js';
 	import Tab from './Tab.svelte';
 
-	let { items, bar, children } = $props();
+	// `side` lets the bar be at the side of a wide window, where the `bar` gets `rail`.
+	let { items, bar, children, side = false } = $props();
 
 	// Where Material's adaptive scaffold has its rail: from 600 wide, unless the window is low, such as
 	// that of a phone on its side.
 	const rail = $derived(
-		device.platform === 'android' && device.window.width >= 600 && device.window.height >= 480
+		side && device.platform === 'android' && device.window.width >= 600 && device.window.height >= 480
 	);
 
 	const router = getRouter();

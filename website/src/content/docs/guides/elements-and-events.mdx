@@ -57,4 +57,3 @@ Handlers get an event whose `currentTarget` is the element.
 - `document` and `window` do not exist on the phone, so npm packages that draw on a web page do not run there.
 - `transition:`, `in:`, `out:`, `animate:`, `{@html}`, `<svelte:window>` and bindings to a size, such as `bind:clientWidth`, stop the phone's build with an error. Animate with CSS transitions and `@keyframes`.
 - `<div>`, `<p>`, `<span>` and `<img>` do not stop it. They look right on the website, and the phone has no such elements.
-- An element that gets `display: none` after it was drawn leaves its text on the screen on Android. That includes Tailwind's `hidden`. Use `{#if}`.

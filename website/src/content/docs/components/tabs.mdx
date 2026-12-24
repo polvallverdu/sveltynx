@@ -6,7 +6,7 @@ description: The tabs at the bottom of the app.
 import { Aside } from '@astrojs/starlight/components';
 import Demo from '../../../components/Demo.astro';
 
-The tabs at the bottom of the app. On the phone each tab keeps its own screens, and the bar is the system's own: UIKit's tab bar on iOS and Material's navigation bar on Android. On the website the tabs are links.
+The tabs at the bottom of the app. On the phone each tab keeps its own screens, and the bar is the system's own: UIKit's tab bar on iOS and Material's navigation bar on Android. In a wide window on Android, such as a tablet's, it is Material's navigation rail at the side. On the website the tabs are links.
 
 It is in the package, so there is nothing to copy, and it takes the colors of [`src/theme.json`](/guides/theming/) by itself. The part that keeps each tab's screens is `TabHost`, which you can use with a bar of your own.
 
@@ -35,6 +35,7 @@ To draw your own bar, use `TabHost` from `@sveltynx/kit/components`. It takes `i
 - Put it in the outermost layout, around its children.
 - A tap on the tab that is open goes back to its first page. The back button on another tab leads to the first tab.
 - The on-screen keyboard takes the place of the tab bar while it is open.
+- On Android the rail comes when the window is at least 600 wide and 480 high, as in Material's own apps, and goes when it is not. The screens stay as they are. A bar of your own in `TabHost` stays at the bottom.
 - Colors come from the theme. The drawn bar is `background` with a line of `border`, and the open tab is `primary`. Add your own classes with `class`. See [Theming](/guides/theming/).
 - The drawn bar is 65 pixels high. If you make it taller, set `--tab-bar-height` for the website, where the page needs to leave room for it.
 - On the website the tab that is active is the one whose `href` matches the address best.

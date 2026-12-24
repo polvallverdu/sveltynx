@@ -25,9 +25,7 @@ Tailwind 3, plain classes and `<style>` all work, with the CSS that [Lynx has](h
 
 The classes come from Lynx's own Tailwind 3 preset, `@lynx-js/tailwind-preset`. A new app already has it in `tailwind.config.js`. Lynx reads CSS, so no layer like NativeWind is needed. Tailwind 4 is untested.
 
-<Aside type="caution">
-Rules in `@media` do nothing on the phone.
-</Aside>
+`sm:`, `md:`, `lg:` and `max-md:` work on the phone too, and so does `@media` in your own CSS. They count the width of the app's window. See [Large screens](/guides/large-screens/).
 
 ## Color variables
 
@@ -88,5 +86,6 @@ The status bar, the notch and the home line cover part of the screen. `--safe-to
 
 ## Known problems
 
-- `display: none` leaves an element's text on the screen on Android. Use `{#if}`.
+- `1rem` is 14 pixels on the phone, where it is 16 in most browsers. In `@media` it is 16 on both.
+- A font size in `vw` that a rule in `@media` replaces, such as `text-[8vw] sm:text-4xl`, leaves the space of the old size around the text when the window crosses that width, until the text changes or the page opens again.
 - Lynx's own `<svg>` has no build for x86_64 emulators, so it draws nothing there. `Icon` works everywhere.

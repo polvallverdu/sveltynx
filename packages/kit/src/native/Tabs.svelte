@@ -29,7 +29,7 @@
 	const hasIcons = $derived(items.every((item) => iconPath(item) !== undefined));
 </script>
 
-<TabHost {items} {children}>
+<TabHost {items} {children} side>
 	{#snippet bar({ items, active, open, rail })}
 		{#if whose === 'ios'}
 			<SwiftTabBar
