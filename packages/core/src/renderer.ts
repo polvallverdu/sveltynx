@@ -87,7 +87,9 @@ export function flush(): void {
 		if (field.parent) void field.invoke("setValue", { value: field.value }).catch(() => {});
 	}
 	staleFields.clear();
-	for (const field of newFields) if (field.attributes?.has("autofocus")) field.focus();
+	for (const field of newFields) {
+		if ((field.attributes?.get("autofocus") ?? false) !== false) field.focus();
+	}
 	newFields.clear();
 	desktopOverlays?.afterLayout();
 }

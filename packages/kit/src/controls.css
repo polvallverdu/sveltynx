@@ -394,6 +394,11 @@
 	padding: 0 1rem;
 	background-color: var(--background);
 }
+/* Its menu hangs out of it, over the page. */
+.sveltynx-header-open {
+	z-index: 10;
+	overflow: visible;
+}
 /* Touches between the buttons go to what is under the bar. */
 .sveltynx-header-floating {
 	position: absolute;

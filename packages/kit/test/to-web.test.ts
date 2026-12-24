@@ -75,6 +75,14 @@ test("keeps links, buttons, forms and fields HTML", () => {
 	);
 });
 
+test("a field can have both the enter key and all keys", () => {
+	const code = convert(
+		"<input onconfirm={next} onkeydown={(event) => key(event)} /><button ontap={go}><text>a</text></button>",
+	);
+	expect(code).toContain(`onkeydowncapture={(event) => { if (event.key === "Enter"`);
+	expect(code).toContain("onkeydown={(event) => key(event)}");
+});
+
 test("turns taps that come through a spread into clicks", () => {
 	const script = "<script>let { ...rest } = $props()</script>";
 	expect(convert(`${script}<button {...rest}><text>a</text></button>`)).toContain(

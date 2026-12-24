@@ -90,6 +90,29 @@ test("flushes once however much changes", async () => {
 	expect(flushes).toBe(1);
 });
 
+test("only a field with autofocus gets the focus, and not one where it is false", async () => {
+	const focused: unknown[] = [];
+	Object.assign(globalThis, {
+		__InvokeUIMethod(node: FakeElement, method: string) {
+			if (method === "focus") focused.push(node.attributes.id);
+		},
+	});
+	try {
+		await render(
+			`<script>let { off, on } = $props()</script>
+			<input id="a" /><input id="b" autofocus={off} /><input id="c" autofocus={on} />`,
+			{
+				off: false,
+				on: true,
+			},
+		);
+		await Promise.resolve();
+		expect(focused).toEqual(["c"]);
+	} finally {
+		Reflect.deleteProperty(globalThis, "__InvokeUIMethod");
+	}
+});
+
 test("desktop native controls follow nested scroll views and lose their listeners on removal", async () => {
 	const host = Object.assign(globalThis, {
 		lynx: { __globalProps: { desktopElements: ["desktop-control"] } },

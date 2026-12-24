@@ -87,7 +87,7 @@ export function toWeb(written: string, filename?: string): { code: string; map: 
 			code.appendLeft(open + element.name.length, ` ${mark}`);
 			for (const attribute of element.attributes) {
 				if (attribute.type === "Attribute" && attribute.name.startsWith("on")) {
-					updateEvent(code, source, attribute, true);
+					updateEvent(code, source, attribute, true, element.attributes);
 				}
 			}
 			updateSpread(element, ", {}, true");
@@ -180,6 +180,7 @@ function updateEvent(
 	source: string,
 	attribute: AST.Attribute,
 	isHtml = false,
+	others: AST.RegularElement["attributes"] = [],
 ): void {
 	const { name, stops, webName } = readEvent(attribute.name, isHtml);
 	const value = Array.isArray(attribute.value) ? attribute.value[0] : attribute.value;
@@ -190,11 +191,13 @@ function updateEvent(
 	const isShorthand = source[attribute.start] === "{";
 
 	if (name === "confirm") {
-		// The phone's keyboard has a key for it, and a computer's has enter.
+		// The phone's keyboard has a key for it, and a computer's has enter. The field may listen to the
+		// keys itself, and an element cannot have one attribute twice.
+		const isTaken = others.some((one) => "name" in one && one.name === "onkeydown");
 		code.update(
 			attribute.start,
 			attribute.end,
-			`onkeydown={(event) => { if (event.key === "Enter" && !event.isComposing) (${handler})?.(event); }}`,
+			`onkeydown${isTaken ? "capture" : ""}={(event) => { if (event.key === "Enter" && !event.isComposing) (${handler})?.(event); }}`,
 		);
 	} else if (stops) {
 		code.update(

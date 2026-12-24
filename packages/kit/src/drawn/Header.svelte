@@ -48,7 +48,7 @@
 	{/if}
 {/snippet}
 
-<view class="sveltynx-header {transparent ? 'sveltynx-header-floating' : ''} {className}">
+<view class="sveltynx-header {transparent ? 'sveltynx-header-floating' : ''} {open?.menu ? 'sveltynx-header-open' : ''} {className}">
 	{#if back}
 		<a href={back} class="{round} {transparent ? '' : 'sveltynx-header-back'}" aria-label="Back" ontap={follow}>
 			<view class="sveltynx-header-arrow"></view>

@@ -3,7 +3,8 @@
 	import type { HTMLInputAttributes } from 'svelte/elements';
 
 	interface Props extends HTMLInputAttributes {
-		value?: string;
+		/** The fields of a remote form say that it can be a number too. */
+		value?: string | number;
 		label?: string;
 		/** What is wrong with the value. */
 		error?: string;

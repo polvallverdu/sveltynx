@@ -474,7 +474,7 @@ export async function readConfig(root: string): Promise<ResolvedConfig> {
 		// Android's resources and iOS's assets both take the name.
 		if (!/^[a-z][a-z0-9_]*$/.test(name) || RESERVED_ICONS.includes(name)) {
 			throw new Error(
-				`"${name}" in quickActions.icons in ${file} cannot be a name: use small letters, digits and _`,
+				`"${name}" in quickActions.icons in ${file} cannot be a name: use small letters, digits and _, and no word of Java`,
 			);
 		}
 		const what = `quickActions.icons.${name}`;
@@ -582,8 +582,13 @@ export async function readConfig(root: string): Promise<ResolvedConfig> {
 	};
 }
 
-/** Names that the app's own pictures have already. */
-const RESERVED_ICONS = ["ic_launcher", "ic_launcher_round", "sveltynx_icon"];
+/** Names that the app's own pictures have already, and words of Java, which Android refuses. */
+const RESERVED_ICONS = [
+	...["ic_launcher", "ic_launcher_round", "sveltynx_icon"],
+	..."abstract assert boolean break byte case catch char class const continue default do double else enum extends false final finally float for goto if implements import instanceof int interface long native new null package private protected public return short static strictfp super switch synchronized this throw throws transient true try void volatile while".split(
+		" ",
+	),
+];
 
 /** What iOS shows when the app asks for the microphone, or false when it does not record. */
 function recordingReason(recording: boolean | string | undefined): string | false {

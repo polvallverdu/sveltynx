@@ -301,6 +301,7 @@ test("says what is wrong with icons and actions", async () => {
 	const fails = (config: string, message: string) =>
 		expect(readConfig(configure(`{ name: "A", id: "a.b", ${config} }`))).rejects.toThrow(message);
 	await fails(`quickActions: { icons: { "Big-One": "x.png" } }`, '"Big-One"');
+	await fails(`quickActions: { icons: { new: "x.png" } }`, "no word of Java");
 	await fails(`quickActions: { actions: [{ id: "a" }] }`, "an id and a title");
 	await fails(
 		`quickActions: { actions: [{ id: "a", title: "A" }, { id: "a", title: "B" }] }`,
