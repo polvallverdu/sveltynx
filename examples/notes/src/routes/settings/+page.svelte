@@ -16,7 +16,7 @@
 <View class="flex h-full flex-col">
 	<Header title="Settings" />
 	<ScrollView class="flex-1">
-		<View class="flex flex-col gap-4 p-4">
+		<View class="mx-auto flex w-full max-w-5xl flex-col gap-4 p-4 md:grid md:grid-cols-2 md:p-8">
 			<Card title="Appearance">
 				<Segments
 					class="mt-3"

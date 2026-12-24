@@ -90,72 +90,74 @@
 				<RouteMap
 					points={(shown ?? hike).points}
 					photos={(shown ?? hike).photos}
-					still={device.platform !== 'web'}
+					still={device.platform !== 'web' && device.window.width < 1024}
 					padding={{ top: device.safeArea.top }}
 					class="h-[300px] w-full lg:h-full lg:flex-1"
 				/>
-				<View class="flex flex-col gap-6 px-5 pb-12 pt-6 lg:h-full lg:w-[520px] lg:justify-center lg:overflow-y-auto lg:px-10">
-					<View class="flex flex-col gap-1">
-						<Text role="heading" aria-level="1" class="font-sign text-[34px] leading-10 text-foreground">
-							{published ? 'Anyone with the link can see this hike' : 'Publish this hike'}
-						</Text>
-						<Text class="text-base text-muted-foreground">
-							{#if published}
-								{published.url}
-							{:else}
-								It gets a page on the website. Anyone with the link can see the route, the times and the photos. You can take it down again.
-							{/if}
-						</Text>
-					</View>
-
-					{#if published}
-						<button class="active:opacity-80" ontap={() => send(published.url)}>
-							<Sign class="h-14"><Text class="font-sign text-2xl text-primary-foreground">Send the link</Text></Sign>
-						</button>
-					{/if}
-
-					<View class="flex flex-col gap-1">
-						<Switch bind:checked={hidesEnds} label="Hide the start and the end" />
-						<Text class="text-base text-muted-foreground">
-							{#if !hidesEnds}
-								Everyone with the link sees where it starts and ends.
-							{:else if shown}
-								What is less than {inWords(near(HIDDEN))} from the start or the end, photos too, stays on this {device.platform === 'web' ? 'computer' : 'phone'}, as many hikes start at home.
-							{:else}
-								This hike is too short for that: nothing would be left to show.
-							{/if}
-						</Text>
-					</View>
-
-					<View class="flex flex-col gap-3">
-						<form method="POST" action="/h?/publish" enctype="multipart/form-data" use:enhance={publish}>
-							{#if published}
-								<!-- With these the website changes the page that is there. -->
-								<input type="hidden" name="id" value={published.id} />
-								<input type="hidden" name="key" value={published.key} />
-							{/if}
-							<button type="submit" disabled={isBusy || !shown} class="active:opacity-80 {shown ? '' : 'opacity-40'}">
+				<ScrollView class="lg:h-full lg:w-[520px]">
+					<View class="flex flex-col gap-6 px-5 pb-12 pt-6 lg:min-h-screen lg:justify-center lg:px-10">
+						<View class="flex flex-col gap-1">
+							<Text role="heading" aria-level="1" class="font-sign text-[34px] leading-10 text-foreground">
+								{published ? 'Anyone with the link can see this hike' : 'Publish this hike'}
+							</Text>
+							<Text class="text-base text-muted-foreground">
 								{#if published}
-									{@render quiet('Publish again')}
+									{published.url}
 								{:else}
-									<Sign class="h-14"><Text class="font-sign text-2xl text-primary-foreground">{isBusy ? 'Publishing' : 'Publish'}</Text></Sign>
+									It gets a page on the website. Anyone with the link can see the route, the times and the photos. You can take it down again.
 								{/if}
-							</button>
-						</form>
-						{#if published}
-							<form method="POST" action="/h?/remove" use:enhance={remove}>
-								<input type="hidden" name="id" value={published.id} />
-								<input type="hidden" name="key" value={published.key} />
-								<button type="submit" disabled={isBusy} class="active:opacity-80">{@render quiet('Take it down')}</button>
-							</form>
-						{/if}
-					</View>
+							</Text>
+						</View>
 
-					<View class="flex flex-col gap-3 border-t border-border pt-6">
-						<Text class="text-base text-muted-foreground">Or send the whole route as a GPX file, which other hiking apps and watches read.</Text>
-						<button class="active:opacity-80" ontap={() => sendGpx(hike)}>{@render quiet('Send a GPX file')}</button>
+						{#if published}
+							<button class="active:opacity-80" ontap={() => send(published.url)}>
+								<Sign class="h-14"><Text class="font-sign text-2xl text-primary-foreground">Send the link</Text></Sign>
+							</button>
+						{/if}
+
+						<View class="flex flex-col gap-1">
+							<Switch bind:checked={hidesEnds} label="Hide the start and the end" />
+							<Text class="text-base text-muted-foreground">
+								{#if !hidesEnds}
+									Everyone with the link sees where it starts and ends.
+								{:else if shown}
+									What is less than {inWords(near(HIDDEN))} from the start or the end, photos too, stays on this {device.platform === 'web' ? 'computer' : 'phone'}, as many hikes start at home.
+								{:else}
+									This hike is too short for that: nothing would be left to show.
+								{/if}
+							</Text>
+						</View>
+
+						<View class="flex flex-col gap-3">
+							<form method="POST" action="/h?/publish" enctype="multipart/form-data" use:enhance={publish}>
+								{#if published}
+									<!-- With these the website changes the page that is there. -->
+									<input type="hidden" name="id" value={published.id} />
+									<input type="hidden" name="key" value={published.key} />
+								{/if}
+								<button type="submit" disabled={isBusy || !shown} class="active:opacity-80 {shown ? '' : 'opacity-40'}">
+									{#if published}
+										{@render quiet('Publish again')}
+									{:else}
+										<Sign class="h-14"><Text class="font-sign text-2xl text-primary-foreground">{isBusy ? 'Publishing' : 'Publish'}</Text></Sign>
+									{/if}
+								</button>
+							</form>
+							{#if published}
+								<form method="POST" action="/h?/remove" use:enhance={remove}>
+									<input type="hidden" name="id" value={published.id} />
+									<input type="hidden" name="key" value={published.key} />
+									<button type="submit" disabled={isBusy} class="active:opacity-80">{@render quiet('Take it down')}</button>
+								</form>
+							{/if}
+						</View>
+
+						<View class="flex flex-col gap-3 border-t border-border pt-6">
+							<Text class="text-base text-muted-foreground">Or send the whole route as a GPX file, which other hiking apps and watches read.</Text>
+							<button class="active:opacity-80" ontap={() => sendGpx(hike)}>{@render quiet('Send a GPX file')}</button>
+						</View>
 					</View>
-				</View>
+				</ScrollView>
 			</View>
 		</ScrollView>
 	</View>
