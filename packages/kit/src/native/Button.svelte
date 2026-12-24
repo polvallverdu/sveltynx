@@ -40,7 +40,9 @@
 			currentTarget: host,
 			target: host,
 			defaultPrevented: false,
-			preventDefault: () => (event.defaultPrevented = true)
+			preventDefault: () => (event.defaultPrevented = true),
+			// The system keeps the tap to itself, so nothing around the button hears it.
+			stopPropagation() {}
 		};
 		ontap?.(event);
 	}

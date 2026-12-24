@@ -4,6 +4,7 @@
 		Button, Checkbox, Header, Icon, Progress, ScrollView, Segments, Select, Spinner, Switch, Text, View
 	} from '@sveltynx/kit/components';
 	import { theme } from 'sveltynx/device';
+	import { enhance } from '$app/forms';
 	import type { PageProps } from './$types';
 
 	let { params }: PageProps = $props();
@@ -13,6 +14,7 @@
 	const plus = 'M12 5v14M5 12h14';
 	const native = $derived(params.kind === 'system' ? undefined : false);
 	let presses = $state(0);
+	let sent = $state(0);
 	let on = $state(true);
 	let day = $state('week');
 	let fruit = $state<string>();
@@ -70,6 +72,19 @@
 					{#each sizes as size (size)}<Button {size} {native} ontap={() => presses++}>{size}</Button>{/each}
 				</View>
 				<Button class="w-full" {native} systemImage="star" ontap={() => presses++}>The whole width</Button>
+				{@render title(`In a form, sent ${sent} times`)}
+				<form
+					method="POST"
+					class="flex flex-row items-center gap-2"
+					use:enhance={({ cancel }) => {
+						sent++;
+						cancel();
+					}}
+				>
+					<Button type="submit" {native} ontap={() => presses++}>Send</Button>
+					<Button type="submit" {native} disabled ontap={() => presses++}>Cannot send</Button>
+					<Button {native} ontap={() => presses++}>Only a button</Button>
+				</form>
 				{@render title('With classes of the app')}
 				<View class="flex flex-row items-center gap-2">
 					<Button class="rounded-full px-8" {native} ontap={() => presses++}>Round</Button>

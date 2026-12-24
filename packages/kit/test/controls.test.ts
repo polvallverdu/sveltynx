@@ -66,6 +66,8 @@ test("the system's button gives its handler an event, which says where it is", (
 	const button = read("src/native/Button.svelte");
 	expect(button).not.toContain("ontap?.()");
 	expect(button).toContain("currentTarget: host");
+	// Its type is a browser's `Event`, so a handler may call these.
+	for (const name of ["preventDefault", "stopPropagation"]) expect(button).toContain(name);
 	for (const name of ["SwiftHost", "ComposeHost"]) {
 		expect(button).toContain(`<${name} bind:element={host}`);
 		expect(read(`src/native/${name}.svelte`)).toContain("bind:this={element}");
