@@ -9,6 +9,7 @@ import android.view.PointerIcon
 import android.view.View
 import android.view.ViewGroup
 import android.view.accessibility.AccessibilityEvent
+import android.view.accessibility.AccessibilityManager
 import android.widget.EditText
 import androidx.core.view.AccessibilityDelegateCompat
 import androidx.core.view.ViewCompat
@@ -88,7 +89,7 @@ internal class Semantics(private val ui: LynxUI<*>) {
 			changed = false
 			// The screen reader goes into a dialog when it opens, and says its name.
 			if (role in DIALOGS) ViewCompat.setAccessibilityPaneTitle(view, ui.accessibilityLabel)
-			if (isControl && view.isAttachedToWindow) {
+			if (isControl && view.isAttachedToWindow && view.isListenedTo) {
 				val event = AccessibilityEvent.obtain(AccessibilityEvent.TYPE_WINDOW_CONTENT_CHANGED)
 				// A switch says "on" by itself when it is tapped, and would say "enabled" before that.
 				if (value != null) event.contentChangeTypes = AccessibilityEvent.CONTENT_CHANGE_TYPE_STATE_DESCRIPTION
@@ -135,7 +136,7 @@ internal class Semantics(private val ui: LynxUI<*>) {
 		val inside = LynxTouchEvent.Point(view.width / 2f, view.height / 2f)
 		val inWindow = LynxTouchEvent.Point(at[0] + inside.x, at[1] + inside.y)
 		ui.lynxContext.eventEmitter.sendTouchEvent(LynxTouchEvent(ui.sign, "tap", inWindow, inWindow, inside))
-		view.sendAccessibilityEvent(AccessibilityEvent.TYPE_VIEW_CLICKED)
+		if (view.isListenedTo) view.sendAccessibilityEvent(AccessibilityEvent.TYPE_VIEW_CLICKED)
 		return true
 	}
 
@@ -260,6 +261,9 @@ internal class Semantics(private val ui: LynxUI<*>) {
 		val DESCRIPTIONS = mapOf("link" to R.string.sveltynx_link, "tab" to R.string.sveltynx_tab)
 	}
 }
+
+/** Android throws at an event for nobody. */
+private val View.isListenedTo get() = context.getSystemService(AccessibilityManager::class.java).isEnabled
 
 private val PRESS_KEYS = setOf(
 	KeyEvent.KEYCODE_ENTER, KeyEvent.KEYCODE_NUMPAD_ENTER, KeyEvent.KEYCODE_SPACE, KeyEvent.KEYCODE_DPAD_CENTER,

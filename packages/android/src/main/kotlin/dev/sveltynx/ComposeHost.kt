@@ -153,6 +153,27 @@ private class Frame(context: Context) : FrameLayout(context) {
 	override fun onAttachedToWindow() {
 		super.onAttachedToWindow()
 		requestLayout()
+		post(fill)
+	}
+
+	override fun onSizeChanged(width: Int, height: Int, oldWidth: Int, oldHeight: Int) {
+		super.onSizeChanged(width, height, oldWidth, oldHeight)
+		post(fill)
+	}
+
+	/**
+	 * Lynx's views do not lay out what is inside when it asks for it. Compose then draws all it has, but
+	 * hears only the touches on the part that it was told of first.
+	 */
+	private val fill = Runnable {
+		val inside = getChildAt(0) ?: return@Runnable
+		if (!isAttachedToWindow || inside.width == width && inside.height == height) return@Runnable
+		forceLayout()
+		measure(
+			MeasureSpec.makeMeasureSpec(width, MeasureSpec.EXACTLY),
+			MeasureSpec.makeMeasureSpec(height, MeasureSpec.EXACTLY),
+		)
+		layout(left, top, right, bottom)
 	}
 }
 

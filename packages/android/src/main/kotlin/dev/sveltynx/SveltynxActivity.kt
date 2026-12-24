@@ -7,6 +7,7 @@ import android.content.pm.PackageManager
 import android.content.res.Configuration
 import android.graphics.Color
 import android.graphics.Rect
+import android.os.Build
 import android.os.Bundle
 import android.util.Log
 import android.view.KeyEvent
@@ -65,6 +66,7 @@ open class SveltynxActivity : FragmentActivity() {
 	private var link: String? = null
 	private var loading: Job? = null
 	private var density = 0f
+	private var toldSize: Map<String, Double>? = null
 
 	override fun onCreate(savedInstanceState: Bundle?) {
 		installSplashScreen().setKeepOnScreenCondition { !ready }
@@ -84,8 +86,11 @@ open class SveltynxActivity : FragmentActivity() {
 		}
 		setContentView(root)
 		root.addOnLayoutChangeListener { _, left, top, right, bottom, oldLeft, oldTop, oldRight, oldBottom ->
-			if (right - left != oldRight - oldLeft || bottom - top != oldBottom - oldTop)
-				view?.updateGlobalProps(mapOf("window" to windowSize()))
+			// `onConfigurationChanged` told it before the layout, unless Android had no news of the size. Not
+			// in the middle of the layout, where Lynx's own would get lost.
+			if (right - left != oldRight - oldLeft || bottom - top != oldBottom - oldTop) root.post {
+				if (toldSize != windowSize()) view?.updateGlobalProps(props())
+			}
 		}
 
 		keyboard = Keyboard(root, { view }) { view?.updateGlobalProps(props()) }
@@ -246,7 +251,7 @@ open class SveltynxActivity : FragmentActivity() {
 		"platform" to "android",
 		"locale" to resources.configuration.locales[0].toLanguageTag(),
 		"safeArea" to insets + ("bottom" to (keyboard.bottom / resources.displayMetrics.density).toInt()),
-		"window" to windowSize(),
+		"window" to windowSize().also { toldSize = it },
 		"keyboard" to keyboard.isOpen,
 		"colorSchemeChoice" to colorSchemeChoice,
 		"colorScheme" to if (isDark) "dark" else "light",
@@ -255,10 +260,11 @@ open class SveltynxActivity : FragmentActivity() {
 	/** In the units of CSS, as `@media (min-width)` counts them. */
 	private fun windowSize(): Map<String, Double> {
 		val metrics = resources.displayMetrics
-		// Before the first layout. The app's own part of the screen, also next to another app.
-		val width = if (root.width > 0) root.width else metrics.widthPixels
-		val height = if (root.height > 0) root.height else metrics.heightPixels
-		return mapOf("width" to width.toDouble() / metrics.density, "height" to height.toDouble() / metrics.density)
+		// The app's own part of the screen, also next to another app. It is new before the layout is.
+		val size = if (Build.VERSION.SDK_INT >= 30) windowManager.currentWindowMetrics.bounds
+		else if (root.width > 0) Rect(0, 0, root.width, root.height)
+		else Rect(0, 0, metrics.widthPixels, metrics.heightPixels)
+		return mapOf("width" to size.width().toDouble() / metrics.density, "height" to size.height().toDouble() / metrics.density)
 	}
 
 	/** Where an element is in the window, or null if it is not there any more. */
