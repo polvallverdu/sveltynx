@@ -108,10 +108,13 @@ final class TabScreens: LynxUI<TabScreensView>, UITabBarControllerDelegate {
 		if tabs.tabs.map(\.identifier) != items.map(\.href) {
 			tabs.tabs = zip(items, screens).map { item, screen in
 				screen.controller.insetsChanged = { [weak self] in self?.measure() }
-				return UITab(title: item.label, image: Self.image(item), identifier: item.href) { _ in screen.controller }
+				let tab = UITab(title: item.label, image: Self.image(item), identifier: item.href) { _ in screen.controller }
+				tab.userInfo = item
+				return tab
 			}
 		}
-		for (tab, item) in zip(tabs.tabs, items) where tab.title != item.label || tab.userInfo as? Item != item {
+		// Not for new ones: set twice in one go, UIKit leaves out the words of the bar at the bottom.
+		for (tab, item) in zip(tabs.tabs, items) where tab.userInfo as? Item != item {
 			tab.title = item.label
 			tab.image = Self.image(item)
 			tab.userInfo = item
