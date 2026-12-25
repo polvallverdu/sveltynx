@@ -337,7 +337,11 @@ internal class BackGesture(
 	/** Where the screens are while a [SharedMotion] ends the gesture: they fade where the user let go. */
 	fun settle(progress: Float, fade: Float) {
 		draw(top, topNow, 1 - fade)
-		draw(below, belowNow.to(Place(0f, 0f, 1f), progress))
+		// Back without a swipe comes here too. The top screen still covers all, so the one below can be in
+		// its place from the start, and only the shared element moves.
+		val rest = Place(0f, 0f, 1f)
+		val from = if (this.progress < 0.1f) rest else belowNow
+		draw(below, from.to(rest, progress))
 		host.shadeUnder(top, shade * (1 - fade), backdrop)
 	}
 
