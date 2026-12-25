@@ -27,18 +27,19 @@ export function setPage(page: NativeElement): LynxNode {
 	return root;
 }
 
+/** The element on the page with this number, as the phone's half calls it. */
+export function findElement(id: number, node: LynxNode | null = root): LynxNode | null {
+	if (node?.native && __GetElementUniqueID(node.native) === id) return node;
+	for (let child = node?.first; child; child = child.next) {
+		const found = findElement(id, child);
+		if (found) return found;
+	}
+	return null;
+}
+
 /** The visible bounds of a desktop element in the window's content coordinates. */
 export async function desktopElementFrame(id: number): Promise<Rect | null> {
-	if (!root) return null;
-	function find(node: LynxNode): LynxNode | undefined {
-		if (node.native && __GetElementUniqueID(node.native) === id) return node;
-		for (let child = node.first; child; child = child.next) {
-			const found = find(child);
-			if (found) return found;
-		}
-		return undefined;
-	}
-	const node = find(root);
+	const node = findElement(id);
 	if (!node) return null;
 	try {
 		if (startProps().desktopElements?.includes(node.data)) {
@@ -92,6 +93,13 @@ export function flush(): void {
 	}
 	newFields.clear();
 	desktopOverlays?.afterLayout();
+	onFlush?.();
+}
+
+let onFlush: (() => void) | undefined;
+/** Runs after each update, when the phone has its views. */
+export function setFlushListener(listener: () => void): void {
+	onFlush = listener;
 }
 
 /** An input that only holds a value for its form. */

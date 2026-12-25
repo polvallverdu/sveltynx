@@ -63,6 +63,9 @@ internal open class ScreenFrame(context: Context) : ViewGroup(context) {
 			invalidate()
 		}
 
+	/** For the frame of a screen: draws what is pinned to it, while it moves. */
+	var drawInside: ((Canvas) -> Unit)? = null
+
 	/** For the frame around the screens: the colour behind them, and a shadow under the top one. */
 	private var backdrop = 0
 	private var shaded: View? = null
@@ -112,10 +115,14 @@ internal open class ScreenFrame(context: Context) : ViewGroup(context) {
 		if (backdrop != 0) canvas.drawColor(backdrop)
 		if (stretched == 0f) {
 			super.dispatchDraw(canvas)
+			drawInside?.invoke(canvas)
 			drawOver?.invoke(canvas)
 			return
 		}
-		canvas.withTranslation(stretched) { super.dispatchDraw(this) }
+		canvas.withTranslation(stretched) {
+			super.dispatchDraw(this)
+			drawInside?.invoke(this)
+		}
 		// One column of pixels, as wide as the gap.
 		val width = width.toFloat()
 		val (gap, column) = if (stretched > 0) 0f to 0f else width + stretched to width - 1

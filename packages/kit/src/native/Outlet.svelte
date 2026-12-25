@@ -1,10 +1,12 @@
 <script>
 	import { getContext } from 'svelte';
 	import { device } from 'sveltynx/device';
+	import { pinToScreens } from './pinned.js';
 	import Screen from './Screen.svelte';
 	import { TAB } from './tab.js';
 
 	let { router } = $props();
+	pinToScreens();
 
 	// Inside `<Tabs>` each tab has a stack of its own.
 	const tab = getContext(TAB) ?? { name: '' };

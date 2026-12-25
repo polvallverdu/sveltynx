@@ -40,6 +40,12 @@ internal fun LynxBaseUI.named(
 		if (name.isNotEmpty()) (child as? LynxUI<*>)?.let { found.putIfAbsent(name, it) }
 		child.named(entersStacks, found)
 	}
+	// Within a page the ones over the app are among all others.
+	if (this is Screen && !entersStacks) for (one in pinned) {
+		val name = one.ui.style(NAME)
+		if (name.isNotEmpty()) found.putIfAbsent(name, one.ui)
+		one.ui.named(false, found)
+	}
 	return found
 }
 
@@ -327,15 +333,23 @@ internal class SharedMotion private constructor(
 	private var now = Moment(0f)
 	private var hasContainer = false
 
-	private val View.frame: ScreenFrame?
-		get() = generateSequence(parent) { it.parent }.firstOrNull { it is ScreenFrame } as? ScreenFrame
+	private val Screen.frame get() = view.parent as? ScreenFrame
+
+	/** Where an element is on its screen. */
+	private fun Screen.placeOf(view: View): RectF? {
+		val frame = frame ?: return null
+		return view.placeIn(frame) ?: pinned.firstNotNullOfOrNull { it.placeOf(view, frame) }
+	}
 
 	/** One of the two screens' part in it. The one on top fades, and moves everything. */
 	fun animator(screen: Screen): Animator {
 		// Fragments have both screens laid out by the time they ask, or lay them out before it starts.
 		val length = clock(length)
 		// The other one only has to stay for as long.
-		if (screen !== (if (opens) to else from)) return length
+		if (screen !== (if (opens) to else from)) return length.apply {
+			val frame = screen.frame
+			addListener(onStart = { frame?.isMoving = true }, onEnd = { frame?.isMoving = false })
+		}
 		val top = screen.view.parent as ScreenFrame
 		return length.apply {
 			addListener(
@@ -374,17 +388,18 @@ internal class SharedMotion private constructor(
 			val before = old[name]
 			val after = new[name]
 			val element = before ?: after ?: return@mapNotNull null
-			val frame = element.view.frame ?: return@mapNotNull null
-			val start = element.view.placeIn(frame) ?: return@mapNotNull null
+			val screen = if (before == null) to else from
+			val frame = screen.frame ?: return@mapNotNull null
+			val start = screen.placeOf(element.view) ?: return@mapNotNull null
 			if (before == null || after == null) {
 				val look = Look(element)
 				if (!look.travels(side)) return@mapNotNull null
-				return@mapNotNull Visitor(look, host, enters = after != null, side) { element.view.placeIn(frame) }
+				return@mapNotNull Visitor(look, host, enters = after != null, side) { screen.placeOf(element.view) }
 			}
 			// Scrolled out of sight, so there is nothing to come from.
 			if (start.isEmpty || !start.intersects(0f, 0f, host.width.toFloat(), host.height.toFloat())) return@mapNotNull null
 			frame.matrix.mapRect(start)
-			Traveller(Look(before), Look(after), start, host) { after.view.frame?.let(after.view::placeIn) }
+			Traveller(Look(before), Look(after), start, host) { to.placeOf(after.view) }
 		}
 		hasContainer = movers.any { it.fills }
 		for (mover in movers) mover.hide()

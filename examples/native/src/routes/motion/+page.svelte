@@ -33,7 +33,7 @@
 
 {#if open}<BackHandler onback={() => show(null)} />{/if}
 
-<View class="relative flex h-screen flex-col bg-background">
+<View class="relative flex h-full flex-col bg-background">
 	<View style="height: var(--safe-top)" />
 	<View class="flex flex-row items-center justify-between px-4 pt-4">
 		<Text class="text-2xl font-bold">Journal</Text>
@@ -54,7 +54,7 @@
 		{/each}
 	</View>
 	{#key tab}
-	<View class="min-h-0 flex-1" style="view-transition-name: tab-{tab}; view-transition-class: {side}">
+	<View class="flex-1" style="view-transition-name: tab-{tab}; view-transition-class: {side}">
 		{#if tab === 0}
 			<ScrollView class="h-full">
 				<View class="flex flex-col gap-4 p-4 pb-28">
@@ -98,33 +98,33 @@
 	{/key}
 
 	{#if open}
-		<button class="absolute inset-0 bg-black/40" style="view-transition-name: scrim" aria-label="Close" ontap={() => show(null)}></button>
+		<button class="fixed inset-0 bg-black/40" style="view-transition-name: scrim" aria-label="Close" ontap={() => show(null)}></button>
 	{/if}
 
 	<!-- Enter and exit -->
 	{#if open === 'menu'}
-		<View class="absolute right-4 top-24 flex w-52 flex-col rounded-2xl bg-secondary py-2" style="view-transition-name: menu; view-transition-class: expand">
+		<View class="fixed right-4 top-24 flex w-52 flex-col rounded-2xl bg-secondary py-2" style="view-transition-name: menu; view-transition-class: expand">
 			{#each ['Sort by date', 'Select', 'Export'] as item (item)}
 				<button class="px-4 py-3" ontap={() => show(null)}><Text class="text-base">{item}</Text></button>
 			{/each}
 		</View>
 	{/if}
 	{#if snack}
-		<View class="absolute bottom-10 left-4 right-28 rounded-xl bg-foreground p-4" style="view-transition-name: snack; view-transition-class: from-bottom">
+		<View class="fixed bottom-10 left-4 right-28 rounded-xl bg-foreground p-4" style="view-transition-name: snack; view-transition-class: from-bottom">
 			<Text class="text-background">Entry saved</Text>
 		</View>
 	{/if}
 
 	<!-- A container within a screen: the button becomes the sheet. -->
 	{#if open === 'sheet'}
-		<View class="absolute bottom-0 left-0 right-0 flex flex-col gap-5 rounded-3xl bg-secondary p-6 pb-12" style="view-transition-name: new">
+		<View class="fixed bottom-0 left-0 right-0 flex flex-col gap-5 rounded-3xl bg-secondary p-6 pb-12" style="view-transition-name: new">
 			<Text class="text-xl font-bold">New entry</Text>
 			<input class="rounded-xl bg-background px-4 py-3" placeholder="Where are you?" />
 			<View class="h-28 rounded-xl bg-background" />
 			<button class="flex flex-col items-center rounded-full bg-primary py-4" ontap={save}><Text class="font-semibold text-primary-foreground">Save</Text></button>
 		</View>
 	{:else}
-		<button class="absolute bottom-8 right-5 flex size-16 items-center justify-center rounded-2xl bg-primary" style="view-transition-name: new" aria-label="New entry" ontap={() => show('sheet')}>
+		<button class="fixed bottom-8 right-5 flex size-16 items-center justify-center rounded-2xl bg-primary" style="view-transition-name: new" aria-label="New entry" ontap={() => show('sheet')}>
 			<Icon path="M12 5v14M5 12h14" class="size-7 text-primary-foreground" />
 		</button>
 	{/if}

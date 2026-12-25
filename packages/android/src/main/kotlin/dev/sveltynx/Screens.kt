@@ -28,6 +28,9 @@ class Screen(context: LynxContext) : UIGroup<AndroidView>(context) {
 	var fragment: ScreenFragment? = null
 	val color get() = lynxBackground.backgroundColor
 
+	/** What is over the whole app, and comes and goes with this screen. */
+	internal val pinned = mutableListOf<Pinned>()
+
 	/** What Lynx took out in this update, and where each view was. */
 	private val removed = mutableListOf<Pair<View, Int>>()
 	private var isLeaving = false
@@ -308,7 +311,10 @@ class ScreenFragment(val screen: Screen) : Fragment() {
 		savedInstanceState: Bundle?,
 	): View {
 		(screen.view.parent as? ViewGroup)?.removeView(screen.view)
-		return ScreenFrame(requireContext()).apply { addView(screen.view) }
+		return ScreenFrame(requireContext()).apply {
+			addView(screen.view)
+			drawInside = { canvas -> for (one in screen.pinned) one.draw(canvas, this) }
+		}
 	}
 
 	/** Moves as activities do on this phone, also when the user goes back. */
