@@ -169,6 +169,7 @@ final class ScreenStack: LynxUI<StackView>, UINavigationControllerDelegate, UIGe
 	private let navigation = UINavigationController(navigationBarClass: ScreenBar.self, toolbarClass: nil)
 	/// The screens the navigation controller has, as it was last told.
 	private var shown: [Screen] = []
+	var top: Screen? { shown.last }
 	private var syncing = false
 
 	override init(view: StackView?) {

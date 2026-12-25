@@ -22,6 +22,7 @@ final class ModuleHost {
 		var modules: [String: NativeModule.Type] = [
 			"Updates": UpdatesModule.self,
 			"Intl": IntlModule.self,
+			"Transitions": TransitionsModule.self,
 			"TaskManager": TaskManagerModule.self,
 			"WebCrypto": WebCryptoModule.self,
 			"WebSocket": WebSocketModule.self,
@@ -45,6 +46,12 @@ final class ModuleHost {
 	func attach(_ page: LynxView) {
 		self.page = page
 		Self.hosts.setObject(self, forKey: page)
+	}
+
+	/// The view of the whole page, and the element around all others.
+	var root: (page: UIView, element: LynxUI<UIView>)? {
+		guard let page, let element = page.findUI(by: page.lynxSign.int32Value) else { return nil }
+		return (page, element)
 	}
 
 	/// Lynx keeps a removed element for a while, and finds it by its number.
