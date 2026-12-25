@@ -39,7 +39,7 @@
 			<Page data={data()} params={content.params} form={entry.form.value} />
 			{#snippet failed()}{/snippet}
 		</svelte:boundary>
-	{:else}
+	{:else if content.error}
 		<ErrorPage error={content.error} />
 	{/if}
 {/snippet}

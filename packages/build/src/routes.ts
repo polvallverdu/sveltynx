@@ -67,7 +67,8 @@ export function scanRoutes(root: string): Scanned {
 	const first = all[0] as Folder;
 	first.layout ??= {};
 
-	const withPage = all.filter(({ page }) => page?.component);
+	// A page without a component is one that only sends the visitor to another.
+	const withPage = all.filter(({ page }) => page);
 	const nodes = [
 		...all.flatMap(({ layout }) => layout ?? []),
 		...withPage.map(({ page }) => page as Files),
@@ -91,9 +92,7 @@ export function scanRoutes(root: string): Scanned {
 			wanted = at.layout?.parent;
 		}
 		if (wanted !== undefined) {
-			throw new Error(
-				`${page.component} asks for the layout of "${wanted}", which is not around it`,
-			);
+			throw new Error(`${folder.id} asks for the layout of "${wanted}", which is not around it`);
 		}
 		return route;
 	});

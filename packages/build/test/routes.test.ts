@@ -26,6 +26,7 @@ const FILES = [
 	"blog/[...rest]/+page.svelte",
 	"blog/+error.svelte",
 	"notes.test.js",
+	"old/+page.server.js",
 ];
 
 const root = fs.mkdtempSync(path.join(os.tmpdir(), "sveltynx-routes-"));
@@ -86,7 +87,7 @@ test("finds the pages SvelteKit finds, inside the same layouts and error pages",
 		leaf: relative(ours.nodes[leaf]?.component),
 	}));
 	const byId = (a: { id: string }, b: { id: string }) => (a.id < b.id ? -1 : 1);
-	expect(found.length).toBe(8);
+	expect(found.length).toBe(9);
 	expect(found.sort(byId)).toEqual(expected.sort(byId));
 });
 
