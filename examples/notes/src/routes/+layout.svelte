@@ -5,7 +5,7 @@
 	import { onMount, untrack } from 'svelte';
 	import { device } from 'sveltynx/device';
 	import { browser } from '$app/env';
-	import { goto } from '$app/navigation';
+	import { goto, onNavigate } from '$app/navigation';
 	import { page } from '$app/state';
 	import { openOutbox, setApp, View as ListView } from '#lib/app.svelte.ts';
 	import NoteList from '#lib/components/NoteList.svelte';
@@ -31,6 +31,19 @@
 	// stays next to the others. A website does both with its styles, as the server knows no window.
 	const hasSide = $derived(isApp && (device.platform === 'web' || device.window.width >= 768));
 
+	// The phone moves its screens by itself.
+	if (device.platform === 'web') {
+		onNavigate((navigation) => {
+			if (!document.startViewTransition || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+			return new Promise((resolve) => {
+				document.startViewTransition(async () => {
+					resolve();
+					await navigation.complete;
+				});
+			});
+		});
+	}
+
 	onMount(() => {
 		// "New note" in the menu of the app's icon.
 		const open = ({ params }: QuickActions.Action) => {
@@ -50,8 +63,14 @@
 			{#key user}<NoteList />{/key}
 		</View>
 	{/if}
-	<View class="{hasSide && isHome ? 'hidden md:flex' : 'flex'} min-h-0 min-w-0 flex-1 flex-col">
+	<View class="{hasSide && isHome ? 'hidden md:flex' : 'flex'} page min-h-0 min-w-0 flex-1 flex-col">
 		{@render children()}
 	</View>
 	<Notice />
 </View>
+
+<style>
+	.page {
+		view-transition-name: page;
+	}
+</style>

@@ -7,7 +7,7 @@ whether the note is saved. Every key goes to the outbox, so there is nothing to 
 	import { ImpactFeedbackStyle, impactAsync } from '@sveltynx/haptics';
 	import { launchCameraAsync, launchImageLibraryAsync, requestCameraPermissionsAsync } from '@sveltynx/image-picker';
 	import { Share } from '@sveltynx/sharing';
-	import { Button, Checkbox, Header, Image, ScrollView, Text, View } from '@sveltynx/kit/components';
+	import { Button, Checkbox, Header, Icon, Image, ScrollView, Text, View } from '@sveltynx/kit/components';
 	import { type Snippet, untrack } from 'svelte';
 	import { device } from 'sveltynx/device';
 	import { goto } from '$app/navigation';
@@ -39,6 +39,8 @@ whether the note is saved. Every key goes to the outbox, so there is nothing to 
 	let title = $state(untrack(() => note.title));
 	let body = untrack(() => note.body);
 	let lines = $state(open(untrack(() => body)));
+	/** The lines after these were added here, and come in softly. */
+	let lastOpened = $state(untrack(() => lines.at(-1)?.key ?? 0));
 	/** The line where the cursor is, or was. */
 	let at = $state<number>();
 	/** A line that was just made gets the cursor. */
@@ -53,6 +55,7 @@ whether the note is saved. Every key goes to the outbox, so there is nothing to 
 			if (next.body === body) return;
 			body = next.body;
 			lines = open(body);
+			lastOpened = lastKey;
 		});
 	});
 
@@ -230,15 +233,21 @@ whether the note is saved. Every key goes to the outbox, so there is nothing to 
 						systemImage: 'ellipsis',
 						menu: [
 							note.place === 'archive'
-								? { label: 'Out of the archive', systemImage: 'tray.and.arrow.up', onPress: () => move('notes', 'It is back in your notes') }
-								: { label: 'Archive', systemImage: 'archivebox', onPress: () => move('archive', 'It is in the archive') },
-							{ label: 'Delete', systemImage: 'trash', destructive: true, onPress: () => move('bin', 'It is in the bin') }
+								? { label: 'Out of the archive', icon: icons.unarchive, systemImage: 'tray.and.arrow.up', onPress: () => move('notes', 'It is back in your notes') }
+								: { label: 'Archive', icon: icons.archive, systemImage: 'archivebox', onPress: () => move('archive', 'It is in the archive') },
+							{ label: 'Delete', icon: icons.trash, systemImage: 'trash', destructive: true, onPress: () => move('bin', 'It is in the bin') }
 						]
 					}
 				]
 	);
+	/** iOS has symbols of its own, and Material's button takes only words. */
+	const onWeb = <Value,>(value: Value) => (device.platform === 'web' ? value : undefined);
 	const isSide = $derived(device.window.width >= 768);
 </script>
+
+{#snippet checkIcon()}<Icon path={icons.check} size={20} />{/snippet}
+{#snippet photoIcon()}<Icon path={icons.photo} size={20} />{/snippet}
+{#snippet tagIcon()}<Icon path={icons.tag} size={20} />{/snippet}
 
 {#snippet margin(content?: Snippet)}
 	<View class="flex w-14 shrink-0 flex-col items-center border-r border-margin md:w-16">{@render content?.()}</View>
@@ -285,11 +294,11 @@ whether the note is saved. Every key goes to the outbox, so there is nothing to 
 				placeholder="Title"
 				aria-label="Title"
 				autofocus={isFresh}
-				class="grows min-w-0 flex-1 bg-transparent px-4 pb-1 pt-1.5 font-strong text-[28px] leading-tight text-foreground md:px-6 md:text-[34px]"
+				class="paper grows min-w-0 flex-1 bg-transparent px-4 pb-1 pt-1.5 font-strong text-[28px] leading-tight text-foreground md:px-6 md:text-[34px]"
 			></textarea>
 		</View>
 		{#each lines as line, index (line.key)}
-			<View class="flex flex-row {index === lines.length - 1 ? 'flex-1' : ''}">
+			<View class="flex flex-row {index === lines.length - 1 ? 'flex-1' : ''} {line.key > lastOpened ? 'appears' : ''}">
 				{#if line.kind === 'check'}
 					{#snippet box()}
 						<View class="flex h-11 w-11 flex-col items-center justify-center">
@@ -312,7 +321,7 @@ whether the note is saved. Every key goes to the outbox, so there is nothing to 
 						placeholder="Something to do"
 						aria-label="Line {index + 1} of the checklist"
 						rows="1"
-						class="grows min-h-[44px] min-w-0 flex-1 bg-transparent px-4 py-2 text-[17px] leading-relaxed md:px-6 {line.done ? 'text-muted-foreground line-through' : 'text-foreground'}"
+						class="paper grows min-h-[44px] min-w-0 flex-1 bg-transparent px-4 py-2 text-[17px] leading-relaxed md:px-6 {line.done ? 'text-muted-foreground line-through' : 'text-foreground'}"
 						{@attach focus(line.key)}
 					></textarea>
 					{#if at === line.key || !line.text}
@@ -341,7 +350,7 @@ whether the note is saved. Every key goes to the outbox, so there is nothing to 
 						rows="1"
 						placeholder={lines.length === 1 ? 'Start writing' : ''}
 						aria-label="Text"
-						class="grows min-h-[44px] min-w-0 flex-1 bg-transparent px-4 py-2 text-[17px] leading-relaxed text-foreground md:px-6 {index === lines.length - 1 ? 'min-h-[200px]' : ''}"
+						class="paper grows min-h-[44px] min-w-0 flex-1 bg-transparent px-4 py-2 text-[17px] leading-relaxed text-foreground md:px-6 {index === lines.length - 1 ? 'min-h-[200px]' : ''}"
 						{@attach focus(line.key)}
 					></textarea>
 				{/if}
@@ -353,11 +362,11 @@ whether the note is saved. Every key goes to the outbox, so there is nothing to 
 <View class="needs-script sticky bottom-0 flex flex-row border-t border-border bg-background pb-[calc(6px+var(--safe-bottom))] pt-1.5">
 	<View class="w-14 shrink-0 md:w-16"></View>
 	<View class="flex flex-1 flex-row gap-1 px-1 md:px-3">
-		<Button variant="ghost" systemImage="checklist" ontap={addCheck}>To do</Button>
-		<Button variant="ghost" systemImage="camera" disabled={isAdding} ontap={addPhoto}>
+		<Button variant="ghost" class={onWeb('px-3')} icon={onWeb(checkIcon)} systemImage="checklist" ontap={addCheck}>To do</Button>
+		<Button variant="ghost" class={onWeb('px-3')} icon={onWeb(photoIcon)} systemImage="camera" disabled={isAdding} ontap={addPhoto}>
 			{isAdding ? 'Adding…' : 'Photo'}
 		</Button>
-		<Button variant="ghost" systemImage="tag" ontap={chooseLabels}>Labels</Button>
+		<Button variant="ghost" class={onWeb('px-3')} icon={onWeb(tagIcon)} systemImage="tag" ontap={chooseLabels}>Labels</Button>
 	</View>
 </View>
 
@@ -365,5 +374,18 @@ whether the note is saved. Every key goes to the outbox, so there is nothing to 
 	/* On the phone a field is as high as its text by itself. */
 	.grows {
 		field-sizing: content;
+	}
+	.appears {
+		animation: appear 160ms ease-out;
+	}
+	@keyframes appear {
+		from {
+			opacity: 0;
+			transform: translateY(-6px);
+		}
+		to {
+			opacity: 1;
+			transform: translateY(0);
+		}
 	}
 </style>

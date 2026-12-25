@@ -146,10 +146,10 @@
 				icon: icons.more,
 				systemImage: 'ellipsis',
 				menu: [
-					{ label: 'All notes', systemImage: 'note.text', onPress: () => view.show('notes') },
-					{ label: 'Archive', systemImage: 'archivebox', onPress: () => view.show('archive') },
-					{ label: 'Bin', systemImage: 'trash', onPress: () => view.show('bin') },
-					{ label: 'Labels', systemImage: 'tag', onPress: () => void goto('/labels') }
+					{ label: 'All notes', icon: icons.notes, systemImage: 'note.text', onPress: () => view.show('notes') },
+					{ label: 'Archive', icon: icons.archive, systemImage: 'archivebox', onPress: () => view.show('archive') },
+					{ label: 'Bin', icon: icons.trash, systemImage: 'trash', onPress: () => view.show('bin') },
+					{ label: 'Labels', icon: icons.tag, systemImage: 'tag', onPress: () => void goto('/labels') }
 				]
 			}
 		]}
@@ -172,7 +172,7 @@
 			placeholder="Search everything"
 			aria-label="Search everything"
 			autocapitalize="none"
-			class="h-12 min-w-0 flex-1 bg-transparent px-3.5 text-[17px] text-foreground"
+			class="paper h-12 min-w-0 flex-1 bg-transparent px-3.5 text-[17px] text-foreground"
 		/>
 		{#if view.text}
 			<Button variant="ghost" size="sm" ontap={() => (view.text = '')}>Clear</Button>
@@ -203,7 +203,7 @@
 		{#if found?.length}
 			<List items={found} class="min-h-0 flex-1" estimatedHeight={88}>
 				{#snippet row(note)}
-					<a href="/notes/{note.id}" class="active:bg-secondary" ontap={(event) => openNote(event, note.id)}>
+					<a href="/notes/{note.id}" class="row hover:bg-accent active:bg-secondary" ontap={(event) => openNote(event, note.id)}>
 						<NoteRow {note} labels={names} parts={note.parts} isOpen={note.id === open} />
 					</a>
 				{/snippet}
@@ -218,7 +218,7 @@
 	{:else if rows.length}
 		<List items={rows} class="min-h-0 flex-1" estimatedHeight={88} onend={loadMore}>
 			{#snippet row(note)}
-				<a href="/notes/{note.id}" class="active:bg-secondary" ontap={(event) => openNote(event, note.id)}>
+				<a href="/notes/{note.id}" class="row hover:bg-accent active:bg-secondary" ontap={(event) => openNote(event, note.id)}>
 					<NoteRow
 						{note}
 						labels={names}
@@ -250,3 +250,9 @@
 		<Button href="/notes/new" systemImage="square.and.pencil">New note</Button>
 	</View>
 </View>
+
+<style>
+	.row {
+		transition: background-color 120ms;
+	}
+</style>

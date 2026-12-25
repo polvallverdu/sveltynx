@@ -224,6 +224,7 @@
 
 /* Segments */
 .sveltynx-segments {
+	position: relative;
 	display: flex;
 	flex-direction: row;
 	padding: 0.25rem;
@@ -238,7 +239,18 @@
 	height: 2.5rem;
 	border-radius: var(--radius-md);
 }
-.sveltynx-segment-on {
+.sveltynx-segments-rail {
+	position: absolute;
+	top: 0.25rem;
+	right: 0.25rem;
+	bottom: 0.25rem;
+	left: 0.25rem;
+}
+.sveltynx-segments-thumb {
+	position: absolute;
+	top: 0;
+	bottom: 0;
+	border-radius: var(--radius-md);
 	background-color: var(--background);
 	box-shadow: 0 1px 3px rgba(0, 0, 0, 0.15);
 }
@@ -457,6 +469,15 @@
 	line-height: 1.5rem;
 	color: var(--foreground);
 }
+.sveltynx-header-around {
+	position: fixed;
+	top: 0;
+	right: 0;
+	bottom: 0;
+	left: 0;
+	z-index: 9;
+	pointer-events: auto;
+}
 .sveltynx-header-menu {
 	position: absolute;
 	top: 3.5rem;
@@ -468,8 +489,20 @@
 	padding: 0.25rem 0;
 	border: 1px solid var(--border);
 	border-radius: var(--radius-lg);
-	background-color: var(--card);
+	background-color: var(--popover, var(--card));
+	box-shadow: 0 8px 24px rgba(0, 0, 0, 0.18);
+	animation: sveltynx-drop 140ms ease-out;
 	pointer-events: auto;
+}
+@keyframes sveltynx-drop {
+	from {
+		opacity: 0;
+		transform: translateY(-8px);
+	}
+	to {
+		opacity: 1;
+		transform: translateY(0);
+	}
 }
 .sveltynx-header-entry {
 	display: flex;

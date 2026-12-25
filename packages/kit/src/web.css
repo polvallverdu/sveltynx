@@ -74,4 +74,11 @@ x-text {
 	font: inherit;
 	appearance: none;
 	resize: none;
+	transition:
+		border-color 150ms,
+		outline-color 150ms;
+}
+:where([data-sveltynx-field]:focus-visible) {
+	outline: 2px solid var(--ring, currentColor);
+	outline-offset: -1px;
 }

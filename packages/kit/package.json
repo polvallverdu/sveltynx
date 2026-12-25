@@ -115,6 +115,7 @@
   },
   "dependencies": {
     "@lynx-js/web-elements": "catalog:",
+    "bits-ui": "^2.0.0",
     "devalue": "^6.0.4",
     "magic-string": "catalog:",
     "sveltynx": "workspace:^"

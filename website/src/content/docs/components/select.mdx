@@ -5,7 +5,7 @@ description: A choice from a list.
 
 import Demo from '../../../components/Demo.astro';
 
-A choice from a list. On the phone it opens the system's own menu: a pop-up menu on iOS and Material's drop-down menu on Android. On the website a sheet comes up with the options.
+A choice from a list. On the phone it opens the system's own menu: a pop-up menu on iOS and Material's drop-down menu on Android. On the website a list opens under the field, made with [bits-ui](https://bits-ui.com).
 
 It is in the package, so there is nothing to copy, and it takes the colors of [`src/theme.json`](/guides/theming/) by itself.
 
@@ -33,4 +33,4 @@ import { Select } from '@sveltynx/kit/components';
 
 ## Good to know
 
-- In the sheet, the options are in a `<ScrollView>` that is at most 400 pixels high.
+- In the sheet of `native={false}`, the options are in a `<ScrollView>` that is at most 400 pixels high.

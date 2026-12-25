@@ -320,7 +320,7 @@ export interface SelectProps<Value extends string> extends SegmentsProps<Value> 
 	disabled?: boolean;
 }
 
-/** A choice from a list: the system's menu on the phone, and a sheet on the website. */
+/** A choice from a list: the system's menu on the phone, and a list under the field on the website. */
 export declare const Select: GenericComponent & {
 	new <Value extends string>(
 		options: ComponentConstructorOptions<SelectProps<Value>>,

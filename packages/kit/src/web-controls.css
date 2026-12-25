@@ -1,0 +1,200 @@
+/*
+ * What only a website has. `:where` gives these no more weight than the rules above, so that any
+ * class of the app wins here too.
+ */
+html body :where(.sveltynx-button) {
+	transition:
+		transform 120ms cubic-bezier(0.4, 0, 0.2, 1),
+		background-color 150ms,
+		border-color 150ms,
+		box-shadow 150ms,
+		opacity 150ms;
+}
+html
+	body
+	:where(.sveltynx-button-default, .sveltynx-button-destructive, .sveltynx-button-secondary) {
+	box-shadow:
+		0 1px 2px rgb(0 0 0 / 0.16),
+		inset 0 1px 0 rgb(255 255 255 / 0.14);
+}
+html body :where(.sveltynx-button-outline) {
+	box-shadow: 0 1px 2px rgb(0 0 0 / 0.08);
+}
+html body :where(.sveltynx-button:active) {
+	opacity: 1;
+	transform: scale(0.97);
+}
+html body :where(.sveltynx-checkbox-box, .sveltynx-switch-track, .sveltynx-select-field) {
+	transition:
+		background-color 150ms,
+		border-color 150ms,
+		box-shadow 150ms;
+}
+html body :where(.sveltynx-checkbox-mark) {
+	animation: sveltynx-tick 160ms cubic-bezier(0.2, 1.4, 0.4, 1);
+}
+html body :where(.sveltynx-segments-thumb) {
+	transition: inset-inline-start 220ms cubic-bezier(0.3, 0.8, 0.3, 1);
+}
+html body :where(.sveltynx-segment-text, .sveltynx-tabbar-text) {
+	transition: color 150ms;
+}
+html body :where(.sveltynx-header-button) {
+	transition: background-color 150ms;
+}
+html body :where(.sveltynx-select-arrow) {
+	transition: transform 150ms;
+}
+html body :where(.sveltynx-select-field[data-state="open"] .sveltynx-select-arrow) {
+	transform: translateY(3px) rotate(225deg);
+}
+
+@media (hover: hover) {
+	html body :where(.sveltynx-button-default:hover:not(:disabled)) {
+		background-color: color-mix(in oklab, var(--primary) 86%, var(--foreground));
+	}
+	html body :where(.sveltynx-button-destructive:hover:not(:disabled)) {
+		background-color: color-mix(in oklab, var(--destructive) 86%, var(--foreground));
+	}
+	html body :where(.sveltynx-button-secondary:hover:not(:disabled)) {
+		background-color: color-mix(in oklab, var(--secondary) 90%, var(--foreground));
+	}
+	html body :where(.sveltynx-button-outline, .sveltynx-button-ghost):where(:hover:not(:disabled)) {
+		background-color: var(--accent, var(--secondary));
+	}
+	html body :where(.sveltynx-header-button:hover:not(:disabled)) {
+		background-color: var(--accent, var(--secondary));
+	}
+	html body :where(.sveltynx-button-outline:hover:not(:disabled)),
+	html body :where(.sveltynx-select-field:hover:not(:disabled)) {
+		border-color: var(--muted-foreground);
+	}
+	html body :where(.sveltynx-checkbox:hover:not(:disabled) .sveltynx-checkbox-box) {
+		border-color: var(--primary);
+	}
+	html body :where(.sveltynx-segment:hover .sveltynx-segment-text) {
+		color: var(--foreground);
+	}
+}
+
+/* From a keyboard. */
+html
+	body
+	:where(
+		.sveltynx-button,
+		.sveltynx-header-button,
+		.sveltynx-segment,
+		.sveltynx-select-field,
+		.sveltynx-checkbox,
+		.sveltynx-switch
+	):where(:focus-visible) {
+	opacity: 1;
+	outline: 2px solid var(--ring, currentColor);
+	outline-offset: 2px;
+}
+
+/* What comes out of a button or a field: the menu of `Header`, and the options of `Select`. */
+html body :where(.sveltynx-popover) {
+	box-sizing: border-box;
+	z-index: 100;
+	min-width: 12rem;
+	max-width: calc(100vw - 16px);
+	max-height: min(
+		24rem,
+		var(
+			--bits-dropdown-menu-content-available-height,
+			var(--bits-select-content-available-height, 24rem)
+		)
+	);
+	padding: 0.375rem;
+	overflow: auto;
+	border: 1px solid var(--border);
+	border-radius: var(--radius-xl);
+	outline: none;
+	background-color: var(--popover, var(--card));
+	color: var(--popover-foreground, var(--foreground));
+	font-size: 1rem;
+	line-height: 1.5rem;
+	box-shadow:
+		0 2px 6px rgb(0 0 0 / 0.08),
+		0 12px 32px rgb(0 0 0 / 0.18);
+	transform-origin: var(
+		--bits-dropdown-menu-content-transform-origin,
+		var(--bits-select-content-transform-origin, top)
+	);
+	animation: sveltynx-pop 140ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+html body :where(.sveltynx-popover[data-state="closed"]) {
+	animation: sveltynx-unpop 90ms ease-in forwards;
+}
+html body :where(.sveltynx-popover-wide) {
+	min-width: max(12rem, var(--bits-select-anchor-width));
+}
+html body :where(.sveltynx-option) {
+	display: flex;
+	align-items: center;
+	gap: 0.75rem;
+	min-height: 2.75rem;
+	padding: 0 0.75rem;
+	border-radius: var(--radius-md);
+	outline: none;
+	cursor: pointer;
+	user-select: none;
+}
+html body :where(.sveltynx-option[data-highlighted]) {
+	background-color: var(--accent, var(--secondary));
+}
+html body :where(.sveltynx-option-danger) {
+	color: var(--destructive);
+}
+html body :where(.sveltynx-option-danger[data-highlighted]) {
+	background-color: color-mix(in oklab, var(--destructive) 12%, transparent);
+}
+html body :where(.sveltynx-option[data-disabled]) {
+	opacity: 0.4;
+	cursor: default;
+}
+html body :where(.sveltynx-option-text) {
+	flex: 1;
+}
+
+@keyframes sveltynx-tick {
+	from {
+		opacity: 0;
+		transform: rotate(45deg) scale(0.4);
+	}
+}
+@keyframes sveltynx-pop {
+	from {
+		opacity: 0;
+		transform: scale(0.94);
+	}
+}
+@keyframes sveltynx-unpop {
+	to {
+		opacity: 0;
+		transform: scale(0.97);
+	}
+}
+
+@media (prefers-reduced-motion: reduce) {
+	html
+		body
+		:where(
+			.sveltynx-button,
+			.sveltynx-select-arrow,
+			.sveltynx-segments-thumb,
+			.sveltynx-switch-thumb
+		) {
+		transition: none;
+	}
+	html body :where(.sveltynx-button:active) {
+		transform: none;
+	}
+	html body :where(.sveltynx-checkbox-mark, .sveltynx-popover) {
+		animation-duration: 1ms;
+	}
+	html body :where(.sveltynx-popover[data-state="closed"]) {
+		animation-duration: 1ms;
+	}
+}

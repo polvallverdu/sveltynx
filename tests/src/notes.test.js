@@ -133,6 +133,8 @@ test("a guest writes, ticks, labels, searches, deletes and takes it back", async
 	await page.goto(address, { waitUntil: "networkidle" });
 	await labels.click();
 	await page.getByRole("menuitemcheckbox", { name: "Urgent" }).click();
+	await page.getByRole("menu").waitFor({ state: "detached" });
+	await page.getByText("Urgent", { exact: true }).filter({ visible: true }).first().waitFor();
 	await said(page, "Saved");
 
 	await page.reload({ waitUntil: "networkidle" });
@@ -152,6 +154,7 @@ test("a guest writes, ticks, labels, searches, deletes and takes it back", async
 	await page.getByText("Saturday market").waitFor({ state: "detached" });
 	await row.click();
 	await page.waitForURL(address);
+	await title(page).waitFor();
 	await page.getByRole("button", { name: "More" }).filter({ visible: true }).click();
 	await page.getByText("Delete", { exact: true }).click();
 	await page.getByText("It is in the bin").waitFor();
@@ -254,7 +257,7 @@ test("what is written without a connection goes out later, also after the browse
 	await said(page, "not sent yet");
 	// Notes that were seen open, and new ones too.
 	await page.getByRole("link", { name: "Back" }).click();
-	await page.getByText("not sent").waitFor();
+	await page.getByText("not sent", { exact: true }).waitFor();
 	await page.getByRole("link", { name: "New note" }).click();
 	await title(page).fill("A new one up here");
 	await said(page, "not sent yet");
@@ -358,5 +361,47 @@ test("the server sends careful headers, refuses other websites, and slows down w
 	for (let index = 0; index < 12; index++) answers.push(await (await attempt(url)).text());
 	assert.match(answers[0], /Invalid email or password/);
 	assert.match(answers.at(-1), /Too many tries/);
+	await context.close();
+});
+
+test("a menu of the bar and a choice close outside and with escape, and take the keyboard", async () => {
+	const { context, page, errors } = await visit({ viewport: { width: 1280, height: 800 } });
+	await tryIt(page);
+	const more = page.getByRole("button", { name: "More", exact: true });
+	const menu = page.getByRole("menu", { name: "More" });
+	const isGone = () => menu.waitFor({ state: "detached" });
+	const hasFocus = (locator) => locator.and(page.locator(":focus")).waitFor();
+
+	await more.click();
+	await menu.waitFor();
+	await page.mouse.click(900, 500);
+	await isGone();
+	await hasFocus(more);
+
+	await page.keyboard.press("Enter");
+	await menu.waitFor();
+	await page.keyboard.press("Escape");
+	await isGone();
+
+	await more.click();
+	await menu.waitFor();
+	await page.locator("[role=menu]:focus, [role=menu] :focus").waitFor();
+	await page.keyboard.press("l");
+	await hasFocus(page.getByRole("menuitem", { name: "Labels" }));
+	await page.keyboard.press("Enter");
+	await page.waitForURL(`${url}/labels`);
+	await isGone();
+
+	const color = page.getByRole("combobox", { name: "Highlighter" });
+	const list = page.getByRole("listbox");
+	await color.click();
+	await list.waitFor();
+	await page.mouse.click(900, 20);
+	await list.waitFor({ state: "detached" });
+	await color.click();
+	await page.getByRole("option", { name: "Green" }).click();
+	await list.waitFor({ state: "detached" });
+	await color.filter({ hasText: "Green" }).waitFor();
+	assert.deepEqual(errors, []);
 	await context.close();
 });

@@ -67,7 +67,7 @@
 				{#each labels as label (label.id)}
 					<View class="flex min-h-12 flex-row items-center gap-2">
 						<View class="flex min-w-0 flex-1 flex-row"><Marked text={label.name} color={label.color} large /></View>
-						<Button variant="ghost" size="sm" aria-label="Change {label.name}" ontap={() => edit(label)}>Change</Button>
+						<Button variant="secondary" size="sm" aria-label="Change {label.name}" ontap={() => edit(label)}>Change</Button>
 						<Button variant="ghost" size="sm" aria-label="Delete {label.name}" ontap={() => remove(label.id)}>Delete</Button>
 					</View>
 				{:else}

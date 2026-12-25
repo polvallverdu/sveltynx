@@ -18,7 +18,7 @@
 <a
 	{href}
 	aria-current={isOn ? 'true' : undefined}
-	class="flex h-11 shrink-0 flex-col justify-center border-b-2 px-1 {isOn ? 'border-primary' : 'border-transparent'}"
+	class="chip flex h-11 shrink-0 flex-col justify-center border-b-2 px-1 {isOn ? 'border-primary' : 'border-transparent hover:border-input'}"
 	ontap={(event) => {
 		event.preventDefault();
 		onchoose();
@@ -32,3 +32,9 @@
 		<Marked {text} {color} large />
 	{/if}
 </a>
+
+<style>
+	.chip {
+		transition: border-color 150ms;
+	}
+</style>

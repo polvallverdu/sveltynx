@@ -29,12 +29,31 @@ const STYLE = `
 	border: 0;
 	border-radius: 16px;
 	--sveltynx-dialog-action: var(--primary);
-	background: var(--card, Canvas);
+	background: var(--popover, var(--card, Canvas));
 	color: var(--foreground, CanvasText);
-	font: 16px/1.4 system-ui, sans-serif;
-	box-shadow: 0 8px 32px rgba(0, 0, 0, 0.25);
+	font-size: 16px;
+	line-height: 1.4;
+	box-shadow: 0 16px 48px rgba(0, 0, 0, 0.3);
+	opacity: 0;
+	transform: scale(0.95);
+	transition: opacity 140ms, transform 140ms cubic-bezier(0.2, 0.8, 0.2, 1), display 140ms allow-discrete, overlay 140ms allow-discrete;
 }
-.sveltynx-dialog::backdrop { background: rgba(0, 0, 0, 0.5); }
+.sveltynx-dialog::backdrop {
+	background: rgba(0, 0, 0, 0.5);
+	opacity: 0;
+	transition: opacity 140ms, display 140ms allow-discrete, overlay 140ms allow-discrete;
+}
+.sveltynx-dialog-sheet { transform: translateY(100%); transition-duration: 240ms; }
+.sveltynx-dialog[open] { opacity: 1; transform: none; }
+.sveltynx-dialog[open]::backdrop { opacity: 1; }
+@starting-style {
+	.sveltynx-dialog[open] { opacity: 0; transform: scale(0.95); }
+	.sveltynx-dialog-sheet[open] { transform: translateY(100%); }
+	.sveltynx-dialog[open]::backdrop { opacity: 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+	.sveltynx-dialog, .sveltynx-dialog::backdrop { transition: none; }
+}
 .sveltynx-dialog h2 { margin: 0; font-size: 18px; }
 .sveltynx-dialog p { margin: 8px 0 0; color: var(--muted-foreground, inherit); white-space: pre-line; }
 .sveltynx-dialog form { margin: 0; }
@@ -60,11 +79,27 @@ const STYLE = `
 	font-weight: 500;
 	text-align: start;
 	cursor: pointer;
+	transition: background-color 150ms, filter 150ms;
 }
-.sveltynx-dialog button:hover, .sveltynx-dialog button:focus-visible { background: var(--secondary, rgba(128, 128, 128, 0.2)); }
+.sveltynx-dialog button:hover, .sveltynx-dialog-list button:focus-visible { background: var(--secondary, rgba(128, 128, 128, 0.2)); }
+.sveltynx-dialog button:focus-visible { outline: 2px solid var(--ring, currentColor); outline-offset: 2px; }
 .sveltynx-dialog button[data-style=destructive] { color: var(--destructive, #dc2626); }
 .sveltynx-dialog button:disabled { opacity: 0.4; background: none; cursor: default; }
 .sveltynx-dialog-buttons { display: flex; flex-wrap: wrap; justify-content: end; gap: 8px; margin-top: 24px; }
+.sveltynx-dialog-buttons button { min-width: 72px; padding: 10px 16px; text-align: center; }
+.sveltynx-dialog .sveltynx-dialog-buttons button:last-child {
+	background: var(--primary, CanvasText);
+	color: var(--primary-foreground, Canvas);
+}
+.sveltynx-dialog .sveltynx-dialog-buttons button[data-style=destructive]:last-child {
+	background: var(--destructive, #dc2626);
+	color: var(--destructive-foreground, #ffffff);
+}
+.sveltynx-dialog .sveltynx-dialog-buttons button[data-style=cancel]:not(:only-child) {
+	background: var(--secondary, rgba(128, 128, 128, 0.2));
+	color: var(--secondary-foreground, inherit);
+}
+.sveltynx-dialog .sveltynx-dialog-buttons button:not(:disabled):hover { filter: brightness(0.92); }
 .sveltynx-dialog-sheet { width: min(560px, 100%); margin-bottom: 0; padding: 16px 12px; border-radius: 16px 16px 0 0; }
 .sveltynx-dialog-sheet h2, .sveltynx-dialog-sheet p { padding: 0 12px; }
 .sveltynx-dialog-list { display: flex; flex-direction: column; }
@@ -139,14 +174,19 @@ function show<Answer>(
 		dialog.addEventListener("close", () => {
 			window.removeEventListener("popstate", leave);
 			open.delete(leave);
-			after?.();
-			dialog.remove();
 			resolve(answer);
+			// The page has the focus and the answer already, while this one goes.
+			void Promise.allSettled(dialog.getAnimations().map(({ finished }) => finished)).then(() => {
+				after?.();
+				dialog.remove();
+			});
 		});
 		window.addEventListener("popstate", leave);
 		open.add(leave);
 		document.body.append(dialog);
-		const button = dialog.querySelector("button:not([data-style=destructive])");
+		const button = dialog.querySelector(
+			".sveltynx-dialog-buttons button[data-style=default]:not(:last-child)",
+		);
 		if (
 			button &&
 			isHardToRead(getComputedStyle(button).color, getComputedStyle(dialog).backgroundColor)

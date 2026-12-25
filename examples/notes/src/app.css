@@ -9,22 +9,24 @@
 	--foreground: #14183a;
 	--card: #f4f5fb;
 	--card-foreground: #14183a;
+	--popover: #ffffff;
+	--popover-foreground: #14183a;
 	--primary: #2a35d9;
 	--primary-foreground: #ffffff;
-	--secondary: #e8eafb;
+	--secondary: #dde1fb;
 	--secondary-foreground: #14183a;
-	--muted: #f0f1f9;
-	--muted-foreground: #5a607f;
-	--accent: #e8eafb;
+	--muted: #e6e8f5;
+	--muted-foreground: #50567a;
+	--accent: #e6e9fc;
 	--accent-foreground: #14183a;
 	--destructive: #c3203c;
 	--destructive-foreground: #ffffff;
 	--destructive-subtle: rgba(195, 32, 60, 0.08);
-	--border: #e1e4f2;
-	--input: #bcc2de;
+	--border: #d2d7ec;
+	--input: #8f98c4;
 	--ring: #2a35d9;
 	--glass: rgba(255, 255, 255, 0.92);
-	--margin: #f2a0b1;
+	--margin: #f07f97;
 	--marker-0: #ffef5c;
 	--marker-1: #ffb3d6;
 	--marker-2: #b4f0a0;
@@ -49,19 +51,21 @@
 	--foreground: #e8eaf6;
 	--card: #191c2c;
 	--card-foreground: #e8eaf6;
+	--popover: #20243a;
+	--popover-foreground: #e8eaf6;
 	--primary: #9aa6ff;
 	--primary-foreground: #11131f;
 	--secondary: #262a42;
 	--secondary-foreground: #e8eaf6;
 	--muted: #1f2236;
 	--muted-foreground: #9da3c2;
-	--accent: #262a42;
+	--accent: #2e3352;
 	--accent-foreground: #e8eaf6;
 	--destructive: #ff8a9a;
 	--destructive-foreground: #11131f;
 	--destructive-subtle: rgba(255, 138, 154, 0.14);
-	--border: #272b42;
-	--input: #464c70;
+	--border: #303552;
+	--input: #5d6592;
 	--ring: #9aa6ff;
 	--glass: rgba(17, 19, 31, 0.92);
 	--margin: #7a3a50;
@@ -77,6 +81,11 @@
 	--tab-active-color: var(--primary);
 }
 /* sveltynx:theme end */
+
+/* Menus and dialogs of the website are next to the page, and not in it. */
+:root {
+	font-family: "Atkinson", sans-serif;
+}
 
 /* The title of `Header` on the website. On the phone the bar is the system's, and has its font. */
 :root {
@@ -97,4 +106,35 @@
 @font-face {
 	font-family: "Atkinson Mono";
 	src: url("./lib/fonts/atkinson-mono.ttf");
+}
+
+/* Where a page is written, the cursor is enough. */
+.paper {
+	outline: none;
+	caret-color: var(--primary);
+}
+
+/* The website goes from page to page as softly as the phone. In a wide window only the page moves. */
+@media (prefers-reduced-motion: no-preference) {
+	::view-transition-old(root),
+	::view-transition-new(root) {
+		animation-duration: 140ms;
+	}
+	::view-transition-old(page) {
+		animation: page-out 90ms ease-in both;
+	}
+	::view-transition-new(page) {
+		animation: page-in 200ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+	}
+}
+@keyframes page-out {
+	to {
+		opacity: 0;
+	}
+}
+@keyframes page-in {
+	from {
+		opacity: 0;
+		transform: translateY(8px);
+	}
 }

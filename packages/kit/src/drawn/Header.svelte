@@ -1,6 +1,7 @@
 <!-- The bar of the website, and the phone's when it has something the system's bar cannot show. -->
 <script>
 	import '#platform/controls.css';
+	import HeaderMenu from '#platform/HeaderMenu.svelte';
 	import Icon from '#platform/Icon.svelte';
 	import { leave } from '#platform/leave.js';
 
@@ -16,7 +17,9 @@
 		class: className = ''
 	} = $props();
 
-	let open = $state();
+	/** The items of the menu that is open, and the button that it hangs from. */
+	let open = $state.raw();
+	const hasMenu = $derived([...leadingItems, ...items].some((item) => item.menu));
 	const round = $derived(`sveltynx-header-button ${transparent ? 'sveltynx-header-plate' : ''}`);
 
 	function follow(event) {
@@ -41,14 +44,19 @@
 			class="{round} {item.disabled ? 'sveltynx-off' : ''}"
 			disabled={item.disabled}
 			aria-label={item.label}
-			ontap={() => (item.menu ? (open = open === item ? undefined : item) : item.onPress?.())}
+			aria-haspopup={item.menu ? 'menu' : undefined}
+			aria-expanded={item.menu ? open?.label === item.label : undefined}
+			ontap={(event) => {
+				if (item.menu) open = { label: item.label, items: item.menu, anchor: event.currentTarget };
+				else item.onPress?.();
+			}}
 		>
 			{@render face()}
 		</button>
 	{/if}
 {/snippet}
 
-<view class="sveltynx-header {transparent ? 'sveltynx-header-floating' : ''} {open?.menu ? 'sveltynx-header-open' : ''} {className}">
+<view class="sveltynx-header {transparent ? 'sveltynx-header-floating' : ''} {open ? 'sveltynx-header-open' : ''} {className}">
 	{#if back}
 		<a href={back} class="{round} {transparent ? '' : 'sveltynx-header-back'}" aria-label="Back" ontap={follow}>
 			<view class="sveltynx-header-arrow"></view>
@@ -65,21 +73,5 @@
 	{/if}
 	{#each items as item (item.label)}{@render button(item)}{/each}
 	{@render actions?.()}
-	{#if open?.menu}
-		<view class="sveltynx-header-menu">
-			{#each open.menu as entry (entry.label)}
-				<button
-					type="button"
-					class="sveltynx-header-entry"
-					disabled={entry.disabled}
-					ontap={() => {
-						open = undefined;
-						entry.onPress?.();
-					}}
-				>
-					<text class="sveltynx-header-entry-text {entry.destructive ? 'sveltynx-danger' : ''}">{entry.label}</text>
-				</button>
-			{/each}
-		</view>
-	{/if}
+	{#if hasMenu}<HeaderMenu {open} onclose={() => (open = undefined)} />{/if}
 </view>
