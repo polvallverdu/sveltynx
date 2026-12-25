@@ -16,7 +16,9 @@
 	<!-- What is behind the chosen one slides to the next. -->
 	<view class="sveltynx-segments-rail">
 		{#if at >= 0}
-			<view class="sveltynx-segments-thumb" style="width: {part}%; inset-inline-start: {part * at}%"></view>
+			<view class="sveltynx-segments-thumb" style="width: {part}%; inset-inline-start: {part * at}%">
+				<view class="sveltynx-segments-plate"></view>
+			</view>
 		{/if}
 	</view>
 	{#each items as item (item.value)}

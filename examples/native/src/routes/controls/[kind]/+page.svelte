@@ -25,7 +25,23 @@
 {#snippet title(text: string)}<Text class="pt-2 text-sm text-muted-foreground">{text}</Text>{/snippet}
 
 <View class="flex h-full flex-col bg-background">
-	<Header title="Controls: {params.kind}" back="/" {native} />
+	<Header
+		title="Controls: {params.kind}"
+		back="/"
+		{native}
+		items={[
+			{
+				label: 'More',
+				icon: plus,
+				systemImage: 'ellipsis',
+				menu: [
+					{ label: 'Press', onPress: () => presses++ },
+					{ label: 'Off', disabled: true, onPress: () => presses++ },
+					{ label: 'Clear', destructive: true, onPress: () => (presses = 0) }
+				]
+			}
+		]}
+	/>
 	{#if params.kind === 'scroll'}
 		<Text class="px-4 text-foreground">Top {top} {ends}</Text>
 		<ScrollView

@@ -250,6 +250,10 @@
 	position: absolute;
 	top: 0;
 	bottom: 0;
+}
+/* Android draws the shadow of a view that is moved in another place, so the one in it has it. */
+.sveltynx-segments-plate {
+	height: 100%;
 	border-radius: var(--radius-md);
 	background-color: var(--background);
 	box-shadow: 0 1px 3px rgba(0, 0, 0, 0.15);
@@ -406,11 +410,6 @@
 	padding: 0 1rem;
 	background-color: var(--background);
 }
-/* Its menu hangs out of it, over the page. */
-.sveltynx-header-open {
-	z-index: 10;
-	overflow: visible;
-}
 /* Touches between the buttons go to what is under the bar. */
 .sveltynx-header-floating {
 	position: absolute;
@@ -469,20 +468,26 @@
 	line-height: 1.5rem;
 	color: var(--foreground);
 }
-.sveltynx-header-around {
+.sveltynx-header-layer {
 	position: fixed;
 	top: 0;
 	right: 0;
 	bottom: 0;
 	left: 0;
-	z-index: 9;
+	z-index: 50;
 	pointer-events: auto;
+}
+.sveltynx-header-around {
+	position: absolute;
+	top: 0;
+	right: 0;
+	bottom: 0;
+	left: 0;
 }
 .sveltynx-header-menu {
 	position: absolute;
-	top: 3.5rem;
+	top: calc(var(--safe-top) + 3.5rem);
 	right: 1rem;
-	z-index: 10;
 	display: flex;
 	flex-direction: column;
 	min-width: 12rem;
@@ -492,7 +497,6 @@
 	background-color: var(--popover, var(--card));
 	box-shadow: 0 8px 24px rgba(0, 0, 0, 0.18);
 	animation: sveltynx-drop 140ms ease-out;
-	pointer-events: auto;
 }
 @keyframes sveltynx-drop {
 	from {
@@ -506,6 +510,7 @@
 }
 .sveltynx-header-entry {
 	display: flex;
+	flex-shrink: 0;
 	flex-direction: row;
 	align-items: center;
 	height: 3rem;
