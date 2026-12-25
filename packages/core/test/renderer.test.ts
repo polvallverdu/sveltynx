@@ -318,10 +318,14 @@ test("lets go of removed elements whose listeners the engine still holds", async
 	rows.length = 0;
 	tap("clear");
 	resetLog();
-	await Bun.sleep(0);
-	Bun.gc(true);
-	// A few may stay: Bun also keeps what it happens to find on the stack.
-	expect(elements.filter((element) => element.deref()).length).toBeLessThan(10);
+	// A few may stay: Bun also keeps what it happens to find on the stack. That changes from one turn to
+	// the next, so it gets some turns.
+	const left = () => elements.filter((element) => element.deref()).length;
+	for (let turn = 0; turn < 10 && (turn === 0 || left() >= 10); turn++) {
+		await Bun.sleep(turn);
+		Bun.gc(true);
+	}
+	expect(left()).toBeLessThan(10);
 	expect(listeners).toHaveLength(100);
 });
 
