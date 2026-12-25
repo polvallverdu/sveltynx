@@ -1,7 +1,16 @@
 <script>
 	import { page } from '$app/state';
+	import { topLevel } from './top-level.js';
 
 	let { items, bar, children } = $props();
+
+	$effect(() => {
+		const tabs = items.map(({ href }) => href);
+		for (const tab of tabs) topLevel.add(tab);
+		return () => {
+			for (const tab of tabs) topLevel.delete(tab);
+		};
+	});
 
 	const active = $derived.by(() => {
 		const { pathname } = page.url;
@@ -40,5 +49,7 @@
 		bottom: 0;
 		left: 0;
 		z-index: 10;
+		/* It stays where it is while a page moves. */
+		view-transition-name: sveltynx-tabs;
 	}
 </style>

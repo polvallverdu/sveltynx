@@ -32,6 +32,7 @@ private const val ELEMENT = "dev.sveltynx.element."
 /** The modules behind the globals of `packages/core`, which every app has. */
 private val BUILT_IN: Map<String, () -> Module> = mapOf(
 	"Intl" to ::IntlModule,
+	"Transitions" to ::TransitionsModule,
 	"TaskManager" to ::TaskManagerModule,
 	"Material" to ::MaterialModule,
 	"Updates" to ::UpdatesModule,
@@ -82,6 +83,9 @@ class ModuleHost internal constructor(context: Context, internal val owner: Frag
 		this.page = page
 		page.lynxContext.putSharedData(HOST, this)
 	}
+
+	internal val root: Pair<LynxView, LynxBaseUI>?
+		get() = page?.let { view -> view.getLynxUIRoot()?.let { view to it } }
 
 	internal fun element(id: Int): LynxBaseUI? = page?.lynxContext?.lynxUIOwner?.findLynxUIBySign(id)
 

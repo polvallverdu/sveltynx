@@ -83,10 +83,133 @@ x-text {
 	outline-offset: -1px;
 }
 
-/* What moves from one page to the next, as fast as `SharedMotion` on the phones. */
+:where(:root) {
+	/* What the old page does, for what is on it with a name and does not move on its own. */
+	--sveltynx-old: sveltynx-gone 175ms linear both;
+}
+/* What moves from one page to the next, and within one, as fast as `SharedMotion` on the phones. */
 ::view-transition-group(*),
 ::view-transition-old(*),
 ::view-transition-new(*) {
-	animation-duration: 350ms;
+	animation-duration: var(--sveltynx-motion-time, 350ms);
 	animation-timing-function: cubic-bezier(0.2, 0, 0, 1);
+}
+/* The old page fades over the new one, so what is on both does not get pale. */
+:root[data-sveltynx-motion=""]::view-transition-old(root) {
+	z-index: 1;
+	animation: 175ms linear both sveltynx-gone;
+	mix-blend-mode: normal !important;
+}
+:root[data-sveltynx-motion=""]::view-transition-new(root) {
+	animation: none;
+	mix-blend-mode: normal !important;
+}
+/* A page that grows out of a card covers the one before it, which gets darker meanwhile. */
+:root[data-sveltynx-motion^="container"] {
+	--sveltynx-motion-time: 500ms;
+}
+:root[data-sveltynx-motion="container"] {
+	--sveltynx-old: sveltynx-darken 500ms cubic-bezier(0.2, 0, 0, 1) both;
+}
+:root[data-sveltynx-motion="container-back"] {
+	--sveltynx-old: none;
+	--sveltynx-old-opacity: 0;
+}
+:root[data-sveltynx-motion^="container"]::view-transition-new(root),
+:root[data-sveltynx-motion^="container"]::view-transition-old(root) {
+	mix-blend-mode: normal !important;
+}
+:root[data-sveltynx-motion="container"]::view-transition-new(root),
+:root[data-sveltynx-motion="container-back"]::view-transition-old(root) {
+	animation: none;
+	opacity: 0;
+}
+:root[data-sveltynx-motion="container"]::view-transition-old(root) {
+	animation-name: sveltynx-darken;
+}
+:root[data-sveltynx-motion="container-back"]::view-transition-new(root) {
+	animation-name: sveltynx-darken;
+	animation-direction: reverse;
+}
+:root:is([data-sveltynx-motion="forward"], [data-sveltynx-motion="back"]) {
+	--sveltynx-old: sveltynx-leave 350ms cubic-bezier(0.2, 0, 0, 1) both;
+}
+:root[data-sveltynx-motion="fade"] {
+	--sveltynx-old: sveltynx-gone 90ms linear both;
+}
+/* A deeper page comes from the right, as on Android. */
+:root[data-sveltynx-motion="forward"] {
+	--sveltynx-motion-way: 96px;
+}
+:root[data-sveltynx-motion="back"] {
+	--sveltynx-motion-way: -96px;
+}
+:root:is([data-sveltynx-motion="forward"], [data-sveltynx-motion="back"])::view-transition-old(
+	root
+) {
+	animation-name: sveltynx-leave;
+}
+:root:is([data-sveltynx-motion="forward"], [data-sveltynx-motion="back"])::view-transition-new(
+	root
+) {
+	animation-name: sveltynx-arrive;
+}
+/* From tab to tab one page is gone before the next one comes. */
+:root[data-sveltynx-motion="fade"]::view-transition-old(root) {
+	animation: 90ms linear both sveltynx-gone;
+}
+:root[data-sveltynx-motion="fade"]::view-transition-new(root) {
+	animation: 210ms cubic-bezier(0, 0, 0, 1) 90ms both reverse sveltynx-gone;
+}
+/* For who asked the system for less motion, the page fades as a whole. */
+:root[data-sveltynx-motion="reduced"] body * {
+	view-transition-name: none !important;
+}
+@keyframes sveltynx-gone {
+	to {
+		opacity: 0;
+	}
+}
+@keyframes sveltynx-darken {
+	to {
+		filter: brightness(0.68);
+	}
+}
+@keyframes sveltynx-leave {
+	35%,
+	to {
+		opacity: 0;
+	}
+	to {
+		translate: calc(var(--sveltynx-motion-way) * -1) 0;
+	}
+}
+@keyframes sveltynx-arrive {
+	from {
+		opacity: 0;
+		translate: var(--sveltynx-motion-way) 0;
+	}
+	35% {
+		opacity: 1;
+	}
+}
+@keyframes sveltynx-out-left {
+	to {
+		translate: -100% 0;
+	}
+}
+@keyframes sveltynx-out-right {
+	to {
+		translate: 100% 0;
+	}
+}
+@keyframes sveltynx-in-left {
+	from {
+		translate: -100% 0;
+	}
+}
+@keyframes sveltynx-in-right {
+	from {
+		translate: 100% 0;
+	}
 }

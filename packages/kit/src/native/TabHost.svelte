@@ -56,6 +56,7 @@
 			{#each tabs as name (name)}
 				<view
 					class="sveltynx-tab-screen"
+					class:sveltynx-tab-fades={device.platform === 'android'}
 					class:sveltynx-tab-hidden={router.active.value !== name}
 					desktop-inactive={router.active.value !== name ? '' : undefined}
 				>
@@ -121,5 +122,15 @@
 	}
 	.sveltynx-tab-hidden {
 		visibility: hidden;
+	}
+	/* Android's tabs fade: one is gone before the next one comes. */
+	.sveltynx-tab-fades {
+		transition: opacity 210ms cubic-bezier(0, 0, 0, 1) 90ms;
+	}
+	.sveltynx-tab-fades.sveltynx-tab-hidden {
+		opacity: 0;
+		transition:
+			opacity 90ms linear,
+			visibility 0ms linear 90ms;
 	}
 </style>

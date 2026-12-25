@@ -76,6 +76,7 @@ class ScreenStack(context: LynxContext) : UIGroup<AndroidView>(context) {
 	/** The screens Svelte wants, and those on Android's back stack. */
 	private val wanted = mutableListOf<Screen>()
 	private val shown = mutableListOf<Screen>()
+	val top get() = shown.lastOrNull()
 	private var syncing = false
 	private var active = true
 	private var catchesBack = false

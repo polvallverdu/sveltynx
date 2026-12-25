@@ -221,19 +221,29 @@ function stylesOf(element: LynxNode): string {
 	return isCut ? `text-overflow: ellipsis; ${styles}` : styles;
 }
 
+const written = (styles: string, property: string) => {
+	const value = new RegExp(`(?:^|;)\\s*${property}\\s*:\\s*([^;]+)`).exec(styles)?.[1]?.trim();
+	return !value || value === "none" ? null : value;
+};
+
 /**
- * The name under which an element moves to the next screen. Lynx drops what it does not know of a
- * style, so the phone's half gets it on its own.
+ * The name under which an element moves to its next place, and the class that says how. Lynx drops
+ * what it does not know of a style, so the phone's half gets both on their own.
  */
-function setTransitionName(element: LynxNode, styles: string): void {
-	const written = /(?:^|;)\s*view-transition-name\s*:\s*([^;]+)/.exec(styles)?.[1]?.trim();
-	const name = !written || written === "none" ? null : written;
-	if (name === element.transitionName) return;
-	element.transitionName = name;
+function setTransition(element: LynxNode, styles: string): void {
+	const name = written(styles, "view-transition-name");
+	const how = written(styles, "view-transition-class");
 	const native = nativeOf(element);
-	// It needs a view of its own, where Lynx may draw it into the one around it.
-	if (name) __SetAttribute(native, "flatten", false);
-	__AddDataset(native, "view-transition-name", name);
+	if (name !== element.transitionName) {
+		element.transitionName = name;
+		// It needs a view of its own, where Lynx may draw it into the one around it.
+		if (name) __SetAttribute(native, "flatten", false);
+		__AddDataset(native, "view-transition-name", name);
+	}
+	if (how !== element.transitionClass) {
+		element.transitionClass = how;
+		__AddDataset(native, "view-transition-class", how);
+	}
 }
 
 function setAttribute(element: LynxNode, name: string, value: unknown): void {
@@ -265,7 +275,7 @@ function setAttribute(element: LynxNode, name: string, value: unknown): void {
 	else if (name === "style") {
 		const styles = stylesOf(element);
 		__SetInlineStyles(native, styles);
-		setTransitionName(element, styles);
+		setTransition(element, styles);
 	} else if (name === "id") __SetID(native, value == null ? null : String(value));
 	else if (name.startsWith("data-")) __AddDataset(native, name.slice(5), value ?? null);
 	else if (SEMANTIC.has(element.data) && (name === "role" || name.startsWith("aria-"))) {

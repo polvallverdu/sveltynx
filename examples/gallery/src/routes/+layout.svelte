@@ -1,6 +1,7 @@
 <script lang="ts">
 	import '../app.css';
 	import { Icon, Tabs, Text, View } from '@sveltynx/kit/components';
+	import { pageTransitions } from '@sveltynx/kit/transitions';
 	import { device } from 'sveltynx/device';
 	import DesktopSidebar from '#lib/components/DesktopSidebar.svelte';
 	import Drawer from '#lib/components/ui/Drawer.svelte';
@@ -10,6 +11,8 @@
 
 	let open = $state(false);
 	let { children }: LayoutProps = $props();
+
+	pageTransitions();
 
 	const items = [
 		{ href: '/components', label: 'Components', icon: components },

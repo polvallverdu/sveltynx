@@ -5,4 +5,10 @@
 "@sveltynx/ios": minor
 ---
 
-Elements move from one page to the next. Give an element the same `style="view-transition-name: cover-1"` on both pages, and the phone moves it from its place on one to its place on the other, also when going back. A website does the same after `pageTransitions()` from `@sveltynx/kit/transitions` in its layout.
+Elements move from one place to the next, as in the transition patterns of Material Design, with the web's own names for it.
+
+- Give an element the same `style="view-transition-name: cover-1"` on two pages, and the phone moves it from its place on one to its place on the other, also when going back. A card can become a whole page.
+- `startViewTransition(() => (open = true))` from `@sveltynx/kit/transitions` does the same within a page: a button becomes a sheet.
+- `view-transition-class` says how something comes and goes: `expand`, `from-top`, `from-right`, `from-bottom`, `from-left`, and `slide-left` or `slide-right` for one tab in place of another.
+- On Android the tabs of `Tabs` fade into each other.
+- A website does all of it after `pageTransitions()` in its layout, and its other pages come from the right, as on Android.

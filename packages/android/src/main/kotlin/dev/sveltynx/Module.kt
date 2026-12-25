@@ -129,6 +129,9 @@ abstract class Module {
 	fun <E : Element<*>> element(id: Int): E = (host.element(id) as? E)?.takeIf { !it.isGone && it.parent != null }
 		?: throw ModuleError("ERR_ELEMENT_MISSING", "The element is not on the page")
 
+	/** The view of the whole page, and the element around all others. */
+	internal val page get() = host.root
+
 	internal fun observe(event: String, on: Boolean) {
 		synchronized(observed) { if (on) observed.add(event) else observed.remove(event) }
 		onObserve(event, on)
