@@ -203,7 +203,7 @@
 		{#if found?.length}
 			<List items={found} class="min-h-0 flex-1" estimatedHeight={88}>
 				{#snippet row(note)}
-					<a href="/notes/{note.id}" class="row hover:bg-accent active:bg-secondary" ontap={(event) => openNote(event, note.id)}>
+					<a href="/notes/{note.id}" ontap={(event) => openNote(event, note.id)}>
 						<NoteRow {note} labels={names} parts={note.parts} isOpen={note.id === open} />
 					</a>
 				{/snippet}
@@ -218,7 +218,7 @@
 	{:else if rows.length}
 		<List items={rows} class="min-h-0 flex-1" estimatedHeight={88} onend={loadMore}>
 			{#snippet row(note)}
-				<a href="/notes/{note.id}" class="row hover:bg-accent active:bg-secondary" ontap={(event) => openNote(event, note.id)}>
+				<a href="/notes/{note.id}" ontap={(event) => openNote(event, note.id)}>
 					<NoteRow
 						{note}
 						labels={names}
@@ -250,9 +250,3 @@
 		<Button href="/notes/new" systemImage="square.and.pencil">New note</Button>
 	</View>
 </View>
-
-<style>
-	.row {
-		transition: background-color 120ms;
-	}
-</style>

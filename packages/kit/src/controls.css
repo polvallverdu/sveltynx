@@ -5,6 +5,10 @@
  *
  * So each selector here is one class, with at most a state such as `:active`.
  */
+/* On what has a `view-transition-name`: Lynx puts what has a `z-index` out of any other view. */
+.sveltynx-named {
+	transform: translateX(0);
+}
 .sveltynx-off {
 	opacity: 0.5;
 }

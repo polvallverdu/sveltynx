@@ -58,7 +58,10 @@
 	<View class="flex flex-1 flex-row"><View class="w-16 shrink-0 border-r border-margin"></View></View>
 {/snippet}
 
-<View class="flex h-full min-h-0 flex-col">
+<View
+	class="flex h-full min-h-0 flex-col bg-background"
+	style="view-transition-name: {device.window.width < 768 ? `note-${id}` : 'none'}"
+>
 	{#if local || isNew}
 		{#key opened}<Editor note={local ?? blank(id)} isFresh={isNew && !local} />{/key}
 	{:else}

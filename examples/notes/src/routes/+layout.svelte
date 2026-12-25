@@ -2,10 +2,11 @@
 	import '../app.css';
 	import * as QuickActions from '@sveltynx/quick-actions';
 	import { View } from '@sveltynx/kit/components';
+	import { pageTransitions } from '@sveltynx/kit/transitions';
 	import { onMount, untrack } from 'svelte';
 	import { device } from 'sveltynx/device';
 	import { browser } from '$app/env';
-	import { goto, onNavigate } from '$app/navigation';
+	import { goto } from '$app/navigation';
 	import { page } from '$app/state';
 	import { openOutbox, setApp, View as ListView } from '#lib/app.svelte.ts';
 	import NoteList from '#lib/components/NoteList.svelte';
@@ -31,18 +32,7 @@
 	// stays next to the others. A website does both with its styles, as the server knows no window.
 	const hasSide = $derived(isApp && (device.platform === 'web' || device.window.width >= 768));
 
-	// The phone moves its screens by itself.
-	if (device.platform === 'web') {
-		onNavigate((navigation) => {
-			if (!document.startViewTransition || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-			return new Promise((resolve) => {
-				document.startViewTransition(async () => {
-					resolve();
-					await navigation.complete;
-				});
-			});
-		});
-	}
+	pageTransitions();
 
 	onMount(() => {
 		// "New note" in the menu of the app's icon.
@@ -70,7 +60,14 @@
 </View>
 
 <style>
-	.page {
-		view-transition-name: page;
+	/* In a wide window only the page next to the list fades. */
+	@media (min-width: 768px) {
+		.page {
+			view-transition-name: page;
+		}
+		:global(:root[data-sveltynx-motion])::view-transition-old(root),
+		:global(:root[data-sveltynx-motion])::view-transition-new(root) {
+			animation: none;
+		}
 	}
 </style>

@@ -302,6 +302,11 @@ internal open class SemanticView(context: LynxContext, params: Any?) : UIView(co
 
 	override fun initAccessibilityDelegate() = ViewCompat.setAccessibilityDelegate(mView, SemanticsDelegate)
 
+	override fun removeView(child: LynxBaseUI) {
+		val screen = generateSequence(parentBaseUI) { it.parentBaseUI }.firstNotNullOfOrNull { it as? Screen }
+		if (screen?.keeps(child, mView) != true) super.removeView(child)
+	}
+
 	override fun onPropsUpdated() {
 		mAccessibilityElementStatus = semantics.update()
 		super.onPropsUpdated()

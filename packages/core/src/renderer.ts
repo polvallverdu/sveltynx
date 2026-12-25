@@ -235,6 +235,18 @@ const written = (styles: string, property: string) => {
 };
 
 /**
+ * What has a name is a stacking context on the web, so what has a `z-index` in it moves along. The class
+ * does that in the kit's `controls.css`.
+ */
+function setClasses(element: LynxNode): void {
+	const classes = String(element.attributes?.get("class") ?? "");
+	__SetClasses(
+		nativeOf(element),
+		element.transitionName ? `sveltynx-named ${classes}`.trim() : classes,
+	);
+}
+
+/**
  * The name under which an element moves to its next place, and the class that says how. Lynx drops
  * what it does not know of a style, so the phone's half gets both on their own.
  */
@@ -247,6 +259,7 @@ function setTransition(element: LynxNode, styles: string): void {
 		// It needs a view of its own, where Lynx may draw it into the one around it.
 		if (name) __SetAttribute(native, "flatten", false);
 		__AddDataset(native, "view-transition-name", name);
+		setClasses(element);
 	}
 	if (how !== element.transitionClass) {
 		element.transitionClass = how;
@@ -279,7 +292,7 @@ function setAttribute(element: LynxNode, name: string, value: unknown): void {
 		if (!isHidden(element)) __SetAttribute(native, "type", keyboardOf(element));
 	} else if (name === "disabled" && isHidden(element)) {
 		// Only the form asks for it. A screen reader would say that a field went off.
-	} else if (name === "class") __SetClasses(native, value == null ? "" : String(value));
+	} else if (name === "class") setClasses(element);
 	else if (name === "style") {
 		const styles = stylesOf(element);
 		__SetInlineStyles(native, styles);

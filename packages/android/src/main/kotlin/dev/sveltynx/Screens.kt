@@ -32,31 +32,35 @@ class Screen(context: LynxContext) : UIGroup<AndroidView>(context) {
 	internal val pinned = mutableListOf<Pinned>()
 
 	/** What Lynx took out in this update, and where each view was. */
-	private val removed = mutableListOf<Pair<View, Int>>()
+	private val removed = mutableListOf<Triple<ViewGroup, View, Int>>()
 	private var isLeaving = false
 
 	override fun createView(context: Context) = AndroidView(context)
 
-	/**
-	 * Lynx takes what has a `z-index` out of a screen on its own, right before or after the screen
-	 * itself. A screen that leaves still shows for a moment, and it has to stay whole.
-	 */
 	override fun removeView(child: LynxBaseUI) {
-		if (isLeaving) return
-		(child as? LynxUI<*>)?.view?.let { view ->
-			val index = mView.indexOfChild(view)
-			if (index >= 0) {
-				if (removed.isEmpty()) mView.post(removed::clear)
-				removed += view to index
-			}
+		if (!keeps(child, mView)) super.removeView(child)
+	}
+
+	/**
+	 * Lynx takes what has a `z-index` out of the screen or a box in it on its own, right before or after
+	 * the screen itself. A screen that leaves still shows for a moment, and it has to stay whole. Gives
+	 * true when the child has to stay in its [box].
+	 */
+	internal fun keeps(child: LynxBaseUI, box: ViewGroup): Boolean {
+		if (isLeaving) return true
+		val view = (child as? LynxUI<*>)?.view ?: return false
+		val index = box.indexOfChild(view)
+		if (index >= 0) {
+			if (removed.isEmpty()) mView.post(removed::clear)
+			removed += Triple(box, view, index)
 		}
-		super.removeView(child)
+		return false
 	}
 
 	/** Svelte took the screen away, and Android may still move it. */
 	fun leave() {
 		isLeaving = true
-		for ((view, index) in removed.asReversed()) if (view.parent == null) mView.addView(view, index)
+		for ((box, view, index) in removed.asReversed()) if (view.parent == null) box.addView(view, index)
 		removed.clear()
 	}
 

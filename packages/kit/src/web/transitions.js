@@ -164,6 +164,19 @@ function order(before, after) {
 	return names;
 }
 
+/**
+ * The rows of a `List` are not drawn until the browser knows that they are on the screen, and then it has
+ * no look of what is in them either. Returns what undoes it.
+ */
+function draw(element) {
+	const row = element.closest(".sveltynx-row");
+	if (!row) return () => {};
+	row.style.contentVisibility = "visible";
+	return () => {
+		row.style.contentVisibility = "";
+	};
+}
+
 const root = () => document.documentElement;
 /** `web.css` takes the names away then. */
 const rest = () => {
@@ -180,6 +193,7 @@ function start(change, motion = "", isBack = false) {
 	const styles = document.createElement("style");
 	const pairs = [];
 	const unnamed = [];
+	const drawn = [];
 	const transition = document.startViewTransition(async () => {
 		await change();
 		if (isReduced) return;
@@ -198,6 +212,7 @@ function start(change, motion = "", isBack = false) {
 				visits(look) || (side && slides(look)) || (isWithin && !look.inside.length);
 			if (stays || !((old && now) || travels(old ?? now))) continue;
 			moving.add(name);
+			if (now) drawn.push(draw(now.element));
 			styles.textContent += `${pseudo("group", name)} { z-index: ${moving.size}; }`;
 			if (old && now) {
 				container ||= fills(old, now);
@@ -241,6 +256,7 @@ function start(change, motion = "", isBack = false) {
 	running = transition;
 	transition.finished.finally(() => {
 		styles.remove();
+		for (const undo of drawn) undo();
 		for (const [element, name] of unnamed)
 			if (element.style.viewTransitionName === "none") element.style.viewTransitionName = name;
 		if (running === transition) rest();
