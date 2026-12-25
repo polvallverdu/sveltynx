@@ -64,6 +64,9 @@ final class DialogMenu: UITableViewController {
 		let color: UIColor = item.disabled ? .tertiaryLabel : item.destructive ? .systemRed : .label
 		var content = UIListContentConfiguration.cell()
 		content.text = item.text
+		// The row has the space already. With more of it the text is cut off below its line.
+		content.directionalLayoutMargins.top = 0
+		content.directionalLayoutMargins.bottom = 0
 		content.textProperties.color = color
 		content.image = item.icon
 		content.imageProperties.tintColor = color

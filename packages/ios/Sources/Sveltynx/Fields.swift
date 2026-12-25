@@ -19,4 +19,17 @@ final class TextareaElement: LynxUITextArea {
 		super.onNodeReady()
 		backgroundManager?.applyEffect()
 	}
+
+	/// The height of the text, which the layout adds the padding to. Lynx gives it with the padding, so
+	/// that came twice. It also asks how high the text was, so a field stayed high after a line left it.
+	override func adjustViewSize(_ size: CGSize) -> CGSize {
+		let field = view()
+		var size = size
+		if field.hasText, field.bounds.width > 0 {
+			size.height = field.sizeThatFits(CGSize(width: field.bounds.width, height: .greatestFiniteMagnitude)).height
+		}
+		size = super.adjustViewSize(size)
+		size.height = max(0, size.height - field.textContainerInset.top - field.textContainerInset.bottom)
+		return size
+	}
 }
