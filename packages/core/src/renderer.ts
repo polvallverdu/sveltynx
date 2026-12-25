@@ -100,6 +100,8 @@ const isHidden = (node: LynxNode) =>
 
 const isField = (node: LynxNode) => node.data === "input" || node.data === "textarea";
 
+const toText = (value: unknown) => (value == null ? "" : String(value));
+
 export function setValue(field: LynxNode, value: string): void {
 	field.initial ??= value;
 	// The user typed it, so the view has it already. Setting it again would move the cursor.
@@ -234,8 +236,7 @@ function setAttribute(element: LynxNode, name: string, value: unknown): void {
 
 	if (name === "src" && typeof value === "string" && /^\/(?!\/)/.test(value)) {
 		__SetAttribute(native, name, imageBase + value);
-	} else if (name === "value" && isField(element))
-		setValue(element, value == null ? "" : String(value));
+	} else if (name === "value" && isField(element)) setValue(element, toText(value));
 	else if (name === "files" && isField(element)) {
 		// Only the form asks for them.
 	} else if (name === "type" && isHidden(element)) {
@@ -385,6 +386,8 @@ function dispatch(node: LynxNode, source: string, event: LynxEventObject): void 
 		}
 		// As on the web: `event.currentTarget.value`.
 		event.currentTarget = node;
+		// For what the build makes of `bind:value`.
+		Object.assign(event, { write: (value: unknown) => setValue(node, toText(value)) });
 	}
 	for (const handler of [...(node.listeners?.get(source) ?? [])]) handler(event);
 	if (!event.defaultPrevented && hasDefault(node, source)) runDefault(node, source);

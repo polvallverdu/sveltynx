@@ -90,6 +90,38 @@ test("flushes once however much changes", async () => {
 	expect(flushes).toBe(1);
 });
 
+test("a method that fails during its call is refused after it, when there can be a catch", async () => {
+	const steps: string[] = [];
+	const { Promise: Real } = globalThis;
+	Object.assign(globalThis, {
+		__InvokeUIMethod(_: unknown, _method: string, _params: unknown, reply: (r: unknown) => void) {
+			reply({ code: 1, data: "fail to focus" });
+			steps.push("answered");
+		},
+		Promise: class extends Real<unknown> {
+			constructor(
+				run: (resolve: (value: unknown) => void, reject: (why: unknown) => void) => void,
+			) {
+				super((resolve, reject) =>
+					run(resolve, (why) => {
+						steps.push("refused");
+						reject(why);
+					}),
+				);
+			}
+		},
+	});
+	try {
+		const answer = root.invoke("focus");
+		globalThis.Promise = Real;
+		await expect(answer).rejects.toThrow("fail to focus");
+		expect(steps).toEqual(["answered", "refused"]);
+	} finally {
+		globalThis.Promise = Real;
+		Reflect.deleteProperty(globalThis, "__InvokeUIMethod");
+	}
+});
+
 test("only a field with autofocus gets the focus, and not one where it is false", async () => {
 	const focused: unknown[] = [];
 	Object.assign(globalThis, {
@@ -108,6 +140,34 @@ test("only a field with autofocus gets the focus, and not one where it is false"
 		);
 		await Promise.resolve();
 		expect(focused).toEqual(["c"]);
+	} finally {
+		Reflect.deleteProperty(globalThis, "__InvokeUIMethod");
+	}
+});
+
+test("a field shows what the page made of the text, also when that is the value from before", async () => {
+	const set: unknown[] = [];
+	Object.assign(globalThis, {
+		__InvokeUIMethod(_node: FakeElement, method: string, params: Record<string, unknown>) {
+			if (method === "setValue") set.push(params.value);
+		},
+	});
+	try {
+		// As the build writes `bind:value={text} oninput={() => (text = text.trim())}`.
+		await render(`<script>let text = $state("tea")</script>
+			<textarea id="a" value={text} oninput={(event) => {
+				text = event.currentTarget.value; text = text.trim(); event.write(text);
+			}}></textarea>`);
+		await Promise.resolve();
+		const type = async (value: string) => {
+			find(page, "a").events["bindEvent:input"]?.value({ type: "input", detail: { value } });
+			flushSync();
+			await Promise.resolve();
+		};
+		await type("teas");
+		expect(set).toEqual([]);
+		await type("teas\n");
+		expect(set).toEqual(["teas"]);
 	} finally {
 		Reflect.deleteProperty(globalThis, "__InvokeUIMethod");
 	}

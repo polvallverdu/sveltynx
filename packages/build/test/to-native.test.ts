@@ -11,11 +11,9 @@ const script = "<script>let a = $state(''); let o = $state({ b: 1 });</script>";
 
 test("writes bind:value as a value and a listener", () => {
 	expect(convert(`${script}<input bind:value={a} />`)).toContain(
-		"value={a} oninput={(event) => { a = event.currentTarget.value; }}",
+		"value={a} oninput={(event) => { const __typed = event.currentTarget.value; a = __typed; if (!Object.is(a, __typed)) event.write(a); }}",
 	);
-	expect(convert(`${script}<textarea bind:value={o.b}></textarea>`)).toContain(
-		"o.b = event.currentTarget.value",
-	);
+	expect(convert(`${script}<textarea bind:value={o.b}></textarea>`)).toContain("o.b = __typed;");
 });
 
 test("keeps the component's own listener, and reads numbers as numbers", () => {
@@ -27,7 +25,7 @@ test("keeps the component's own listener, and reads numbers as numbers", () => {
 
 test("uses a pair of functions", () => {
 	expect(convert(`${script}<input bind:value={() => a, (v) => (a = v)} />`)).toContain(
-		"value={(() => a)()} oninput={(event) => { ((v) => (a = v))(event.currentTarget.value); }}",
+		"const __typed = event.currentTarget.value; ((v) => (a = v))(__typed); if (!Object.is((() => a)(), __typed)) event.write((() => a)());",
 	);
 });
 

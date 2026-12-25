@@ -78,7 +78,7 @@ export function toNative(
 		const { expression } = bind as unknown as { expression: Node & { expressions?: Node[] } };
 		const pair = expression.type === "SequenceExpression" ? expression.expressions : undefined;
 		const value = pair ? `(${text(pair[0] as Node)})()` : text(expression);
-		const set = pair ? `(${text(pair[1] as Node)})(${typed})` : `${text(expression)} = ${typed}`;
+		const set = pair ? `(${text(pair[1] as Node)})(__typed)` : `${text(expression)} = __typed`;
 
 		const listener = named("oninput");
 		let then = "";
@@ -92,7 +92,12 @@ export function toNative(
 			}
 			code.remove(listener.start, listener.end);
 		}
-		code.update(bind.start, bind.end, `value={${value}} oninput={(event) => { ${set};${then} }}`);
+		// The page may have made another value of it, which Svelte does not see: it is the one from before.
+		code.update(
+			bind.start,
+			bind.end,
+			`value={${value}} oninput={(event) => { const __typed = ${typed}; ${set};${then} if (!Object.is(${value}, __typed)) event.write(${value}); }}`,
+		);
 	}
 
 	const script = ast.instance?.content as unknown as { body: Node[] } | undefined;

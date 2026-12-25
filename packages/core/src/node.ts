@@ -52,11 +52,18 @@ export class LynxNode {
 	invoke(method: string, params: Record<string, unknown> = {}): Promise<unknown> {
 		return new Promise((resolve, reject) => {
 			if (!this.native) return reject(new Error(`A ${this.type} has no methods`));
+			let hasReturned = false;
+			let error: Error | undefined;
 			__InvokeUIMethod(this.native, method, params, ({ code, data }) => {
-				if (code === 0) resolve(data);
-				else reject(new Error(`${method} failed on <${this.data}>: ${JSON.stringify(data)}`));
+				if (code === 0) return resolve(data);
+				error = new Error(`${method} failed on <${this.data}>: ${JSON.stringify(data)}`);
+				if (hasReturned) reject(error);
 			});
 			__FlushElementTree();
+			// iOS can answer during the call. Lynx looks for promises that failed without a `catch` right
+			// after the answer, and nobody could add one yet.
+			hasReturned = true;
+			if (error) reject(error);
 		});
 	}
 
