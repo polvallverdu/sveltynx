@@ -1,6 +1,6 @@
 {
   "name": "@sveltynx/purchases",
-  "version": "0.1.2",
+  "version": "0.1.3",
   "description": "In-app purchases and subscriptions with RevenueCat, with the functions of react-native-purchases",
   "license": "MIT",
   "type": "module",

@@ -1,6 +1,6 @@
 {
   "name": "@sveltynx/screen-orientation",
-  "version": "0.1.2",
+  "version": "0.1.3",
   "description": "Locks and reads the orientation of the screen, with the functions of expo-screen-orientation",
   "license": "MIT",
   "type": "module",

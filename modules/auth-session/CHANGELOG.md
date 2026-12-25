@@ -1,5 +1,12 @@
 # @sveltynx/auth-session
 
+## 0.1.3
+
+### Patch Changes
+
+- @sveltynx/web-browser@0.1.3
+  - sveltynx@0.1.3
+
 ## 0.1.2
 
 ### Patch Changes

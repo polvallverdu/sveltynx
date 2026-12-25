@@ -1,6 +1,6 @@
 {
   "name": "@sveltynx/widgets",
-  "version": "0.1.2",
+  "version": "0.1.3",
   "description": "Home screen widgets on iOS and Android, and Live Activities, with the functions of expo-widgets",
   "license": "MIT",
   "type": "module",
