@@ -19,26 +19,24 @@ extension Screen {
 	}
 }
 
-extension LynxUI<UIView> {
-	/// Lynx draws an element's background, shadow and border next to its view, from back to front.
-	fileprivate var layers: [CALayer] {
-		let manager = backgroundManager
-		return [manager?.backgroundLayer, view().layer, manager?.borderLayer].compactMap { $0 }
-	}
+/// Lynx draws an element's background, shadow and border next to its view, from back to front.
+private func layers(of ui: LynxUI<UIView>) -> [CALayer] {
+	let manager = ui.backgroundManager
+	return [manager?.backgroundLayer, ui.view().layer, manager?.borderLayer].compactMap { $0 }
+}
 
-	fileprivate var corners: CGFloat { backgroundManager?.borderRadius.topLeftX.val ?? 0 }
+private func corners(of ui: LynxUI<UIView>) -> CGFloat { ui.backgroundManager?.borderRadius.topLeftX.val ?? 0 }
 
-	/// What the element looks like now.
-	fileprivate func picture() -> UIImage {
-		let own = view().layer.frame
-		return UIGraphicsImageRenderer(bounds: view().bounds.insetBy(dx: -1, dy: -1)).image { renderer in
-			let context = renderer.cgContext
-			for layer in layers {
-				context.saveGState()
-				context.translateBy(x: layer.frame.minX - own.minX, y: layer.frame.minY - own.minY)
-				layer.render(in: context)
-				context.restoreGState()
-			}
+/// What the element looks like now.
+private func picture(of ui: LynxUI<UIView>) -> UIImage {
+	let own = ui.view().layer.frame
+	return UIGraphicsImageRenderer(bounds: ui.view().bounds.insetBy(dx: -1, dy: -1)).image { renderer in
+		let context = renderer.cgContext
+		for layer in layers(of: ui) {
+			context.saveGState()
+			context.translateBy(x: layer.frame.minX - own.minX, y: layer.frame.minY - own.minY)
+			layer.render(in: context)
+			context.restoreGState()
 		}
 	}
 }
@@ -72,20 +70,20 @@ final class SharedMotion: NSObject, UIViewControllerAnimatedTransitioning {
 			self.old = old
 			self.new = new
 			self.end = end
-			opacities = (old.layers + new.layers).map { ($0, $0.opacity) }
+			opacities = (layers(of: old) + layers(of: new)).map { ($0, $0.opacity) }
 			box.frame = start
 			isPicture = old.tagName == "image" && new.tagName == "image"
 			isBox = !isPicture && [old, new].allSatisfy { $0.backgroundManager?.backgroundColor?.cgColor.alpha == 1 }
 			let (before, after) = (old.view().bounds.size, new.view().bounds.size)
 			isBar = isBox && abs(before.height - after.height) < 0.25 * max(before.height, after.height)
 			isNewLarger = after.width * after.height > before.width * before.height
-			corners = new.corners
-			self.before.image = old.picture()
-			self.after.image = new.picture()
+			corners = Sveltynx.corners(of: new)
+			self.before.image = picture(of: old)
+			self.after.image = picture(of: new)
 			for look in [self.before, self.after] { box.addSubview(look) }
 			if isPicture || isBox {
 				box.clipsToBounds = true
-				box.layer.cornerRadius = old.corners
+				box.layer.cornerRadius = Sveltynx.corners(of: old)
 			}
 			if isPicture {
 				// The small one is there from the start, where the large one may still have to load.
@@ -105,7 +103,11 @@ final class SharedMotion: NSObject, UIViewControllerAnimatedTransitioning {
 				let size = ui.view().bounds.size
 				guard size.width > 0, size.height > 0 else { continue }
 				var scale = box.bounds.width / size.width
-				if isBar { scale = box.bounds.height / size.height }
+				if isBar {
+					scale = box.bounds.height / size.height
+					// A pixel is from rounding. It would move the letters of one look away from the other's.
+					if abs(box.bounds.height - size.height) < 0.5 { scale = 1 }
+				}
 				if isPicture { scale = max(scale, box.bounds.height / size.height) }
 				let fitted = CGSize(width: size.width * scale, height: size.height * scale)
 				let origin = isPicture
@@ -146,11 +148,17 @@ final class SharedMotion: NSObject, UIViewControllerAnimatedTransitioning {
 
 		/// A picture from the network or the disk can come after the screen.
 		func refresh() {
-			for (layer, own) in opacities { layer.opacity = own }
-			after.image = new.picture()
-			for (layer, _) in opacities { layer.opacity = 0 }
+			// Without one around it all, the element would be on the screen for a frame.
+			CATransaction.begin()
+			release()
+			after.image = picture(of: new)
+			hide()
+			CATransaction.commit()
 		}
 	}
+
+	/// The one that UIKit has now.
+	private(set) static weak var current: SharedMotion?
 
 	private let from: Screen
 	private let to: Screen
@@ -162,6 +170,8 @@ final class SharedMotion: NSObject, UIViewControllerAnimatedTransitioning {
 		self.from = from
 		self.to = to
 		self.opens = opens
+		super.init()
+		Self.current = self
 	}
 
 	func transitionDuration(using context: UIViewControllerContextTransitioning?) -> TimeInterval { 0.35 }
@@ -170,6 +180,10 @@ final class SharedMotion: NSObject, UIViewControllerAnimatedTransitioning {
 		guard let old = context.view(forKey: .from), let new = context.view(forKey: .to),
 			let controller = context.viewController(forKey: .to)
 		else { return context.completeTransition(false) }
+		// With a keyboard on its way, UIKit gets here inside its animation, or where none is allowed.
+		let allowed = UIView.areAnimationsEnabled
+		UIView.setAnimationsEnabled(false)
+		defer { UIView.setAnimationsEnabled(allowed) }
 		let host = context.containerView
 		new.frame = context.finalFrame(for: controller)
 		if opens { host.addSubview(new) } else { host.insertSubview(new, belowSubview: old) }
@@ -192,6 +206,7 @@ final class SharedMotion: NSObject, UIViewControllerAnimatedTransitioning {
 		let duration = transitionDuration(using: context)
 		let top = opens ? new : old
 		top.alpha = opens ? 0 : 1
+		UIView.setAnimationsEnabled(true)
 		UIView.animate(withDuration: duration * 0.45, delay: 0, options: .curveLinear) { top.alpha = self.opens ? 1 : 0 }
 		for pair in pairs { pair.fade(over: duration) }
 		for part in [0.1, 0.25, 0.4] {
@@ -203,9 +218,16 @@ final class SharedMotion: NSObject, UIViewControllerAnimatedTransitioning {
 		// The kit's `web.css` has the same for a website, and Android's `SharedMotion` too.
 		let curve = UICubicTimingParameters(controlPoint1: CGPoint(x: 0.2, y: 0), controlPoint2: CGPoint(x: 0, y: 1))
 		let animator = UIViewPropertyAnimator(duration: duration, timingParameters: curve)
-		animator.addAnimations { for pair in pairs { pair.move() } }
+		// With nothing to move it would end at once, though the screens still have to fade.
+		let clock = UIView()
+		host.addSubview(clock)
+		animator.addAnimations {
+			clock.center.x += 1
+			for pair in pairs { pair.move() }
+		}
 		animator.addCompletion { [self] _ in
 			isMoving = false
+			clock.removeFromSuperview()
 			for pair in pairs {
 				pair.release()
 				pair.box.removeFromSuperview()

@@ -91,7 +91,8 @@ final class Keyboard {
 		guard next != height else { return }
 		let duration = info[UIResponder.keyboardAnimationDurationUserInfoKey] as? Double ?? 0
 		let curve = info[UIResponder.keyboardAnimationCurveUserInfoKey] as? UInt ?? 7
-		let isSliding = picture != nil || (next == 0 && keepPicture())
+		// Elements that move by themselves would be in the picture too.
+		let isSliding = picture != nil || SharedMotion.current != nil || (next == 0 && keepPicture())
 		change(to: next) { move in
 			// The keyboard goes sideways with its screen, and the other screen has never had it.
 			guard duration > 0, !isSliding else { return }
