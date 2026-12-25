@@ -1,6 +1,6 @@
 {
   "name": "@sveltynx/desktop",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "description": "Pre-alpha, unusable desktop host for Sveltynx apps, on Lynxtron. An experiment, not for apps",
   "license": "MIT",
   "type": "commonjs",

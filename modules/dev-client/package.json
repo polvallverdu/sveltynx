@@ -1,6 +1,6 @@
 {
   "name": "@sveltynx/dev-client",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "description": "The developer menu of a development build, with the functions of expo-dev-client",
   "license": "MIT",
   "type": "module",

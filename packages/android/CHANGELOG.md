@@ -1,5 +1,11 @@
 # @sveltynx/android
 
+## 0.2.1
+
+### Patch Changes
+
+- dc65554: Going back with the button, without a swipe, no longer slides the page below in from the left while a shared element moves
+
 ## 0.2.0
 
 ### Minor Changes

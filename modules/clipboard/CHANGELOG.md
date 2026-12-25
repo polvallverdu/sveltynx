@@ -1,5 +1,11 @@
 # @sveltynx/clipboard
 
+## 0.2.1
+
+### Patch Changes
+
+- sveltynx@0.2.1
+
 ## 0.2.0
 
 ### Patch Changes
