@@ -1,6 +1,6 @@
 {
   "name": "@sveltynx/brightness",
-  "version": "0.1.3",
+  "version": "0.2.0",
   "description": "The brightness of the screen, with the functions of expo-brightness",
   "license": "MIT",
   "type": "module",

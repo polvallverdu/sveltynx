@@ -1,6 +1,6 @@
 {
   "name": "@sveltynx/maps",
-  "version": "0.1.3",
+  "version": "0.2.0",
   "description": "Maps in a page, with the API of expo-maps, on Apple Maps, Google Maps or MapLibre",
   "license": "MIT",
   "type": "module",

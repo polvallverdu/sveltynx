@@ -1,6 +1,6 @@
 {
   "name": "@sveltynx/sqlite",
-  "version": "0.1.3",
+  "version": "0.2.0",
   "description": "SQLite databases on the phone and in the browser, with the functions of expo-sqlite",
   "license": "MIT",
   "type": "module",
