@@ -1,6 +1,6 @@
 {
   "name": "@sveltynx/clipboard",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "description": "Copies and pastes text, links and pictures, with the functions of expo-clipboard",
   "license": "MIT",
   "type": "module",

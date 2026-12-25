@@ -1,6 +1,6 @@
 {
   "name": "@sveltynx/network",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "description": "The state of the network, with the functions of expo-network",
   "license": "MIT",
   "type": "module",

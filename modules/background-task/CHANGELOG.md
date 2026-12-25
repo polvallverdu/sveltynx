@@ -1,5 +1,12 @@
 # @sveltynx/background-task
 
+## 0.2.1
+
+### Patch Changes
+
+- @sveltynx/task-manager@0.2.1
+  - sveltynx@0.2.1
+
 ## 0.2.0
 
 ### Patch Changes

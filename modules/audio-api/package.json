@@ -1,6 +1,6 @@
 {
   "name": "@sveltynx/audio-api",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "description": "The Web Audio API on phones, on the sound engine of react-native-audio-api",
   "license": "MIT",
   "type": "module",
