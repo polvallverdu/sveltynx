@@ -17,3 +17,13 @@ export function startViewTransition(update) {
 		transitions.call("move");
 	}
 }
+
+/** Fades what is on the screen into what it is after [change], and moves nothing. */
+export function fadeWith(change) {
+	if (!transitions.isAvailable) return;
+	transitions.call("keep", true);
+	void change.then(() => {
+		flush();
+		transitions.call("move");
+	});
+}

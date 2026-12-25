@@ -1,9 +1,10 @@
 <script>
-	import { onDestroy } from 'svelte';
+	import { onDestroy, tick } from 'svelte';
 	import { device } from 'sveltynx/device';
 	import { startProps } from 'sveltynx/internal/shell';
 	import { getRouter } from './router.js';
 	import Tab from './Tab.svelte';
+	import { fadeWith } from './transitions.js';
 
 	// `side` lets the bar be at the side of a wide window, where the `bar` gets `rail`. `system` is what
 	// the system's own bar takes, which is there instead of `bar` where the system places it too.
@@ -25,6 +26,13 @@
 	onDestroy(router.addTabs(tabs));
 	// As in most Android apps, going back from another tab leads to the first one.
 	const back = () => router.openTab(tabs[0]);
+	// Android's tabs fade into each other. An iPhone's change at once.
+	let shown = router.active.peek();
+	$effect.pre(() => {
+		if (router.active.value === shown) return;
+		shown = router.active.value;
+		if (device.platform === 'android') fadeWith(tick());
+	});
 	// A tab is a link on the website. Here the router opens it.
 	const open = (event, href) => {
 		event?.preventDefault?.();
@@ -56,7 +64,6 @@
 			{#each tabs as name (name)}
 				<view
 					class="sveltynx-tab-screen"
-					class:sveltynx-tab-fades={device.platform === 'android'}
 					class:sveltynx-tab-hidden={router.active.value !== name}
 					desktop-inactive={router.active.value !== name ? '' : undefined}
 				>
@@ -122,15 +129,5 @@
 	}
 	.sveltynx-tab-hidden {
 		visibility: hidden;
-	}
-	/* Android's tabs fade: one is gone before the next one comes. */
-	.sveltynx-tab-fades {
-		transition: opacity 210ms cubic-bezier(0, 0, 0, 1) 90ms;
-	}
-	.sveltynx-tab-fades.sveltynx-tab-hidden {
-		opacity: 0;
-		transition:
-			opacity 90ms linear,
-			visibility 0ms linear 90ms;
 	}
 </style>

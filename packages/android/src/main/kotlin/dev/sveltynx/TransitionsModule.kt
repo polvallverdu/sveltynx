@@ -22,9 +22,11 @@ internal class TransitionsModule : Module() {
 	private var change: Change? = null
 
 	init {
-		function("keep") {
+		// With `true` everything only fades.
+		function("keep") { args ->
+			val fades = args.size > 0
 			change?.stop()
-			change = page?.let { (view, root) -> Change(view, root) { ended -> if (change === ended) change = null } }
+			change = page?.let { (view, root) -> Change(view, root, fades) { ended -> if (change === ended) change = null } }
 		}
 		function("move") { change?.move() }
 	}
@@ -35,7 +37,12 @@ internal class TransitionsModule : Module() {
 }
 
 /** One change of a page, from the pictures of what was there to the end of the motion. */
-private class Change(private val page: View, private val root: LynxBaseUI, private val onEnd: (Change) -> Unit) {
+private class Change(
+	private val page: View,
+	private val root: LynxBaseUI,
+	private val fades: Boolean,
+	private val onEnd: (Change) -> Unit,
+) {
 	/** An element with a name, as it was. [parent] is the name of the one it was in. */
 	private inner class Before(name: String, val ui: LynxUI<*>, val parent: String?, val place: RectF, picture: Picture) {
 		val look = Look(ui, Kept(ui.view.width, ui.view.height) { canvas ->
@@ -118,6 +125,7 @@ private class Change(private val page: View, private val root: LynxBaseUI, priva
 			val after = new[name]
 			val place = { after?.view?.placeIn(page) }
 			val mover = when {
+				fades -> null
 				after == null -> kept?.takeIf { it.look.travels(side) }?.let { Visitor(it.look, page, enters = false, side) { it.place } }
 				kept == null -> Look(after).takeIf { it.travels(side) }?.let { Visitor(it, page, enters = true, side, place) }
 				// It stays where it is, and only has to be over what moves behind it.
