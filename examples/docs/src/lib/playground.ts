@@ -33,6 +33,7 @@ const known: Record<string, Load> = {
 	"#lib/icons.ts": () => import("#lib/icons.ts"),
 	"#lib/assets/logo.png": () => import("#lib/assets/logo.png"),
 	"@sveltynx/kit/components": () => import("@sveltynx/kit/components"),
+	"@sveltynx/kit/transitions": () => import("@sveltynx/kit/transitions"),
 	"@sveltynx/kit/ui": () => import("@sveltynx/kit/ui"),
 	"@sveltynx/kit/swift-ui": () => import("@sveltynx/kit/swift-ui"),
 	"@sveltynx/kit/swift-ui/modifiers": () => import("@sveltynx/kit/swift-ui/modifiers"),

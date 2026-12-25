@@ -6,7 +6,7 @@ import { after, before, test } from "node:test";
 import { fileURLToPath } from "node:url";
 import { launch } from "./browser.js";
 
-const PORT = 5196;
+const PORT = 5195;
 const example = fileURLToPath(new URL("../../examples/native", import.meta.url));
 let server;
 let browser;

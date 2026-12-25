@@ -135,7 +135,8 @@ test("a code is told once while it is in sight, and again when it comes back", a
 	);
 	await page.getByText("Another page").click();
 	await page.waitForURL(/element/);
-	assert.equal(await track.evaluate(({ readyState }) => readyState), "ended");
+	// The old page goes when the transition starts, a moment after the address changed.
+	await page.waitForFunction(({ readyState }) => readyState === "ended", track, { timeout: 2000 });
 	assert.deepEqual(
 		log.filter((line) => line.startsWith("broken")),
 		[],
