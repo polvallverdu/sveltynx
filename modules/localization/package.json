@@ -1,6 +1,6 @@
 {
   "name": "@sveltynx/localization",
-  "version": "0.1.3",
+  "version": "0.2.0",
   "description": "The phone's languages, region and calendar, with the functions of expo-localization",
   "license": "MIT",
   "type": "module",

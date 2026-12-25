@@ -1,5 +1,13 @@
 # @sveltynx/build
 
+## 0.2.0
+
+### Patch Changes
+
+- Updated dependencies [be1d773]
+  - sveltynx@0.2.0
+  - @sveltynx/kit@0.2.0
+
 ## 0.1.3
 
 ### Patch Changes

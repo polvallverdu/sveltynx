@@ -1,6 +1,6 @@
 {
   "name": "@sveltynx/apple-authentication",
-  "version": "0.1.3",
+  "version": "0.2.0",
   "description": "Sign in with Apple, with the functions of expo-apple-authentication",
   "license": "MIT",
   "type": "module",
