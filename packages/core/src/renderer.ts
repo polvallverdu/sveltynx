@@ -221,6 +221,21 @@ function stylesOf(element: LynxNode): string {
 	return isCut ? `text-overflow: ellipsis; ${styles}` : styles;
 }
 
+/**
+ * The name under which an element moves to the next screen. Lynx drops what it does not know of a
+ * style, so the phone's half gets it on its own.
+ */
+function setTransitionName(element: LynxNode, styles: string): void {
+	const written = /(?:^|;)\s*view-transition-name\s*:\s*([^;]+)/.exec(styles)?.[1]?.trim();
+	const name = !written || written === "none" ? null : written;
+	if (name === element.transitionName) return;
+	element.transitionName = name;
+	const native = nativeOf(element);
+	// It needs a view of its own, where Lynx may draw it into the one around it.
+	if (name) __SetAttribute(native, "flatten", false);
+	__AddDataset(native, "view-transition-name", name);
+}
+
 function setAttribute(element: LynxNode, name: string, value: unknown): void {
 	if (name === "rows" && element.data === "list") {
 		element.rows = value as ListRows | null;
@@ -247,8 +262,11 @@ function setAttribute(element: LynxNode, name: string, value: unknown): void {
 	} else if (name === "disabled" && isHidden(element)) {
 		// Only the form asks for it. A screen reader would say that a field went off.
 	} else if (name === "class") __SetClasses(native, value == null ? "" : String(value));
-	else if (name === "style") __SetInlineStyles(native, stylesOf(element));
-	else if (name === "id") __SetID(native, value == null ? null : String(value));
+	else if (name === "style") {
+		const styles = stylesOf(element);
+		__SetInlineStyles(native, styles);
+		setTransitionName(element, styles);
+	} else if (name === "id") __SetID(native, value == null ? null : String(value));
 	else if (name.startsWith("data-")) __AddDataset(native, name.slice(5), value ?? null);
 	else if (SEMANTIC.has(element.data) && (name === "role" || name.startsWith("aria-"))) {
 		// Lynx would draw it into the view around it, where a screen reader does not find it.

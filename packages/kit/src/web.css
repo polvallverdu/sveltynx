@@ -82,3 +82,11 @@ x-text {
 	outline: 2px solid var(--ring, currentColor);
 	outline-offset: -1px;
 }
+
+/* What moves from one page to the next, as fast as `SharedMotion` on the phones. */
+::view-transition-group(*),
+::view-transition-old(*),
+::view-transition-new(*) {
+	animation-duration: 350ms;
+	animation-timing-function: cubic-bezier(0.2, 0, 0, 1);
+}

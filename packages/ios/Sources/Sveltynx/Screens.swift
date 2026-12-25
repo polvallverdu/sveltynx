@@ -278,6 +278,18 @@ final class ScreenStack: LynxUI<StackView>, UINavigationControllerDelegate, UIGe
 		for screen in gone.reversed() { screen.reportPopped() }
 	}
 
+	/// Moves what the two screens have in common. With nothing, and along with a finger, UIKit moves them.
+	func navigationController(
+		_ navigation: UINavigationController, animationControllerFor operation: UINavigationController.Operation,
+		from old: UIViewController, to new: UIViewController
+	) -> UIViewControllerAnimatedTransitioning? {
+		var swipes = [navigation.interactivePopGestureRecognizer]
+		if #available(iOS 26, *) { swipes.append(navigation.interactiveContentPopGestureRecognizer) }
+		if swipes.contains(where: { [.began, .changed].contains($0?.state) }) { return nil }
+		guard let old = (old as? ScreenController)?.screen, let new = (new as? ScreenController)?.screen else { return nil }
+		return SharedMotion(from: old, to: new, opens: operation != .pop)
+	}
+
 	func gestureRecognizerShouldBegin(_ gesture: UIGestureRecognizer) -> Bool {
 		navigation.viewControllers.count > 1 && !BackHandler.isActive
 	}

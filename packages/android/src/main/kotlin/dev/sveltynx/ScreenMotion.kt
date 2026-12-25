@@ -56,6 +56,13 @@ internal open class ScreenFrame(context: Context) : ViewGroup(context) {
 	/** Whether an animation moves the screen, which a new gesture would fight with. */
 	var isMoving = false
 
+	/** For the frame around the screens: draws over them what moves from one to the other. */
+	var drawOver: ((Canvas) -> Unit)? = null
+		set(value) {
+			field = value
+			invalidate()
+		}
+
 	/** For the frame around the screens: the colour behind them, and a shadow under the top one. */
 	private var backdrop = 0
 	private var shaded: View? = null
@@ -103,7 +110,11 @@ internal open class ScreenFrame(context: Context) : ViewGroup(context) {
 
 	override fun dispatchDraw(canvas: Canvas) {
 		if (backdrop != 0) canvas.drawColor(backdrop)
-		if (stretched == 0f) return super.dispatchDraw(canvas)
+		if (stretched == 0f) {
+			super.dispatchDraw(canvas)
+			drawOver?.invoke(canvas)
+			return
+		}
 		canvas.withTranslation(stretched) { super.dispatchDraw(this) }
 		// One column of pixels, as wide as the gap.
 		val width = width.toFloat()
@@ -316,13 +327,20 @@ internal class BackGesture(
 		}
 	}
 
+	/** Where the screens are while a [SharedMotion] ends the gesture: they fade where the user let go. */
+	fun settle(progress: Float, fade: Float) {
+		draw(top, topNow, 1 - fade)
+		draw(below, belowNow.to(Place(0f, 0f, 1f), progress))
+		host.shadeUnder(top, shade * (1 - fade), backdrop)
+	}
+
 	/** Puts both screens back as they were. Android already moved them there when the user did not go back. */
 	fun stop() {
 		release()
 		below.visibility = View.GONE
 	}
 
-	private fun release() {
+	fun release() {
 		speed.clear()
 		top.reset()
 		below.reset()

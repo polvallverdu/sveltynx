@@ -122,11 +122,24 @@ class ScreenStack(context: LynxContext) : UIGroup<AndroidView>(context) {
 		}
 
 		override fun handleOnBackPressed() {
-			gesture?.finish()
+			if (!shareBack()) gesture?.finish()
 			gesture = null
 			if (shown.size > 1) host?.childFragmentManager?.popBackStack()
 			else lynxContext.eventEmitter.sendCustomEvent(LynxDetailEvent(sign, "back"))
 		}
+	}
+
+	/** Lets what the last two screens have in common move back. */
+	private fun shareBack(): Boolean {
+		val top = shown.lastOrNull() ?: return false
+		return share(top, shown.getOrNull(shown.size - 2) ?: return false, opens = false)
+	}
+
+	private fun share(from: Screen, to: Screen, opens: Boolean): Boolean {
+		val motion = SharedMotion.between(from, to, opens, gesture) ?: return false
+		from.fragment?.shared = motion
+		to.fragment?.shared = motion
+		return true
 	}
 
 	/**
@@ -229,15 +242,18 @@ class ScreenStack(context: LynxContext) : UIGroup<AndroidView>(context) {
 		}
 		val fragments = host.childFragmentManager
 		val common = wanted.zip(shown).takeWhile { (a, b) -> a === b }.size
-		val added = wanted.drop(common).toMutableList()
+		val added = wanted.drop(common)
 		// A screen that stays on top, when one below it goes, should not seem to move.
 		val animate = added.lastOrNull() !in shown
+		val old = shown.lastOrNull()
+		if (added.isEmpty() && old != null) share(old, wanted.last(), opens = false)
 		while (shown.size > maxOf(common, 1)) {
 			shown.removeAt(shown.lastIndex)
 			fragments.popBackStack()
 		}
-		if (common == 0) fragments.replaceFirst(added.removeAt(0), animate)
-		for (screen in added) fragments.push(screen, animate)
+		if (common == 0) fragments.replaceFirst(added.first(), animate)
+		for (screen in if (common == 0) added.drop(1) else added) fragments.push(screen, animate)
+		if (added.isNotEmpty() && animate && old != null) share(old, wanted.last(), opens = true)
 		updateBack()
 	}
 
@@ -282,6 +298,9 @@ class StackHost : Fragment() {
 }
 
 class ScreenFragment(val screen: Screen) : Fragment() {
+	/** What the next transition of this screen moves. */
+	internal var shared: SharedMotion? = null
+
 	override fun onCreateView(
 		inflater: LayoutInflater,
 		container: ViewGroup?,
@@ -294,6 +313,10 @@ class ScreenFragment(val screen: Screen) : Fragment() {
 	/** Moves as activities do on this phone, also when the user goes back. */
 	override fun onCreateAnimator(transit: Int, enter: Boolean, nextAnim: Int): Animator? {
 		val frame = requireView() as ScreenFrame
+		shared?.let {
+			shared = null
+			return it.animator(screen)
+		}
 		frame.ending?.let {
 			frame.ending = null
 			return it

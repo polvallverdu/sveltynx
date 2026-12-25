@@ -38,6 +38,9 @@ export class LynxNode {
 	/** What a form's reset brings back. */
 	initial: string | null = null;
 
+	/** The `view-transition-name` of its own style. */
+	transitionName: string | null = null;
+
 	/** Set on a `<list>` by the component that draws its rows. */
 	rows: ListRows | null = null;
 

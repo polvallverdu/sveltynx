@@ -379,3 +379,17 @@ test("picks the keyboard of an input as a browser does", async () => {
 	tap("change");
 	expect(keyboard("either")).toBe("digit");
 });
+
+test("gives the phone the name that an element moves under", async () => {
+	await render(`<script>let n = $state(1)</script>
+		<view id="cover" ontap={() => n++} style="color: red; view-transition-name: {n > 2 ? 'none' : 'cover-' + n}"></view>
+		<view id="other" style="color: red"></view>`);
+	const cover = find(page, "cover").attributes;
+	expect(cover["data-view-transition-name"]).toBe("cover-1");
+	expect(cover.flatten).toBe(false);
+	tap("cover");
+	expect(cover["data-view-transition-name"]).toBe("cover-2");
+	tap("cover");
+	expect(cover["data-view-transition-name"]).toBeNull();
+	expect(find(page, "other").attributes).not.toHaveProperty("flatten");
+});

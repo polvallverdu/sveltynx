@@ -93,6 +93,11 @@
       "types": "./dist/swift-ui-modifiers.d.ts",
       "default": "./dist/swift-ui-modifiers.js"
     },
+    "./transitions": {
+      "types": "./dist/transitions.d.ts",
+      "svelte-custom-renderer": "./dist/native/transitions.js",
+      "default": "./dist/web/transitions.js"
+    },
     "./theme": {
       "types": "./dist/theme.d.ts",
       "default": "./dist/theme.js"

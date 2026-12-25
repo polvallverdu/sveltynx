@@ -1,11 +1,14 @@
 <script lang="ts">
 	import { goto } from '$app/navigation';
 	import { addNotificationReceivedListener, addNotificationResponseReceivedListener } from '@sveltynx/notifications';
+	import { pageTransitions } from '@sveltynx/kit/transitions';
 	import { onMount } from 'svelte';
 	import '../app.css';
 	import type { LayoutProps } from './$types';
 
 	let { children }: LayoutProps = $props();
+
+	pageTransitions();
 
 	// A tap on a notification opens the screen in its data, also if it started the app.
 	onMount(() => {
