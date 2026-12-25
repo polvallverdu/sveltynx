@@ -15,7 +15,7 @@
 	<View class="flex flex-row items-center gap-4 px-4 pb-3 pt-3">
 		<View class="flex h-12 min-w-0 flex-1 flex-row items-center gap-3 rounded-xl bg-secondary px-4" style="view-transition-name: search">
 			<Icon path={lens} class="size-5 text-muted-foreground" />
-			<input class="h-12 min-w-0 flex-1 text-base" placeholder="Songs, albums, artists" aria-label="Search" autofocus bind:value={words} />
+			<input class="h-12 min-w-0 flex-1 text-base" placeholder="Songs, albums, artists" aria-label="Search" autofocus style="outline: none" bind:value={words} />
 		</View>
 		<a href="/music"><Text class="text-base font-semibold">Cancel</Text></a>
 	</View>
