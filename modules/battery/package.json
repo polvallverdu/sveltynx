@@ -1,6 +1,6 @@
 {
   "name": "@sveltynx/battery",
-  "version": "0.1.2",
+  "version": "0.1.3",
   "description": "The battery of the phone, with the functions of expo-battery",
   "license": "MIT",
   "type": "module",

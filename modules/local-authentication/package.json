@@ -1,6 +1,6 @@
 {
   "name": "@sveltynx/local-authentication",
-  "version": "0.1.2",
+  "version": "0.1.3",
   "description": "Asks for the fingerprint, the face or the phone's code, with the functions of expo-local-authentication",
   "license": "MIT",
   "type": "module",

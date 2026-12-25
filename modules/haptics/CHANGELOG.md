@@ -1,5 +1,11 @@
 # @sveltynx/haptics
 
+## 0.1.3
+
+### Patch Changes
+
+- sveltynx@0.1.3
+
 ## 0.1.2
 
 ### Patch Changes

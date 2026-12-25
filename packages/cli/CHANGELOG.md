@@ -1,5 +1,14 @@
 # @sveltynx/cli
 
+## 0.1.3
+
+### Patch Changes
+
+- @sveltynx/android@0.1.3
+  - @sveltynx/build@0.1.3
+  - @sveltynx/desktop@0.1.3
+  - @sveltynx/ios@0.1.3
+
 ## 0.1.2
 
 ### Patch Changes

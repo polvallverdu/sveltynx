@@ -1,6 +1,6 @@
 {
   "name": "@sveltynx/sharing",
-  "version": "0.1.2",
+  "version": "0.1.3",
   "description": "Opens the phone's share sheet and gets what other apps share, with the functions of expo-sharing and React Native's Share",
   "license": "MIT",
   "type": "module",

@@ -1,6 +1,6 @@
 {
   "name": "@sveltynx/dialogs",
-  "version": "0.1.2",
+  "version": "0.1.3",
   "description": "The phone's own alerts, action sheets, menus, and date and time pickers",
   "license": "MIT",
   "type": "module",
