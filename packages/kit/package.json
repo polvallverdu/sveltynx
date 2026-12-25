@@ -1,6 +1,6 @@
 {
   "name": "@sveltynx/kit",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "description": "Draws Sveltynx components on a SvelteKit website",
   "license": "MIT",
   "type": "module",

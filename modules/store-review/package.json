@@ -1,6 +1,6 @@
 {
   "name": "@sveltynx/store-review",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "description": "Asks for a rating in the store, with the functions of expo-store-review",
   "license": "MIT",
   "type": "module",

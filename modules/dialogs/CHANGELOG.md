@@ -1,5 +1,15 @@
 # @sveltynx/dialogs
 
+## 0.1.2
+
+### Patch Changes
+
+- 577809c: On iOS the words of `showMenu` are no longer cut off at the bottom.
+- Updated dependencies [cad0e72]
+- Updated dependencies [cad0e72]
+- Updated dependencies [044d954]
+  - sveltynx@0.1.2
+
 ## 0.1.1
 
 ### Patch Changes

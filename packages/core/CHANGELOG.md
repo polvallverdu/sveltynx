@@ -1,5 +1,13 @@
 # sveltynx
 
+## 0.1.2
+
+### Patch Changes
+
+- cad0e72: A field with `bind:value` shows what the page made of the text, as in a browser: a line break that `oninput` takes out is gone from the field too.
+- cad0e72: On iOS `bun run ios` no longer covers a page that starts with a focused field with "fail to focus". The field had the focus.
+- 044d954: A field with `autofocus={false}` does not take the focus on the phone. `Input` takes the fields of a remote form also for email addresses and passwords. A quick action's icon with a word of Java for a name, such as `new`, says what is wrong before Android's build fails on it.
+
 ## 0.1.1
 
 No changes in this release.
