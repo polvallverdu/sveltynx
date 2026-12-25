@@ -16,20 +16,26 @@ struct NamedElements {
 
 	/// A stack of screens moves its own from page to page. `entersStacks` is for a change within a page,
 	/// where the top screens count too.
-	init(in ui: LynxUI<UIView>, entersStacks: Bool = false) { look(in: ui, entersStacks) }
+	init(in ui: LynxUI<UIView>, entersStacks: Bool = false) {
+		look(in: ui, entersStacks)
+		// Within a page the ones over the app are among all others.
+		if !entersStacks, ui.isKind(of: Screen.self) { for one in (ui as? Screen)?.pinned?.elements ?? [] { add(one, false) } }
+	}
 
 	private mutating func look(in ui: LynxUI<UIView>, _ entersStacks: Bool) {
-		for case let child as LynxUI<UIView> in ui.children {
-			if child.isKind(of: ScreenStack.self) {
-				if entersStacks, child.view().isShown, let top = (child as? ScreenStack)?.top { look(in: top, true) }
-				continue
-			}
-			if let name = child.dataset[nameKey] as? String, !name.isEmpty, elements[name] == nil {
-				names.append(name)
-				elements[name] = child
-			}
-			look(in: child, entersStacks)
+		for case let child as LynxUI<UIView> in ui.children { add(child, entersStacks) }
+	}
+
+	private mutating func add(_ ui: LynxUI<UIView>, _ entersStacks: Bool) {
+		if ui.isKind(of: ScreenStack.self) {
+			if entersStacks, ui.view().isShown, let top = (ui as? ScreenStack)?.top { look(in: top, true) }
+			return
 		}
+		if let name = ui.dataset[nameKey] as? String, !name.isEmpty, elements[name] == nil {
+			names.append(name)
+			elements[name] = ui
+		}
+		look(in: ui, entersStacks)
 	}
 
 	subscript(name: String) -> LynxUI<UIView>? { elements[name] }
@@ -125,7 +131,7 @@ final class Look {
 	}
 }
 
-private func withoutAnimation(_ change: () -> Void) {
+func withoutAnimation(_ change: () -> Void) {
 	CATransaction.begin()
 	CATransaction.setDisableActions(true)
 	change()
@@ -170,7 +176,8 @@ final class Traveller: Mover {
 	private let isPicture: Bool
 	/// Such a box changes its shape around what is in it.
 	private let isBox: Bool
-	/// A bar gets longer or shorter, and its letters stay as they are.
+	/// A bar or a line of text gets longer or shorter, and its letters stay as they are.
+	private let isLine: Bool
 	private let isBar: Bool
 	private let isGrowing: Bool
 	/// The smaller look of a box. Its color goes on where the box is larger than it.
@@ -185,7 +192,8 @@ final class Traveller: Mover {
 		goal = end() ?? start
 		isPicture = old.isPicture && new.isPicture
 		isBox = !isPicture && old.isOpaque && new.isOpaque
-		isBar = isBox && abs(old.size.height - new.size.height) < 0.25 * max(old.size.height, new.size.height)
+		isLine = !isPicture && abs(old.size.height - new.size.height) < 0.25 * max(old.size.height, new.size.height)
+		isBar = isBox && isLine
 		isGrowing = new.size.area > old.size.area
 		isLarge = max(old.size.area, new.size.area) > 0.9 * host.bounds.size.area
 		super.init()
@@ -248,7 +256,7 @@ final class Traveller: Mover {
 		cover.frame = box.bounds
 		for look in [old, new] where look.size.area > 0 {
 			var scale = frame.width / look.size.width
-			if isBar {
+			if isLine {
 				scale = frame.height / look.size.height
 				// A pixel is from rounding. It would move the letters of one look away from the other's.
 				if abs(frame.height - look.size.height) < 0.5 { scale = 1 }
@@ -434,6 +442,19 @@ func order(_ old: [String], _ new: [String]) -> [String] {
 	return order
 }
 
+extension UINavigationBar {
+	/// The label in the middle. A large title is another one, which UIKit moves.
+	fileprivate func title(of item: UINavigationItem) -> UILabel? {
+		guard let text = item.title, !text.isEmpty, item.titleView == nil, item.largeTitleDisplayMode == .never else { return nil }
+		func find(_ view: UIView) -> UILabel? {
+			if let label = view as? UILabel, label.text == text,
+				abs(label.convert(label.bounds, to: self).midX - bounds.midX) < bounds.width / 4 { return label }
+			return view.subviews.lazy.compactMap(find).first
+		}
+		return find(self)
+	}
+}
+
 extension CGSize {
 	fileprivate var area: CGFloat { width * height }
 }
@@ -458,9 +479,20 @@ final class SharedMotion: NSObject, UIViewControllerAnimatedTransitioning {
 	private let opens: Bool
 	private let side: CGFloat
 	private var motion: Motion?
+	private let bar: UINavigationBar
+	private let newTitle: UINavigationItem
+	/// UIKit moves the bar's buttons along, and takes the title away at once.
+	private let oldTitle: (copy: UIView, place: CGRect)?
 
 	/// Nil when the screens have nothing in common, and the phone moves them its own way.
-	init?(from: Screen, to: Screen, opens: Bool) {
+	init?(from: Screen, to: Screen, opens: Bool, under bar: UINavigationBar) {
+		self.bar = bar
+		newTitle = to.controller.navigationItem
+		oldTitle = bar.title(of: from.controller.navigationItem).map { label in
+			let copy = UILabel()
+			copy.attributedText = label.attributedText
+			return (copy, label.convert(label.bounds, to: nil))
+		}
 		olds = NamedElements(in: from)
 		news = NamedElements(in: to)
 		self.opens = opens
@@ -505,11 +537,27 @@ final class SharedMotion: NSObject, UIViewControllerAnimatedTransitioning {
 		if !motion.hasContainer {
 			UIView.animate(withDuration: motion.duration * 0.45, delay: 0, options: .curveLinear) { [opens] in top.alpha = opens ? 1 : 0 }
 		}
+		fadeTitles(on: old, over: motion.duration)
 		motion.start(in: host, along: { [opens] in scrim.alpha = opens ? 0.32 : 0 }) { [self] in
 			scrim.removeFromSuperview()
 			top.alpha = 1
 			self.motion = nil
 			context.completeTransition(!context.transitionWasCancelled)
+		}
+	}
+
+	/// The old title goes with its page, and the new one comes when that is out of its way.
+	private func fadeTitles(on page: UIView, over duration: TimeInterval) {
+		if let (copy, place) = oldTitle {
+			copy.frame = page.convert(place, from: nil)
+			page.addSubview(copy)
+			UIView.animate(withDuration: duration * 0.3, animations: { copy.alpha = 0 }) { _ in copy.removeFromSuperview() }
+		}
+		// The bar changes right after the page.
+		DispatchQueue.main.async { [bar, newTitle] in
+			guard let title = bar.title(of: newTitle) else { return }
+			title.alpha = 0
+			UIView.animate(withDuration: duration * 0.3, delay: duration * 0.3, options: .curveLinear) { title.alpha = 1 }
 		}
 	}
 

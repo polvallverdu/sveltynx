@@ -11,8 +11,11 @@ final class Screen: LynxUI<UIView> {
 	let controller: ScreenController
 	/// Whether Lynx finds this screen under a finger.
 	var takesTouches = true
-	fileprivate private(set) var isLeaving = false
-	private var removed: [(child: LynxUI<UIView>, index: Int)] = []
+	private(set) var isLeaving = false
+	/// What is over the whole app, and comes and goes with this screen.
+	var pinned: PinnedElements?
+	/// What Lynx took out in this update, and where each view was.
+	private var removed: [(box: UIView, child: LynxUI<UIView>, index: Int)] = []
 
 	override init(view: UIView?) {
 		controller = ScreenController()
@@ -27,18 +30,23 @@ final class Screen: LynxUI<UIView> {
 	}
 
 	override func willRemove(_ child: LynxUI<UIView>) {
-		// Lynx can remove a child with a z-index separately from its screen, in the same update.
-		if let index = view().subviews.firstIndex(of: child.view()) {
-			if isLeaving {
-				child.detachManagedLayersFromView()
-				return
-			}
-			if removed.isEmpty {
-				DispatchQueue.main.async { [weak self] in self?.removed.removeAll() }
-			}
-			removed.append((child, index))
+		if !keeps(child, in: view()) { super.willRemove(child) }
+	}
+
+	/// Lynx takes what has a `z-index` out of the screen or a box in it on its own, right before or after
+	/// the screen itself. A screen that leaves still shows for a moment, and it has to stay whole. True
+	/// when the child has to stay in its box.
+	func keeps(_ child: LynxUI<UIView>, in box: UIView) -> Bool {
+		guard let index = box.subviews.firstIndex(of: child.view()) else { return false }
+		if isLeaving {
+			child.detachManagedLayersFromView()
+			return true
 		}
-		super.willRemove(child)
+		if removed.isEmpty {
+			DispatchQueue.main.async { [weak self] in self?.removed.removeAll() }
+		}
+		removed.append((box, child, index))
+		return false
 	}
 
 	override func propsDidUpdate() {
@@ -50,9 +58,8 @@ final class Screen: LynxUI<UIView> {
 	func leave() {
 		isLeaving = true
 		controller.keepBackground()
-		let content = view()
-		for (child, index) in removed.reversed() where child.view().superview == nil {
-			content.insertSubview(child.view(), at: min(index, content.subviews.count))
+		for (box, child, index) in removed.reversed() where child.view().superview == nil {
+			box.insertSubview(child.view(), at: min(index, box.subviews.count))
 			child.backgroundManager?.applyEffect(true)
 			child.detachManagedLayersFromView()
 		}
@@ -71,6 +78,8 @@ final class ScreenController: UIViewController {
 	var showsHeader = false
 	/// The one that has the bar now.
 	weak var header: ScreenHeader?
+	/// Whether it comes or goes, or another one covers it.
+	private(set) var isMoving = false { didSet { screen?.pinned?.follow() } }
 	/// Whether only the bar's buttons show, over the page.
 	var isBarTransparent = false
 	var barTint: UIColor?
@@ -100,6 +109,7 @@ final class ScreenController: UIViewController {
 	/// for the screen that stays too, when the user does not finish a swipe back.
 	override func viewWillAppear(_ animated: Bool) {
 		super.viewWillAppear(animated)
+		if animated { isMoving = true }
 		navigationController?.setNavigationBarHidden(!showsHeader, animated: animated)
 		if let transitionCoordinator {
 			transitionCoordinator.animate(alongsideTransition: { [weak self] _ in self?.tintBar() })
@@ -107,6 +117,16 @@ final class ScreenController: UIViewController {
 			tintBar()
 		}
 		followScroll()
+	}
+
+	override func viewDidAppear(_ animated: Bool) {
+		super.viewDidAppear(animated)
+		isMoving = false
+	}
+
+	override func viewWillDisappear(_ animated: Bool) {
+		super.viewWillDisappear(animated)
+		isMoving = true
 	}
 
 	/// Lynx's background ends with the page. This one goes on under the keyboard, in the same color.
@@ -288,7 +308,7 @@ final class ScreenStack: LynxUI<StackView>, UINavigationControllerDelegate, UIGe
 		if #available(iOS 26, *) { swipes.append(navigation.interactiveContentPopGestureRecognizer) }
 		if swipes.contains(where: { [.began, .changed].contains($0?.state) }) { return nil }
 		guard let old = (old as? ScreenController)?.screen, let new = (new as? ScreenController)?.screen else { return nil }
-		return SharedMotion(from: old, to: new, opens: operation != .pop)
+		return SharedMotion(from: old, to: new, opens: operation != .pop, under: navigation.navigationBar)
 	}
 
 	func gestureRecognizerShouldBegin(_ gesture: UIGestureRecognizer) -> Bool {

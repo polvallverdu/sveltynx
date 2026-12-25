@@ -6,6 +6,8 @@ import UIKit
 final class ScreenHeader: LynxUI<UIView> {
 	private var options: [String: Any] = [:]
 	private weak var screen: Screen?
+	/// What the bar has now.
+	private var applied: (options: NSDictionary, isFirst: Bool)?
 	private var told: (height: CGFloat, isInset: Bool)?
 
 	override func createView() -> UIView? {
@@ -55,11 +57,20 @@ final class ScreenHeader: LynxUI<UIView> {
 			old.controller.insetsChanged = nil
 			old.controller.setHeader(shown: false)
 		}
+		let isNew = screen !== found
 		screen = found
 		guard let controller = found?.controller else { return }
+		// The page also comes here while UIKit moves the bar along with it, and what is set then shows at once.
+		let next = (options: options as NSDictionary, isFirst: controller.isFirst)
+		if isNew || controller.header !== self || applied.map({ $0 == next }) != true { fill(controller) }
+		applied = next
 		controller.header = self
 		controller.insetsChanged = { [weak self] in self?.measure() }
+		controller.setHeader(shown: options["hidden"] as? Bool != true)
+		DispatchQueue.main.async { [weak self] in self?.measure() }
+	}
 
+	private func fill(_ controller: ScreenController) {
 		let item = controller.navigationItem
 		item.title = options["title"] as? String
 		item.largeTitleDisplayMode = options["large"] as? Bool == true ? .always : .never
@@ -93,8 +104,6 @@ final class ScreenHeader: LynxUI<UIView> {
 				button.tintColor = controller.barTint
 			}
 		}
-		controller.setHeader(shown: options["hidden"] as? Bool != true)
-		DispatchQueue.main.async { [weak self] in self?.measure() }
 	}
 
 	/// Tells the page how much room to keep free, as the bar's height is UIKit's to choose.

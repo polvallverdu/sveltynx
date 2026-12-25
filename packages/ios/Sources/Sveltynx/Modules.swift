@@ -22,6 +22,7 @@ final class ModuleHost {
 		var modules: [String: NativeModule.Type] = [
 			"Updates": UpdatesModule.self,
 			"Intl": IntlModule.self,
+			"Screens": ScreensModule.self,
 			"Transitions": TransitionsModule.self,
 			"TaskManager": TaskManagerModule.self,
 			"WebCrypto": WebCryptoModule.self,

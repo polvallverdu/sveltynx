@@ -13,6 +13,11 @@ final class ViewElement: LynxUIView, HasSemantics {
 		semantics.ui = self
 		return SemanticBox(semantics)
 	}
+
+	override func willRemove(_ child: LynxUI<UIView>) {
+		let screen = sequence(first: self as LynxUI<UIView>, next: \.parent).lazy.compactMap { $0 as? Screen }.first
+		if screen?.keeps(child, in: view()) != true { super.willRemove(child) }
+	}
 }
 
 /// Lynx's `<text>`, which can be a heading, or an error that is read when it shows.
