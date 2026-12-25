@@ -103,11 +103,12 @@
 	};
 	const swiftSizes = { default: 'large', sm: 'regular', lg: 'extraLarge', icon: 'large' };
 	// The label takes the width the button is given, so a wide button is wide to the finger too. Around
-	// `plain` SwiftUI puts nothing: without a height of its own it is as low as its words, and only they
-	// can be tapped.
+	// `plain` SwiftUI puts nothing: without a size of its own it is as small as its words, only they can be
+	// tapped, and two next to each other read as one. The space at its sides is that of Material's.
 	const isPlain = $derived(swiftVariants[variant] === 'plain');
 	const touch = $derived(isPlain ? swift.contentShape(swift.shapes.rectangle()) : undefined);
 	const stretch = $derived([
+		isPlain ? swift.padding({ horizontal: 12 }) : undefined,
 		swift.frame({ maxWidth: Infinity, ...(isPlain ? { minHeight: heights[size] } : {}) }),
 		touch
 	]);
@@ -132,9 +133,9 @@
 				label ? swift.accessibilityLabel(label) : undefined
 			]}
 		>
-			{#if children && systemImage}
+			{#if children && systemImage && size !== 'icon'}
 				<SwiftLabel {systemImage} modifiers={[stretch, ink]}>{@render children()}</SwiftLabel>
-			{:else if children}
+			{:else if children && !systemImage}
 				<SwiftText modifiers={[stretch, ink]}>{@render children()}</SwiftText>
 			{:else if systemImage}
 				<SwiftImage systemName={systemImage} modifiers={[square, ink]} />

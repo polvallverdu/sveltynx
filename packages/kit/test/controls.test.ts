@@ -92,6 +92,13 @@ test("a button of iOS without a box is as high as the others, and all of it take
 	expect(button).toContain("ghost: 'plain'");
 	expect(button).toContain("minHeight: heights[size]");
 	expect(button).toContain("contentShape(swift.shapes.rectangle())");
+	expect(button).toContain("isPlain ? swift.padding({ horizontal: 12 })");
+});
+
+test("a square button of iOS shows its symbol and not its words", () => {
+	const button = read("src/native/Button.svelte");
+	expect(button).toContain("{#if children && systemImage && size !== 'icon'}");
+	expect(button).toContain("{:else if children && !systemImage}");
 });
 
 test("the tabs have the lines of their icons as one path, each from the corner", () => {

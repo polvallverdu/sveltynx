@@ -25,7 +25,7 @@
 			<Text class="shrink py-3 text-base text-background" role="status">{text}</Text>
 			{#if undo}
 				<button
-					class="flex h-12 justify-center px-3"
+					class="flex h-12 items-center justify-center px-3"
 					ontap={run}
 				>
 					<Text class="font-strong text-base text-background underline">Undo</Text>

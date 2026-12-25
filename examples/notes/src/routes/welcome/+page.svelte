@@ -39,8 +39,8 @@
 			</form>
 			{#if problem}<Text class="mt-3 text-base text-destructive" role="alert">{problem}</Text>{/if}
 			<View class="mt-3 flex flex-row gap-3">
-				<Button href="/sign-up" variant="outline" class="flex-1">Make an account</Button>
-				<Button href="/sign-in" variant="outline" class="flex-1">Sign in</Button>
+				<Button href="/sign-up" variant="outline" class="flex-auto">Make an account</Button>
+				<Button href="/sign-in" variant="outline" class="flex-auto">Sign in</Button>
 			</View>
 			<Text class="mt-5 text-[15px] leading-normal text-muted-foreground">
 				A guest’s notes are deleted 30 days after the last visit. An account keeps them, and opens them on your other devices.
