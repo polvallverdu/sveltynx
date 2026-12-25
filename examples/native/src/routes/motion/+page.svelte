@@ -33,7 +33,7 @@
 
 {#if open}<BackHandler onback={() => show(null)} />{/if}
 
-<View class="relative flex h-full flex-col bg-background">
+<View class="relative flex h-screen flex-col bg-background">
 	<View style="height: var(--safe-top)" />
 	<View class="flex flex-row items-center justify-between px-4 pt-4">
 		<Text class="text-2xl font-bold">Journal</Text>
@@ -54,7 +54,7 @@
 		{/each}
 	</View>
 	{#key tab}
-	<View class="flex-1" style="view-transition-name: tab-{tab}; view-transition-class: {side}">
+	<View class="min-h-0 flex-1" style="view-transition-name: tab-{tab}; view-transition-class: {side}">
 		{#if tab === 0}
 			<ScrollView class="h-full">
 				<View class="flex flex-col gap-4 p-4 pb-28">
