@@ -5,9 +5,22 @@ import { type Component, mount } from "svelte";
 import { compile, compileModule } from "svelte/compiler";
 import { type FakeElement, find, print } from "./engine.js";
 
+/** The phone's half of what is `position: fixed`: what Lynx put over the app, and what is on a screen. */
+const phone = {
+	over: [] as number[],
+	pinned: [] as number[][],
+	loose: () => phone.over.splice(0),
+	pin: (args: number[]) => phone.pinned.push(args) > 0,
+};
 /** The router's own screens, with pages that have an `await` in them. */
 Object.assign(globalThis, {
-	lynx: { getJSContext: () => ({ addEventListener() {}, dispatchEvent() {} }) },
+	lynx: {
+		getJSContext: () => ({ addEventListener() {}, dispatchEvent() {} }),
+		module: () => ({
+			invoke: (method: string, name: string, call: string, args: number[]) =>
+				method === "has" ? name === "Screens" : { value: phone[call as "loose" | "pin"](args) },
+		}),
+	},
 });
 const native = path.resolve(import.meta.dir, "../../kit/src/native");
 const renderer = Bun.resolveSync("sveltynx/renderer", native);
@@ -176,4 +189,18 @@ test("a page that throws or awaits a rejection shows the error page, inside its 
 	} finally {
 		console.error = error;
 	}
+});
+
+test("what is fixed on a page belongs to its screen, and in the layout to none", async () => {
+	const { router, page } = await start({
+		layout: `<script>let { children } = $props();</script><view id="bar"></view>{@render children()}`,
+		"/": `<view id="plus"></view>`,
+		"/two": `<text>two</text>`,
+	});
+	phone.pinned.length = 0;
+	phone.over = [find(page, "plus").id, find(page, "bar").id];
+	await router.goto("/two");
+	await rest();
+	const [screen] = (page.children[1] as FakeElement).children;
+	expect(phone.pinned).toEqual([[find(page, "plus").id, (screen as FakeElement).id]]);
 });

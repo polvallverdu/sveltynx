@@ -99,7 +99,7 @@ const isBar = ({ place: old }, { place: now }) =>
 /**
  * What `Traveller` does on the phones, where a browser would only scale one look by its width and
  * fade it into the other. The larger look of a picture is sharp in every size, so only that one shows.
- * The letters of a bar that gets longer or shorter stay as they are. A box has its larger look all the
+ * The letters of a text or a bar that gets longer or shorter stay as they are. A box has its larger look all the
  * time, and the smaller one comes or goes over it.
  */
 function travel(name, old, now) {
@@ -113,7 +113,8 @@ function travel(name, old, now) {
 		return `${both("width: 100%; height: 100%; object-fit: cover; animation: none;")}
 			${isShorter ? `${after} { opacity: 0; }` : ""}`;
 	}
-	if (!old.isOpaque || !now.isOpaque) return "";
+	if (!old.isOpaque || !now.isOpaque)
+		return isBar(old, now) ? `${before}, ${after} { width: auto; height: 100%; }` : "";
 	if (isBar(old, now)) {
 		if (Math.abs(old.place.width - now.place.width) < 1) return "";
 		return `${both("width: auto; height: 100%;")} ${isShorter ? before : after} { animation: none; }`;
@@ -193,7 +194,7 @@ function start(change, motion = "", isBack = false) {
 	const styles = document.createElement("style");
 	const pairs = [];
 	const unnamed = [];
-	const drawn = [];
+	const undo = [];
 	const transition = document.startViewTransition(async () => {
 		await change();
 		if (isReduced) return;
@@ -212,7 +213,7 @@ function start(change, motion = "", isBack = false) {
 				visits(look) || (side && slides(look)) || (isWithin && !look.inside.length);
 			if (stays || !((old && now) || travels(old ?? now))) continue;
 			moving.add(name);
-			if (now) drawn.push(draw(now.element));
+			if (now) undo.push(draw(now.element));
 			styles.textContent += `${pseudo("group", name)} { z-index: ${moving.size}; }`;
 			if (old && now) {
 				container ||= fills(old, now);
@@ -244,11 +245,13 @@ function start(change, motion = "", isBack = false) {
 		for (const [name, old, now] of pairs) {
 			const pseudoElement = pseudo("group", name);
 			const styles = getComputedStyle(root(), pseudoElement);
-			root().animate(cornersOf(old, now, styles.animationTimingFunction), {
+			const corners = root().animate(cornersOf(old, now, styles.animationTimingFunction), {
 				pseudoElement,
 				duration: Number.parseFloat(styles.animationDuration) * 1000,
 				fill: "both",
 			});
+			// Else it would be there for the next one with the name.
+			undo.push(() => corners.cancel());
 		}
 	};
 	// The browser skips it when another one starts, or the window is hidden.
@@ -256,7 +259,7 @@ function start(change, motion = "", isBack = false) {
 	running = transition;
 	transition.finished.finally(() => {
 		styles.remove();
-		for (const undo of drawn) undo();
+		for (const one of undo) one();
 		for (const [element, name] of unnamed)
 			if (element.style.viewTransitionName === "none") element.style.viewTransitionName = name;
 		if (running === transition) rest();

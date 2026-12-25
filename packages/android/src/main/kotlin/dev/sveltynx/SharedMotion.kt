@@ -159,8 +159,9 @@ internal class Traveller(
 	/** Such a box changes its shape around what is in it. */
 	private val isBox = !isPicture && old.isOpaque && new.isOpaque
 
-	/** A bar gets longer or shorter, and its letters stay as they are. */
-	private val isBar get() = isBox && abs(old.height - new.height) < 0.25f * max(old.height, new.height)
+	/** A text or a bar gets longer or shorter, and its letters stay as they are. */
+	private val isLine get() = abs(old.height - new.height) < 0.25f * max(old.height, new.height)
+	private val isBar get() = isBox && isLine
 
 	private val isGrowing get() = new.width.toLong() * new.height > old.width.toLong() * old.height
 
@@ -237,7 +238,7 @@ internal class Traveller(
 	/** Its height follows its width, so that no letter is ever stretched. */
 	private fun draw(canvas: Canvas, look: Look, place: RectF, opacity: Float) {
 		if (look.width == 0 || look.height == 0) return
-		val scale = if (isBar) place.height() / look.height else place.width() / look.width
+		val scale = if (isLine) place.height() / look.height else place.width() / look.width
 		look.draw(canvas, place.left, place.top, scale, opacity)
 	}
 }

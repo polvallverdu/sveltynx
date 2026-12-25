@@ -1,0 +1,127 @@
+---
+title: Transitions
+description: An element moves from its place on one page to its place on the next, with the web's own view-transition-name.
+---
+
+import Demo from '../../../components/Demo.astro';
+import Recording from '../../../components/Recording.astro';
+
+A page opens with the phone's own animation, and you write nothing for it. Transitions are for more than that: a card that becomes a page, a button that becomes a sheet, a tab that pushes the last one out. They have the names that the web has, and work on Android, on iOS and on your website.
+
+<Recording name="transitions" caption="The motion page of the native example: a card opens as a page, the button becomes a sheet, and a bar comes from below" />
+
+## From page to page
+
+Give an element on both pages the same `view-transition-name`. A name is there once on a page, so a list puts an id in it.
+
+```svelte title="src/routes/+page.svelte"
+{#each trips as { id, title, photo } (id)}
+	<a href="/trips/{id}" class="overflow-hidden rounded-2xl bg-card" style="view-transition-name: trip-{id}">
+		<Image src={photo} alt="" class="h-40 w-full" />
+		<Text class="p-4 text-lg">{title}</Text>
+	</a>
+{/each}
+```
+
+```svelte title="src/routes/trips/[id]/+page.svelte"
+<View class="h-full bg-background" style="view-transition-name: trip-{params.id}">
+	<Image src={trip.photo} alt="" class="h-80 w-full" />
+	…
+</View>
+```
+
+The card grows into the page. Going back it becomes the card again. The two looks do not have to be alike.
+
+A phone needs only the names. A browser wants to be asked, so call `pageTransitions()` once, in the outermost layout:
+
+```svelte title="src/routes/+layout.svelte"
+<script>
+	import { pageTransitions } from '@sveltynx/kit/transitions';
+
+	let { children } = $props();
+	pageTransitions();
+</script>
+```
+
+Your website's other pages then come from the right, and go back there, as on Android. Pages of [`Tabs`](/components/tabs/) fade.
+
+## Within a page
+
+`startViewTransition` animates a change of your state. Everything with a name moves to its new place, and the rest fades. Tap the example:
+
+<Demo name="transitions-within" title="src/routes/+page.svelte" />
+
+Two different elements can have the name, one before and one after. That is how a button becomes a sheet:
+
+```svelte
+{#if isOpen}
+	<View class="fixed bottom-0 left-0 right-0 rounded-3xl bg-card p-6" style="view-transition-name: new">…</View>
+{:else}
+	<button class="fixed bottom-8 right-5 size-16 rounded-2xl bg-primary" style="view-transition-name: new"
+		ontap={() => startViewTransition(() => (isOpen = true))}>…</button>
+{/if}
+```
+
+Change the state inside the function, and before it returns. What a promise brings later is not part of it. Wait for it first, then call `startViewTransition`.
+
+## Coming and going
+
+An element that is there only before, or only after, fades. Its `view-transition-class` says something else:
+
+| Class | What it does |
+| --- | --- |
+| `expand` | Opens from the edge of the screen that it is next to, for a menu |
+| `from-top`, `from-right`, `from-bottom`, `from-left` | Comes from that side of the screen, and goes back there |
+| `slide-left`, `slide-right` | Pushes out what was in its place, for tabs within a page |
+
+```svelte
+{#if isSaved}
+	<View class="fixed bottom-10 left-4 right-4 rounded-xl bg-foreground p-4"
+		style="view-transition-name: saved; view-transition-class: from-bottom">…</View>
+{/if}
+```
+
+To slide, the old and the new one need the class, and names that differ:
+
+```svelte
+<script>
+	let tab = $state(0);
+	let side = $state('slide-left');
+
+	function open(next) {
+		startViewTransition(() => {
+			side = next > tab ? 'slide-left' : 'slide-right';
+			tab = next;
+		});
+	}
+</script>
+
+{#key tab}
+	<View style="view-transition-name: tab-{tab}; view-transition-class: {side}">…</View>
+{/key}
+```
+
+## Material's patterns
+
+These are the [six transition patterns](https://m3.material.io/styles/motion/transitions/transition-patterns) of Material Design, and how to write each one. `examples/native/src/routes/motion` has them all.
+
+| Pattern | How |
+| --- | --- |
+| Container transform | The same name on a card and on the root of the page, or on a button and a sheet |
+| Forward and backward | Nothing to do. It is how a page opens |
+| Lateral | `slide-left` and `slide-right` |
+| Top level | Nothing to do. `Tabs` does it on Android and on the website |
+| Enter and exit | `expand`, or one of the `from-` classes |
+| Skeleton loaders | `startViewTransition` when the data is there |
+
+## Good to know
+
+- On a phone the name and the class have to be in the element's own `style`. In a `<style>` block or a class they work only on the website.
+- Give a box that changes its size a background, and it changes its shape around what is in it. Without one, its two looks fade into each other.
+- A motion takes 350 ms, and 500 ms when a box becomes as large as the page.
+- Who asked the system for less motion sees a fade. On Android they see no motion at all.
+- On an iPhone, a swipe from the edge goes back as in every other app, and the names have no part in it. The back button uses them.
+- A finger cannot pull one tab in place of another.
+- What is `fixed` on a page goes along with that page, and in the outermost layout it stays over all pages.
+- In a wide window with a list next to the page, only the page should change. The [notes example](https://github.com/polvallverdu/sveltynx/blob/main/examples/notes/src/routes/+layout.svelte) does it with a few lines of CSS, and gives its rows a name only in a narrow window.
+- Svelte's own `transition:`, `in:` and `out:` do not work on phones. For a small change such as a color, use [CSS transitions](/guides/elements-and-events/).

@@ -405,3 +405,53 @@ test("a menu of the bar and a choice close outside and with escape, and take the
 	assert.deepEqual(errors, []);
 	await context.close();
 });
+
+test("a row of the list grows into its note and back, and stays a list in a wide window", async () => {
+	/** The notes whose row moved in the last transition. */
+	const moved = async (page) => {
+		const names = await (await page.waitForFunction(() => window.moved)).jsonValue();
+		await page.evaluate(() => {
+			window.moved = undefined;
+		});
+		return names;
+	};
+	for (const [width, isWide] of [
+		[390, false],
+		[1200, true],
+	]) {
+		const { context, page, errors } = await visit({ viewport: { width, height: 800 } });
+		await page.addInitScript(() => {
+			const start = document.startViewTransition.bind(document);
+			document.startViewTransition = (change) => {
+				window.moved = undefined;
+				const transition = start(change);
+				transition.ready.then(() =>
+					setTimeout(() => {
+						// Its corners move, and it fades over the note, which needs a look of it.
+						const names = (part, isOwn) =>
+							document
+								.getAnimations()
+								.filter((one) => one instanceof CSSAnimation !== isOwn)
+								.map(({ effect }) => part.exec(effect?.pseudoElement)?.[1])
+								.filter(Boolean);
+						const faded = names(/(?:old|new)\((note-.+)\)/, false);
+						window.moved = names(/group\((note-.+)\)/, true).filter((name) => faded.includes(name));
+					}),
+				);
+				return transition;
+			};
+		});
+		await tryIt(page);
+		await moved(page);
+		await page.waitForTimeout(600);
+		await page.getByText("Saturday market").first().click();
+		await title(page).waitFor();
+		assert.equal((await moved(page)).length, isWide ? 0 : 1);
+		await page.waitForTimeout(600);
+		await page.goBack();
+		// A list draws a row only when it knows that it is on the screen, and it was hidden until now.
+		assert.equal((await moved(page)).length, isWide ? 0 : 1);
+		assert.deepEqual(errors, []);
+		await context.close();
+	}
+});
