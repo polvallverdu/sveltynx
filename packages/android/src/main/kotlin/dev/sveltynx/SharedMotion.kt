@@ -156,6 +156,8 @@ internal class Traveller(
 	/** A bar gets longer or shorter, and its letters stay as they are. */
 	private val isBar get() = isBox && abs(old.height - new.height) < 0.25f * max(old.height, new.height)
 
+	private val isGrowing get() = new.width.toLong() * new.height > old.width.toLong() * old.height
+
 	private val outline = Path()
 
 	override val fills: Boolean
@@ -184,7 +186,13 @@ internal class Traveller(
 			now.mix(start.right, end.right), now.mix(start.bottom, end.bottom),
 		)
 		if (isPicture || isBox) {
-			val corners = now.mix(old.corners, new.corners)
+			// While the smaller look of a box shows, they are the ones of that, or its colour would show around them.
+			val part = when {
+				isPicture || isBar -> now.eased
+				isGrowing -> now.part(0.25f, 1f)
+				else -> now.part(0f, 0.05f)
+			}
+			val corners = old.corners + (new.corners - old.corners) * part
 			outline.rewind()
 			outline.addRoundRect(place, corners, corners, Path.Direction.CW)
 			return canvas.withClip(outline) { if (isPicture) drawPicture(this, place) else drawBox(this, place, now) }
@@ -205,7 +213,6 @@ internal class Traveller(
 
 	/** The larger look fills the box all the time, and the smaller one comes or goes over it. */
 	private fun drawBox(canvas: Canvas, place: RectF, now: Moment) {
-		val isGrowing = new.width.toLong() * new.height > old.width.toLong() * old.height
 		val (large, small) = if (isGrowing) new to old else old to new
 		val opacity = when {
 			isBar -> if (isGrowing) 1 - now.part(0f, 0.5f) else now.part(0f, 0.5f)

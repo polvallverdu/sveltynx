@@ -128,8 +128,7 @@ x-text {
 	animation-name: sveltynx-darken;
 }
 :root[data-sveltynx-motion="container-back"]::view-transition-new(root) {
-	animation-name: sveltynx-darken;
-	animation-direction: reverse;
+	animation-name: sveltynx-lighten;
 }
 :root:is([data-sveltynx-motion="forward"], [data-sveltynx-motion="back"]) {
 	--sveltynx-old: sveltynx-leave 350ms cubic-bezier(0.2, 0, 0, 1) both;
@@ -159,15 +158,28 @@ x-text {
 	animation: 90ms linear both sveltynx-gone;
 }
 :root[data-sveltynx-motion="fade"]::view-transition-new(root) {
-	animation: 210ms cubic-bezier(0, 0, 0, 1) 90ms both reverse sveltynx-gone;
+	animation: 210ms cubic-bezier(0, 0, 0, 1) 90ms both sveltynx-come;
 }
-/* For who asked the system for less motion, the page fades as a whole. */
-:root[data-sveltynx-motion="reduced"] body * {
+/*
+ * For who asked the system for less motion, the page fades as a whole. While nothing moves there are no
+ * names either: Chrome draws what is behind an element with one twice, when that has a name too.
+ */
+:root:is([data-sveltynx-motion="reduced"], [data-sveltynx-motion="none"]) body * {
 	view-transition-name: none !important;
 }
 @keyframes sveltynx-gone {
 	to {
 		opacity: 0;
+	}
+}
+@keyframes sveltynx-come {
+	from {
+		opacity: 0;
+	}
+}
+@keyframes sveltynx-lighten {
+	from {
+		filter: brightness(0.68);
 	}
 }
 @keyframes sveltynx-darken {

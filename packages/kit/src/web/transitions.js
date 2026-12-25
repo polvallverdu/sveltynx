@@ -1,4 +1,4 @@
-import { flushSync } from "svelte";
+import { flushSync, onMount } from "svelte";
 import { onNavigate } from "$app/navigation";
 import { topLevel } from "./top-level.js";
 
@@ -119,11 +119,25 @@ function travel(name, old, now) {
 		return `${both("width: auto; height: 100%;")} ${isShorter ? before : after} { animation: none; }`;
 	}
 	const isGrowing = old.place.width * old.place.height < now.place.width * now.place.height;
-	const [large, small, color] = isGrowing ? [after, before, old.color] : [before, after, now.color];
+	const [large, small, { color }] = isGrowing ? [after, before, old] : [before, after, now];
 	return `${both("width: 100%; height: auto;")}
 		${large} { animation: none; }
 		${small} { z-index: 1; height: 100%; object-fit: contain; object-position: top; background-color: ${color};
 			animation-duration: 125ms; animation-timing-function: linear; ${isGrowing ? "" : "animation-delay: 25ms;"} }`;
+}
+
+/**
+ * The corners on the way. While the smaller look of a box shows, they are the ones of that, or its color
+ * would show around them.
+ */
+function cornersOf(old, now, easing) {
+	const [from, to] = [{ borderRadius: old.corners }, { borderRadius: now.corners }];
+	if (old.isPicture || !old.isOpaque || !now.isOpaque || isBar(old, now))
+		return [{ ...from, easing }, to];
+	const isGrowing = old.place.width * old.place.height < now.place.width * now.place.height;
+	return isGrowing
+		? [from, { ...from, offset: 0.25, easing }, to]
+		: [from, { ...to, offset: 0.05 }, to];
 }
 
 /** Which way things slide, if one takes another's place. What comes says it, as what goes is from before. */
@@ -151,6 +165,10 @@ function order(before, after) {
 }
 
 const root = () => document.documentElement;
+/** `web.css` takes the names away then. */
+const rest = () => {
+	root().dataset.sveltynxMotion = "none";
+};
 
 /** Lets the browser change the page with [change], and makes everything move as on the phones. */
 function start(change, motion = "", isBack = false) {
@@ -184,7 +202,7 @@ function start(change, motion = "", isBack = false) {
 			if (old && now) {
 				container ||= fills(old, now);
 				styles.textContent += travel(name, old, now);
-				pairs.push({ name, corners: [old.corners, now.corners] });
+				pairs.push([name, old, now]);
 			} else styles.textContent += visit(name, now ?? old, Boolean(now), side);
 		}
 		for (const [name, old] of before) {
@@ -208,21 +226,14 @@ function start(change, motion = "", isBack = false) {
 		else if (!moving.size) root().dataset.sveltynxMotion = motion;
 	});
 	const roundCorners = () => {
-		for (const { name, corners } of pairs) {
+		for (const [name, old, now] of pairs) {
 			const pseudoElement = pseudo("group", name);
-			const { animationDuration, animationTimingFunction } = getComputedStyle(
-				root(),
+			const styles = getComputedStyle(root(), pseudoElement);
+			root().animate(cornersOf(old, now, styles.animationTimingFunction), {
 				pseudoElement,
-			);
-			root().animate(
-				{ borderRadius: corners },
-				{
-					pseudoElement,
-					duration: Number.parseFloat(animationDuration) * 1000,
-					easing: animationTimingFunction,
-					fill: "both",
-				},
-			);
+				duration: Number.parseFloat(styles.animationDuration) * 1000,
+				fill: "both",
+			});
 		}
 	};
 	// The browser skips it when another one starts, or the window is hidden.
@@ -232,7 +243,7 @@ function start(change, motion = "", isBack = false) {
 		styles.remove();
 		for (const [element, name] of unnamed)
 			if (element.style.viewTransitionName === "none") element.style.viewTransitionName = name;
-		if (running === transition) delete root().dataset.sveltynxMotion;
+		if (running === transition) rest();
 	});
 }
 let running;
@@ -240,6 +251,7 @@ let running;
 export function pageTransitions() {
 	/** The pages under this one, as the phone's stack of screens has them. */
 	let open = [];
+	onMount(rest);
 	onNavigate(({ from, to, type, delta, complete }) => {
 		const [old, now] = [from, to].map((page) => page && page.url.pathname + page.url.search);
 		const isTab = topLevel.has(now) && !(type === "popstate" && delta < 0 && open.includes(now));

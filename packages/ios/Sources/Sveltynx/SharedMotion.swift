@@ -238,7 +238,7 @@ final class Traveller: Mover {
 	}
 
 	override func move() {
-		if box.clipsToBounds { box.layer.cornerRadius = new.corners }
+		if isPicture || isBar { box.layer.cornerRadius = new.corners }
 		place(in: goal)
 	}
 
@@ -263,6 +263,13 @@ final class Traveller: Mover {
 	override func fade(over duration: TimeInterval) {
 		if isPicture { return }
 		if isBox {
+			if !isBar {
+				// While the smaller look shows, the corners are the ones of that, or its color would show around them.
+				let (start, end) = isGrowing ? (0.25, 1) : (0, 0.05)
+				UIView.animate(withDuration: duration * (end - start), delay: duration * start, options: .curveLinear) { [box, new] in
+					box.layer.cornerRadius = new.corners
+				}
+			}
 			if isBar {
 				fade(cover, to: isGrowing ? 0 : 1, from: 0, to: 0.5, of: duration)
 			} else if isGrowing {
