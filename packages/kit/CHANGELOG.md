@@ -1,5 +1,23 @@
 # @sveltynx/kit
 
+## 0.1.2
+
+### Patch Changes
+
+- 6acad45: Apps with `@sveltejs/adapter-cloudflare` answer the first request in development. It failed with an error 500, as Vite found parts of `@sveltynx/kit` only then
+  
+  `sveltynx dev` no longer writes over the packages that Vite prepared for the website when it asks SvelteKit what a file of remote functions has
+- 044d954: A field can have both `onconfirm` and `onkeydown`. The website's build failed on them.
+- 044d954: The menu of a button in `Header` shows on the website. It was cut off at the bar's edge.
+- c144e44: On iOS a `ghost` button has space at its sides, as on Android, and one with `size="icon"` shows only its symbol when it has words too.
+- 29c6b09: A `Button` with `href` or `type="submit"` is the phone's own button too. Both were drawn with CSS. One with an `icon` snippet or a `name` still is.
+- f496bfe: A page with only a `+page.server.ts` or a `+page.ts`, such as one that redirects, is in the app too. It opened the error page.
+- 30eb9e4: `redirect()` works on the phone in the `load` of a `+page.ts`. It said that `window` is not defined.
+- Updated dependencies [cad0e72]
+- Updated dependencies [cad0e72]
+- Updated dependencies [044d954]
+  - sveltynx@0.1.2
+
 ## 0.1.1
 
 ### Patch Changes

@@ -1,6 +1,6 @@
 {
   "name": "@sveltynx/application",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "description": "The app's name, version and install, with the functions of expo-application",
   "license": "MIT",
   "type": "module",

@@ -1,5 +1,23 @@
 # @sveltynx/cli
 
+## 0.1.2
+
+### Patch Changes
+
+- 044d954: A field with `autofocus={false}` does not take the focus on the phone. `Input` takes the fields of a remote form also for email addresses and passwords. A quick action's icon with a word of Java for a name, such as `new`, says what is wrong before Android's build fails on it.
+- Updated dependencies [dcf6eb3]
+- Updated dependencies [cad0e72]
+- Updated dependencies [6acad45]
+- Updated dependencies [30eb9e4]
+- Updated dependencies [577809c]
+- Updated dependencies [f496bfe]
+- Updated dependencies [30eb9e4]
+- Updated dependencies [fc259a1]
+  - @sveltynx/android@0.1.2
+  - @sveltynx/build@0.1.2
+  - @sveltynx/ios@0.1.2
+  - @sveltynx/desktop@0.1.2
+
 ## 0.1.1
 
 ### Patch Changes

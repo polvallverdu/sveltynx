@@ -1,5 +1,15 @@
 # @sveltynx/camera
 
+## 0.1.2
+
+### Patch Changes
+
+- 115a622: `takePictureAsync({ maxSize: 1600 })` makes a photo smaller, for one that goes to a server
+- Updated dependencies [cad0e72]
+- Updated dependencies [cad0e72]
+- Updated dependencies [044d954]
+  - sveltynx@0.1.2
+
 ## 0.1.1
 
 ### Patch Changes

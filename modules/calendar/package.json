@@ -1,6 +1,6 @@
 {
   "name": "@sveltynx/calendar",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "description": "Read and write the calendars and events of the phone, with the functions of expo-calendar",
   "license": "MIT",
   "type": "module",

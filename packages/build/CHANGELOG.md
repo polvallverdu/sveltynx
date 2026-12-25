@@ -1,5 +1,30 @@
 # @sveltynx/build
 
+## 0.1.2
+
+### Patch Changes
+
+- cad0e72: A field with `bind:value` shows what the page made of the text, as in a browser: a line break that `oninput` takes out is gone from the field too.
+- 6acad45: Apps with `@sveltejs/adapter-cloudflare` answer the first request in development. It failed with an error 500, as Vite found parts of `@sveltynx/kit` only then
+  
+  `sveltynx dev` no longer writes over the packages that Vite prepared for the website when it asks SvelteKit what a file of remote functions has
+- 30eb9e4: The phone's build runs a `src/env.ts` that imports `building` from `$app/env`, as SvelteKit's docs show it.
+- f496bfe: A page with only a `+page.server.ts` or a `+page.ts`, such as one that redirects, is in the app too. It opened the error page.
+- 30eb9e4: `redirect()` works on the phone in the `load` of a `+page.ts`. It said that `window` is not defined.
+- fc259a1: A text that goes over several lines in a component's file is one text on the phone, as in a browser. The end of each line and the tabs after it showed on the screen.
+- Updated dependencies [cad0e72]
+- Updated dependencies [6acad45]
+- Updated dependencies [044d954]
+- Updated dependencies [cad0e72]
+- Updated dependencies [044d954]
+- Updated dependencies [c144e44]
+- Updated dependencies [29c6b09]
+- Updated dependencies [f496bfe]
+- Updated dependencies [30eb9e4]
+- Updated dependencies [044d954]
+  - sveltynx@0.1.2
+  - @sveltynx/kit@0.1.2
+
 ## 0.1.1
 
 ### Patch Changes

@@ -1,6 +1,6 @@
 {
   "name": "@sveltynx/web-view",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "description": "A web page inside a page, with the API of react-native-webview, on Android WebView, WKWebView and an iframe",
   "license": "MIT",
   "type": "module",

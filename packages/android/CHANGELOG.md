@@ -1,5 +1,11 @@
 # @sveltynx/android
 
+## 0.1.2
+
+### Patch Changes
+
+- dcf6eb3: On Android, `<Image>` asks for pictures with the cookies of `fetch`, as on iOS and the website, so a server can show a picture only to the one who is signed in. Signing in or out takes such pictures from what the phone keeps.
+
 ## 0.1.1
 
 No changes in this release.

@@ -1,5 +1,11 @@
 # @sveltynx/ios
 
+## 0.1.2
+
+### Patch Changes
+
+- 577809c: On iOS a `textarea` without a height of its own is as high as its text. It counted its padding twice, and stayed a line too high after a line was taken out.
+
 ## 0.1.1
 
 No changes in this release.

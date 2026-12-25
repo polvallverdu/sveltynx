@@ -1,5 +1,15 @@
 # @sveltynx/auth-session
 
+## 0.1.2
+
+### Patch Changes
+
+- Updated dependencies [cad0e72]
+- Updated dependencies [cad0e72]
+- Updated dependencies [044d954]
+  - sveltynx@0.1.2
+  - @sveltynx/web-browser@0.1.2
+
 ## 0.1.1
 
 ### Patch Changes
