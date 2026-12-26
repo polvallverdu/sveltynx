@@ -1,6 +1,6 @@
 {
   "name": "@sveltynx/quick-actions",
-  "version": "0.2.1",
+  "version": "0.3.0",
   "description": "The menu of the app's icon on the home screen, and shortcuts pinned there, with the functions of expo-quick-actions",
   "license": "MIT",
   "type": "module",

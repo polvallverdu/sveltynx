@@ -1,5 +1,11 @@
 # @sveltynx/alternate-app-icons
 
+## 0.3.0
+
+### Patch Changes
+
+- sveltynx@0.3.0
+
 ## 0.2.1
 
 ### Patch Changes
