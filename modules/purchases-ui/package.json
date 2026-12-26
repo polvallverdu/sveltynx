@@ -1,6 +1,6 @@
 {
   "name": "@sveltynx/purchases-ui",
-  "version": "0.2.1",
+  "version": "0.3.0",
   "description": "RevenueCat's paywalls and Customer Center, with the functions of react-native-purchases-ui",
   "license": "MIT",
   "type": "module",

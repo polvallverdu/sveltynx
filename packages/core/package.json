@@ -1,6 +1,6 @@
 {
   "name": "sveltynx",
-  "version": "0.2.1",
+  "version": "0.3.0",
   "description": "Svelte on Lynx: one component for iOS, Android and the web",
   "license": "MIT",
   "type": "module",

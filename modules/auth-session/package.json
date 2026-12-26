@@ -1,6 +1,6 @@
 {
   "name": "@sveltynx/auth-session",
-  "version": "0.2.1",
+  "version": "0.3.0",
   "description": "Sign in with OAuth and OpenID Connect, with the functions of expo-auth-session",
   "license": "MIT",
   "type": "module",
