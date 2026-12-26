@@ -141,6 +141,12 @@ export interface BlurProps {
 	children?: Snippet;
 	/** How many pixels of blur. 20, unless you say otherwise. */
 	radius?: number;
+	/**
+	 * Makes it glass on Android 13 and later: an edge this many pixels wide bends what is behind it, and
+	 * catches light. 16 suits a button. With a small `radius` more of it is to be seen. iOS and the website
+	 * leave it out.
+	 */
+	lens?: number;
 	class?: string;
 	style?: string;
 }

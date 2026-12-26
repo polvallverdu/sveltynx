@@ -33,17 +33,24 @@ export const motion = {
 	out: "cubic-bezier(0.2, 0.8, 0.2, 1)",
 };
 
+/** Where the finger is on the page, as `<Blur>` wants it to light up there. */
+export function fingerIn(event) {
+	const touch = event.touches?.[0] ?? event.changedTouches?.[0];
+	return touch ? `${touch.pageX} ${touch.pageY}` : "";
+}
+
 /** The colors of glass, light or dark. */
 export function glass() {
 	const dark = theme.current === "dark";
 	const [red, green, blue] = channels(controls.background) ?? (dark ? [0, 0, 0] : [255, 255, 255]);
 	const [r, g, b] = channels(controls.accent) ?? (dark ? [10, 132, 255] : [0, 122, 255]);
 	return {
-		tint: dark ? "rgba(58, 58, 60, 0.5)" : "rgba(255, 255, 255, 0.58)",
-		edge: dark ? "rgba(255, 255, 255, 0.16)" : "rgba(255, 255, 255, 0.8)",
+		tint: dark ? "rgba(44, 44, 48, 0.42)" : "rgba(255, 255, 255, 0.46)",
+		/** Goes under the tint on a phone that cannot blur, as text would not be readable. */
+		fallback: dark ? "#b3101012" : "#b3f4f4f6",
 		shadow: dark ? "0 8px 24px rgba(0, 0, 0, 0.4)" : "0 8px 24px rgba(0, 0, 0, 0.12)",
 		/** Glass under a finger catches more light. */
-		lit: dark ? "rgba(120, 120, 128, 0.62)" : "rgba(255, 255, 255, 0.9)",
+		lit: dark ? "rgba(84, 84, 90, 0.42)" : "rgba(255, 255, 255, 0.56)",
 		text: dark ? "#ffffff" : "#111111",
 		muted: dark ? "rgba(235, 235, 245, 0.62)" : "rgba(60, 60, 67, 0.62)",
 		chosen: dark ? "rgba(255, 255, 255, 0.14)" : "rgba(0, 0, 0, 0.07)",

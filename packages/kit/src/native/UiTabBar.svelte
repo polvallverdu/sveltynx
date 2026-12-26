@@ -22,7 +22,9 @@
 	/>
 {:else if device.platform === 'android'}
 	<!-- It stays, so that it is ready when the keyboard goes. `TabHost` hides it together with its own. -->
-	<view style={device.keyboard ? 'height: 0; overflow: hidden; visibility: hidden' : undefined}>
+	<view
+		style="{isGlass() ? 'position: absolute; left: 0; right: 0; bottom: 0; z-index: 30;' : ''} {device.keyboard ? 'height: 0; overflow: hidden; visibility: hidden' : ''}"
+	>
 		{#if isGlass()}
 			<GlassTabBar {items} {active} {onSelect} />
 		{:else}

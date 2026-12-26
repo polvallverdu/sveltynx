@@ -33,7 +33,8 @@ class Screen(context: LynxContext) : UIGroup<AndroidView>(context) {
 
 	/** What Lynx took out in this update, and where each view was. */
 	private val removed = mutableListOf<Triple<ViewGroup, View, Int>>()
-	private var isLeaving = false
+	internal var isLeaving = false
+		private set
 
 	override fun createView(context: Context) = AndroidView(context)
 

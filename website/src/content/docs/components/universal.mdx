@@ -67,7 +67,17 @@ controls.background = '#f8f9ff'; // the color of your page, which the bars fade 
 - Glass moves like something soft. A button lights up and grows under the finger and springs back. The menu grows out of its button and goes back into it, and its items come in one after another. In the tab bar one drop slides to the chosen tab, stretching on its way. The thumb of `Switch` widens while it is held.
 - `Host`, `Row`, `Column`, `Spacer`, `Text`, `Switch`, `Checkbox` and `TextInput` are drawn by the page, in iOS's shapes. The pickers, the slider and the bottom sheet stay Material's.
 
-The glass blurs what is behind it on Android 12 and later. Before that it is a tint. Set the style once, before the first page: iOS and the website keep their own look, whatever it is set to.
+What a phone can show depends on its Android:
+
+| Android | Glass |
+| --- | --- |
+| 13 and later | Blurs what is behind it, bends it along the edge, has a line of light around it and lights up where the finger is |
+| 12 | Blurs what is behind it, with a plain line around it |
+| 11 and earlier | A stronger tint, so that text stays readable, with a plain line around it |
+
+For glass of your own, give [`Glass`](/components/glass/) or `Blur` a `lens`. Each piece of glass is drawn again in every frame in which the page moves, so keep it to a few floating controls, and not on the rows of a list.
+
+Set the style once, before the first page: iOS and the website keep their own look, whatever it is set to.
 
 ## The page's own elements
 

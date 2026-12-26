@@ -32,9 +32,11 @@
 <view style="position: fixed; top: 0; left: 0; right: 0; bottom: 0; z-index: 60" ontap={() => leave()}></view>
 <!-- It starts the size of the button, over the button, so the button seems to become the menu. -->
 <Blur
-	radius={28}
+	radius={14}
+	lens={22}
+	fallback={look.fallback}
 	role="menu"
-	style="position: fixed; z-index: 61; top: {Math.max(8, at.y - 24)}px; {right ? `right: 16px` : `left: ${Math.max(16, at.x - 22)}px`}; width: {width}px; padding: 8px 0; border-radius: 26px; display: flex; flex-direction: column; background-color: {look.tint}; border: 0.5px solid {look.edge}; box-shadow: {look.shadow}; transform-origin: {right ? 'right' : 'left'} top; transform: scale({shown ? 1 : 0.2}); opacity: {shown ? 1 : 0}; transition: {shown ? `transform 0.5s ${motion.spring}, opacity 0.16s ease-out` : `transform 0.2s ${motion.out}, opacity 0.18s ease-in`}"
+	style="position: fixed; z-index: 61; top: {Math.max(8, at.y - 24)}px; {right ? `right: 16px` : `left: ${Math.max(16, at.x - 22)}px`}; width: {width}px; padding: 8px 0; border-radius: 26px; display: flex; flex-direction: column; background-color: {look.tint}; box-shadow: {look.shadow}; transform-origin: {right ? 'right' : 'left'} top; transform: scale({shown ? 1 : 0.2}); opacity: {shown ? 1 : 0}; transition: {shown ? `transform 0.5s ${motion.spring}, opacity 0.16s ease-out` : `transform 0.2s ${motion.out}, opacity 0.18s ease-in`}"
 >
 	{#each items as item, index (item.label)}
 		<view

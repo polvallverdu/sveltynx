@@ -36,7 +36,7 @@
 
 {#if variant === 'glass'}
 	<!-- The blur behind it is the phone's own, which a link or a button of the page cannot have. -->
-	<Blur class="sveltynx-button-blur">{@render button()}</Blur>
+	<Blur lens={14} class="sveltynx-button-blur">{@render button()}</Blur>
 {:else}
 	{@render button()}
 {/if}

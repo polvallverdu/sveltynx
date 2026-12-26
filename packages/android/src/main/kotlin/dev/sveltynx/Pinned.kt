@@ -6,6 +6,7 @@ import android.view.View
 import android.view.ViewTreeObserver
 import com.lynx.tasm.behavior.ui.LynxBaseUI
 import com.lynx.tasm.behavior.ui.LynxUI
+import java.util.WeakHashMap
 
 /**
  * What is `position: fixed` on a page. Lynx puts it over the whole app, so that a sheet covers the
@@ -57,16 +58,30 @@ internal class ScreensModule : Module() {
 internal class Pinned(val ui: LynxUI<*>, private val screen: Screen, private val page: View) {
 	private var isHidden = false
 
+	/** Lynx took it out together with its screen, which still shows for a moment. */
+	private var isLeft = false
+
+	/** Where it is in the frame that draws it, when that stands still. */
+	private var place: RectF? = null
+
 	/** Else the app hid it. */
 	private var wasVisible = true
 
+	private val frames
+		get() = generateSequence(screen.view.parent) { it.parent }.filterIsInstance<ScreenFrame>()
+
+	/** The frame that draws it, while its screen moves. */
+	val drawer get() = if (isHidden || isLeft) frames.firstOrNull() else null
+
 	init {
 		screen.pinned += this
+		all[ui.view] = this
 	}
 
 	/** It is over everything while its screen stands still. Else the screen draws it, or nobody does. */
 	fun follow() {
-		val frames = generateSequence(screen.view.parent) { it.parent }.filterIsInstance<ScreenFrame>()
+		val frames = frames
+		frames.firstOrNull()?.let { ui.view.placeOn(it, page) }?.let { place = it }
 		val stands = screen.view.isShown && frames.none { it.isMoving || it.isHeld }
 		if (stands != isHidden) return
 		isHidden = !stands
@@ -77,23 +92,40 @@ internal class Pinned(val ui: LynxUI<*>, private val screen: Screen, private val
 			ui.view.visibility = View.VISIBLE
 		}
 		frames.firstOrNull()?.invalidate()
+		// Glass in it has the whole app behind it, and that now has the glass in it.
+		ui.view.refreshGlass()
 	}
 
 	fun release() {
+		if (screen.isLeaving && place != null) {
+			if (!isHidden) wasVisible = ui.view.visibility == View.VISIBLE
+			isLeft = true
+			frames.firstOrNull()?.invalidate()
+			ui.view.refreshGlass()
+			return
+		}
 		screen.pinned -= this
+		all.remove(ui.view, this)
 	}
 
 	fun draw(canvas: Canvas, frame: ScreenFrame) {
 		val alpha = ui.view.alpha
-		if (!isHidden || !wasVisible || alpha <= 0) return
-		val place = ui.view.placeOn(frame, page) ?: return
+		if (!(isHidden || isLeft) || !wasVisible || alpha <= 0) return
+		val place = place ?: return
 		val layer = if (alpha >= 1) canvas.save() else canvas.saveLayerAlpha(place, (alpha * 255).toInt())
 		canvas.translate(place.left, place.top)
 		ui.view.draw(canvas)
 		canvas.restoreToCount(layer)
 	}
 
-	fun placeOf(view: View, frame: ScreenFrame) = view.placeOn(frame, page)
+	fun placeOf(view: View, frame: ScreenFrame) = if (view === ui.view) place else view.placeOn(frame, page)
+
+	companion object {
+		private val all = WeakHashMap<View, Pinned>()
+
+		/** What is pinned with this view, if it is. */
+		fun of(view: View): Pinned? = all[view]
+	}
 }
 
 /** Where something over the page is in a frame that would stand still. */
