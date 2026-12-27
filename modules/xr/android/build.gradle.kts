@@ -11,7 +11,10 @@ val headset = if (quest) "quest" else "androidxr"
 android {
 	namespace = "dev.sveltynx.xr"
 	compileSdk = 37
-	defaultConfig { minSdk = 24 }
+	defaultConfig {
+		minSdk = 24
+		consumerProguardFiles("consumer-rules.pro")
+	}
 	// Not in "main", which can have only one manifest.
 	for (name in listOf("debug", "release")) sourceSets[name].apply {
 		kotlin.directories.add("src/$headset/kotlin")
