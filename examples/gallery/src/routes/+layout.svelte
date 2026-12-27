@@ -6,7 +6,7 @@
 	import DesktopSidebar from '#lib/components/DesktopSidebar.svelte';
 	import Drawer from '#lib/components/ui/Drawer.svelte';
 	import Toaster from '#lib/components/ui/Toaster.svelte';
-	import { components, form, list, settings } from '#lib/icons.ts';
+	import { components, form, immersive, list, settings } from '#lib/icons.ts';
 	import type { LayoutProps } from './$types';
 
 	let open = $state(false);
@@ -20,6 +20,8 @@
 		{ href: '/form', label: 'Form', icon: form },
 		{ href: '/settings', label: 'Settings', icon: settings }
 	];
+	// Only in the drawer: the tab bar keeps four.
+	const more = [{ href: '/xr', label: 'Immersive', icon: immersive }];
 </script>
 
 <svelte:head><title>Gallery</title></svelte:head>
@@ -33,7 +35,7 @@
 	<Drawer bind:open>
 		{#snippet drawer()}
 			<Text class="px-6 pb-4 pt-6 text-3xl font-bold text-foreground">Gallery</Text>
-			{#each items as item (item.href)}
+			{#each [...items, ...more] as item (item.href)}
 				<a href={item.href} class="flex h-14 flex-row items-center gap-4 px-6">
 					<Icon path={item.icon} class="text-muted-foreground" />
 					<Text class="text-base text-foreground">{item.label}</Text>
