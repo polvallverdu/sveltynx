@@ -222,7 +222,7 @@ final class AudioModule: NativeModule {
 		var values: [String: String] = [:]
 		for key in headers.keys { values[key] = try headers.string(key) }
 		let uri = try options.string("uri")
-		guard let url = URL(string: uri) else { throw ModuleError("ERR_INVALID_ARGUMENT", "\"\(uri)\" is not an address") }
+		guard let url = URL(string: currentAddress(uri)) else { throw ModuleError("ERR_INVALID_ARGUMENT", "\"\(uri)\" is not an address") }
 		return Source(url: url, headers: values)
 	}
 
@@ -633,7 +633,7 @@ struct Metadata {
 		title = try options.stringOrNil("title")
 		artist = try options.stringOrNil("artist")
 		album = try options.stringOrNil("albumTitle")
-		artwork = try options.stringOrNil("artworkUrl").flatMap(URL.init(string:))
+		artwork = try options.stringOrNil("artworkUrl").flatMap { URL(string: currentAddress($0)) }
 	}
 }
 

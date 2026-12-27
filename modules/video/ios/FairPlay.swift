@@ -31,7 +31,7 @@ final class FairPlay: NSObject, AVContentKeySessionDelegate {
 			throw ModuleError("ERR_DRM_UNSUPPORTED", "iOS does not play \(type) films, only FairPlay")
 		}
 		guard let license = URL(string: try drm.string("licenseServer")),
-			let certificate = URL(string: try drm.stringOrNil("certificateUrl") ?? "")
+			let certificate = URL(string: currentAddress(try drm.stringOrNil("certificateUrl") ?? ""))
 		else {
 			throw ModuleError("ERR_DRM_OPTIONS", "FairPlay needs licenseServer and certificateUrl")
 		}

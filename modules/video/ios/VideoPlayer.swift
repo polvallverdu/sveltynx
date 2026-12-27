@@ -170,7 +170,7 @@ final class VideoPlayer: SharedObject {
 		videoTracks = []
 		preferredVideoTrack = nil
 		play(quality: nil)
-		guard let next, let url = URL(string: next.uri) else {
+		guard let next, let url = URL(string: currentAddress(next.uri)) else {
 			player.replaceCurrentItem(with: nil)
 			emit("sourceChange", ["source": NSNull(), "oldSource": old?.described as Any? ?? NSNull()])
 			updateStatus()

@@ -1,4 +1,5 @@
 import Foundation
+import Sveltynx
 
 /// A file of subtitles that is not in the film. AVPlayer cannot add one to a film, so its lines are
 /// read here and drawn over the picture.
@@ -21,7 +22,7 @@ final class OutsideSubtitles {
 	}
 
 	func load(headers: [String: String]) async {
-		guard let url = URL(string: uri) else { return }
+		guard let url = URL(string: currentAddress(uri)) else { return }
 		var request = URLRequest(url: url)
 		for (name, value) in headers { request.setValue(value, forHTTPHeaderField: name) }
 		guard let (data, _) = try? await URLSession.shared.data(for: request),
