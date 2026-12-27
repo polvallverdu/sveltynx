@@ -5,15 +5,20 @@ import Sveltynx
 import UIKit
 
 /// iOS has no immersive space, so a picture or a film is shown over the screen, on the inside of a
-/// sphere that the user looks around in by dragging and zooms by pinching. Not yet run on a device.
+/// sphere that the user looks around in by dragging and zooms by pinching. Run in the iOS Simulator,
+/// not yet on an iPhone.
 final class XRModule: NativeModule {
 	private var shown: (token: Int, screen: LookAroundController)?
 	/// The token of the last open, while its picture is still being read.
 	private var latest = 0
+	/// The highest token that was closed. An async function starts later than a `close` that came after it.
+	private var closed = 0
 
 	override func define() {
 		function("isSupported") { _ in false }
 		function("isImmersive") { [unowned self] _ in shown != nil }
+		// `<Panel>` asks before it is drawn. Its children stay on the page.
+		function("hasPanels") { _ in false }
 		asyncFunction("openVideo") { [unowned self] args in
 			let token = try args.int(0)
 			let object = try args.sharedObject(1, SharedObject.self)
@@ -24,13 +29,13 @@ final class XRModule: NativeModule {
 			}
 			let projection = try args.stringOrNil(2) ?? "flat"
 			let stereo = try args.stringOrNil(3) ?? "mono"
-			await MainActor.run { latest = token }
-			try await show(token, .film(player), projection, stereo)
+			guard await start(token) else { return nil }
+			try await show(token, .film(player, object), projection, stereo)
 			return nil
 		}
 		asyncFunction("openImage") { [unowned self] args in
 			let token = try args.int(0)
-			await MainActor.run { latest = token }
+			guard await start(token) else { return nil }
 			let image = try await Self.load(try args.string(1))
 			guard await MainActor.run(body: { latest == token }) else { return nil }
 			try await show(token, .picture(image), try args.stringOrNil(2) ?? "flat", try args.stringOrNil(3) ?? "mono")
@@ -50,21 +55,27 @@ final class XRModule: NativeModule {
 			let token = try args.int(0)
 			DispatchQueue.main.async { [weak self] in
 				guard let self else { return }
+				closed = max(closed, token)
 				if latest == token { latest = 0 }
 				guard let shown, shown.token == token else { return }
 				self.shown = nil
-				shown.screen.dismiss(animated: true)
+				shown.screen.leave(animated: true)
 			}
 			return nil
 		}
 	}
 
+	/// Whether it may open: not if it was closed, or a newer one opened, before it got here.
+	@MainActor private func start(_ token: Int) -> Bool {
+		guard token > closed, token > latest else { return false }
+		latest = token
+		return true
+	}
+
 	@MainActor private func show(_ token: Int, _ content: LookAroundController.Content, _ projection: String, _ stereo: String) throws {
-		guard let controller else { throw ModuleError("ERR_XR_OPEN", "There is no screen to show it on") }
-		if let before = shown {
-			shown = nil
-			before.screen.dismiss(animated: false)
-		}
+		guard latest == token else { return }
+		guard controller != nil else { throw ModuleError("ERR_XR_OPEN", "There is no screen to show it on") }
+		let before = shown
 		let screen = LookAroundController(content: content)
 		screen.show(projection: projection, stereo: stereo)
 		screen.onClose = { [weak self] in
@@ -73,14 +84,36 @@ final class XRModule: NativeModule {
 			emit("closed", ["token": token, "error": NSNull()])
 		}
 		shown = (token, screen)
-		controller.present(screen, animated: true)
+		if let before {
+			before.screen.leave(animated: false) { [weak self] in self?.present(screen) }
+		} else {
+			present(screen)
+		}
+	}
+
+	/// UIKit presents nothing from a controller while what it presented still leaves, so it waits for that.
+	@MainActor private func present(_ screen: LookAroundController) {
+		// Closed, or another opened, in the meantime.
+		guard shown?.screen === screen, let controller else { return }
+		if let coordinator = controller.presentedViewController?.transitionCoordinator {
+			coordinator.animate(alongsideTransition: nil) { [weak self] _ in
+				DispatchQueue.main.async { self?.present(screen) }
+			}
+		} else {
+			controller.present(screen, animated: true)
+		}
 	}
 
 	/// Read at most 4096 pixels on a side, so an 8K picture takes 32 MB and not 128.
-	static func load(_ address: String) async throws -> CGImage {
+	static func load(_ name: String) async throws -> CGImage {
+		let address = currentAddress(name)
 		let data: Data
 		if address.hasPrefix("http://") || address.hasPrefix("https://"), let url = URL(string: address) {
-			data = try await URLSession.shared.data(from: url).0
+			let (body, response) = try await URLSession.shared.data(from: url)
+			if let status = (response as? HTTPURLResponse)?.statusCode, !(200...299).contains(status) {
+				throw ModuleError("ERR_XR_PICTURE", "The server answered \(status) for \(address)")
+			}
+			data = body
 		} else if let url = URL(string: address), url.isFileURL {
 			data = try Data(contentsOf: url)
 		} else {
@@ -97,25 +130,34 @@ final class XRModule: NativeModule {
 	}
 
 	override func onDestroy() {
-		DispatchQueue.main.async { [shown] in shown?.screen.dismiss(animated: false) }
+		DispatchQueue.main.async { [shown] in shown?.screen.leave(animated: false) }
 		shown = nil
 	}
 }
 
-/// The picture on the inside of a sphere, a hemisphere's worth for 180°, or on a plane for flat.
+/// The picture on the inside of a sphere, of half a sphere for 180°, or on a plane for flat.
 final class LookAroundController: UIViewController {
 	enum Content {
-		case film(AVPlayer)
+		/// The AVPlayer, and the object of `@sveltynx/video` that it belongs to.
+		case film(AVPlayer, SharedObject)
 		case picture(CGImage)
 	}
 
 	private let content: Content
 	private let scene = SCNScene()
 	private let camera = SCNNode()
-	private let holder = SCNNode()
+	private let lens = SCNCamera()
+	private let picture = SCNNode()
 	private var yaw: Float = 0
 	private var pitch: Float = 0
+	/// In degrees, across the shorter side, so that a phone held upright is not zoomed in.
+	private var field: CGFloat = 75
 	private var projection = "flat"
+	private var stereo = "mono"
+	/// Width by height of a flat picture, of one eye.
+	private var aspect: CGFloat = 16 / 9
+	private var observations: [NSKeyValueObservation] = []
+	/// The user closed it, or its film is gone.
 	var onClose: (() -> Void)?
 
 	init(content: Content) {
@@ -127,6 +169,9 @@ final class LookAroundController: UIViewController {
 	@available(*, unavailable)
 	required init?(coder: NSCoder) { fatalError() }
 
+	override var prefersStatusBarHidden: Bool { true }
+	override var prefersHomeIndicatorAutoHidden: Bool { true }
+
 	override func viewDidLoad() {
 		super.viewDidLoad()
 		view.backgroundColor = .black
@@ -134,19 +179,29 @@ final class LookAroundController: UIViewController {
 		scenery.autoresizingMask = [.flexibleWidth, .flexibleHeight]
 		scenery.scene = scene
 		scenery.backgroundColor = .black
-		scenery.isPlaying = true
+		// A film has a new picture all the time. A still one is drawn again when the camera moves.
+		if case .film = content { scenery.rendersContinuously = true }
+		scenery.isAccessibilityElement = true
 		scenery.accessibilityLabel = "Drag to look around"
-		camera.camera = SCNCamera()
-		camera.camera?.fieldOfView = 75
-		camera.camera?.zFar = 100
+		lens.zNear = 0.1
+		lens.zFar = 100
+		camera.camera = lens
 		scene.rootNode.addChildNode(camera)
-		scene.rootNode.addChildNode(holder)
+		scene.rootNode.addChildNode(picture)
 		scenery.pointOfView = camera
 		view.addSubview(scenery)
-		scenery.addGestureRecognizer(UIPanGestureRecognizer(target: self, action: #selector(pan)))
+		let pan = UIPanGestureRecognizer(target: self, action: #selector(pan))
+		pan.maximumNumberOfTouches = 1
+		scenery.addGestureRecognizer(pan)
 		scenery.addGestureRecognizer(UIPinchGestureRecognizer(target: self, action: #selector(pinch)))
 
-		let close = UIButton(type: .close)
+		// White on dark, to be seen on any picture.
+		var look = UIButton.Configuration.filled()
+		look.image = UIImage(systemName: "xmark", withConfiguration: UIImage.SymbolConfiguration(pointSize: 16, weight: .semibold))
+		look.baseForegroundColor = .white
+		look.baseBackgroundColor = UIColor.black.withAlphaComponent(0.6)
+		look.cornerStyle = .capsule
+		let close = UIButton(configuration: look)
 		close.accessibilityLabel = "Close"
 		close.translatesAutoresizingMaskIntoConstraints = false
 		close.addTarget(self, action: #selector(closeTapped), for: .touchUpInside)
@@ -157,6 +212,32 @@ final class LookAroundController: UIViewController {
 			close.widthAnchor.constraint(equalToConstant: 44),
 			close.heightAnchor.constraint(equalToConstant: 44),
 		])
+		if case let .film(player, object) = content { watch(player, object) }
+	}
+
+	private func watch(_ player: AVPlayer, _ object: SharedObject) {
+		// A film that has not loaded has no size yet, and another film may have another one.
+		observations.append(
+			player.observe(\.currentItem?.presentationSize) { [weak self] _, _ in
+				DispatchQueue.main.async { self?.sized() }
+			})
+		// SceneKit keeps to the film that the player had when it got it.
+		observations.append(
+			player.observe(\.currentItem?.status) { [weak self] _, _ in
+				DispatchQueue.main.async { self?.fill() }
+			})
+		// JavaScript let the player go, so there is no film to show.
+		observations.append(
+			player.observe(\.currentItem) { [weak self] player, _ in
+				DispatchQueue.main.async {
+					if player.currentItem == nil, !object.isShared { self?.closeTapped() }
+				}
+			})
+	}
+
+	override func viewDidLayoutSubviews() {
+		super.viewDidLayoutSubviews()
+		aim()
 	}
 
 	/// The escape gesture of VoiceOver closes it too.
@@ -166,83 +247,139 @@ final class LookAroundController: UIViewController {
 	}
 
 	@objc private func closeTapped() {
-		dismiss(animated: true) { [onClose] in onClose?() }
+		guard !isBeingDismissed else { return }
+		leave(animated: true) { [onClose] in onClose?() }
+	}
+
+	/// UIKit does not dismiss a screen that is still coming, so it waits until that is there.
+	func leave(animated: Bool, then done: @escaping () -> Void = {}) {
+		if isBeingPresented, let coordinator = transitionCoordinator {
+			coordinator.animate(alongsideTransition: nil) { _ in
+				DispatchQueue.main.async { self.leave(animated: animated, then: done) }
+			}
+		} else if presentingViewController != nil, !isBeingDismissed {
+			dismiss(animated: animated, completion: done)
+		} else {
+			done()
+		}
 	}
 
 	func show(projection: String, stereo: String) {
 		loadViewIfNeeded()
 		self.projection = projection
-		holder.childNodes.forEach { $0.removeFromParentNode() }
+		self.stereo = stereo
 		let material = SCNMaterial()
 		material.lightingModel = .constant
-		switch content {
-		case let .film(player): material.diffuse.contents = player
-		case let .picture(image): material.diffuse.contents = image
-		}
-		// One eye's part of the frame: the left one.
-		var eye = SCNMatrix4Identity
-		if stereo == "side-by-side" { eye = SCNMatrix4MakeScale(0.5, 1, 1) }
-		if stereo == "top-bottom" { eye = SCNMatrix4MakeScale(1, 0.5, 1) }
-		let node: SCNNode
-		if projection == "flat" {
-			let (width, height) = size()
-			let eyeWidth = stereo == "side-by-side" ? width / 2 : width
-			let eyeHeight = stereo == "top-bottom" ? height / 2 : height
-			let aspect = eyeWidth > 0 && eyeHeight > 0 ? eyeWidth / eyeHeight : 16 / 9
-			material.diffuse.contentsTransform = eye
-			node = SCNNode(geometry: SCNPlane(width: 3, height: 3 / aspect))
-			node.position = SCNVector3(0, 0, -3)
-		} else {
-			// Seen from inside, so the picture is mirrored back, and the sphere's seam is behind.
-			var transform = SCNMatrix4Mult(SCNMatrix4MakeScale(-1, 1, 1), SCNMatrix4MakeTranslation(1, 0, 0))
-			if projection == "180" {
-				// The picture covers the front half: u from 0.25 to 0.75 of the sphere.
-				transform = SCNMatrix4Mult(transform, SCNMatrix4Mult(SCNMatrix4MakeTranslation(-0.25, 0, 0), SCNMatrix4MakeScale(2, 1, 1)))
-				material.diffuse.wrapS = .clampToBorder
-				material.diffuse.borderColor = UIColor.black
+		material.isDoubleSided = true
+		material.diffuse.wrapS = .clamp
+		material.diffuse.wrapT = .clamp
+		material.diffuse.mipFilter = .none
+		// The left eye's part of the frame. The other one is on no point of the mesh.
+		let eye = CGSize(width: stereo == "side-by-side" ? 0.5 : 1, height: stereo == "top-bottom" ? 0.5 : 1)
+		let geometry =
+			switch projection {
+			case "180": Self.mesh(columns: 64, rows: 64, eye: eye) { Self.direction(across: .pi, $0, $1) }
+			case "360": Self.mesh(columns: 128, rows: 64, eye: eye) { Self.direction(across: 2 * .pi, $0, $1) }
+			// 1 high and 1 wide, which `sized` makes as wide as the picture is.
+			default: Self.mesh(columns: 1, rows: 1, eye: eye) { SCNVector3($0 - 0.5, 0.5 - $1, -1) }
 			}
-			material.diffuse.contentsTransform = SCNMatrix4Mult(transform, eye)
-			material.cullMode = .front
-			let sphere = SCNSphere(radius: 10)
-			sphere.segmentCount = 96
-			node = SCNNode(geometry: sphere)
-			node.eulerAngles.y = -.pi / 2
-		}
-		node.geometry?.materials = [material]
-		holder.addChildNode(node)
-		yaw = 0
-		pitch = 0
-		turn()
+		geometry.materials = [material]
+		picture.geometry = geometry
+		fill()
+		sized()
+		turn(yaw, pitch)
 	}
 
-	private func size() -> (Float, Float) {
+	/// Puts the picture on the mesh. A film that has not loaded is black, where SceneKit would draw white.
+	private func fill() {
+		guard let paint = picture.geometry?.firstMaterial?.diffuse else { return }
 		switch content {
-		case let .film(player):
-			let size = player.currentItem?.presentationSize ?? .zero
-			return (Float(size.width), Float(size.height))
-		case let .picture(image): return (Float(image.width), Float(image.height))
+		case let .film(player, _):
+			paint.contents = UIColor.black
+			if player.currentItem?.status == .readyToPlay { paint.contents = player }
+		case let .picture(image): paint.contents = image
 		}
 	}
 
-	private func turn() {
-		camera.eulerAngles = SCNVector3(pitch, yaw, 0)
+	/// Where a point of an equirectangular picture is, seen from its middle. The picture's middle is in front.
+	private static func direction(across: Float, _ u: Float, _ v: Float) -> SCNVector3 {
+		let longitude = (u - 0.5) * across
+		let latitude = (0.5 - v) * .pi
+		return SCNVector3(10 * sin(longitude) * cos(latitude), 10 * sin(latitude), -10 * cos(longitude) * cos(latitude))
+	}
+
+	/// A grid over one eye's part of the frame. `place` says where each point is, with u to the right and v down.
+	private static func mesh(
+		columns: Int, rows: Int, eye: CGSize, _ place: (_ u: Float, _ v: Float) -> SCNVector3
+	) -> SCNGeometry {
+		var points: [SCNVector3] = []
+		var frame: [CGPoint] = []
+		var corners: [Int32] = []
+		for row in 0...rows {
+			for column in 0...columns {
+				let u = Float(column) / Float(columns)
+				let v = Float(row) / Float(rows)
+				points.append(place(u, v))
+				frame.append(CGPoint(x: CGFloat(u) * eye.width, y: CGFloat(v) * eye.height))
+				guard row < rows, column < columns else { continue }
+				let here = Int32(row * (columns + 1) + column)
+				let below = here + Int32(columns + 1)
+				corners += [here, below, here + 1, here + 1, below, below + 1]
+			}
+		}
+		return SCNGeometry(
+			sources: [SCNGeometrySource(vertices: points), SCNGeometrySource(textureCoordinates: frame)],
+			elements: [SCNGeometryElement(indices: corners, primitiveType: .triangles)])
+	}
+
+	/// The size of the picture became known, or the way it is shown changed.
+	private func sized() {
+		var size: CGSize
+		switch content {
+		case let .film(player, _): size = player.currentItem?.presentationSize ?? .zero
+		case let .picture(image): size = CGSize(width: image.width, height: image.height)
+		}
+		if stereo == "side-by-side" { size.width /= 2 }
+		if stereo == "top-bottom" { size.height /= 2 }
+		aspect = size.width > 0 && size.height > 0 ? size.width / size.height : 16 / 9
+		picture.scale = projection == "flat" ? SCNVector3(Float(aspect), 1, 1) : SCNVector3(1, 1, 1)
+		aim()
+	}
+
+	/// Fits the camera to the screen. A flat picture is shown whole: its longer side fills the screen.
+	private func aim() {
+		let bounds = view.bounds
+		guard bounds.width > 0, bounds.height > 0 else { return }
+		lens.usesOrthographicProjection = projection == "flat"
+		if projection == "flat" {
+			lens.projectionDirection = .vertical
+			lens.orthographicScale = Double(max(1, aspect / (bounds.width / bounds.height)) / 2)
+		} else {
+			lens.projectionDirection = bounds.width < bounds.height ? .horizontal : .vertical
+			lens.fieldOfView = field
+		}
+	}
+
+	/// Up to straight up and down, and within the half of a 180° picture.
+	private func turn(_ yaw: Float, _ pitch: Float) {
+		let isFlat = projection == "flat"
+		let half = Float.pi / 2
+		self.yaw = isFlat ? 0 : projection == "180" ? max(-half, min(half, yaw)) : yaw.remainder(dividingBy: 2 * .pi)
+		self.pitch = isFlat ? 0 : max(-half + 0.01, min(half - 0.01, pitch))
+		camera.eulerAngles = SCNVector3(self.pitch, self.yaw, 0)
 	}
 
 	@objc private func pan(_ gesture: UIPanGestureRecognizer) {
-		guard projection != "flat", let field = camera.camera?.fieldOfView else { return }
 		let moved = gesture.translation(in: view)
 		gesture.setTranslation(.zero, in: view)
-		let perPoint = Float(field) * .pi / 180 / Float(view.bounds.height)
+		let perPoint = Float(field) * .pi / 180 / Float(min(view.bounds.width, view.bounds.height))
 		// The picture follows the finger.
-		yaw += Float(moved.x) * perPoint
-		pitch = max(-.pi / 2 + 0.01, min(.pi / 2 - 0.01, pitch + Float(moved.y) * perPoint))
-		if projection == "180" { yaw = max(-.pi / 2, min(.pi / 2, yaw)) }
-		turn()
+		turn(yaw + Float(moved.x) * perPoint, pitch + Float(moved.y) * perPoint)
 	}
 
 	@objc private func pinch(_ gesture: UIPinchGestureRecognizer) {
-		guard let camera = camera.camera else { return }
-		camera.fieldOfView = max(30, min(110, camera.fieldOfView / gesture.scale))
+		field = max(30, min(110, field / gesture.scale))
 		gesture.scale = 1
+		aim()
 	}
 }
