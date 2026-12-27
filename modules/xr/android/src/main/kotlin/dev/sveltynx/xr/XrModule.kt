@@ -40,7 +40,8 @@ class XrModule : Module() {
 			val token = args.int(0)
 			latest = token
 			val address = args.string(1)
-			val bitmap = withContext(Dispatchers.IO) { PictureContent.load(context, address) }
+			val maxSide = (if (isHeadsetSupported) headset!! else LookAroundBackend()).maxPictureSide
+			val bitmap = withContext(Dispatchers.IO) { PictureContent.load(context, address, maxSide) }
 			// Closed, or another opened, while it was read.
 			if (latest != token) {
 				bitmap.recycle()

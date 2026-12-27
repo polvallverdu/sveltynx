@@ -71,7 +71,7 @@ In a browser, `xr.isSupported` is false until the browser answers whether it has
 
 ## Large pictures
 
-A picture is read at most 4096 pixels on its longer side, the size that phones and headsets can show as one texture. An 8K equirectangular picture is read at half its size, without the memory of the whole. `src` is an address on the web, an imported file, `file://`, `content://` or `asset:///`.
+A picture is read at most 7168 pixels on its longer side on a headset, and 4096 elsewhere, without the memory of the whole. So a photo of 11904 by 5952 pixels from a 360° camera is 7168 by 3584 on a headset. Export photos and films of such a camera as equirectangular JPG and MP4: its own files, such as `.insp` and `.insv`, are not read. `src` is an address on the web, an imported file, `file://`, `content://` or `asset:///`.
 
 ## Panels
 

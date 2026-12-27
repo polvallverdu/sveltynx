@@ -21,6 +21,9 @@ internal class QuestBackend : ImmersiveBackend {
 
 	override fun isSupported(activity: ComponentActivity) = isQuest(activity)
 
+	/** A headset shows a quarter of the circle on some 2000 pixels. This is 100 MB, the most Android draws. */
+	override val maxPictureSide get() = 7168
+
 	override fun open(activity: ComponentActivity, scene: Scene, host: SceneHost) {
 		val wasOpen = QuestVisits.current != null
 		val next = QuestVisit<Surface>(QuestLayout.place(scene), host::surfaceReady, host::surfaceGone, host::closed, scene.controls)

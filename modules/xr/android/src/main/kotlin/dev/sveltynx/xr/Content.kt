@@ -5,10 +5,13 @@ import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.graphics.Color
+import android.graphics.ImageDecoder
 import android.graphics.Paint
 import android.graphics.Rect
 import android.net.Uri
+import android.os.Build
 import android.view.Surface
+import androidx.annotation.RequiresApi
 import androidx.media3.common.Player
 import androidx.media3.common.VideoSize
 import dev.sveltynx.ModuleError
@@ -18,6 +21,7 @@ import java.io.IOException
 import java.io.InputStream
 import java.net.HttpURLConnection
 import java.net.URL
+import kotlin.math.sqrt
 
 /** What fills the immersive surface: a film or a picture. Everything runs on the main thread. */
 internal interface Content {
@@ -90,19 +94,14 @@ internal class PictureContent(private var bitmap: Bitmap?) : Content {
 	}
 
 	companion object {
-		/**
-		 * The most pixels on a side. An 8K equirectangular picture is read at half size, 4096 by 2048, which
-		 * is 32 MB in memory instead of 128, and as sharp as most headsets show it.
-		 */
-		const val MAX_SIDE = 4096
-
 		/** Reads [address]: https, `file://`, `content://`, `asset:///` or a path. Away from the main thread. */
-		fun load(context: Context, address: String, maxSide: Int = MAX_SIDE): Bitmap {
+		fun load(context: Context, address: String, maxSide: Int): Bitmap {
 			val file = when {
 				address.startsWith("http://") || address.startsWith("https://") -> download(context, address)
 				else -> null
 			}
 			try {
+				if (Build.VERSION.SDK_INT >= 28) return decode(context, file, address, maxSide)
 				val open: () -> InputStream = when {
 					file != null -> ({ file.inputStream() })
 					address.startsWith("asset:///") -> ({ context.assets.open(address.removePrefix("asset:///")) })
@@ -117,7 +116,7 @@ internal class PictureContent(private var bitmap: Bitmap?) : Content {
 					throw ModuleError("ERR_XR_PICTURE", "$address is not a picture Android can read")
 				}
 				val options = BitmapFactory.Options().apply {
-					inSampleSize = sampleSize(bounds.outWidth, bounds.outHeight, maxSide)
+					inSampleSize = PictureSize.sample(bounds.outWidth, bounds.outHeight, maxSide)
 					inPreferredConfig = Bitmap.Config.ARGB_8888
 				}
 				return open().use { BitmapFactory.decodeStream(it, null, options) }
@@ -127,11 +126,25 @@ internal class PictureContent(private var bitmap: Bitmap?) : Content {
 			}
 		}
 
-		/** The power of two that brings both sides to at most [maxSide], as the decoder takes only those. */
-		fun sampleSize(width: Int, height: Int, maxSide: Int): Int {
-			var size = 1
-			while (width / size > maxSide || height / size > maxSide) size *= 2
-			return size
+		/** At exactly the size to show, where [BitmapFactory] has only a half, a quarter and so on. */
+		@RequiresApi(28)
+		private fun decode(context: Context, file: File?, address: String, maxSide: Int): Bitmap {
+			val source = when {
+				file != null -> ImageDecoder.createSource(file)
+				address.startsWith("asset:///") -> ImageDecoder.createSource(context.assets, address.removePrefix("asset:///"))
+				address.startsWith("file://") || address.startsWith(ContentResolver.SCHEME_CONTENT) ->
+					ImageDecoder.createSource(context.contentResolver, Uri.parse(address))
+				else -> ImageDecoder.createSource(File(address))
+			}
+			try {
+				return ImageDecoder.decodeBitmap(source) { decoder, info, _ ->
+					val (width, height) = PictureSize.fit(info.size.width, info.size.height, maxSide)
+					decoder.setTargetSize(width, height)
+					decoder.allocator = ImageDecoder.ALLOCATOR_SOFTWARE
+				}
+			} catch (error: ImageDecoder.DecodeException) {
+				throw ModuleError("ERR_XR_PICTURE", "$address is not a picture Android can read", error)
+			}
 		}
 
 		private fun download(context: Context, address: String): File {
@@ -152,5 +165,26 @@ internal class PictureContent(private var bitmap: Bitmap?) : Content {
 			}
 			return file
 		}
+	}
+}
+
+/** How large a picture is read. */
+internal object PictureSize {
+	/** Android draws no picture of more than 100 MB, which is 26 million pixels. */
+	const val MAX_PIXELS = 26_000_000L
+
+	/** The size that brings both sides to at most [maxSide], and all of it to what Android draws. */
+	fun fit(width: Int, height: Int, maxSide: Int): Pair<Int, Int> {
+		val pixels = width.toDouble() * height
+		val scale = minOf(1.0, maxSide.toDouble() / maxOf(width, height), sqrt(MAX_PIXELS / pixels))
+		return (width * scale).toInt().coerceAtLeast(1) to (height * scale).toInt().coerceAtLeast(1)
+	}
+
+	/** The same as a power of two, for a decoder that takes only those. */
+	fun sample(width: Int, height: Int, maxSide: Int): Int {
+		val (fitWidth, fitHeight) = fit(width, height, maxSide)
+		var size = 1
+		while (width / size > fitWidth || height / size > fitHeight) size *= 2
+		return size
 	}
 }

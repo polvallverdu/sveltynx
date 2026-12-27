@@ -72,6 +72,12 @@ interface ImmersiveBackend {
 	/** Whether this device can open an immersive space. Asked once per page. */
 	fun isSupported(activity: ComponentActivity): Boolean
 
+	/**
+	 * The most pixels on a side of a picture. A phone shows a small part of one at a time, on a small
+	 * screen, and 4096 by 2048 takes 32 MB.
+	 */
+	val maxPictureSide: Int get() = 4096
+
 	/** Opens the space and shows [scene]. Then [SceneHost.surfaceReady], or [SceneHost.failed]. */
 	fun open(activity: ComponentActivity, scene: Scene, host: SceneHost)
 

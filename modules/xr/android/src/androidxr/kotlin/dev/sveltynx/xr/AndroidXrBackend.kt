@@ -46,6 +46,9 @@ internal class AndroidXrBackend : ImmersiveBackend {
 
 	override fun isSupported(activity: ComponentActivity) = session(activity) != null
 
+	/** A headset shows a quarter of the circle on some 2000 pixels. This is 100 MB, the most Android draws. */
+	override val maxPictureSide get() = 7168
+
 	override fun open(activity: ComponentActivity, scene: Scene, host: SceneHost) {
 		val session = session(activity) ?: return host.failed("This device has no immersive space")
 		this.host = host

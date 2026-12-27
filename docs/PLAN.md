@@ -85,6 +85,12 @@ Left from this part:
 10. **Native look.** Liquid Glass as an element, native menus and sheets, springs and gestures.
 11. **Shipping.** Signed store builds, updates without the store, a development app for phones.
 
+## Later
+
+- **Apple Vision Pro.** Try the examples in its simulator, as iPad apps in a flat window, and fix what
+  breaks. Let `<ImmersiveVideo>` on the website use the immersive playback of Safari on visionOS. An
+  immersive space inside the app waits for Lynx to build for visionOS.
+
 ## What Expo has, and ours
 
 | Expo                             | Sveltynx                                                | Step |
