@@ -158,7 +158,13 @@ export class Viewer {
 		});
 		canvas.setAttribute("aria-label", "Drag to look around");
 		root.append(canvas);
-		const close = this.#button("✕", "Close", { top: "16px", right: "16px" });
+		const close = this.#button("", "Close", { top: "16px", right: "16px" });
+		// A drawn cross, as not every font has one.
+		close.innerHTML =
+			'<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>';
+		close.style.display = "flex";
+		close.style.alignItems = "center";
+		close.style.justifyContent = "center";
 		close.addEventListener("click", () => this.#userClosed());
 		root.append(close);
 		this.root = root;

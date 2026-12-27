@@ -82,7 +82,7 @@
 			</Card>
 			<Card title="Picture" description="{picture.projection}, {picture.stereo}">
 				<Segments class="mt-3" items={pictures} value={pictureChoice} onchange={(value) => (pictureChoice = value)} />
-				<Button class="mt-3" onclick={() => (pictureOpen = true)}>Show around me</Button>
+				<Button class="mt-3" ontap={() => (pictureOpen = true)}>Show around me</Button>
 			</Card>
 			<Card title="Film" description="The same player: it plays on where it was">
 				<VideoView {player} class="mt-3 aspect-video w-full rounded-xl" />
@@ -92,7 +92,7 @@
 				<Segments class="mt-3" items={films} value={filmChoice} onchange={(value) => (filmChoice = value)} />
 				<Button
 					class="mt-3"
-					onclick={() => {
+					ontap={() => {
 						player.play();
 						filmOpen = true;
 					}}>Play around me</Button

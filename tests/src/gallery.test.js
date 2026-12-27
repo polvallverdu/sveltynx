@@ -134,3 +134,42 @@ test("the phone's router understands SvelteKit's server", async () => {
 		globalThis.fetch = fetch;
 	}
 });
+
+test("the website shows a picture and a film to look around in, and gives them back", async () => {
+	const page = await browser.newPage({ viewport: { width: 800, height: 600 } });
+	const errors = [];
+	page.on("pageerror", (error) => errors.push(error.message));
+	await page.goto(`${url}/xr`, { waitUntil: "networkidle" });
+	await page.getByText("Nothing shown").waitFor();
+
+	// A picture of 360°: dragging turns the view, and the button closes it.
+	await page.getByText("Show around me", { exact: true }).click();
+	const view = page.getByRole("dialog", { name: "Immersive view" });
+	await view.waitFor();
+	await page.getByText("Showing now").waitFor();
+	const canvas = view.locator("canvas");
+	await page.waitForTimeout(500);
+	const ahead = await canvas.screenshot();
+	await page.mouse.move(400, 300);
+	await page.mouse.down();
+	await page.mouse.move(700, 300, { steps: 5 });
+	await page.mouse.up();
+	const turned = await canvas.screenshot();
+	assert.notDeepEqual(turned, ahead);
+	await view.getByRole("button", { name: "Close" }).click();
+	await view.waitFor({ state: "detached" });
+	await page.getByText("Nothing shown").waitFor();
+
+	// The film plays on in the same element: its time goes on, and Escape closes the view.
+	await page.getByText("Play around me", { exact: true }).click();
+	await view.waitFor();
+	const time = () => page.evaluate(() => document.querySelector("video")?.currentTime ?? 0);
+	const before = await time();
+	await page.waitForTimeout(1500);
+	assert.ok((await time()) > before, "the film plays while it is shown around");
+	await page.keyboard.press("Escape");
+	await view.waitFor({ state: "detached" });
+	assert.equal(await page.evaluate(() => document.querySelector("video")?.paused), false);
+	assert.deepEqual(errors, []);
+	await page.close();
+});
