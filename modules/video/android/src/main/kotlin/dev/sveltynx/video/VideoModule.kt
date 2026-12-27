@@ -92,7 +92,7 @@ class VideoModule : Module() {
 	}
 
 	override fun onBackground() {
-		for (player in players.values) if (!player.staysActiveInBackground) player.pause()
+		for (player in players.values) if (!player.staysActiveInBackground && !player.isLent) player.pause()
 	}
 
 	/**

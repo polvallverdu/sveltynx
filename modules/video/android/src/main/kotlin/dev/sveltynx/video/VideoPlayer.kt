@@ -366,6 +366,9 @@ class VideoPlayer internal constructor(
 	private var lent: Surface? = null
 	private var waiting: PlayerView? = null
 
+	/** Another package has the picture. It plays on while the app's activity is away, as the space may be another activity. */
+	val isLent get() = lent != null
+
 	/**
 	 * Lends the picture to [surface], such as the immersive space of `@sveltynx/xr`. It plays on where
 	 * it was, and the view that showed it is empty until [takeBack].
