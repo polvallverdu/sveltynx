@@ -1,6 +1,6 @@
 {
   "name": "@sveltynx/haptics",
-  "version": "0.2.1",
+  "version": "0.3.0",
   "description": "Short vibrations that answer a touch, with the functions of expo-haptics",
   "license": "MIT",
   "type": "module",

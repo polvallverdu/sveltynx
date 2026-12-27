@@ -1,6 +1,6 @@
 {
   "name": "@sveltynx/task-manager",
-  "version": "0.2.1",
+  "version": "0.3.0",
   "description": "Defines tasks that run while the app has no screen, with the functions of expo-task-manager",
   "license": "MIT",
   "type": "module",

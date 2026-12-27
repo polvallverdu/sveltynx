@@ -1,6 +1,6 @@
 {
   "name": "@sveltynx/video",
-  "version": "0.2.1",
+  "version": "0.3.0",
   "description": "Plays films and streams in a page, with the API of expo-video, on Media3, AVFoundation and the browser",
   "license": "MIT",
   "type": "module",

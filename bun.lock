@@ -305,7 +305,7 @@
     },
     "modules/alternate-app-icons": {
       "name": "@sveltynx/alternate-app-icons",
-      "version": "0.2.1",
+      "version": "0.3.0",
       "devDependencies": {
         "svelte": "catalog:",
         "sveltynx": "workspace:^",
@@ -318,7 +318,7 @@
     },
     "modules/apple-authentication": {
       "name": "@sveltynx/apple-authentication",
-      "version": "0.2.1",
+      "version": "0.3.0",
       "devDependencies": {
         "sveltynx": "workspace:^",
         "typescript": "catalog:",
@@ -329,7 +329,7 @@
     },
     "modules/application": {
       "name": "@sveltynx/application",
-      "version": "0.2.1",
+      "version": "0.3.0",
       "devDependencies": {
         "sveltynx": "workspace:^",
         "typescript": "catalog:",
@@ -340,7 +340,7 @@
     },
     "modules/audio": {
       "name": "@sveltynx/audio",
-      "version": "0.2.1",
+      "version": "0.3.0",
       "devDependencies": {
         "svelte": "catalog:",
         "sveltynx": "workspace:^",
@@ -353,7 +353,7 @@
     },
     "modules/audio-api": {
       "name": "@sveltynx/audio-api",
-      "version": "0.2.1",
+      "version": "0.3.0",
       "devDependencies": {
         "sveltynx": "workspace:^",
         "typescript": "catalog:",
@@ -364,7 +364,7 @@
     },
     "modules/auth-session": {
       "name": "@sveltynx/auth-session",
-      "version": "0.2.1",
+      "version": "0.3.0",
       "dependencies": {
         "@sveltynx/web-browser": "workspace:^",
       },
@@ -378,7 +378,7 @@
     },
     "modules/background-task": {
       "name": "@sveltynx/background-task",
-      "version": "0.2.1",
+      "version": "0.3.0",
       "dependencies": {
         "@sveltynx/task-manager": "workspace:^",
       },
@@ -392,7 +392,7 @@
     },
     "modules/battery": {
       "name": "@sveltynx/battery",
-      "version": "0.2.1",
+      "version": "0.3.0",
       "devDependencies": {
         "svelte": "catalog:",
         "sveltynx": "workspace:^",
@@ -405,7 +405,7 @@
     },
     "modules/brightness": {
       "name": "@sveltynx/brightness",
-      "version": "0.2.1",
+      "version": "0.3.0",
       "devDependencies": {
         "sveltynx": "workspace:^",
         "typescript": "catalog:",
@@ -416,7 +416,7 @@
     },
     "modules/calendar": {
       "name": "@sveltynx/calendar",
-      "version": "0.2.1",
+      "version": "0.3.0",
       "devDependencies": {
         "sveltynx": "workspace:^",
         "typescript": "catalog:",
@@ -427,7 +427,7 @@
     },
     "modules/camera": {
       "name": "@sveltynx/camera",
-      "version": "0.2.1",
+      "version": "0.3.0",
       "dependencies": {
         "barcode-detector": "^3.2.6",
         "zxing-wasm": "3.1.9",
@@ -444,7 +444,7 @@
     },
     "modules/clipboard": {
       "name": "@sveltynx/clipboard",
-      "version": "0.2.1",
+      "version": "0.3.0",
       "devDependencies": {
         "sveltynx": "workspace:^",
         "typescript": "catalog:",
@@ -455,7 +455,7 @@
     },
     "modules/contacts": {
       "name": "@sveltynx/contacts",
-      "version": "0.2.1",
+      "version": "0.3.0",
       "devDependencies": {
         "sveltynx": "workspace:^",
         "typescript": "catalog:",
@@ -466,7 +466,7 @@
     },
     "modules/crypto": {
       "name": "@sveltynx/crypto",
-      "version": "0.2.1",
+      "version": "0.3.0",
       "devDependencies": {
         "sveltynx": "workspace:^",
         "typescript": "catalog:",
@@ -477,7 +477,7 @@
     },
     "modules/dev-client": {
       "name": "@sveltynx/dev-client",
-      "version": "0.2.1",
+      "version": "0.3.0",
       "devDependencies": {
         "svelte": "catalog:",
         "sveltynx": "workspace:^",
@@ -490,7 +490,7 @@
     },
     "modules/device": {
       "name": "@sveltynx/device",
-      "version": "0.2.1",
+      "version": "0.3.0",
       "devDependencies": {
         "sveltynx": "workspace:^",
         "typescript": "catalog:",
@@ -501,7 +501,7 @@
     },
     "modules/dialogs": {
       "name": "@sveltynx/dialogs",
-      "version": "0.2.1",
+      "version": "0.3.0",
       "dependencies": {
         "@internationalized/date": "^3.8.1",
         "bits-ui": "^2.0.0",
@@ -518,7 +518,7 @@
     },
     "modules/file-system": {
       "name": "@sveltynx/file-system",
-      "version": "0.2.1",
+      "version": "0.3.0",
       "devDependencies": {
         "sveltynx": "workspace:^",
         "typescript": "catalog:",
@@ -529,7 +529,7 @@
     },
     "modules/google-sign-in": {
       "name": "@sveltynx/google-sign-in",
-      "version": "0.2.1",
+      "version": "0.3.0",
       "devDependencies": {
         "sveltynx": "workspace:^",
         "typescript": "catalog:",
@@ -540,7 +540,7 @@
     },
     "modules/haptics": {
       "name": "@sveltynx/haptics",
-      "version": "0.2.1",
+      "version": "0.3.0",
       "devDependencies": {
         "sveltynx": "workspace:^",
         "typescript": "catalog:",
@@ -551,7 +551,7 @@
     },
     "modules/image-picker": {
       "name": "@sveltynx/image-picker",
-      "version": "0.2.1",
+      "version": "0.3.0",
       "devDependencies": {
         "sveltynx": "workspace:^",
         "typescript": "catalog:",
@@ -562,7 +562,7 @@
     },
     "modules/keep-awake": {
       "name": "@sveltynx/keep-awake",
-      "version": "0.2.1",
+      "version": "0.3.0",
       "devDependencies": {
         "svelte": "catalog:",
         "sveltynx": "workspace:^",
@@ -575,7 +575,7 @@
     },
     "modules/local-authentication": {
       "name": "@sveltynx/local-authentication",
-      "version": "0.2.1",
+      "version": "0.3.0",
       "devDependencies": {
         "sveltynx": "workspace:^",
         "typescript": "catalog:",
@@ -586,7 +586,7 @@
     },
     "modules/localization": {
       "name": "@sveltynx/localization",
-      "version": "0.2.1",
+      "version": "0.3.0",
       "devDependencies": {
         "svelte": "catalog:",
         "sveltynx": "workspace:^",
@@ -599,7 +599,7 @@
     },
     "modules/location": {
       "name": "@sveltynx/location",
-      "version": "0.2.1",
+      "version": "0.3.0",
       "devDependencies": {
         "sveltynx": "workspace:^",
         "typescript": "catalog:",
@@ -610,7 +610,7 @@
     },
     "modules/mail-composer": {
       "name": "@sveltynx/mail-composer",
-      "version": "0.2.1",
+      "version": "0.3.0",
       "devDependencies": {
         "sveltynx": "workspace:^",
         "typescript": "catalog:",
@@ -621,7 +621,7 @@
     },
     "modules/maps": {
       "name": "@sveltynx/maps",
-      "version": "0.2.1",
+      "version": "0.3.0",
       "dependencies": {
         "maplibre-gl": "^6.22.0",
       },
@@ -638,7 +638,7 @@
     },
     "modules/network": {
       "name": "@sveltynx/network",
-      "version": "0.2.1",
+      "version": "0.3.0",
       "devDependencies": {
         "svelte": "catalog:",
         "sveltynx": "workspace:^",
@@ -651,7 +651,7 @@
     },
     "modules/notifications": {
       "name": "@sveltynx/notifications",
-      "version": "0.2.1",
+      "version": "0.3.0",
       "devDependencies": {
         "svelte": "catalog:",
         "sveltynx": "workspace:^",
@@ -664,7 +664,7 @@
     },
     "modules/purchases": {
       "name": "@sveltynx/purchases",
-      "version": "0.2.1",
+      "version": "0.3.0",
       "dependencies": {
         "@revenuecat/purchases-js-hybrid-mappings": "21.10.0",
         "@revenuecat/purchases-typescript-internal": "21.10.0",
@@ -679,7 +679,7 @@
     },
     "modules/purchases-ui": {
       "name": "@sveltynx/purchases-ui",
-      "version": "0.2.1",
+      "version": "0.3.0",
       "dependencies": {
         "@revenuecat/purchases-js-hybrid-mappings": "21.10.0",
         "@revenuecat/purchases-typescript-internal": "21.10.0",
@@ -695,7 +695,7 @@
     },
     "modules/quick-actions": {
       "name": "@sveltynx/quick-actions",
-      "version": "0.2.1",
+      "version": "0.3.0",
       "devDependencies": {
         "svelte": "catalog:",
         "sveltynx": "workspace:^",
@@ -708,7 +708,7 @@
     },
     "modules/screen-orientation": {
       "name": "@sveltynx/screen-orientation",
-      "version": "0.2.1",
+      "version": "0.3.0",
       "devDependencies": {
         "sveltynx": "workspace:^",
         "typescript": "catalog:",
@@ -719,7 +719,7 @@
     },
     "modules/secure-store": {
       "name": "@sveltynx/secure-store",
-      "version": "0.2.1",
+      "version": "0.3.0",
       "devDependencies": {
         "sveltynx": "workspace:^",
         "typescript": "catalog:",
@@ -730,7 +730,7 @@
     },
     "modules/sensors": {
       "name": "@sveltynx/sensors",
-      "version": "0.2.1",
+      "version": "0.3.0",
       "devDependencies": {
         "sveltynx": "workspace:^",
         "typescript": "catalog:",
@@ -741,7 +741,7 @@
     },
     "modules/sharing": {
       "name": "@sveltynx/sharing",
-      "version": "0.2.1",
+      "version": "0.3.0",
       "devDependencies": {
         "svelte": "catalog:",
         "sveltynx": "workspace:^",
@@ -754,7 +754,7 @@
     },
     "modules/speech": {
       "name": "@sveltynx/speech",
-      "version": "0.2.1",
+      "version": "0.3.0",
       "devDependencies": {
         "sveltynx": "workspace:^",
         "typescript": "catalog:",
@@ -765,7 +765,7 @@
     },
     "modules/sqlite": {
       "name": "@sveltynx/sqlite",
-      "version": "0.2.1",
+      "version": "0.3.0",
       "dependencies": {
         "@sqlite.org/sqlite-wasm": "^3.55.0-build1",
       },
@@ -779,7 +779,7 @@
     },
     "modules/store-review": {
       "name": "@sveltynx/store-review",
-      "version": "0.2.1",
+      "version": "0.3.0",
       "devDependencies": {
         "sveltynx": "workspace:^",
         "typescript": "catalog:",
@@ -790,7 +790,7 @@
     },
     "modules/task-manager": {
       "name": "@sveltynx/task-manager",
-      "version": "0.2.1",
+      "version": "0.3.0",
       "devDependencies": {
         "sveltynx": "workspace:^",
         "typescript": "catalog:",
@@ -801,7 +801,7 @@
     },
     "modules/updates": {
       "name": "@sveltynx/updates",
-      "version": "0.2.1",
+      "version": "0.3.0",
       "devDependencies": {
         "svelte": "catalog:",
         "sveltynx": "workspace:^",
@@ -814,7 +814,7 @@
     },
     "modules/video": {
       "name": "@sveltynx/video",
-      "version": "0.2.1",
+      "version": "0.3.0",
       "dependencies": {
         "@videojs/hlsjs-video": "^10.9.0",
         "@videojs/html": "^10.9.0",
@@ -831,7 +831,7 @@
     },
     "modules/web-browser": {
       "name": "@sveltynx/web-browser",
-      "version": "0.2.1",
+      "version": "0.3.0",
       "devDependencies": {
         "sveltynx": "workspace:^",
         "typescript": "catalog:",
@@ -842,7 +842,7 @@
     },
     "modules/web-view": {
       "name": "@sveltynx/web-view",
-      "version": "0.2.1",
+      "version": "0.3.0",
       "devDependencies": {
         "svelte": "catalog:",
         "sveltynx": "workspace:^",
@@ -855,7 +855,7 @@
     },
     "modules/widgets": {
       "name": "@sveltynx/widgets",
-      "version": "0.2.1",
+      "version": "0.3.0",
       "devDependencies": {
         "svelte": "catalog:",
         "sveltynx": "workspace:^",
@@ -868,11 +868,11 @@
     },
     "packages/android": {
       "name": "@sveltynx/android",
-      "version": "0.2.1",
+      "version": "0.3.0",
     },
     "packages/build": {
       "name": "@sveltynx/build",
-      "version": "0.2.1",
+      "version": "0.3.0",
       "dependencies": {
         "@jridgewell/trace-mapping": "^0.3.31",
         "@lynx-js/css-extract-webpack-plugin": "catalog:",
@@ -902,7 +902,7 @@
     },
     "packages/cli": {
       "name": "@sveltynx/cli",
-      "version": "0.2.1",
+      "version": "0.3.0",
       "bin": {
         "sveltynx": "./bin.js",
       },
@@ -928,7 +928,7 @@
     },
     "packages/core": {
       "name": "sveltynx",
-      "version": "0.2.1",
+      "version": "0.3.0",
       "dependencies": {
         "@jridgewell/remapping": "^2.3.5",
         "magic-string": "catalog:",
@@ -943,7 +943,7 @@
     },
     "packages/create": {
       "name": "create-sveltynx",
-      "version": "0.2.1",
+      "version": "0.3.0",
       "bin": {
         "create-sveltynx": "./index.js",
       },
@@ -953,18 +953,18 @@
     },
     "packages/desktop": {
       "name": "@sveltynx/desktop",
-      "version": "0.2.1",
+      "version": "0.3.0",
       "dependencies": {
         "tough-cookie": "^6.0.0",
       },
     },
     "packages/ios": {
       "name": "@sveltynx/ios",
-      "version": "0.2.1",
+      "version": "0.3.0",
     },
     "packages/kit": {
       "name": "@sveltynx/kit",
-      "version": "0.2.1",
+      "version": "0.3.0",
       "dependencies": {
         "@lynx-js/web-elements": "catalog:",
         "bits-ui": "^2.0.0",
