@@ -30,6 +30,8 @@ export default defineConfig({
 		icons: { hike: { foregroundImage: "icon.png", backgroundColor: "#ffcb05" } },
 	},
 	media: { recording: "Trails records your voice notes along the way." },
+	// In the launcher of Google TV too, where the remote does everything.
+	android: { tv: true },
 	ios: {
 		infoPlist: {
 			NSCameraUsageDescription: "Trails pins your photos to the map.",
