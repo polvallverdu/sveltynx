@@ -33,6 +33,8 @@ android {
 		kotlin.directories.add("src/$headset/kotlin")
 		manifest.srcFile("src/$headset/AndroidManifest.xml")
 	}
+	// What can be tested without a headset.
+	sourceSets["test"].kotlin.directories.add("src/$headset/test/kotlin")
 }
 
 dependencies {
@@ -44,5 +46,12 @@ dependencies {
 		// Stable, and minSdk 24 like the app's. On a phone it is there but never opens a space.
 		implementation("androidx.xr.scenecore:scenecore:1.0.1")
 		implementation("androidx.xr.runtime:runtime:1.0.0")
+	} else {
+		// Meta Spatial SDK, under the Meta Platform Technologies SDK License Agreement: the app's
+		// developer gets it from Maven Central and accepts it. This package names it and has none of it.
+		for (part in listOf("meta-spatial-sdk", "meta-spatial-sdk-toolkit", "meta-spatial-sdk-vr")) {
+			implementation("com.meta.spatial:$part:0.15.0")
+		}
 	}
+	testImplementation("junit:junit:4.13.2")
 }

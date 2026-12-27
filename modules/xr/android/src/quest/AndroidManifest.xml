@@ -1,1 +1,33 @@
-<manifest xmlns:android="http://schemas.android.com/apk/res/android" />
+<!--
+	Only in the build for Meta Quest, with -Psveltynx.quest=true: the immersive activity of Meta
+	Spatial SDK, next to the app's own, which stays a panel. It follows Meta's hybrid sample.
+-->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+	<!-- The app starts as a panel, so it does not need the headset's tracking to install. -->
+	<uses-feature android:name="android.hardware.vr.headtracking" android:required="false" android:version="1" />
+	<uses-feature android:name="oculus.software.handtracking" android:required="false" />
+	<uses-permission android:name="com.oculus.permission.HAND_TRACKING" />
+	<uses-permission android:name="android.permission.INTERNET" />
+	<application>
+		<meta-data android:name="com.oculus.handtracking.version" android:value="V2.0" />
+		<meta-data android:name="com.oculus.vr.focusaware" android:value="true" />
+		<uses-native-library android:name="libossdk.oculus.so" android:required="false" />
+		<!-- The VR category makes Horizon OS open it as immersive rather than as a panel. Opened from
+			anywhere but the page, it has nothing to show and goes back to the page. -->
+		<activity
+			android:name="dev.sveltynx.xr.QuestActivity"
+			android:theme="@android:style/Theme.Black.NoTitleBar.Fullscreen"
+			android:launchMode="singleTask"
+			android:excludeFromRecents="true"
+			android:screenOrientation="landscape"
+			android:resizeableActivity="false"
+			android:configChanges="screenSize|screenLayout|orientation|keyboardHidden|keyboard|navigation|uiMode"
+			android:exported="true">
+			<intent-filter>
+				<action android:name="android.intent.action.MAIN" />
+				<category android:name="com.oculus.intent.category.VR" />
+				<category android:name="android.intent.category.DEFAULT" />
+			</intent-filter>
+		</activity>
+	</application>
+</manifest>
