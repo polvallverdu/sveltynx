@@ -1,5 +1,14 @@
 # @sveltynx/audio
 
+## 0.4.0
+
+### Patch Changes
+
+- 4d7151a: On iOS, films, subtitles and sounds that are imported into the app play in a release build. They only played while developing. The picture of the lock screen can be an imported one too.
+- Updated dependencies [f2e0e46]
+- Updated dependencies [39d9e56]
+  - sveltynx@0.4.0
+
 ## 0.3.0
 
 ### Patch Changes

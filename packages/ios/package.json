@@ -1,6 +1,6 @@
 {
   "name": "@sveltynx/ios",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "description": "The iOS half of a Sveltynx app: its view controller, screens, tabs and network",
   "license": "MIT",
   "type": "module",

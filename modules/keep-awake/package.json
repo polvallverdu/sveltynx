@@ -1,6 +1,6 @@
 {
   "name": "@sveltynx/keep-awake",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "description": "Keeps the screen on, with the functions of expo-keep-awake",
   "license": "MIT",
   "type": "module",

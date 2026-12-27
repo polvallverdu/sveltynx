@@ -1,5 +1,14 @@
 # @sveltynx/background-task
 
+## 0.4.0
+
+### Patch Changes
+
+- Updated dependencies [f2e0e46]
+- Updated dependencies [39d9e56]
+  - sveltynx@0.4.0
+  - @sveltynx/task-manager@0.4.0
+
 ## 0.3.0
 
 ### Patch Changes

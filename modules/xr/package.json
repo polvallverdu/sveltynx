@@ -1,6 +1,6 @@
 {
   "name": "@sveltynx/xr",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "description": "Plays pictures and films around the user on Android XR, Meta Quest and WebXR, with a look-around view elsewhere",
   "license": "MIT",
   "type": "module",

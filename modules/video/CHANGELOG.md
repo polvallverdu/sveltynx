@@ -1,5 +1,28 @@
 # @sveltynx/video
 
+## 0.4.0
+
+### Minor Changes
+
+- 39d9e56: An app works with a TV's remote on Android TV and Google TV, without focus code of its own. See the new [TV guide](https://sveltynx.polv.dev/guides/tv/).
+  
+  - The arrows move the focus to the nearest button, link, field, row of a `List`, or on a TV a `<View ontap>`. A `List` shows its next rows first. Select presses, and back closes what is open, then goes back.
+  - A new screen gives the focus to its first thing, going back gives it to what had it, and dialogs, sheets, menus and the drawer keep it inside. `autofocus` wins.
+  - On a TV what has the focus gets a ring, and the Compose controls grow a little. A `focus:` class or `focus-ring="false"` turns the ring off.
+  - On a TV, `Tabs` is a menu at the side that opens while the remote is in it, and the page keeps clear of the edges that a TV may cut off.
+  - `@sveltynx/video` hears the remote's play, pause, forward and back keys. A map takes no focus.
+  - A keyboard's arrows and Tab use the same code on phones, tablets and Chromebooks. Tab no longer stops on the app's root view.
+- 9ce0a81: New module `@sveltynx/xr`: `<ImmersiveVideo>` and `<ImmersiveImage>` show a picture or a film around the user, flat, 180° or 360°, mono or stereo. On Android XR it is the immersive space of Jetpack XR, on Meta Quest the headset's, in a browser with WebXR a WebXR session, and elsewhere a view to look around in by dragging. `<Panel>` puts a part of the page in space on Android XR, and leaves it on the page elsewhere.
+  
+  `@sveltynx/video`: a player that `<ImmersiveVideo>` shows keeps playing while the app is in the background.
+
+### Patch Changes
+
+- 4d7151a: On iOS, films, subtitles and sounds that are imported into the app play in a release build. They only played while developing. The picture of the lock screen can be an imported one too.
+- Updated dependencies [f2e0e46]
+- Updated dependencies [39d9e56]
+  - sveltynx@0.4.0
+
 ## 0.3.0
 
 ### Patch Changes
