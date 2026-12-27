@@ -4,6 +4,7 @@ import android.content.Context
 import android.net.Uri
 import android.os.Handler
 import android.os.Looper
+import android.view.Surface
 import androidx.annotation.OptIn
 import androidx.media3.common.AudioAttributes
 import androidx.media3.common.C
@@ -349,10 +350,48 @@ class VideoPlayer internal constructor(
 
 	/** Moves the picture to [target], from the view that had it. */
 	internal fun show(target: PlayerView) {
+		// While another package has the picture, the view gets it when it comes back.
+		if (lent != null) {
+			waiting = target
+			return
+		}
 		val old = view
 		if (old === target) return
 		if (old != null) PlayerView.switchTargetView(exo, old, target) else target.player = exo
 		view = target
+		redraw()
+	}
+
+	/** A surface of another package that has the picture now, and the view that gets it back. */
+	private var lent: Surface? = null
+	private var waiting: PlayerView? = null
+
+	/**
+	 * Lends the picture to [surface], such as the immersive space of `@sveltynx/xr`. It plays on where
+	 * it was, and the view that showed it is empty until [takeBack].
+	 */
+	fun lend(surface: Surface) {
+		view?.let {
+			it.player = null
+			waiting = it
+		}
+		view = null
+		lent = surface
+		exo.setVideoSurface(surface)
+		redraw()
+	}
+
+	/** Gives the picture back to the view that had it. */
+	fun takeBack(surface: Surface) {
+		if (lent !== surface) return
+		exo.clearVideoSurface(surface)
+		lent = null
+		waiting?.let(::show)
+		waiting = null
+	}
+
+	/** Draws the frame where it is again, on a surface that has just got the picture. */
+	private fun redraw() {
 		// A paused player draws nothing on a new surface until it has a frame again.
 		if (!exo.isPlaying && exo.playbackState == Player.STATE_READY && shownEnd == null) exo.seekTo(exo.currentPosition)
 		// At the end it has none, so it goes back to the last one. For JavaScript it is still at the end.
@@ -374,6 +413,7 @@ class VideoPlayer internal constructor(
 	}
 
 	internal fun hide(target: PlayerView) {
+		if (waiting === target) waiting = null
 		if (view !== target) return
 		target.player = null
 		view = null
@@ -497,8 +537,15 @@ class VideoPlayer internal constructor(
 	/** The module forgets it. */
 	internal var onGone: (() -> Unit)? = null
 
+	/** Called once when it is released, before the player stops: by JavaScript, or as its page ends. */
+	val onReleased = mutableListOf<() -> Unit>()
+
 	override fun onRelease() {
 		onGone?.invoke()
+		onReleased.toList().forEach { it() }
+		onReleased.clear()
+		lent = null
+		waiting = null
 		if (source?.useCaching == true) VideoCache.users--
 		source = null
 		handler.removeCallbacks(ticker)

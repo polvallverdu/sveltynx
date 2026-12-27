@@ -21,6 +21,8 @@
     "@sveltynx/desktop": "workspace:^",
     "@sveltynx/dialogs": "workspace:^",
     "@sveltynx/kit": "workspace:^",
+    "@sveltynx/video": "workspace:^",
+    "@sveltynx/xr": "workspace:^",
     "postcss": "^8.5.0",
     "svelte": "catalog:",
     "svelte-check": "^4.8.1",

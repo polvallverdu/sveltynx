@@ -70,6 +70,8 @@
         "@sveltynx/desktop": "workspace:^",
         "@sveltynx/dialogs": "workspace:^",
         "@sveltynx/kit": "workspace:^",
+        "@sveltynx/video": "workspace:^",
+        "@sveltynx/xr": "workspace:^",
         "postcss": "^8.5.0",
         "svelte": "catalog:",
         "svelte-check": "^4.8.1",
@@ -863,6 +865,22 @@
       },
       "peerDependencies": {
         "svelte": "~5.61.1",
+        "sveltynx": "workspace:^",
+      },
+    },
+    "modules/xr": {
+      "name": "@sveltynx/xr",
+      "version": "0.0.0",
+      "dependencies": {
+        "@sveltynx/video": "workspace:^",
+      },
+      "devDependencies": {
+        "svelte": "catalog:",
+        "sveltynx": "workspace:^",
+        "typescript": "catalog:",
+      },
+      "peerDependencies": {
+        "svelte": "^5.0.0",
         "sveltynx": "workspace:^",
       },
     },
@@ -1801,6 +1819,8 @@
     "@sveltynx/web-view": ["@sveltynx/web-view@workspace:modules/web-view"],
 
     "@sveltynx/widgets": ["@sveltynx/widgets@workspace:modules/widgets"],
+
+    "@sveltynx/xr": ["@sveltynx/xr@workspace:modules/xr"],
 
     "@svta/cml-error-codes": ["@svta/cml-error-codes@0.1.2", "", { "peerDependencies": { "@svta/cml-utils": "^1.6.2" } }, "sha512-q1xL8W9JR0Yj7h2kAyRWqb7iT7UlOb/rXMDSVpY5EcXUR5w0zHfl22YG4+dYVqtV9XpoIxhp+nXSqZkTo3TSTg=="],
 
