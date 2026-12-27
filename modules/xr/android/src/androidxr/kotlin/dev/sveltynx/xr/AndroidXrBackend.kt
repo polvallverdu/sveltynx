@@ -1,6 +1,7 @@
 package dev.sveltynx.xr
 
 import android.util.Log
+import android.view.View
 import androidx.activity.ComponentActivity
 import androidx.xr.runtime.Session
 import androidx.xr.runtime.SessionCreateSuccess
@@ -28,6 +29,8 @@ internal class AndroidXrBackend : ImmersiveBackend {
 	private var host: SceneHost? = null
 	private var scene: Scene? = null
 	private var capabilities: Consumer<Set<SpatialCapability>>? = null
+	/** The page's parts in space, which keep the app in Full Space. */
+	private val panels = mutableSetOf<PanelEntity>()
 
 	/** Made once per activity. Null on a device without Android XR. */
 	private fun session(activity: ComponentActivity): Session? {
@@ -107,7 +110,7 @@ internal class AndroidXrBackend : ImmersiveBackend {
 		scene = null
 		try {
 			session.scene.mainPanelEntity.setEnabled(true)
-			session.scene.requestHomeSpaceMode()
+			if (panels.isEmpty()) session.scene.requestHomeSpaceMode()
 		} catch (error: Exception) {
 			Log.w(TAG, "Could not go back to Home Space", error)
 		}
@@ -115,7 +118,41 @@ internal class AndroidXrBackend : ImmersiveBackend {
 
 	override fun destroy() {
 		teardown()
+		for (panel in panels.toList()) panel.dispose()
+		panels.clear()
 		session = null
+	}
+
+	override fun hasPanels(activity: ComponentActivity) = isSupported(activity)
+
+	/** Panels show in Full Space only: the app goes there while one is open, with its own panel. */
+	override fun showPanel(activity: ComponentActivity, view: View, panel: PanelPlace): AutoCloseable? {
+		val session = session(activity) ?: return null
+		val xr = session.scene
+		xr.requestFullSpaceMode()
+		val made = PanelEntity.create(
+			session = session,
+			view = view,
+			pixelDimensions = IntSize2d(panel.width, panel.height),
+			name = "Page panel",
+			pose = Pose.Identity,
+		)
+		made.parent = xr.mainPanelEntity
+		// Its right edge, a hand's width apart.
+		val x = panel.x ?: (xr.mainPanelEntity.size.width / 2 + made.size.width / 2 + PANEL_GAP)
+		made.setPose(Pose(Vector3(x, panel.y, panel.z)))
+		panels.add(made)
+		return AutoCloseable {
+			if (!panels.remove(made)) return@AutoCloseable
+			made.dispose()
+			if (panels.isEmpty() && host == null && this.session === session) {
+				try {
+					xr.requestHomeSpaceMode()
+				} catch (error: Exception) {
+					Log.w(TAG, "Could not go back to Home Space", error)
+				}
+			}
+		}
 	}
 
 	/** A picture is drawn at its own size. A film's decoder sets its own. */
@@ -155,5 +192,6 @@ internal class AndroidXrBackend : ImmersiveBackend {
 		const val SCREEN_DISTANCE = 3.5f
 		/** Far enough that the eyes rest, near enough for stereo to look right. */
 		const val RADIUS = 10f
+		const val PANEL_GAP = 0.05f
 	}
 }

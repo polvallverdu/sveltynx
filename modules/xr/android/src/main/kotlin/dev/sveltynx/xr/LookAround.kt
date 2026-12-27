@@ -12,6 +12,7 @@ import android.os.Looper
 import android.view.MotionEvent
 import android.view.ScaleGestureDetector
 import android.view.Surface
+import android.view.View
 import android.view.ViewGroup
 import android.widget.FrameLayout
 import androidx.activity.ComponentActivity
@@ -35,6 +36,7 @@ internal class LookAroundBackend : ImmersiveBackend {
 	private var root: FrameLayout? = null
 	private var view: LookAroundView? = null
 	private var activity: ComponentActivity? = null
+	private var hidden = emptyMap<View, Int>()
 
 	override fun isSupported(activity: ComponentActivity) = true
 
@@ -48,10 +50,11 @@ internal class LookAroundBackend : ImmersiveBackend {
 			(scene.controls.parent as? ViewGroup)?.removeView(scene.controls)
 			addView(scene.controls, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
 		}
-		activity.findViewById<ViewGroup>(android.R.id.content).addView(
-			frame,
-			FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT),
-		)
+		val content = activity.findViewById<ViewGroup>(android.R.id.content)
+		// The page stays below, unseen: screen readers skip it until the view closes.
+		hidden = (0 until content.childCount).map { content.getChildAt(it) }.associateWith { it.importantForAccessibility }
+		for (page in hidden.keys) page.importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS
+		content.addView(frame, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
 		root = frame
 		view = look
 		bars(activity, false)
@@ -66,6 +69,8 @@ internal class LookAroundBackend : ImmersiveBackend {
 		view = null
 		root?.let { (it.parent as? ViewGroup)?.removeView(it) }
 		root = null
+		for ((page, before) in hidden) page.importantForAccessibility = before
+		hidden = emptyMap()
 		activity?.let { bars(it, true) }
 		activity = null
 	}
@@ -208,7 +213,7 @@ internal class LookAroundView(context: Context, private val host: SceneHost) : G
 				lastY = event.y
 			}
 			MotionEvent.ACTION_MOVE -> if (!pinch.isInProgress && event.pointerCount == 1) {
-				val perPixel = fov / viewHeight
+				val perPixel = fov / minOf(viewWidth, viewHeight)
 				// The picture follows the finger.
 				val look = View3D.drag(scene?.projection, yaw + (event.x - lastX) * perPixel, pitch + (event.y - lastY) * perPixel)
 				yaw = look.first
@@ -317,7 +322,8 @@ internal class View3D(
 	companion object {
 		fun of(scene: Scene, width: Int, height: Int, yaw: Float, pitch: Float, fov: Float): View3D {
 			val aspect = width.toFloat() / height
-			val halfHeight = tan(fov / 2)
+			// The field of view is across the shorter side, so that a phone held upright is not zoomed in.
+			val halfHeight = if (aspect >= 1) tan(fov / 2) else tan(fov / 2) / aspect
 			val eye = when (scene.stereo) {
 				Stereo.MONO -> floatArrayOf(1f, 1f, 0f, 0f)
 				Stereo.SIDE_BY_SIDE -> floatArrayOf(0.5f, 1f, 0f, 0f)

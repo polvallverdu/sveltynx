@@ -43,6 +43,7 @@ export const sidebar = [
 			"guides/sign-in",
 			"guides/camera",
 			"guides/video",
+			"guides/xr",
 			"guides/sound",
 			"guides/web-audio",
 			"guides/maps",

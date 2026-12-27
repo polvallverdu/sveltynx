@@ -24,6 +24,7 @@ class XrModule : Module() {
 		}
 	}
 	private var shown: Shown? = null
+	private var panels: Panels? = null
 	/** The token of the last open, while its picture is still being read. */
 	private var latest = 0
 
@@ -63,6 +64,12 @@ class XrModule : Module() {
 			null
 		}
 		function("isImmersive") { shown != null }
+		// `<Panel>` asks before it is drawn, so the page's view is listened to before its parts come.
+		function("hasPanels") {
+			val backend = headset?.takeIf { isHeadsetSupported && it.hasPanels(activity) } ?: return@function false
+			val listener = panels ?: Panels(activity, backend).also { panels = it }
+			listener.listen()
+		}
 	}
 
 	private fun show(token: Int, content: Content, player: VideoPlayer?, projection: Projection, stereo: Stereo): Any? {
@@ -152,6 +159,8 @@ class XrModule : Module() {
 	}
 
 	override fun onDestroy() {
+		panels?.destroy()
+		panels = null
 		shown?.let {
 			it.backend.destroy()
 			it.finish()

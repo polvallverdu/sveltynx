@@ -170,6 +170,10 @@ test("the website shows a picture and a film to look around in, and gives them b
 	await page.keyboard.press("Escape");
 	await view.waitFor({ state: "detached" });
 	assert.equal(await page.evaluate(() => document.querySelector("video")?.paused), false);
+
+	// A browser has no panels in space: the panel's children stay on the page and work there.
+	await page.getByText("Tap", { exact: true }).click();
+	await page.getByText("Tapped 1 times").waitFor();
 	assert.deepEqual(errors, []);
 	await page.close();
 });

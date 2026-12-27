@@ -49,3 +49,7 @@ export const xr: XR = {
 
 /** @internal */
 export const listenForClose = listen;
+
+/** @internal Whether `<Panel>` can put its children in space. Asked by each one before it is drawn. */
+export const hasPanels = (): boolean =>
+	XRModule.isAvailable && XRModule.call<boolean>("hasPanels") === true;

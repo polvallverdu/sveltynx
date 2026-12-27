@@ -36,9 +36,13 @@ export interface ImmersiveImageProps extends ImmersiveProps {
 }
 
 export interface PanelProps {
-	/** Its size in space, in dp. */
+	/** Its size in space, in dp. 400 by 300 if not given. Ignored where it stays on the page. */
 	width?: number;
 	height?: number;
+	/** Its place in metres from the middle of the app's own panel: right, up, towards the user. Without `x`, just right of it. */
+	x?: number;
+	y?: number;
+	z?: number;
 	class?: string;
 	style?: string;
 	children?: Snippet;
@@ -46,3 +50,4 @@ export interface PanelProps {
 
 export type ImmersiveVideoComponent = Component<ImmersiveVideoProps, object, "open">;
 export type ImmersiveImageComponent = Component<ImmersiveImageProps, object, "open">;
+export type PanelComponent = Component<PanelProps>;

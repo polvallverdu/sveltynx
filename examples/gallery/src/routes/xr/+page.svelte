@@ -2,7 +2,7 @@
 	import { device } from 'sveltynx/device';
 	import { Button, getDrawer, Header, ScrollView, Segments, Text, View } from '@sveltynx/kit/components';
 	import { useVideoPlayer, VideoView } from '@sveltynx/video';
-	import { ImmersiveImage, ImmersiveVideo, type Projection, type Stereo, xr } from '@sveltynx/xr';
+	import { ImmersiveImage, ImmersiveVideo, Panel, type Projection, type Stereo, xr } from '@sveltynx/xr';
 	import Card from '#lib/components/ui/Card.svelte';
 	import { menu } from '#lib/icons.ts';
 	// Test patterns that `scripts/xr-media.sh` makes. Each eye says which it is.
@@ -41,6 +41,7 @@
 	let pictureOpen = $state(false);
 	let filmOpen = $state(false);
 	let error = $state('');
+	let taps = $state(0);
 	const picture = $derived(pictures.find((one) => one.value === pictureChoice) ?? pictures[0]!);
 	const film = $derived(films.find((one) => one.value === filmChoice) ?? films[0]!);
 
@@ -97,6 +98,14 @@
 						filmOpen = true;
 					}}>Play around me</Button
 				>
+			</Card>
+			<Card title="Panel" description="On Android XR, its own panel beside the app's. Elsewhere, here.">
+				<Panel width={320} height={160}>
+					<View class="flex h-full flex-col justify-center gap-2 rounded-xl bg-muted p-4">
+						<Text class="text-sm">Tapped {taps} times</Text>
+						<Button ontap={() => taps++}>Tap</Button>
+					</View>
+				</Panel>
 			</Card>
 		</View>
 	</ScrollView>

@@ -65,6 +65,21 @@ interface SceneHost {
 
 `AndroidXrBackend.kt` in `src/androidxr` is a complete example.
 
+### Panels
+
+`<Panel>` asks the backend for two more methods. Both have defaults, so a backend without panels
+leaves them out, and `<Panel>`'s children then stay on the page.
+
+```kotlin
+fun hasPanels(activity: ComponentActivity): Boolean = false
+fun showPanel(activity: ComponentActivity, view: View, panel: PanelPlace): AutoCloseable? = null
+```
+
+`view` is a part of the page, which Lynx's `transfer-view` element lays out and draws on its own.
+Put it in a panel of `panel.width` by `panel.height` pixels, at `x`, `y`, `z` metres from the app's
+panel (just right of it when `x` is null), and remove it when the handle closes. The module has
+already given the view's window the activity's lifecycle, which Compose views look for.
+
 ## Testing
 
 `bun run android --device <id>` with the gallery, whose XR page has test patterns for each projection

@@ -8,6 +8,19 @@ plugins { id("com.android.library") }
 val quest = providers.gradleProperty("sveltynx.quest").orNull == "true"
 val headset = if (quest) "quest" else "androidxr"
 
+/**
+ * The system library of Android XR, as Google's stubs, which R8 must see: without it, it removes the
+ * methods with which Jetpack XR's lambdas answer the system, which then crashes. The app compiles
+ * against them only, so they are not in it.
+ */
+if (!quest) {
+	rootProject.allprojects {
+		pluginManager.withPlugin("com.android.application") {
+			dependencies.add("compileOnly", "com.android.extensions.xr:extensions-xr:1.5.0")
+		}
+	}
+}
+
 android {
 	namespace = "dev.sveltynx.xr"
 	compileSdk = 37

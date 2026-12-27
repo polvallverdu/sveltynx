@@ -325,8 +325,10 @@ export class Viewer {
 		gl.clear(gl.COLOR_BUFFER_BIT);
 		if ("video" in this.#source && !this.#upload()) return;
 		const aspect = width / height;
+		// The field of view is across the shorter side, so that a phone held upright is not zoomed in.
+		const fovY = aspect >= 1 ? this.#fov : 2 * Math.atan(Math.tan(this.#fov / 2) / aspect);
 		const unproject = invert(
-			multiply(perspective(this.#fov, aspect), lookMatrix(this.#yaw, this.#pitch)),
+			multiply(perspective(fovY, aspect), lookMatrix(this.#yaw, this.#pitch)),
 		);
 		this.#uniforms(unproject, "none", modeOf(this.#projection), aspect);
 		gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
@@ -396,7 +398,7 @@ export class Viewer {
 			if (!last) return;
 			if (pointers.size === 1) {
 				// The picture follows the pointer.
-				const perPixel = this.#fov / canvas.clientHeight;
+				const perPixel = this.#fov / Math.min(canvas.clientWidth, canvas.clientHeight);
 				[this.#yaw, this.#pitch] = limitLook(
 					this.#projection,
 					this.#yaw + (event.clientX - last.x) * perPixel,

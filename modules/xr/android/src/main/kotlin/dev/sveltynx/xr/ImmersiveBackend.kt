@@ -83,4 +83,19 @@ interface ImmersiveBackend {
 
 	/** The page's activity is going away. */
 	fun destroy() = close()
+
+	/** Whether [showPanel] can put a view in space here. A backend without panels keeps the default. */
+	fun hasPanels(activity: ComponentActivity): Boolean = false
+
+	/**
+	 * Shows [view], a part of the page, as a panel in space, beside the app's own, until the returned
+	 * handle closes. [view] is laid out and drawn by the page, at [panel]'s size. Null if it cannot.
+	 */
+	fun showPanel(activity: ComponentActivity, view: View, panel: PanelPlace): AutoCloseable? = null
 }
+
+/**
+ * Where a panel goes: its size in pixels, and its place in metres from the middle of the app's own
+ * panel. Without [x], just right of it.
+ */
+data class PanelPlace(val width: Int, val height: Int, val x: Float?, val y: Float, val z: Float)

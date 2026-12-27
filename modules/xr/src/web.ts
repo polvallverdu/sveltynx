@@ -1,7 +1,13 @@
 import { createSubscriber } from "svelte/reactivity";
-import type { ImmersiveImageComponent, ImmersiveVideoComponent, XR } from "./types.js";
+import type {
+	ImmersiveImageComponent,
+	ImmersiveVideoComponent,
+	PanelComponent,
+	XR,
+} from "./types.js";
 import Image from "./web/ImmersiveImage.svelte";
 import Video from "./web/ImmersiveVideo.svelte";
+import PanelView from "./web/Panel.svelte";
 import { webSessions } from "./web-session.js";
 
 export type * from "./types.js";
@@ -22,3 +28,6 @@ export const xr: XR = {
 /** In WebXR where the browser has it; else a look-around view that follows dragging. */
 export const ImmersiveVideo = Video as unknown as ImmersiveVideoComponent;
 export const ImmersiveImage = Image as unknown as ImmersiveImageComponent;
+
+/** A browser has no panels in space: its children stay on the page. */
+export const Panel = PanelView as unknown as PanelComponent;

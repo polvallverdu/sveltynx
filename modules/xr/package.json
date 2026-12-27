@@ -16,7 +16,8 @@
     "!dist/**/*.d.ts.map",
     "android",
     "!android/build",
-    "ios"
+    "ios",
+    "BACKEND.md"
   ],
   "sveltynx": {
     "android": "android",
@@ -27,8 +28,8 @@
       },
       "frameworks": [
         "AVFoundation",
-        "SceneKit",
-        "SpriteKit"
+        "ImageIO",
+        "SceneKit"
       ]
     }
   },

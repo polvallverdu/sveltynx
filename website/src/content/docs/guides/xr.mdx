@@ -1,0 +1,110 @@
+---
+title: Immersive pictures and films
+description: Show 180° and 360° pictures and films around the user on Android XR, Meta Quest and WebXR, with a view to look around in elsewhere.
+---
+
+import { Aside } from '@astrojs/starlight/components';
+
+`@sveltynx/xr` shows a picture or a film around the user. On a headset it is the headset's immersive space: Android XR, with Jetpack XR, and Meta Quest. In a browser with WebXR it is a WebXR session. Everywhere else it covers the screen, and the user looks around by dragging.
+
+```sh
+bun add @sveltynx/xr @sveltynx/video
+bun run android
+```
+
+```svelte
+<script lang="ts">
+	import { Button } from '@sveltynx/kit/components';
+	import { useVideoPlayer, VideoView } from '@sveltynx/video';
+	import { ImmersiveImage, ImmersiveVideo } from '@sveltynx/xr';
+
+	const player = useVideoPlayer('https://example.com/trip-360.mp4');
+	let filmOpen = $state(false);
+	let pictureOpen = $state(false);
+</script>
+
+<VideoView {player} class="aspect-video w-full" />
+<Button ontap={() => (filmOpen = true)}>Play around me</Button>
+<Button ontap={() => (pictureOpen = true)}>Show the beach</Button>
+
+<ImmersiveVideo {player} projection="360" bind:open={filmOpen} />
+<ImmersiveImage src="https://example.com/beach-180.jpg" projection="180" stereo="side-by-side" bind:open={pictureOpen} />
+```
+
+`ImmersiveVideo` takes the player of [`@sveltynx/video`](/guides/video/), and the film moves from the page to the space and back without starting again. `play()`, `currentTime`, `volume` and the subtitles of the player keep working while it is shown, and the space has controls of its own with the subtitles below them. A film that is shown plays on while the app is not in front, as a headset shows it in another window.
+
+One picture or film is shown at a time: opening another closes the one before, which sets its `open` to false.
+
+## How it is laid out
+
+`projection` says what the picture covers:
+
+| `projection` | Shown as |
+| --- | --- |
+| `"flat"` (the default) | A large screen in front of the user, 3 m wide at 3.5 m on a headset |
+| `"180"` | The half in front, an equirectangular picture on a hemisphere |
+| `"360"` | All around, an equirectangular picture on a sphere |
+
+`stereo` says where the two eyes' pictures are in a frame: `"mono"` (the default), `"side-by-side"` with the left eye on the left half, or `"top-bottom"` with the left eye on top. A headset shows each eye its own. Where there is one screen, the left eye's picture is shown.
+
+Both can change while it is shown.
+
+## Leaving
+
+The user can always leave: with the back button or gesture, with the system's own control on a headset, or with the close button that is always on screen. Escape closes it in a browser. Each time `open` becomes false and `onclose` runs. When it could not open, or the system took the space, `open` becomes false and `onerror` gets the reason.
+
+```svelte
+<ImmersiveImage {src} projection="360" bind:open onerror={({ message }) => (error = message)} />
+```
+
+`xr.isImmersive` is true while something is shown, and `xr.isSupported` says whether that is a headset's space:
+
+```svelte
+<script lang="ts">
+	import { xr } from '@sveltynx/xr';
+</script>
+
+<Text>{xr.isSupported ? 'Around you' : 'Drag to look around'}</Text>
+```
+
+In a browser, `xr.isSupported` is false until the browser answers whether it has WebXR, just after the page starts.
+
+## Large pictures
+
+A picture is read at most 4096 pixels on its longer side, the size that phones and headsets can show as one texture. An 8K equirectangular picture is read at half its size, without the memory of the whole. `src` is an address on the web, an imported file, `file://`, `content://` or `asset:///`.
+
+## Panels
+
+`<Panel>` puts a part of the page in space, as a panel of its own beside the app's panel, on Android XR. The app goes to Full Space while one is shown. Everywhere else, also on Meta Quest and in WebXR, its children stay on the page where the panel is.
+
+```svelte
+<script lang="ts">
+	import { Panel } from '@sveltynx/xr';
+</script>
+
+<Panel width={320} height={160}>
+	<Text>Tapped {taps} times</Text>
+	<Button ontap={() => taps++}>Tap</Button>
+</Panel>
+```
+
+`width` and `height` are its size in dp, and `x`, `y` and `z` its place in metres from the middle of the app's panel. Without `x` it is just right of it. The children are still the page's: they react, and taps on them reach the page. On a headset their place on the page stays empty.
+
+## Where it runs
+
+| | Shown as |
+| --- | --- |
+| Android XR | The immersive space, with Jetpack XR SceneCore 1.0.1 and Runtime 1.0.0 |
+| Meta Quest | The immersive space, in an app built with `-Psveltynx.quest=true` |
+| Android phone and tablet | Over the screen: drag to look around, pinch to zoom |
+| Browser with WebXR | Over the page, with a VR button that opens a WebXR session |
+| Other browsers | Over the page: drag, pinch, the wheel or the arrow keys to look around |
+| iOS | Over the screen with SceneKit: drag to look around, pinch to zoom |
+
+On Android, Jetpack XR is in the app, but it does not change what phones can install: its minSdk is 24, as the app's, and it only asks for the headset's system library where there is one. Apps without `@sveltynx/xr` do not have it.
+
+A Quest app is built apart, with `-Psveltynx.quest=true`. That build has Meta's libraries and not Jetpack XR or Google Play services, and the normal one has no Meta libraries.
+
+<Aside type="note" title="What was tried">
+On a phone emulator with Android 16: pictures and films over the screen in 360°, dragging, the close button and the back gesture, and a film that goes back to the page and plays on. `<Panel>`'s part of the page in a window of its own, where it showed, reacted and took taps. In headless Chrome: the view over the page in 360°, 180° side by side and flat, and closing it. On the Android XR emulator with Android 14, without a GPU, the app ran in Home Space and made its Jetpack XR session, but the emulator drew Full Space white, so the immersive space and panels were never seen. No real headset has run it, and no WebXR session ran. The iOS code was never built: there was no Mac.
+</Aside>
