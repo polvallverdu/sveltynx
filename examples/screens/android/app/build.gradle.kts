@@ -6,7 +6,8 @@ android {
 
 	defaultConfig {
 		applicationId = "dev.sveltynx.example"
-		minSdk = 24
+		// "sveltynx android --quest" makes the build for Meta Quest, whose store takes 29 and newer.
+		minSdk = if (providers.gradleProperty("sveltynx.quest").orNull == "true") 32 else 24
 		targetSdk = 36
 		versionCode = 1
 		versionName = "1.0"

@@ -10,6 +10,8 @@ device.platform; // "android", "ios" or "web"
 device.safeArea.top; // pixels under the status bar
 device.window.width; // the width of the app's window, in pixels
 device.keyboard; // whether the keyboard is open
+device.isTV; // Android TV or Google TV
+device.isHeadset; // Android XR or Meta Quest
 theme.current; // "light" or "dark"
 theme.choice = 'dark'; // or "light", or "system". It is remembered
 openUrl('mailto:hi@example.com');
@@ -26,8 +28,35 @@ The same import works on the phone and on the website. Reading `window`, `safeAr
 | `safeArea` | `{ top, right, bottom, left }` | How far the status bar, the notch and the home line reach into the page, in pixels. All `0` on the website, where a browser keeps its page inside these. Use CSS's `env()` there |
 | `window` | `{ width, height }` | The size of the app's window in the pixels of CSS, with what the keyboard covers. It changes when the phone turns and when the user resizes the window. The numbers are those that `@media (min-width: 640px)` asks for. On the server both are `0`. See [Large screens](/guides/large-screens/#in-code) |
 | `keyboard` | `boolean` | Whether the on-screen keyboard is open. The page ends above it. Always `false` on the website |
+| `isTV` | `boolean` | Whether the app runs on Android TV or Google TV. It does not change while the app runs. `false` on iOS, on the website and on the server |
+| `isHeadset` | `boolean` | Whether the app runs on a headset, Android XR or Meta Quest, as a window in the room. It does not change while the app runs. `false` on iOS, on the website and on the server |
 
 For styles, `--safe-top`, `--safe-right`, `--safe-bottom` and `--safe-left` have the same numbers. See [Styling](/guides/styling/#safe-area).
+
+## TVs and headsets
+
+On a TV the page has the class `tv`, and on a headset `headset`, as it has `dark`. Tailwind's variants `tv:` and `headset:` come from `sveltynx/tailwind`, which `tailwind.config.js` of a new app has:
+
+```js title="tailwind.config.js"
+import lynx from "@lynx-js/tailwind-preset";
+import devices from "sveltynx/tailwind";
+
+export default {
+	content: ["./src/**/*.{svelte,js,ts}"],
+	presets: [lynx],
+	plugins: [devices],
+};
+```
+
+```svelte
+<Text class="text-base tv:text-2xl headset:text-lg">Larger across the room</Text>
+```
+
+Ask for the width of the window first, as [Large screens](/guides/large-screens/) says: a TV is a large screen too. `isTV` and `tv:` are for what only a TV needs, such as larger text and a clear focus, as people sit far away and use a remote.
+
+`android.tv` in [`sveltynx.config.js`](/reference/config/) puts the app in the launcher of Android TV and Google TV, with a banner of 320 by 180 pixels. Without `banner` it is made of the icon and the name, which Java draws with the fonts of the computer that builds. Without that config the app is not in a TV's launcher, but runs there when it is started. An Android project of an older version gets the launcher too. To try it, `aapt2 dump badging` of the APK says `leanback-launchable-activity`.
+
+Headsets are in [Headsets](/guides/headsets/).
 
 ## `theme`
 

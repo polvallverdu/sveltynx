@@ -1,6 +1,7 @@
 import crypto from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
+import { javaOf, tvBanner } from "./banner.js";
 import { type AdaptiveIcon, type ResolvedConfig, readConfig } from "./config.js";
 import {
 	blank,
@@ -136,10 +137,26 @@ export const shortcutIconNames = (config: ResolvedConfig) => Object.keys(config.
 export const alternateIconName = (name: string) => `sveltynx_icon_${name.toLowerCase()}`;
 
 /** Every picture of the Android app: its icon, the splash screen's, alternate icons, quick actions. */
-export function androidIcons(config: ResolvedConfig): Files {
+export function androidIcons(
+	config: ResolvedConfig,
+	java = javaOf(),
+	warn: (message: string) => void = console.warn,
+): Files {
 	const files: Files = new Map();
 	const main = parts(config.android.adaptiveIcon, config);
 	androidIcon(files, "ic_launcher", main);
+	const { tv } = config.android;
+	if (tv) {
+		const banner = tvBanner({
+			banner: tv.banner,
+			icon: visible(compose(main, 432)),
+			name: config.name,
+			background: main.backgroundColor,
+			java,
+			warn,
+		});
+		files.set("res/drawable-xhdpi/sveltynx_banner.png", writePng(banner));
+	}
 	// Android 12's splash screen shows it at 240 dp. A smaller density scales it down.
 	const splash = Math.min(960, Math.max(main.foreground.width, 432));
 	files.set("res/drawable-xxxhdpi/sveltynx_icon.png", writePng(resize(main.foreground, splash)));
@@ -403,4 +420,5 @@ export const iconKey = (config: ResolvedConfig) => ({
 	quickActions: config.quickActions,
 	name: config.name,
 	splash: config.splash,
+	tv: config.android.tv,
 });

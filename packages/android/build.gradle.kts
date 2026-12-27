@@ -4,6 +4,44 @@ plugins {
 	id("org.jetbrains.kotlin.plugin.compose") version "2.4.21"
 }
 
+/** What sveltynx.config.js says. Android Studio without "sveltynx android" has none of it. */
+val app = gradle.extra.properties["app"] as? java.util.Properties
+
+/**
+ * The launcher of Android TV, and the window's first size on a headset, as sveltynx.config.js asks.
+ * They are here, as each app has this library, also one whose Android project is older than them.
+ */
+val chosen = layout.buildDirectory.file("generated/sveltynx/AndroidManifest.xml").get().asFile.apply {
+	val tv = app?.getProperty("tv") == "true"
+	val width = app?.getProperty("headsetWidth").orEmpty()
+	val height = app?.getProperty("headsetHeight").orEmpty()
+	val text = buildString {
+		appendLine("""<manifest xmlns:android="http://schemas.android.com/apk/res/android">""")
+		// A TV has no touch screen, which the main manifest says too.
+		if (tv) appendLine("""	<uses-feature android:name="android.software.leanback" android:required="false" />""")
+		appendLine(if (tv) """	<application android:banner="@drawable/sveltynx_banner">""" else "	<application>")
+		if (tv || width.isNotEmpty()) {
+			appendLine(
+				if (tv) """		<activity android:name="dev.sveltynx.SveltynxActivity" android:exported="true">"""
+				else """		<activity android:name="dev.sveltynx.SveltynxActivity">""",
+			)
+			// Android XR and Meta Quest open the window at this size, which the user can change.
+			if (width.isNotEmpty()) appendLine("""			<layout android:defaultWidth="${width}dp" android:defaultHeight="${height}dp" />""")
+			if (tv) appendLine(
+				"""			<intent-filter>
+				<action android:name="android.intent.action.MAIN" />
+				<category android:name="android.intent.category.LEANBACK_LAUNCHER" />
+			</intent-filter>""",
+			)
+			appendLine("		</activity>")
+		}
+		appendLine("	</application>")
+		appendLine("</manifest>")
+	}
+	parentFile.mkdirs()
+	if (!exists() || readText() != text) writeText(text)
+}
+
 android {
 	namespace = "dev.sveltynx"
 	compileSdk = 37
@@ -12,6 +50,8 @@ android {
 		consumerProguardFiles("consumer-rules.pro")
 	}
 	buildFeatures { compose = true }
+	// Not in "main", which has the library's own manifest.
+	for (name in listOf("debug", "release")) sourceSets[name].manifest.srcFile(chosen)
 }
 
 dependencies {
@@ -52,7 +92,6 @@ dependencies {
 	// `WebSocket`'s other half.
 	implementation("com.squareup.okhttp3:okhttp:5.5.1")
 	// The inspector of the development app, when the config asks for it. It is large.
-	val app = gradle.extra.properties["app"] as? java.util.Properties
 	if (app?.getProperty("inspector") == "true") {
 		debugImplementation("org.lynxsdk.lynx:lynx-devtool:$lynx")
 		debugImplementation("org.lynxsdk.lynx:lynx-service-devtool:$lynx")

@@ -37,6 +37,7 @@ that folder, use https://sveltynx.polv.dev/llms.txt.
 | `query.live`, or a `fetch` that reads an answer in parts | `query` with `refresh()`, or a `WebSocket`. `query`, `query.batch`, `command`, `form` and `prerender` of `*.remote.ts` work. Read `guides/remote-functions.md` |
 | Compiler options for the phone in a file of their own | `sveltekit({ compilerOptions, experimental })` in `vite.config.js`. The phone's build reads it |
 | A long loop, or sorting thousands of items, on the phone | Do it on the server, in SQLite, or in steps with `setTimeout`. Svelte runs on the UI thread, so long JavaScript stops scrolling. Read `guides/heavy-work.md` |
+| A user agent check for a TV or a headset, or another app for them | `tv:` and `headset:`, and `device.isTV` and `device.isHeadset` from `sveltynx/device`. `android.tv` in `sveltynx.config.js`, and `sveltynx android --quest` for Meta Quest. Read `guides/headsets.md` |
 | `Page.android.svelte`, two versions of a page | One `+page.svelte`, and `device.platform` where they differ |
 
 `<View>` puts its children from top to bottom. For a row, write `flex flex-row`. Its props are camelCase:

@@ -4,7 +4,12 @@ plugins { id("com.android.library") }
 
 /** The reader that sveltynx.config.js chose. An app gets only that one's code. */
 val app = gradle.extra["app"] as Properties
-val scanner = app.getProperty("scanner") ?: "zxing"
+/** The build for Meta Quest, which has no Google Play services. `sveltynx android --quest` makes it. */
+val quest = providers.gradleProperty("sveltynx.quest").orNull == "true"
+val scanner = app.getProperty("scanner").let {
+	// ML Kit needs Google Play services, so Meta Quest reads codes with ZXing in its place.
+	if (quest && it.orEmpty().startsWith("google")) "zxing" else it ?: "zxing"
+}
 val isGoogles = scanner.startsWith("google")
 /** Google Play services has the reader, and every app on the phone uses the same one. */
 val isLoadedLater = scanner == "google"

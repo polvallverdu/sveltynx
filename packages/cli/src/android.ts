@@ -3,8 +3,9 @@ import fs from "node:fs";
 import { createRequire } from "node:module";
 import os from "node:os";
 import path from "node:path";
+import { javaOf } from "./banner.js";
 import { readColors } from "./colors.js";
-import { MISSING_GOOGLE_MAPS_KEY, type ResolvedConfig } from "./config.js";
+import { HEADSET_WINDOW, MISSING_GOOGLE_MAPS_KEY, type ResolvedConfig } from "./config.js";
 import { nativePackages, packageList } from "./dev-app.js";
 import {
 	alternateIconName,
@@ -38,9 +39,12 @@ export function syncAndroid(root: string, config: ResolvedConfig, quest = false)
 	const library = createRequire(import.meta.url).resolve("@sveltynx/android/package.json");
 	const modules = findModules(root);
 	const hasMaps = modules.some(({ name }) => name === "@sveltynx/maps");
-	if (hasMaps && config.maps.android === "google" && !config.maps.googleMapsApiKey.android) {
+	// Meta Quest gets MapLibre, which needs no key.
+	const isGoogleMap = config.maps.android === "google" && !quest;
+	if (hasMaps && isGoogleMap && !config.maps.googleMapsApiKey.android) {
 		throw new Error(MISSING_GOOGLE_MAPS_KEY);
 	}
+	const headset = config.android.headset ?? (quest ? HEADSET_WINDOW : undefined);
 	const properties = {
 		name: config.name,
 		id: config.id,
@@ -52,7 +56,13 @@ export function syncAndroid(root: string, config: ResolvedConfig, quest = false)
 		devBundle: `http://localhost:${PHONE_PORTS.native}`,
 		devServer: `http://localhost:${PHONE_PORTS.web}`,
 		library: path.dirname(library),
-		firebase: Boolean(config.android.googleServicesFile),
+		// Meta Quest has no Firebase Cloud Messaging.
+		firebase: Boolean(config.android.googleServicesFile) && !quest,
+		// The launcher of Android TV, with the banner in the resources.
+		tv: Boolean(config.android.tv),
+		// The window's first size on a headset. Meta Quest opens a narrow one without it.
+		headsetWidth: headset?.width ?? "",
+		headsetHeight: headset?.height ?? "",
 		// Lynx DevTool in the debug build.
 		inspector: config.android.inspector,
 		// What `@sveltynx/camera` reads codes with.
@@ -71,7 +81,7 @@ export function syncAndroid(root: string, config: ResolvedConfig, quest = false)
 		shareMultiple: config.sharing.android.multipleShareMimeTypes.join(","),
 		// What `@sveltynx/maps` draws with, its key, and whether it may show where the user is.
 		maps: config.maps.android,
-		googleMapsApiKey: hasMaps ? (config.maps.googleMapsApiKey.android ?? "") : "",
+		googleMapsApiKey: hasMaps && isGoogleMap ? (config.maps.googleMapsApiKey.android ?? "") : "",
 		mapsUserLocation: Boolean(config.maps.userLocation),
 		// What `@sveltynx/widgets` writes a receiver for, each.
 		widgets: JSON.stringify(
@@ -124,7 +134,7 @@ export function syncAndroid(root: string, config: ResolvedConfig, quest = false)
 		fs.rmSync(languages, { force: true });
 	}
 	updateManifest(path.join(root, "android/app/src/main/AndroidManifest.xml"));
-	const firebase = firebaseValues(config);
+	const firebase = quest ? {} : firebaseValues(config);
 	write(
 		"res/values/sveltynx_firebase.xml",
 		`<resources>\n${Object.entries(firebase)
@@ -152,7 +162,7 @@ export function syncAndroid(root: string, config: ResolvedConfig, quest = false)
 	// The old places of the icon, before each density had its own.
 	fs.rmSync(path.join(folder, "res/drawable-nodpi/sveltynx_icon.png"), { force: true });
 	fs.rmSync(path.join(folder, "res/drawable/sveltynx_icon.xml"), { force: true });
-	writeIcons(folder, iconKey(config), () => androidIcons(config));
+	writeIcons(folder, iconKey(config), () => androidIcons(config, javaOf(javaEnvironment())));
 	// Without `@sveltynx/quick-actions`, nothing in the app is the trampoline the shortcuts go through.
 	const trampoline = modules.some(({ name }) => name === "@sveltynx/quick-actions");
 	const shortcuts = shortcutsXml(config, trampoline);
@@ -160,8 +170,8 @@ export function syncAndroid(root: string, config: ResolvedConfig, quest = false)
 		if (content) write(name, content);
 		else fs.rmSync(path.join(folder, name), { force: true });
 	}
-	write("AndroidManifest.xml", launcherManifest(config));
-	checkLauncherManifest(root, config);
+	write("AndroidManifest.xml", launcherManifest(config, quest));
+	checkLauncherManifest(root, config, quest);
 }
 
 /** Text for Android's resources, where quotes, `@` and `?` at the start mean something. */
@@ -241,7 +251,7 @@ export function shortcutsXml(
  * when the user can choose the icon, one alias of the activity for each icon. Only the one that is
  * on shows in the launcher, so the activity's own entry there goes.
  */
-export function launcherManifest(config: ResolvedConfig): string {
+export function launcherManifest(config: ResolvedConfig, quest = false): string {
 	const shortcuts = config.quickActions.actions.length
 		? `\n\t\t\t<meta-data android:name="android.app.shortcuts" android:resource="@xml/sveltynx_shortcuts" />`
 		: "";
@@ -251,11 +261,14 @@ export function launcherManifest(config: ResolvedConfig): string {
 				<category android:name="android.intent.category.LAUNCHER" />
 			</intent-filter>`;
 	const icons = config.alternateAppIcons.filter((icon) => icon.android);
-	const open = `<manifest xmlns:android="http://schemas.android.com/apk/res/android" xmlns:tools="http://schemas.android.com/tools">\n\t<application>\n`;
+	const meta = quest ? questManifest() : { root: "", manifest: "", application: "" };
+	const open = `<manifest xmlns:android="http://schemas.android.com/apk/res/android" xmlns:tools="http://schemas.android.com/tools"${meta.root}>\n${meta.manifest}\t<application>\n${meta.application}`;
 	const close = "\t</application>\n</manifest>\n";
+	// Meta's store asks that the activity that starts the app is not in the recent apps.
+	const recents = quest ? ` android:excludeFromRecents="true"` : "";
 	if (!icons.length) {
-		if (!shortcuts) return `${open}${close}`;
-		return `${open}\t\t<activity android:name="dev.sveltynx.SveltynxActivity">${shortcuts}\n\t\t</activity>\n${close}`;
+		if (!shortcuts && !quest) return `${open}${close}`;
+		return `${open}\t\t<activity android:name="dev.sveltynx.SveltynxActivity"${recents}>${shortcuts}\n\t\t</activity>\n${close}`;
 	}
 	const alias = (name: string, icon: string, enabled: boolean) => `\t\t<activity-alias
 			android:name="${iconAlias(name)}"
@@ -265,7 +278,7 @@ export function launcherManifest(config: ResolvedConfig): string {
 			android:exported="true">${launcher}${shortcuts}
 		</activity-alias>
 `;
-	return `${open}\t\t<activity android:name="dev.sveltynx.SveltynxActivity">
+	return `${open}\t\t<activity android:name="dev.sveltynx.SveltynxActivity"${recents}>
 			<intent-filter tools:node="remove">
 				<action android:name="android.intent.action.MAIN" />
 				<category android:name="android.intent.category.LAUNCHER" />
@@ -275,17 +288,77 @@ ${alias("Default", "ic_launcher", true)}${icons.map((icon) => alias(icon.name, a
 }
 
 /** Apps made before Sveltynx wrote a manifest of its own do not take it. */
-function checkLauncherManifest(root: string, config: ResolvedConfig) {
+function checkLauncherManifest(root: string, config: ResolvedConfig, quest: boolean) {
 	const needed =
 		config.quickActions.actions.length || config.alternateAppIcons.some((icon) => icon.android);
 	const file = path.join(root, "android/app/build.gradle.kts");
-	if (!needed || !fs.existsSync(file)) return;
-	if (fs.readFileSync(file, "utf8").includes(".sveltynx/android/AndroidManifest.xml")) return;
+	if ((!needed && !quest) || !fs.existsSync(file)) return;
+	const text = fs.readFileSync(file, "utf8");
+	const missing = [
+		!text.includes(".sveltynx/android/AndroidManifest.xml") &&
+			`	for (type in listOf("debug", "release")) sourceSets[type].manifest.srcFile("../../.sveltynx/android/AndroidManifest.xml")`,
+		quest &&
+			!text.includes("sveltynx.quest") &&
+			`	// In "defaultConfig { }", in place of "minSdk = 24": Meta's store takes 29 and newer.
+		minSdk = if (providers.gradleProperty("sveltynx.quest").orNull == "true") 32 else 24`,
+	].filter(Boolean);
+	if (!missing.length) return;
 	throw new Error(
-		`Quick actions and alternate icons need a line in ${file}, in "android { }":
-
-	for (type in listOf("debug", "release")) sourceSets[type].manifest.srcFile("../../.sveltynx/android/AndroidManifest.xml")`,
+		`${quest ? "The build for Meta Quest" : "Quick actions and alternate icons"} need${missing.length > 1 || !quest ? "" : "s"} ${missing.length > 1 ? "these lines" : "a line"} in ${file}, in "android { }":\n\n${missing.join("\n\n")}`,
 	);
+}
+
+/**
+ * What Meta's store asks of an app's manifest, over what the app has. Meta's page:
+ * https://developers.meta.com/horizon/resources/publish-mobile-manifest/
+ */
+const questManifest = () => ({
+	root: ` android:installLocation="auto"`,
+	manifest: `\t<!-- A window in the room: it needs no tracking of the head in six directions. -->
+	<uses-feature android:name="android.hardware.vr.headtracking" android:required="false" android:version="1" />
+${questPermissions().join("")}`,
+	application: `\t\t<meta-data android:name="com.oculus.supportedDevices" android:value="quest2|questpro|quest3|quest3s|vrglasses" />
+		<!-- Google Play's photo picker for older phones. -->
+		<service android:name="com.google.android.gms.metadata.ModuleDependencies" tools:node="remove" />
+`,
+});
+
+/**
+ * The permissions that Meta's store refuses, taken out of the Quest build, as of April 2025. A module
+ * that needs one, such as the calendar's, then finds that the user did not give it.
+ * https://developers.meta.com/horizon/resources/permissions-prohibited/
+ */
+export const QUEST_PROHIBITED_PERMISSIONS = `
+	ACCEPT_HANDOVER ACCESS_BACKGROUND_LOCATION ACCESS_CHECKIN_PROPERTIES ACCESS_LOCATION_EXTRA_COMMANDS ACCESS_NOTIFICATION_POLICY ACCOUNT_MANAGER
+	ACTIVITY_RECOGNITION ADD_VOICEMAIL ANSWER_PHONE_CALLS BIND_ACCESSIBILITY_SERVICE BIND_APPWIDGET BIND_AUTOFILL_SERVICE
+	BIND_CALL_REDIRECTION_SERVICE BIND_CARRIER_MESSAGING_CLIENT_SERVICE BIND_CARRIER_MESSAGING_SERVICE BIND_CARRIER_SERVICES BIND_CHOOSER_TARGET_SERVICE BIND_CONDITION_PROVIDER_SERVICE
+	BIND_CONTROLS BIND_DEVICE_ADMIN BIND_DREAM_SERVICE BIND_INCALL_SERVICE BIND_INPUT_METHOD BIND_MIDI_DEVICE_SERVICE
+	BIND_NFC_SERVICE BIND_NOTIFICATION_LISTENER_SERVICE BIND_PRINT_SERVICE BIND_QUICK_ACCESS_WALLET_SERVICE BIND_QUICK_SETTINGS_TILE BIND_REMOTEVIEWS
+	BIND_SCREENING_SERVICE BIND_TELECOM_CONNECTION_SERVICE BIND_TEXT_SERVICE BIND_TV_INPUT BIND_VISUAL_VOICEMAIL_SERVICE BIND_VOICE_INTERACTION
+	BIND_VR_LISTENER_SERVICE BIND_WALLPAPER BLUETOOTH_PRIVILEGED BODY_SENSORS BROADCAST_PACKAGE_REMOVED BROADCAST_SMS
+	BROADCAST_WAP_PUSH CALL_PHONE CALL_PRIVILEGED CAPTURE_AUDIO_OUTPUT CHANGE_COMPONENT_ENABLED_STATE CHANGE_CONFIGURATION
+	CLEAR_APP_CACHE CONTROL_LOCATION_UPDATES DELETE_CACHE_FILES DELETE_PACKAGES DIAGNOSTIC DUMP
+	FACTORY_TEST GET_ACCOUNTS GET_ACCOUNTS_PRIVILEGED INSTALL_LOCATION_PROVIDER INSTALL_PACKAGES INSTANT_APP_FOREGROUND_SERVICE
+	LOADER_USAGE_STATS LOCATION_HARDWARE MANAGE_DOCUMENTS MANAGE_MEDIA MANAGE_ONGOING_CALLS MASTER_CLEAR
+	MEDIA_CONTENT_CONTROL MODIFY_PHONE_STATE MOUNT_FORMAT_FILESYSTEMS MOUNT_UNMOUNT_FILESYSTEMS PACKAGE_USAGE_STATS PROCESS_OUTGOING_CALLS
+	QUERY_ALL_PACKAGES READ_CALENDAR READ_CALL_LOG READ_CONTACTS READ_INPUT_STATE READ_LOGS
+	READ_PHONE_NUMBERS READ_PHONE_STATE READ_PRECISE_PHONE_STATE READ_SMS READ_VOICEMAIL REBOOT
+	RECEIVE_MMS RECEIVE_SMS RECEIVE_WAP_PUSH REQUEST_DELETE_PACKAGES REQUEST_INSTALL_PACKAGES SEND_RESPOND_VIA_MESSAGE
+	SEND_SMS SET_ALWAYS_FINISH SET_ANIMATION_SCALE SET_DEBUG_APP SET_PROCESS_LIMIT SET_TIME
+	SET_TIME_ZONE SIGNAL_PERSISTENT_PROCESSES SMS_FINANCIAL_TRANSACTIONS START_FOREGROUND_SERVICES_FROM_BACKGROUND START_VIEW_PERMISSION_USAGE STATUS_BAR
+	SYSTEM_ALERT_WINDOW UNINSTALL_SHORTCUT UPDATE_DEVICE_STATS USB_CAMERA USE_ICC_AUTH_WITH_DEVICE_IDENTIFIER USE_SIP
+	UWB_RANGING WRITE_APN_SETTINGS WRITE_CALENDAR WRITE_CALL_LOG WRITE_CONTACTS WRITE_GSERVICES
+	WRITE_SECURE_SETTINGS WRITE_SETTINGS WRITE_VOICEMAIL
+`
+	.trim()
+	.split(/\s+/);
+
+function questPermissions(): string[] {
+	return [
+		...QUEST_PROHIBITED_PERMISSIONS.map((name) => `android.permission.${name}`),
+		// What location asked for in place of ACTIVITY_RECOGNITION before Android 10.
+		"com.google.android.gms.permission.ACTIVITY_RECOGNITION",
+	].map((name) => `\t<uses-permission android:name="${name}" tools:node="remove" />\n`);
 }
 
 /** What Firebase looks for in the app's texts when it starts. Google's Gradle plugin makes the same. */
@@ -322,6 +395,15 @@ const escapeProperty = (text: string) =>
 	text
 		.replace(/\\/g, "\\\\")
 		.replace(/[^\x20-\x7e]/g, (c) => `\\u${c.charCodeAt(0).toString(16).padStart(4, "0")}`);
+
+/** The environment for Android's tools, or the process's own where they are not found. */
+function javaEnvironment(): NodeJS.ProcessEnv {
+	try {
+		return environment();
+	} catch {
+		return process.env;
+	}
+}
 
 /** The tools' usual places, for a terminal that was not set up for Android. */
 export function environment(): NodeJS.ProcessEnv {

@@ -2,7 +2,7 @@
 	import { enhance } from '$app/forms';
 	import { page } from '$app/state';
 	import { device, theme } from 'sveltynx/device';
-	import { Button, getDrawer, Header, ScrollView, Segments, View } from '@sveltynx/kit/components';
+	import { Button, getDrawer, Header, ScrollView, Segments, Text, View } from '@sveltynx/kit/components';
 	import Card from '#lib/components/ui/Card.svelte';
 	import { menu } from '#lib/icons.ts';
 
@@ -12,6 +12,8 @@
 		{ value: 'light', label: 'Light' },
 		{ value: 'dark', label: 'Dark' }
 	] as const;
+	// Fixed while the app runs: `device.isTV` and `device.isHeadset`, false on iOS and the web.
+	const kind = device.isTV ? 'a TV' : device.isHeadset ? 'a headset' : 'a phone, a tablet or a computer';
 </script>
 
 <View class="flex h-full flex-col">
@@ -28,6 +30,12 @@
 					value={theme.choice}
 					onchange={(choice) => (theme.choice = choice)}
 				/>
+			</Card>
+			<Card title="Device" description="The app runs on {kind}.">
+				<!-- The variants tv: and headset: apply only there. -->
+				<Text class="mt-3 text-sm text-muted-foreground tv:text-xl tv:text-foreground headset:text-base">
+					This text is larger on a TV.
+				</Text>
 			</Card>
 			{#if page.data.name}
 				<Card title="Your name" description="The form saved {page.data.name}">

@@ -4,7 +4,10 @@ plugins { id("com.android.library") }
 
 /** The map that sveltynx.config.js chose. An app gets only that one's code. */
 val app = gradle.extra["app"] as Properties
-val provider = app.getProperty("maps") ?: "google"
+/** The build for Meta Quest, which has no Google Play services. `sveltynx android --quest` makes it. */
+val quest = providers.gradleProperty("sveltynx.quest").orNull == "true"
+/** Google's map needs Google Play services, so Meta Quest gets MapLibre in its place. */
+val provider = if (quest) "maplibre" else app.getProperty("maps") ?: "google"
 require(provider == "google" || provider == "maplibre") { "maps.android must be \"google\" or \"maplibre\", not \"$provider\"" }
 /** Only an app that shows the user's dot asks for the location. */
 val userLocation = app.getProperty("mapsUserLocation").toBoolean()

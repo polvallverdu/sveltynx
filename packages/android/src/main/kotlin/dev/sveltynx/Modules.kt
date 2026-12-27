@@ -210,7 +210,7 @@ class LynxModules(context: Context, param: Any) : LynxModule(context, param) {
 	fun call(module: String, method: String, args: ReadableArray): WritableMap = onMain {
 		answer(objects) {
 			val found = host.find(module)
-			val function = found.functions[method] ?: throw noMethod(module, method)
+			val function = found.functions[method] ?: throw found.unavailable ?: noMethod(module, method)
 			function(valuesOf(args))
 		}
 	}
@@ -235,7 +235,8 @@ class LynxModules(context: Context, param: Any) : LynxModule(context, param) {
 	fun start(module: String, method: String, args: ReadableArray, done: Callback) = onMain {
 		val values = valuesOf(args)
 		launch(done) {
-			val found = host.find(module).asyncFunctions[method] ?: throw noMethod(module, method)
+			val owner = host.find(module)
+			val found = owner.asyncFunctions[method] ?: throw owner.unavailable ?: noMethod(module, method)
 			found.on(values) to { found.body(values) }
 		}
 	}

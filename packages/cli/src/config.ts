@@ -617,8 +617,11 @@ function tvOf(
 	return { banner: picture(tv === true ? undefined : tv.banner) };
 }
 
-/** Android XR opens a window of 1024 by 720 dp when the app says nothing. */
-export const HEADSET_WINDOW = { width: 1024, height: 720 };
+/**
+ * The window's first size where the config gives only one side, and on Meta Quest without one: what
+ * Meta advises. Without one Android XR opens 1024 by 720 dp, and Quest 400 by 640 dp.
+ */
+export const HEADSET_WINDOW = { width: 1024, height: 640 };
 
 function headsetOf(
 	headset: NonNullable<Config["android"]>["headset"],

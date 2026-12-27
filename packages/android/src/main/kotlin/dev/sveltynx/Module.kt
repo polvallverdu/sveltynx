@@ -105,6 +105,13 @@ abstract class Module {
 		classes[definition.name] = definition
 	}
 
+	/**
+	 * What a call of a function that the module does not have throws, when this build of the module
+	 * leaves out what the device lacks, such as Google Play services on Meta Quest. Null says that
+	 * the function does not exist.
+	 */
+	open val unavailable: ModuleError? get() = null
+
 	/** Tells whoever listens with `on`. Without a listener it does nothing. */
 	fun emit(event: String, data: Any? = null) = host.emit(this, event, data)
 

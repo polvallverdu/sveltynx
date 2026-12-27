@@ -3,7 +3,9 @@ import java.util.Properties
 plugins { id("com.android.library") }
 
 /** Whether sveltynx.config.js wants the past steps, which Google Play services keeps. */
-val hasPlayServices = (gradle.extra["app"] as Properties).getProperty("pedometerPlayServices") == "true"
+/** The build for Meta Quest, which has no Google Play services. `sveltynx android --quest` makes it. */
+val quest = providers.gradleProperty("sveltynx.quest").orNull == "true"
+val hasPlayServices = (gradle.extra["app"] as Properties).getProperty("pedometerPlayServices") == "true" && !quest
 
 android {
 	namespace = "dev.sveltynx.sensors"

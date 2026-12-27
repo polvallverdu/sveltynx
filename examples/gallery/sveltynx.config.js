@@ -11,4 +11,6 @@ export default defineConfig({
 	icon: "icon.png",
 	splash: { background: "#ffffff", darkBackground: "#0a0a0a" },
 	updates: true,
+	// In the launcher of Android TV too, with a banner made of the icon and the name.
+	android: { tv: true },
 });

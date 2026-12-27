@@ -17,6 +17,8 @@ sveltynx <command>
     --device <id>     Which one, if several are connected. "adb devices" lists them
     --build           Only builds it, without a phone. It says where the file is
     --store           Only builds it, signed for Google Play, into store/
+    --quest           For Meta Quest: without Google Play services, with Meta's manifest. Also
+                      with --release, --build and --store
   ios                 Builds the app, installs it in the iOS Simulator, and starts dev
     --release         The app as users get it. It does not start dev
     --device <id>     Which simulator, by name or id. "xcrun simctl list devices" lists them
@@ -58,6 +60,8 @@ The servers listen on the local network, so a phone on the same Wi-Fi reaches th
 `--build` builds the app and stops there, without a phone, such as on a build server. It prints where the `.apk` is. `--build --release` is the app as users get it, signed for trying it out only.
 
 `--store` builds the signed files for Google Play and puts them in `store/`, without a phone. It needs the key of `sveltynx key`, and an id in `sveltynx.config.js` that does not start with `com.example`. See [Release](/guides/release/#google-play).
+
+`--quest` makes the build for Meta Quest, which has no Google Play services. It goes with the other options: `--quest --build --release` for a file to try, and `--quest --store` for one APK in `store/`, signed for the Meta Horizon Store. It has Meta's manifest and no Google Play services or Firebase, and modules that need them work another way or say that they cannot. Gradle gets `-Psveltynx.quest=true`. An Android project made before this option needs two lines, which the command prints. See [Headsets](/guides/headsets/).
 
 It needs the Android SDK and Java. See [Create an app](/start/create-an-app/#requirements).
 

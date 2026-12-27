@@ -17,6 +17,7 @@ export const sidebar = [
 			"guides/elements-and-events",
 			"guides/styling",
 			"guides/large-screens",
+			"guides/headsets",
 			"guides/theming",
 			"guides/screens-and-navigation",
 			"guides/transitions",

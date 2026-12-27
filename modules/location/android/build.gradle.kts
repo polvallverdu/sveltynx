@@ -4,11 +4,17 @@ plugins { id("com.android.library") }
 
 val app = gradle.extra["app"] as Properties
 
-/** Whether sveltynx.config.js wants the motion activity, which Google Play services knows. */
-val hasPlayServices = app.getProperty("motionActivityPlayServices") == "true"
+/** The build for Meta Quest, which has no Google Play services. `sveltynx android --quest` makes it. */
+val quest = providers.gradleProperty("sveltynx.quest").orNull == "true"
 
-/** Whether it may follow the phone while the app is closed, and keep running with a notification. */
-val hasBackground = app.getProperty("backgroundLocation") == "true"
+/** Whether sveltynx.config.js wants the motion activity, which Google Play services knows. */
+val hasPlayServices = app.getProperty("motionActivityPlayServices") == "true" && !quest
+
+/**
+ * Whether it may follow the phone while the app is closed, and keep running with a notification.
+ * Meta's store refuses the permission for the background.
+ */
+val hasBackground = app.getProperty("backgroundLocation") == "true" && !quest
 val hasService = app.getProperty("locationService") == "true"
 
 /**

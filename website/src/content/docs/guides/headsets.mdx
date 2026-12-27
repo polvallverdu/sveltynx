@@ -1,0 +1,101 @@
+---
+title: Headsets
+description: The app as a window in the room, on Android XR and Meta Quest.
+---
+
+import { Aside } from '@astrojs/starlight/components';
+
+Android XR and Meta Quest run Android apps as flat windows in the room. The user places the window, resizes it, and points at it with a controller, a hand or the eyes. The app is the same one as on a phone: the page asks for the width of the window, as on a [large screen](/guides/large-screens/).
+
+<Aside type="note" title="What was tried">
+The Quest build was made for an app with every module, and its merged manifest and its list of libraries were checked: Meta's entries are there, and Google Play services and Firebase are not. That APK started on Android's phone emulator. No app has run on a real Meta Quest or on Android XR, as there is no Quest emulator for Linux. What each module does on a Quest comes from its code and Meta's documents, not from a headset. [What is missing](/reference/what-is-missing/) has the list.
+</Aside>
+
+## The window
+
+`android.headset` in [`sveltynx.config.js`](/reference/config/) gives the window's first size, in dp. The user can make it larger or smaller.
+
+```js title="sveltynx.config.js"
+export default defineConfig({
+	name: "Trails",
+	id: "com.example.trails",
+	android: { headset: { width: 1024, height: 640 } },
+});
+```
+
+- Without it, Android XR opens 1024 by 720 dp, and a Quest 400 by 640 dp, unless the app is in landscape. The build for Quest takes 1024 by 640, which Meta advises, when the config says nothing.
+- A Quest lets the user resize from 320 by 500 to 1600 by 960 dp. So check that the page works at every width from 320 to 1600.
+- It goes into the activity's `<layout>` in the manifest, which phones do not read. A phone's app is the same with it.
+- The page gets the new size as the user resizes, in `device.window` and in `md:` and `lg:`, without starting again.
+
+In code, `device.isHeadset` is true on Android XR and on a Quest, and the page has the class `headset`, with Tailwind's variant `headset:`. See [`sveltynx/device`](/reference/device/#tvs-and-headsets).
+
+```svelte
+<script>
+	import { device } from 'sveltynx/device';
+</script>
+
+<Text class="text-base headset:text-lg">Pointing is less precise than touching</Text>
+{#if device.isHeadset}<Button onpress={goBack}>Back</Button>{/if}
+```
+
+A Quest has no back gesture for hands, and only the B and Y buttons of the controllers go back, so give the page its own back button there. Pressable things should be at least 48 dp, as on a phone.
+
+## Android XR
+
+Android XR has Google Play and Google Play services, so the usual build runs there, from Google Play like a phone's app. Every module works as on a tablet. `android.headset` sets its window.
+
+## Meta Quest
+
+A Quest is Android without Google Play services. Its store, the Meta Horizon Store, takes an APK with a manifest that Meta describes on [its page](https://developers.meta.com/horizon/resources/publish-mobile-manifest/). `--quest` makes that build:
+
+```sh
+sveltynx android --quest --build --release   # a file to try, signed for testing
+sveltynx android --quest --store             # store/<id>-<version>-<build>-quest.apk, signed with your key
+sveltynx android --quest                     # on a Quest with USB debugging, with dev
+```
+
+The Quest build:
+
+- has `minSdk` 32 and `installLocation` `auto`, which Meta asks for. `targetSdk` stays 36, which Meta takes for flat apps;
+- says that it runs on `quest2`, `questpro`, `quest3`, `quest3s` and `vrglasses`, and needs no tracking of the head in six directions;
+- keeps the app's activity out of the recent apps, as Meta asks;
+- leaves out [the permissions Meta refuses](https://developers.meta.com/horizon/resources/permissions-prohibited/), such as those of the contacts and the calendar. A module that needs one finds that the user did not give it;
+- has no Google Play services and no Firebase. The modules that use them work another way or fail with a clear error, as the table below says.
+
+Gradle gets `-Psveltynx.quest=true`, which each module reads. The usual build has nothing of Meta.
+
+An Android project made before `--quest` needs two lines in `android/app/build.gradle.kts`. The command stops and prints them:
+
+```kotlin title="android/app/build.gradle.kts"
+// In defaultConfig, in place of minSdk = 24.
+minSdk = if (providers.gradleProperty("sveltynx.quest").orNull == "true") 32 else 24
+// In android { }, if the project does not have it yet.
+for (type in listOf("debug", "release")) sourceSets[type].manifest.srcFile("../../.sveltynx/android/AndroidManifest.xml")
+```
+
+Meta also reviews some permissions that a module may ask for: the camera, the microphone, notifications (`POST_NOTIFICATIONS`) and starting after a reboot (`RECEIVE_BOOT_COMPLETED`). Meta's store asks why the app needs each. See [Meta's list](https://developers.meta.com/horizon/resources/permissions-review-required/).
+
+### What each module does on a Quest
+
+| Module | On a Quest |
+| ------ | ---------- |
+| `@sveltynx/notifications` | Notifications that the app makes and schedules work. A Quest has no Firebase Cloud Messaging, so `getDevicePushTokenAsync` fails with `ERR_PUSH_NOT_AVAILABLE`. Meta's own [user notifications](https://developers.meta.com/horizon/documentation/android-apps/ps-user-notifications/) are set up in its Developer Dashboard, and Sveltynx does not send them |
+| `@sveltynx/maps` | MapLibre in place of Google's map, which needs no key. `maps.android` does not matter there |
+| `@sveltynx/camera` | Takes pictures with the cameras that a Quest lets apps use. Codes are read with ZXing in place of ML Kit. Meta reviews the permission |
+| `@sveltynx/location` | Asks Android for the place, which a Quest knows only roughly, from the network. `watchMotionActivityAsync` is not there, and following the place in the background is left out |
+| `@sveltynx/sensors` | The sensors that a Quest gives to apps. The past steps of the pedometer need Google Play services, so `getStepCountAsync` is not there |
+| `@sveltynx/google-sign-in` | Fails with `PLAY_SERVICES_NOT_AVAILABLE`. Sign in with Google in the browser with [`@sveltynx/auth-session`](/guides/sign-in/) |
+| `@sveltynx/purchases`, `@sveltynx/purchases-ui` | RevenueCat sells through Google Play, which a Quest lacks. `canMakePayments()` gives `false`, `configure` works, and the rest fails with `ERR_PURCHASES_UNAVAILABLE` |
+| `@sveltynx/store-review` | `isAvailableAsync()` gives `false`, and `requestReview` does nothing |
+| `@sveltynx/application` | `getInstallReferrerAsync` fails with `ERR_APPLICATION_INSTALL_REFERRER_UNAVAILABLE`, as there is no Play Store. The rest works |
+| `@sveltynx/contacts`, `@sveltynx/calendar` | Meta refuses their permissions, so the user cannot give them: asking answers `denied` |
+| `@sveltynx/brightness` | The app's own brightness works. The system's needs a permission that Meta refuses |
+| `@sveltynx/widgets`, `@sveltynx/quick-actions`, `@sveltynx/alternate-app-icons` | A Quest has no home screen for them. They do nothing there |
+| `@sveltynx/haptics` | Does nothing: a headset has no vibration for apps |
+| `@sveltynx/local-authentication` | A Quest has no fingerprint or face to check, so `hasHardwareAsync` gives `false` |
+| `@sveltynx/speech` | Recognition needs Horizon OS v210 or newer |
+| `@sveltynx/image-picker` | Picks from the headset's own photos and videos. Taking one needs the camera |
+| Every other module | Uses only Android, which a Quest has, so it works as on a phone |
+
+The last row and those about the cameras, the sensors, speech and haptics come from Meta's documents. No module was tried on a Quest.
