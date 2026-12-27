@@ -4,11 +4,11 @@ import android.content.ActivityNotFoundException
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
-import android.os.Build
 import android.os.Handler
 import android.os.Looper
 import android.view.Surface
 import androidx.activity.ComponentActivity
+import dev.sveltynx.DeviceKind
 
 /**
  * The immersive space of Meta Quest, with Meta Spatial SDK. Horizon OS runs it as an activity of its
@@ -52,11 +52,7 @@ internal class QuestBackend : ImmersiveBackend {
 
 	companion object {
 		/** Horizon OS: Meta's or Oculus's headset, which tracks the head. */
-		fun isQuest(context: Context): Boolean {
-			val maker = Build.MANUFACTURER
-			val byMaker = maker.equals("Oculus", ignoreCase = true) ||
-				(maker.equals("Meta", ignoreCase = true) && Build.MODEL.contains("Quest", ignoreCase = true))
-			return byMaker && context.packageManager.hasSystemFeature(PackageManager.FEATURE_VR_HEADTRACKING)
-		}
+		fun isQuest(context: Context): Boolean =
+			DeviceKind.isQuest && context.packageManager.hasSystemFeature(PackageManager.FEATURE_VR_HEADTRACKING)
 	}
 }
