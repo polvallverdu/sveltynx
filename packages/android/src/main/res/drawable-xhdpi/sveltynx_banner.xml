@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The app's own banner for Android TV has this name and takes its place. A release build checks that
+	the manifest of this library, which names it, finds one here too. -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
+	<size android:width="160dp" android:height="90dp" />
+</shape>
