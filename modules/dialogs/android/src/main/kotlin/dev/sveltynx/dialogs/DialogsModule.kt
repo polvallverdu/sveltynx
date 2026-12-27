@@ -16,6 +16,7 @@ import dev.sveltynx.Args
 import dev.sveltynx.Module
 import dev.sveltynx.ModuleError
 import dev.sveltynx.Options
+import dev.sveltynx.isTV
 import kotlin.coroutines.resume
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.suspendCancellableCoroutine
@@ -98,6 +99,8 @@ class DialogsModule : Module() {
 			val color = if (button.isDestructive) dialog.context.destructive else dialog.context.action
 			dialog.getButton(places[index]).setTextColor(color)
 		}
+		// A remote starts on the main button, and not on the words.
+		if (dialog.context.isTV) dialog.getButton(places.last()).requestFocus()
 		dialog::dismiss
 	}
 

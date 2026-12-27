@@ -1,0 +1,99 @@
+---
+title: TV
+description: Android TV and Google TV, with a remote. The focus moves by itself, and the app needs no code for it.
+---
+
+import { Aside } from '@astrojs/starlight/components';
+import { Image } from 'astro:assets';
+// To change a picture, replace its file in website/src/assets/trails. The name stays the same.
+import home from '../../../assets/trails/tv-home.webp';
+import hike from '../../../assets/trails/tv-hike.webp';
+import record from '../../../assets/trails/tv-record.webp';
+
+A TV has no finger and no pointer. The user has a remote with arrows, a select button and back. On Android TV and Google TV, Sveltynx moves the focus with the arrows, shows where it is, and select presses what has it. You write the app as for a phone. The same code also serves a keyboard's arrows on a phone, a tablet or a Chromebook.
+
+<Aside type="note" title="What was tried">
+The Google TV emulator with Android 16 at 1920 by 1080, with its remote, and the apps [Trails](/start/trails/) and the gallery in `examples/gallery`. No real TV or TV box has run an app. The emulator's keyboard was not seen: the tool that drove it puts its own keyboard in place, so only that Android opened one was checked. The video player's keys were not tried. [What is missing](/reference/what-is-missing/) has the list.
+</Aside>
+
+Turn on `android.tv` in [the config](/reference/config/) to put the app on the TV's home screen and in the Play Store for TVs. A page asks `device.isTV`, and styles have the `tv:` variant, when it must look different. See [Device](/reference/device/).
+
+<div class="sx-shots">
+<Image src={home} width={300} alt="Trails on a TV: the distance of the last seven days, a hike with its photo in a white ring, and a yellow Start a hike button, with a margin at both sides." />
+<Image src={hike} width={300} alt="A hike on a TV: its route on a map, and its name in a white ring, under the map." />
+<Image src={record} width={300} alt="Starting a hike on a TV: a switch to keep the screen on in a white ring, and a yellow Start button." />
+</div>
+
+These are from the Google TV emulator, with only the remote.
+
+## The remote
+
+| Button | What it does |
+| ------ | ------------ |
+| Arrows | Move the focus to the nearest thing that way |
+| Select | Presses what has the focus. In a field, it opens the keyboard |
+| Back | Closes a dialog, a sheet, a menu or the drawer, then goes back a screen, then leaves the app |
+| Play, pause, forward, back | Play and pause the video that plays, and go 10 seconds forward or back |
+
+These get the focus: `<button>`, `<a>`, fields, the [kit's](/components/universal/) controls, the rows of a `List`, and on a TV also a `<View ontap>`. Text does not. A `ScrollView` scrolls with the arrows when nothing in it can have the focus, so a page of text still reads to its end.
+
+- The focus scrolls into sight. In a `List`, the arrows go on into rows that were not drawn yet.
+- In a `ScrollView`, the next thing in it comes before a bar over its end.
+- A map takes no focus, so the arrows go past it.
+
+## Where the focus starts
+
+- A new screen gives it to the first thing below its top bar, from the top and from the left. A menu at the side as high as the screen comes last.
+- Going back gives it to what had it on that screen.
+- A dialog, a sheet, a menu, a `Select` and the drawer keep the focus inside while they are open. It goes back to what opened them when they close.
+- `autofocus` wins:
+
+```svelte
+<button autofocus ontap={play}>
+	<Text>Play</Text>
+</button>
+```
+
+With a finger nothing has the focus, and none of this happens.
+
+## How it looks
+
+What has the focus gets a ring inside its edge: white on a dark page, black on a light one. The kit's Jetpack Compose controls also grow a little, as on Google's TV apps. Phones and tablets look as before.
+
+Style `:focus` to show it your way. A `focus:` class turns the ring off on that element:
+
+```svelte
+<button class="rounded-xl bg-secondary p-4 focus:scale-105 focus:bg-primary" ontap={play}>
+	<Text>Play</Text>
+</button>
+```
+
+A rule in CSS of your own does not tell Sveltynx. Add `focus-ring="false"` to the element there.
+
+## The controls
+
+`Button`, `Switch`, `Checkbox`, `RadioGroup`, `Slider`, `Select`, `Menu`, `Segments`, `Dialog`, `Sheet`, `List` and `Input` work with the remote.
+
+- `Tabs` is a menu at the left side. It shows the icons, and opens over the screen with the names while the remote is in it. Select changes the tab, closes the menu and gives the focus to the screen.
+- A field shows the keyboard when it is pressed. Without it, all four arrows leave the field.
+- Left and right change a `Slider`. Up and down leave it.
+
+## Margins and text
+
+A TV may cut off the edges of its picture, so Google asks apps to keep clear of 48 pixels at the sides and 27 at the top and the bottom. On a TV the page is that much narrower, and the top and the bottom are part of `--safe-top` and `--safe-bottom`, as a phone's bars are. A background still goes to the top and the bottom edge.
+
+A TV at 1080p is 960 by 540 in the pixels of CSS, so text of a phone's size reads well from a sofa, as on Google's own TV apps. It is a wide screen for `lg:`: see [Large screens](/guides/large-screens/).
+
+## In a native module
+
+A view of a module can use the same ring and keys:
+
+```kotlin
+import dev.sveltynx.isTV
+import dev.sveltynx.showFocusRing
+
+view.isFocusable = true
+view.showFocusRing(radius = 12f) // only on a TV
+```
+
+A `Module` gets the keys that nothing else used in `onKey(event)`, and gives `true` for one it used. `@sveltynx/video` hears the media keys that way.

@@ -181,6 +181,8 @@ Give it a size, as a `<video>` would get on the website: `aspect-video w-full`, 
 
 On Android a video is drawn on one of two kinds of surface. `textureView` is drawn as a part of the page, so it clips to rounded corners, moves and fades with it. `surfaceView` is a layer of its own that the system draws: it uses less battery, and is the one for HDR and protected film. Where one video lies over another, a `surfaceView` can [show through](https://github.com/androidx/media/issues/1107). iOS has one kind, and ignores `surfaceType`.
 
+On a [TV](/guides/tv/) the remote reaches the view. With its controls, select opens them and the arrows move through them. Without, select plays and pauses. The remote's play, pause, forward and back keys work on the video that plays, also when the focus is elsewhere: forward and back go 10 seconds.
+
 ## Full screen and picture in picture
 
 `bind:this` gives the view's methods, and the film plays on without a pause as it moves:

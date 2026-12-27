@@ -1,6 +1,7 @@
 package dev.sveltynx
 
 import android.content.Context
+import android.graphics.Canvas
 import android.graphics.Rect
 import android.os.Bundle
 import android.view.KeyEvent
@@ -43,6 +44,12 @@ internal class Semantics(private val ui: LynxUI<*>) {
 	private var disabled = false
 	private var isHidden = false
 	private var changed = true
+	/** `autofocus`: it gets the focus first on its screen or in its dialog, from a remote or a keyboard. */
+	var autofocus = false
+		private set
+	/** On a TV, whether a ring shows that it has the focus. False where the app has a `focus:` class. */
+	var ring = true
+		private set
 
 	private val isControl get() = role in CONTROLS
 	/** Such a thing is one stop for a screen reader, with all the text inside. */
@@ -61,6 +68,8 @@ internal class Semantics(private val ui: LynxUI<*>) {
 			"aria-selected" -> selected = isTrue
 			"disabled", "aria-disabled" -> disabled = text != null && text != "false"
 			"aria-hidden" -> isHidden = isTrue
+			"autofocus" -> autofocus = text != null && text != "false"
+			"focus-ring" -> ring = text != "false"
 		}
 		changed = true
 		return true
@@ -125,8 +134,13 @@ internal class Semantics(private val ui: LynxUI<*>) {
 		}
 	}
 
-	/** A button or a link that does something. It gets a hand from a mouse, and the focus from a keyboard. */
-	val isPressable get() = isControl && canTap
+	/**
+	 * A button or a link that does something. It gets a hand from a mouse, and the focus from a keyboard.
+	 * On a TV anything that takes a tap does, as a remote has no other way to it.
+	 */
+	val isPressable get() = canTap && (isControl || (role == null && isTV))
+
+	private val isTV get() = ui.lynxContext.isTV
 
 	/** What a double tap does while a screen reader is on, and Enter on a keyboard. */
 	fun tap(): Boolean {
@@ -173,14 +187,8 @@ internal class Semantics(private val ui: LynxUI<*>) {
 			dialogs += ui.view
 			cover()
 			// With a finger nothing has the focus until it is touched.
-			ui.view.run {
-				post {
-					if (isInTouchMode || findFocus() != null || requestFocus()) return@post
-					// Nothing in it can have it, and the button that opened it should not.
-					rootView.findFocus()?.clearFocus()
-				}
-			}
-		}
+			Focus.open(ui.view)
+		} else if (autofocus && ui.view.isKeyed) ui.view.post { if (ui.view.isShown) ui.view.requestFocus() }
 		if (role in ANNOUNCED && !isAnnounced) {
 			// Lynx can put a new view in twice.
 			isAnnounced = true
@@ -189,7 +197,9 @@ internal class Semantics(private val ui: LynxUI<*>) {
 	}
 
 	fun detached() {
-		if (dialogs.remove(ui.view)) cover()
+		if (!dialogs.remove(ui.view)) return
+		cover()
+		Focus.close(ui.view)
 	}
 
 	/** Keeps a screen reader in the last dialog: everything around it is out of reach. */
@@ -236,7 +246,7 @@ internal class Semantics(private val ui: LynxUI<*>) {
 
 		val NAMES = setOf(
 			"role", "aria-roledescription", "aria-valuetext", "aria-checked", "aria-selected",
-			"disabled", "aria-disabled", "aria-hidden",
+			"disabled", "aria-disabled", "aria-hidden", "autofocus", "focus-ring",
 		)
 		val CHECKED = setOf("switch", "checkbox", "radio", "menuitemcheckbox", "menuitemradio")
 		val CONTROLS = CHECKED + setOf("button", "link", "tab", "option", "menuitem", "combobox", "slider")
@@ -365,8 +375,21 @@ internal open class SemanticView(context: LynxContext, params: Any?) : UIView(co
 			if (semantics.isPressable) PointerIcon.getSystemIcon(context, PointerIcon.TYPE_HAND)
 			else super.onResolvePointerIcon(event, index)
 
+		// After what is inside it. A view that has no background of its own skips `draw`.
+		override fun dispatchDraw(canvas: Canvas) {
+			super.dispatchDraw(canvas)
+			if (isFocused && !isInTouchMode && semantics.ring && ui.lynxContext.isTV) {
+				val radius = ui.lynxBackground?.borderRadius?.takeIf { it.hasRoundedBorders() }?.let {
+					it.updateSize(width.toFloat(), height.toFloat())
+					it.array.maxOrNull()
+				} ?: 0f
+				drawRing(canvas, this, radius)
+			}
+		}
+
 		override fun onFocusChanged(gained: Boolean, direction: Int, from: Rect?) {
 			super.onFocusChanged(gained, direction, from)
+			invalidate()
 			ui.setState(LynxTouchEvent.kPseudoStateFocus, gained)
 			if (gained) showInList()
 			else ui.setState(LynxTouchEvent.kPseudoStateActive, false)
@@ -420,6 +443,9 @@ internal class SemanticText(context: LynxContext, params: Any?) : UIText(context
 	override fun onPropsUpdated() {
 		mAccessibilityElementStatus = semantics.update()
 		super.onPropsUpdated()
+		// Lynx lets a heading take the focus. A screen reader finds it without, and a remote or a keyboard
+		// would stop at it for nothing.
+		if (mView.isFocusable) mView.isFocusable = false
 	}
 
 	private class Letters(context: Context, private val ui: SemanticText) : AndroidText(context), HasSemantics {

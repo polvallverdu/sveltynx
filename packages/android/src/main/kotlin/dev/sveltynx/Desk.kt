@@ -7,6 +7,7 @@ import android.view.InputDevice
 import android.view.MotionEvent
 import android.view.View
 import android.view.ViewConfiguration
+import android.view.ViewGroup
 import androidx.core.view.children
 import com.lynx.tasm.LynxView
 import com.lynx.tasm.LynxViewBuilder
@@ -41,10 +42,17 @@ internal fun View.hideFocus() {
 	if (Build.VERSION.SDK_INT >= 26) defaultFocusHighlightEnabled = false
 }
 
+/** For a box of Lynx's around what scrolls, which takes the focus itself, before what is in it. */
+internal fun View.leaveFocus() {
+	hideFocus()
+	isFocusable = false
+	isFocusableInTouchMode = false
+}
+
 private val ListContainerView.isVertical get() = computeVerticalScrollRange() > 0
 
 /** Scrolls as far as there is something to show. Gives false if there is nothing more. */
-private fun ListContainerView.scroll(by: Int): Boolean {
+internal fun ListContainerView.scroll(by: Int): Boolean {
 	val from = if (isVertical) scrollY else scrollX
 	val to = (from + by).coerceIn(0, scrollRange)
 	if (to == from) return false
@@ -55,7 +63,16 @@ private fun ListContainerView.scroll(by: Int): Boolean {
 /** A `<scroll-view>` is Android's, which knows a wheel. Lynx's list is its own, and does not. */
 internal fun ListContainerView.takeWheel() {
 	hideFocus()
-	for (rows in children) rows.hideFocus()
+	// The rows are in a box of Lynx's that would take the focus before what is in them. The list takes
+	// it only when nothing in it can, so that the arrows scroll a list of text.
+	isFocusable = true
+	descendantFocusability = ViewGroup.FOCUS_AFTER_DESCENDANTS
+	for (rows in children) rows.leaveFocus()
+	setOnHierarchyChangeListener(object : ViewGroup.OnHierarchyChangeListener {
+		override fun onChildViewAdded(parent: View, child: View) = child.leaveFocus()
+
+		override fun onChildViewRemoved(parent: View, child: View) {}
+	})
 	val speed = ViewConfiguration.get(context)
 	setOnGenericMotionListener { _, event ->
 		if (event.actionMasked != MotionEvent.ACTION_SCROLL || !event.isFromSource(InputDevice.SOURCE_CLASS_POINTER)) {

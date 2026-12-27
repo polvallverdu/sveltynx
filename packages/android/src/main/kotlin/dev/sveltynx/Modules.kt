@@ -165,6 +165,8 @@ class ModuleHost internal constructor(context: Context, internal val owner: Frag
 
 	internal fun each(visit: (Module) -> Unit) = modules.values.filterNotNull().forEach(visit)
 
+	internal fun any(test: (Module) -> Boolean) = modules.values.filterNotNull().any(test)
+
 	internal fun destroy() {
 		listener = null
 		scope.cancel()

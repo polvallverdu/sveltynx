@@ -1,6 +1,8 @@
 package dev.sveltynx.video
 
+import android.view.KeyEvent
 import androidx.media3.common.C
+import androidx.media3.common.Player
 import kotlinx.coroutines.Dispatchers
 import dev.sveltynx.Module
 
@@ -91,6 +93,38 @@ class VideoModule : Module() {
 
 	override fun onBackground() {
 		for (player in players.values) if (!player.staysActiveInBackground) player.pause()
+	}
+
+	/**
+	 * Play, pause and seek of a TV's remote or a keyboard, where no player's controls have the focus.
+	 * They go to the player that plays, or else to the last one that has something to play.
+	 */
+	override fun onKey(event: KeyEvent): Boolean {
+		val key = event.keyCode
+		if (key !in MEDIA_KEYS) return false
+		val player = players.values.firstOrNull { it.exo.isPlaying }
+			?: players.values.lastOrNull { it.exo.playbackState != Player.STATE_IDLE }
+			?: return false
+		if (event.action != KeyEvent.ACTION_DOWN) return true
+		when (key) {
+			KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE, KeyEvent.KEYCODE_HEADSETHOOK ->
+				if (player.exo.isPlaying) player.pause() else player.play()
+			KeyEvent.KEYCODE_MEDIA_PLAY -> player.play()
+			KeyEvent.KEYCODE_MEDIA_PAUSE, KeyEvent.KEYCODE_MEDIA_STOP -> player.pause()
+			KeyEvent.KEYCODE_MEDIA_FAST_FORWARD, KeyEvent.KEYCODE_MEDIA_SKIP_FORWARD -> player.currentTime += SEEK
+			else -> player.currentTime = maxOf(0.0, player.currentTime - SEEK)
+		}
+		return true
+	}
+
+	private companion object {
+		/** Seconds, as far as Media3's own controls go. */
+		const val SEEK = 10.0
+		val MEDIA_KEYS = setOf(
+			KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE, KeyEvent.KEYCODE_HEADSETHOOK, KeyEvent.KEYCODE_MEDIA_PLAY,
+			KeyEvent.KEYCODE_MEDIA_PAUSE, KeyEvent.KEYCODE_MEDIA_STOP, KeyEvent.KEYCODE_MEDIA_FAST_FORWARD,
+			KeyEvent.KEYCODE_MEDIA_SKIP_FORWARD, KeyEvent.KEYCODE_MEDIA_REWIND, KeyEvent.KEYCODE_MEDIA_SKIP_BACKWARD,
+		)
 	}
 }
 

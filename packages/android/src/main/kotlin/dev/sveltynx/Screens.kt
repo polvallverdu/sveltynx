@@ -317,9 +317,23 @@ class ScreenFragment(val screen: Screen) : Fragment() {
 	): View {
 		(screen.view.parent as? ViewGroup)?.removeView(screen.view)
 		return ScreenFrame(requireContext()).apply {
+			isScreen = true
 			addView(screen.view)
 			drawInside = { canvas -> for (one in screen.pinned) one.draw(canvas, this) }
 		}
+	}
+
+	// From a remote or a keyboard, a new screen gives the focus to its first thing, and one that shows
+	// again gives it back to what had it.
+
+	override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
+		super.onViewCreated(view, savedInstanceState)
+		Focus.enter(view)
+	}
+
+	override fun onHiddenChanged(hidden: Boolean) {
+		super.onHiddenChanged(hidden)
+		if (!hidden) view?.let(Focus::comeBack)
 	}
 
 	/** Moves as activities do on this phone, also when the user goes back. */

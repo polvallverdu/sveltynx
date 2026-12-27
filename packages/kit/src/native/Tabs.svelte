@@ -6,10 +6,14 @@
 	import Drawn from '../drawn/TabBar.svelte';
 	import SwiftTabBar from './SwiftTabBar.svelte';
 	import TabHost from './TabHost.svelte';
+	import { device } from 'sveltynx/device';
 	import { barItems } from './tab.js';
 	import { colors, system } from './theme.js';
 
 	let { items, children, icon, native, class: className = '' } = $props();
+
+	/** Whether the remote is in the menu of a TV. */
+	let menuOpen = $state(false);
 
 	const c = $derived(colors());
 	const whose = $derived(system(native));
@@ -65,13 +69,16 @@
 				onSelect={(href) => open?.(undefined, href)}
 			/>
 		{:else if (whose === 'android' || whose === 'glass') && hasIcons && rail}
-			<view class="sveltynx-tabrail {className}">
-				<ComposeHost colorOverrides={roles} style="width: 80px">
+			<!-- On a TV it is a menu that opens over the screens while the remote is in it. -->
+			<view class="sveltynx-tabrail {className}" style={device.isTV && menuOpen ? 'width: calc(260px + var(--safe-left))' : undefined}>
+				<ComposeHost colorOverrides={roles} style="width: {device.isTV && menuOpen ? 260 : 80}px{device.isTV ? '; flex: 1' : ''}">
 					<ComposeNavigationRail
 						containerColor="transparent"
+						expands={device.isTV}
 						items={items.map((item) => ({ label: item.label, path: iconPath(item) }))}
 						selected={items.findIndex((item) => item.href === active)}
 						onSelect={(index) => open?.(undefined, items[index]?.href ?? '')}
+						onExpand={(next) => (menuOpen = next)}
 					/>
 				</ComposeHost>
 			</view>

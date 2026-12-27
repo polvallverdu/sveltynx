@@ -12,6 +12,7 @@ import android.os.Bundle
 import android.util.Log
 import android.view.KeyEvent
 import android.view.MotionEvent
+import android.view.View
 import android.widget.FrameLayout
 import androidx.activity.SystemBarStyle
 import androidx.activity.enableEdgeToEdge
@@ -44,6 +45,9 @@ import kotlinx.coroutines.launch
 
 private const val BUNDLE = "main.lynx.bundle"
 
+/** What Google asks a TV app to keep clear of at each edge, in dp: 5% of the picture. */
+private val OVERSCAN = Rect(48, 27, 48, 27)
+
 /** How the bundle names the files next to it. */
 internal const val ASSETS = "asset:///"
 
@@ -62,6 +66,8 @@ open class SveltynxActivity : FragmentActivity() {
 	private var isLooking = false
 	private var insets = mapOf("top" to 0, "right" to 0, "left" to 0)
 	private lateinit var keyboard: Keyboard
+	internal lateinit var remote: Remote
+		private set
 	private var ready = false
 	private var link: String? = null
 	private var loading: Job? = null
@@ -78,13 +84,22 @@ open class SveltynxActivity : FragmentActivity() {
 		// A `sveltynx-dev://` link is for the development app, not for the page.
 		val isForDev = intent.data?.scheme == "sveltynx-dev"
 		if (savedInstanceState == null && !isForDev && !handleLink(intent)) link = intent.dataString
-		root = FrameLayout(this).apply {
+		root = object : FrameLayout(this) {
+			// It takes the focus that nothing else has, and is never a step of Tab or of the arrows.
+			override fun addFocusables(views: ArrayList<View>, direction: Int, focusableMode: Int) {
+				for (index in 0 until childCount) getChildAt(index).addFocusables(views, direction, focusableMode)
+			}
+		}.apply {
 			// Otherwise Android gives the focus to the first field of the page.
 			isFocusable = true
 			isFocusableInTouchMode = true
 			hideFocus()
+			// A TV may cut off the edges of its picture. Apps keep clear of the top and the bottom as of a
+			// phone's bars, with the safe area; few think of the sides, so the page is narrower.
+			if (isTV) setPadding((OVERSCAN.left * density).toInt(), 0, (OVERSCAN.right * density).toInt(), 0)
 		}
 		setContentView(root)
+		remote = Remote(root)
 		root.addOnLayoutChangeListener { _, left, top, right, bottom, oldLeft, oldTop, oldRight, oldBottom ->
 			// `onConfigurationChanged` told it before the layout, unless Android had no news of the size. Not
 			// in the middle of the layout, where Lynx's own would get lost.
@@ -101,7 +116,7 @@ open class SveltynxActivity : FragmentActivity() {
 			keyboard.apply(all, bars.bottom)
 			val density = resources.displayMetrics.density
 			insets = mapOf(
-				"top" to (bars.top / density).toInt(),
+				"top" to maxOf((bars.top / density).toInt(), if (isTV) OVERSCAN.top else 0),
 				"right" to (bars.right / density).toInt(),
 				"left" to (bars.left / density).toInt(),
 			)
@@ -255,7 +270,10 @@ open class SveltynxActivity : FragmentActivity() {
 		"isTV" to isTV,
 		"isHeadset" to isHeadset,
 		"locale" to resources.configuration.locales[0].toLanguageTag(),
-		"safeArea" to insets + ("bottom" to (keyboard.bottom / resources.displayMetrics.density).toInt()),
+		"safeArea" to insets + ("bottom" to maxOf(
+			(keyboard.bottom / resources.displayMetrics.density).toInt(),
+			if (isTV && !keyboard.isOpen) OVERSCAN.bottom else 0,
+		)),
 		"window" to windowSize().also { toldSize = it },
 		"keyboard" to keyboard.isOpen,
 		"colorSchemeChoice" to colorSchemeChoice,
@@ -269,7 +287,9 @@ open class SveltynxActivity : FragmentActivity() {
 		val size = if (Build.VERSION.SDK_INT >= 30) windowManager.currentWindowMetrics.bounds
 		else if (root.width > 0) Rect(0, 0, root.width, root.height)
 		else Rect(0, 0, metrics.widthPixels, metrics.heightPixels)
-		return mapOf("width" to size.width().toDouble() / metrics.density, "height" to size.height().toDouble() / metrics.density)
+		// Less the sides of a TV.
+		val width = size.width() - root.paddingLeft - root.paddingRight
+		return mapOf("width" to width.toDouble() / metrics.density, "height" to size.height().toDouble() / metrics.density)
 	}
 
 	/** Where an element is in the window, or null if it is not there any more. */
@@ -329,6 +349,11 @@ open class SveltynxActivity : FragmentActivity() {
 	override fun dispatchTouchEvent(event: MotionEvent): Boolean {
 		dev?.onTouch(event)
 		return super.dispatchTouchEvent(event)
+	}
+
+	/** The arrows that no view used move the focus, also into rows of a list that are not drawn yet. */
+	override fun dispatchKeyEvent(event: KeyEvent): Boolean {
+		return super.dispatchKeyEvent(event) || remote.onKey(event) || modules?.any { it.onKey(event) } == true
 	}
 
 	override fun onKeyUp(keyCode: Int, event: KeyEvent): Boolean =

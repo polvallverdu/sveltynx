@@ -18,6 +18,7 @@ export const sidebar = [
 			"guides/styling",
 			"guides/large-screens",
 			"guides/headsets",
+			"guides/tv",
 			"guides/theming",
 			"guides/screens-and-navigation",
 			"guides/transitions",

@@ -65,9 +65,14 @@
 	</native-tabs>
 {:else}
 	<view class="sveltynx-tabs" class:sveltynx-tabs-side={rail}>
+		<!-- The menu of a TV opens over the screens, so they keep clear of it only while it is closed. -->
 		<view
 			class="sveltynx-tab-screens"
-			style={covers ? `--safe-bottom: ${covers}px` : undefined}
+			style={covers
+				? `--safe-bottom: ${covers}px`
+				: rail && device.isTV
+					? `margin-left: ${80 + device.safeArea.left}px`
+					: undefined}
 		>
 			{#each tabs as name (name)}
 				<view
@@ -89,7 +94,9 @@
 					? 'height: 0; overflow: hidden; visibility: hidden'
 					: floats && !rail
 						? 'position: absolute; left: 0; right: 0; bottom: 0; z-index: 30'
-						: undefined}
+						: rail && device.isTV
+							? 'position: absolute; left: 0; top: 0; bottom: 0; z-index: 30'
+							: undefined}
 			>
 				{@render bar({ items, active: router.active.value, open, rail })}
 			</view>

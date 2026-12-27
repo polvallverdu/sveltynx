@@ -7,6 +7,7 @@ import android.graphics.Color
 import android.os.Handler
 import android.os.Looper
 import android.view.View
+import android.view.ViewGroup
 import androidx.core.content.ContextCompat
 import androidx.fragment.app.FragmentActivity
 import com.google.android.gms.maps.CameraUpdateFactory
@@ -28,6 +29,7 @@ import com.google.android.gms.maps.model.PolygonOptions
 import com.google.android.gms.maps.model.Polyline
 import com.google.android.gms.maps.model.PolylineOptions
 import dev.sveltynx.bytesOf
+import dev.sveltynx.isTV
 import java.util.concurrent.Executors
 
 private val pictures = Executors.newSingleThreadExecutor()
@@ -71,9 +73,11 @@ private class GoogleEngine(
 		if (mapId != null) options.mapId(mapId)
 		mapView = MapView(activity, options)
 		mapView.onCreate(null)
+		leaveRemote(mapView)
 		mapView.getMapAsync { map ->
 			if (isDestroyed) return@getMapAsync
 			this.map = map
+			leaveRemote(mapView)
 			listen(map)
 			apply(state)
 			waiting?.let { moveCamera(it, 0) {} }
@@ -316,4 +320,17 @@ private class GoogleEngine(
 		map = null
 		mapView.onDestroy()
 	}
+}
+
+/** The arrows of a TV's remote would pan the map, and the remote could not leave it. */
+private fun leaveRemote(view: ViewGroup) {
+	if (!view.context.isTV) return
+	val leave = {
+		view.descendantFocusability = ViewGroup.FOCUS_BLOCK_DESCENDANTS
+		view.isFocusable = false
+		view.isFocusableInTouchMode = false
+	}
+	leave()
+	// The map makes itself focusable again as it starts.
+	view.post(leave)
 }

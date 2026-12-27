@@ -2,6 +2,7 @@ package dev.sveltynx.video
 
 import android.content.Context
 import android.graphics.Outline
+import android.view.KeyEvent
 import android.view.View
 import android.view.ViewOutlineProvider
 import android.view.LayoutInflater
@@ -14,6 +15,7 @@ import androidx.media3.ui.PlayerView
 import com.lynx.tasm.behavior.LynxContext
 import com.lynx.tasm.behavior.LynxProp
 import dev.sveltynx.Element
+import dev.sveltynx.showFocusRing
 
 /**
  * The phone's half of `<VideoView>`, drawn as a part of the page: it clips, moves and fades with
@@ -40,6 +42,7 @@ open class VideoElement(context: LynxContext) : Element<PlayerView>(context) {
 		(view.videoSurfaceView as? TextureView)?.isOpaque = false
 		// The speed and the sound are in the controls' menu already.
 		view.setShowSubtitleButton(true)
+		takeRemote(view)
 		return view
 	}
 
@@ -122,6 +125,25 @@ open class VideoElement(context: LynxContext) : Element<PlayerView>(context) {
 		}
 		player = null
 		super.destroy()
+	}
+}
+
+/**
+ * A TV's remote reaches the player. With its controls, Media3 opens them on the first key and the remote
+ * moves through them. Without, select plays and pauses. A ring shows that it has the focus.
+ */
+@OptIn(UnstableApi::class)
+private fun takeRemote(view: PlayerView) {
+	view.isFocusable = true
+	view.showFocusRing()
+	view.setOnKeyListener { _, code, event ->
+		val isPress = code == KeyEvent.KEYCODE_DPAD_CENTER || code == KeyEvent.KEYCODE_ENTER
+		if (!isPress || view.useController) return@setOnKeyListener false
+		val exo = view.player ?: return@setOnKeyListener false
+		if (event.action == KeyEvent.ACTION_UP) {
+			if (exo.isPlaying) exo.pause() else exo.play()
+		}
+		true
 	}
 }
 

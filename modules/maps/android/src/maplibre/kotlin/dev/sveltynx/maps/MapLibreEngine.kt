@@ -12,9 +12,11 @@ import android.graphics.RectF
 import android.os.Handler
 import android.os.Looper
 import android.view.View
+import android.view.ViewGroup
 import androidx.core.content.ContextCompat
 import androidx.fragment.app.FragmentActivity
 import dev.sveltynx.bytesOf
+import dev.sveltynx.isTV
 import java.util.concurrent.Executors
 import org.maplibre.android.MapLibre
 import org.maplibre.android.camera.CameraPosition
@@ -94,9 +96,11 @@ private class MapLibreEngine(
 			)
 		mapView = MapView(activity, options)
 		mapView.onCreate(null)
+		leaveRemote(mapView)
 		mapView.getMapAsync { map ->
 			if (isDestroyed) return@getMapAsync
 			this.map = map
+			leaveRemote(mapView)
 			listen(map)
 			apply(state)
 			waiting?.let { moveCamera(it, 0) {} }
@@ -432,4 +436,17 @@ private class MapLibreEngine(
 		map = null
 		mapView.onDestroy()
 	}
+}
+
+/** The arrows of a TV's remote would pan the map, and the remote could not leave it. */
+private fun leaveRemote(view: ViewGroup) {
+	if (!view.context.isTV) return
+	val leave = {
+		view.descendantFocusability = ViewGroup.FOCUS_BLOCK_DESCENDANTS
+		view.isFocusable = false
+		view.isFocusableInTouchMode = false
+	}
+	leave()
+	// The map makes itself focusable again as it starts.
+	view.post(leave)
 }

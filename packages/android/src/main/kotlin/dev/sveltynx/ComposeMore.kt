@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
@@ -75,6 +76,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.flow.drop
@@ -117,12 +119,20 @@ internal fun More(model: ComposeModel, modifier: Modifier, enabled: Boolean, pre
 				onDismissRequest = dismiss,
 				confirmButton = {
 					props.string("confirmButtonText")?.let {
-						TextButton(onClick = { model.send("press", mapOf("id" to "confirm")) }) { Text(it) }
+						TextButton(
+							onClick = { model.send("press", mapOf("id" to "confirm")) },
+							modifier = Modifier.tvFirst().tvFocus(CircleShape),
+						) { Text(it) }
 					}
 				},
 				modifier = modifier,
 				dismissButton = props.string("dismissButtonText")?.let { words ->
-					{ TextButton(onClick = { model.send("press", mapOf("id" to "dismiss")) }) { Text(words) } }
+					{
+						TextButton(
+							onClick = { model.send("press", mapOf("id" to "dismiss")) },
+							modifier = Modifier.tvFocus(CircleShape),
+						) { Text(words) }
+					}
 				},
 				icon = iconOf(props)?.let { image -> { Icon(image, null) } },
 				title = props.string("title")?.let { words -> { Text(words) } },
@@ -186,6 +196,7 @@ internal fun More(model: ComposeModel, modifier: Modifier, enabled: Boolean, pre
 						selected = child.props.flag("selected"),
 						onClick = { child.send("press", emptyMap()) },
 						shape = SegmentedButtonDefaults.itemShape(index, count),
+						modifier = Modifier.tvFocus(SegmentedButtonDefaults.itemShape(index, count), grows = false),
 						enabled = child.props.flag("enabled", true),
 						label = { Text(child.label()) },
 					)
@@ -200,6 +211,7 @@ internal fun More(model: ComposeModel, modifier: Modifier, enabled: Boolean, pre
 						checked = child.props.flag("selected"),
 						onCheckedChange = { child.send("press", emptyMap()) },
 						shape = SegmentedButtonDefaults.itemShape(index, count),
+						modifier = Modifier.tvFocus(SegmentedButtonDefaults.itemShape(index, count), grows = false),
 						enabled = child.props.flag("enabled", true),
 						label = { Text(child.label()) },
 					)
@@ -359,6 +371,7 @@ private fun Choice(model: ComposeModel, modifier: Modifier, enabled: Boolean) {
 		ExposedDropdownMenu(expanded, { expanded = false }) {
 			for (option in options) {
 				DropdownMenuItem(
+					modifier = Modifier.tvFocus(RectangleShape, grows = false),
 					text = { Text(option.string("label") ?: option.string("value").orEmpty()) },
 					onClick = {
 						expanded = false

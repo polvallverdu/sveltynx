@@ -125,6 +125,9 @@ import androidx.compose.ui.unit.sp
 
 /* The composables that a `native-compose-node` can be. Each is Material 3's own, with its props. */
 
+/** With a label, these are a row with the words in it. */
+private val ROWS = setOf("Switch", "Checkbox", "RadioButton")
+
 /** A menu's anchor opens it: the buttons inside a `DropdownMenu` call this when they are pressed. */
 private val LocalOpener = compositionLocalOf<(() -> Unit)?> { null }
 
@@ -149,7 +152,7 @@ internal fun color(value: Any?): Color? = MaterialTheme.colorScheme.named(value)
 @Composable
 internal fun Node(model: ComposeModel, scope: Any?) {
 	val props = model.props
-	val modifier = applied(model, scope)
+	val modifier = applied(model, scope).tvFocusOf(model.kind, isRow = model.props.string("label") != null && model.kind in ROWS)
 	val enabled = props.flag("enabled", true)
 	val opener = LocalOpener.current
 	val press = {
@@ -441,7 +444,7 @@ private fun Slide(model: ComposeModel, modifier: Modifier, enabled: Boolean) {
 			value = it
 			model.send("change", mapOf("value" to it.toDouble()))
 		},
-		modifier = modifier.keepsDrags(),
+		modifier = modifier.keepsDrags().tvLeaves(isField = false),
 		enabled = enabled,
 		valueRange = (props.number("min") ?: 0f)..(props.number("max") ?: 1f),
 		steps = props.number("steps")?.toInt() ?: 0,
@@ -517,7 +520,7 @@ private fun Field(model: ComposeModel, modifier: Modifier, enabled: Boolean) {
 		TextField(
 			value = text,
 			onValueChange = change,
-			modifier = modifier,
+			modifier = modifier.tvLeaves(isField = true),
 			enabled = enabled,
 			label = label,
 			placeholder = placeholder,
@@ -531,7 +534,7 @@ private fun Field(model: ComposeModel, modifier: Modifier, enabled: Boolean) {
 		OutlinedTextField(
 			value = text,
 			onValueChange = change,
-			modifier = modifier,
+			modifier = modifier.tvLeaves(isField = true),
 			enabled = enabled,
 			label = label,
 			placeholder = placeholder,
@@ -562,7 +565,7 @@ private fun Search(model: ComposeModel, modifier: Modifier) {
 			BasicTextField(
 				value = text,
 				onValueChange = change,
-				modifier = Modifier.weight(1f),
+				modifier = Modifier.weight(1f).tvLeaves(isField = true),
 				textStyle = MaterialTheme.typography.bodyLarge.copy(color = colors.onSurface),
 				singleLine = true,
 				cursorBrush = SolidColor(colors.primary),
@@ -594,6 +597,7 @@ private fun Entries(entries: List<Map<*, *>>, model: ComposeModel, close: () -> 
 	for (entry in entries) {
 		val ink = if (entry.flag("destructive")) MaterialTheme.colorScheme.error else Color.Unspecified
 		DropdownMenuItem(
+			modifier = Modifier.tvFocus(RectangleShape, grows = false),
 			text = { Text(entry.string("label").orEmpty(), color = ink) },
 			onClick = {
 				close()
@@ -646,6 +650,7 @@ private fun Tabs(model: ComposeModel, modifier: Modifier) {
 @Composable
 private fun Rail(model: ComposeModel, modifier: Modifier) {
 	val props = model.props
+	if (props.flag("expands")) return SideMenu(model, modifier)
 	var selected by chosen(props.number("selected")?.toInt() ?: 0)
 	NavigationRail(
 		modifier = modifier,
@@ -670,7 +675,11 @@ private fun Rail(model: ComposeModel, modifier: Modifier) {
 /** A round button of a bar. One that floats over a map or a photo has a surface of its own. */
 @Composable
 private fun RoundButton(floats: Boolean, enabled: Boolean, press: () -> Unit, icon: @Composable () -> Unit) =
-	if (floats) FilledTonalIconButton(press, enabled = enabled, content = icon) else IconButton(press, enabled = enabled, content = icon)
+	if (floats) {
+		FilledTonalIconButton(press, Modifier.tvFocus(CircleShape), enabled = enabled, content = icon)
+	} else {
+		IconButton(press, Modifier.tvFocus(CircleShape), enabled = enabled, content = icon)
+	}
 
 /** A button of the bar at the top: an icon, or else its label. With a `menu`, it opens that. */
 @Composable
@@ -687,13 +696,18 @@ private fun BarItem(item: Map<*, *>, model: ComposeModel, floats: Boolean) {
 		if (icon != null) {
 			RoundButton(floats, enabled, press) { Icon(icon, item.string("label")) }
 		} else if (floats) {
-			FilledTonalButton(onClick = press, enabled = enabled) { Text(item.string("label").orEmpty()) }
+			FilledTonalButton(onClick = press, modifier = Modifier.tvFocus(CircleShape), enabled = enabled) {
+				Text(item.string("label").orEmpty())
+			}
 		} else {
-			TextButton(onClick = press, enabled = enabled) { Text(item.string("label").orEmpty()) }
+			TextButton(onClick = press, modifier = Modifier.tvFocus(CircleShape), enabled = enabled) {
+				Text(item.string("label").orEmpty())
+			}
 		}
 		DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
 			for (entry in menu) {
 				DropdownMenuItem(
+					modifier = Modifier.tvFocus(RectangleShape, grows = false),
 					text = {
 						Text(
 							entry.string("label").orEmpty(),

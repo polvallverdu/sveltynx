@@ -157,8 +157,20 @@ internal class DrawerFrame(context: Context) : ScreenFrame(context) {
 		val changes = open != isOpen
 		isOpen = open
 		if (changes && open) hideKeyboard()
+		if (changes) keepFocus(open)
 		animate(speed)
 		if (changes && tells) onMove(open)
+	}
+
+	/** The remote's focus goes into the menu while it is open, stays there, and then goes back. */
+	private fun keepFocus(open: Boolean) {
+		if (open) {
+			Focus.open(panel)
+			page.descendantFocusability = FOCUS_BLOCK_DESCENDANTS
+		} else {
+			page.descendantFocusability = FOCUS_BEFORE_DESCENDANTS
+			Focus.close(panel)
+		}
 	}
 
 	/** Back to where it was, after a gesture that the user took back. */

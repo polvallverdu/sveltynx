@@ -1,6 +1,7 @@
 package dev.sveltynx
 
 import android.content.Context
+import android.view.View
 import android.view.ViewGroup.LayoutParams.MATCH_PARENT
 import android.widget.FrameLayout
 import androidx.compose.foundation.isSystemInDarkTheme
@@ -142,6 +143,12 @@ internal class ComposeHost(context: LynxContext) : ComposeNode(context) {
 
 /** Lynx measures a view before it is in a window, where Compose cannot measure yet. */
 private class Frame(context: Context) : FrameLayout(context) {
+	/** Not the frame itself, which Lynx makes focusable for its label: only Compose's controls in it. */
+	override fun addFocusables(views: ArrayList<View>, direction: Int, focusableMode: Int) {
+		if (descendantFocusability == FOCUS_BLOCK_DESCENDANTS) return
+		for (index in 0 until childCount) getChildAt(index).addFocusables(views, direction, focusableMode)
+	}
+
 	override fun onMeasure(widthSpec: Int, heightSpec: Int) {
 		if (isAttachedToWindow) {
 			super.onMeasure(widthSpec, heightSpec)

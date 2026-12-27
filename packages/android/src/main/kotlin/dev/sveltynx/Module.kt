@@ -5,6 +5,7 @@ import android.content.Intent
 import android.content.pm.PackageManager
 import android.graphics.Rect
 import android.util.Base64
+import android.view.KeyEvent
 import androidx.activity.result.contract.ActivityResultContract
 import androidx.activity.result.contract.ActivityResultContracts.RequestMultiplePermissions
 import androidx.core.app.ActivityCompat
@@ -120,6 +121,12 @@ abstract class Module {
 
 	/** A link or a notification opened the app while it ran. */
 	open fun onNewIntent(intent: Intent) {}
+
+	/**
+	 * A key that no view of the page took, such as play and pause on a TV's remote. Gives true for one
+	 * it used.
+	 */
+	open fun onKey(event: KeyEvent): Boolean = false
 
 	open fun onForeground() {}
 

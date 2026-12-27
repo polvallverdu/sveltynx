@@ -62,6 +62,16 @@ private val LIST = object : Behavior("list-container", false, true) {
 		UIListContainer(context, params).describedBy(ListDelegate).also { it.view.takeWheel() }
 }
 
+/** A field's ring on a TV, with the corners its style gives it. */
+private fun <T : LynxUI<*>> T.ringed() = apply {
+	view.showFocusRing {
+		lynxBackground?.borderRadius?.takeIf { it.hasRoundedBorders() }?.let {
+			it.updateSize(view.width.toFloat(), view.height.toFloat())
+			it.array.maxOrNull()
+		} ?: 0f
+	}
+}
+
 /** The elements Lynx's own package does not have, and the ones that differ. */
 internal val ELEMENTS: List<Behavior> = listOf(
 	VIEW,
@@ -72,8 +82,8 @@ internal val ELEMENTS: List<Behavior> = listOf(
 	element("native-screen") { Screen(it) },
 	element("native-drawer") { Drawer(it) },
 	element("native-back") { BackHandler(it) },
-	element("input", ::LynxUIInputShadowNode) { LynxUIInput(it).run { describedBy(FieldDelegate(this)) } },
-	element("textarea", ::LynxUITextAreaShadowNode) { LynxUITextArea(it).run { describedBy(FieldDelegate(this)) } },
+	element("input", ::LynxUIInputShadowNode) { LynxUIInput(it).run { describedBy(FieldDelegate(this)).ringed() } },
+	element("textarea", ::LynxUITextAreaShadowNode) { LynxUITextArea(it).run { describedBy(FieldDelegate(this)).ringed() } },
 	element("overlay", ::LynxUIOverlayShadowNode) { LynxUIOverlay(it) },
 	element("native-icon") { Icon(it) },
 	element("native-blur") { Blur(it) },

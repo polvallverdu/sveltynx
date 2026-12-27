@@ -63,6 +63,9 @@ internal open class ScreenFrame(context: Context) : ViewGroup(context) {
 			invalidate()
 		}
 
+	/** Whether it is the frame of one screen, which remembers what had the focus in it. */
+	var isScreen = false
+
 	/** For the frame of a screen: draws what is pinned to it, while it moves. */
 	var drawInside: ((Canvas) -> Unit)? = null
 

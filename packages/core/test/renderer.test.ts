@@ -399,3 +399,37 @@ test("gives the phone the name that an element moves under", async () => {
 	expect(cover["data-view-transition-name"]).toBeNull();
 	expect(find(page, "other").attributes).not.toHaveProperty("flatten");
 });
+
+test("on a TV, what takes a tap gets a view of its own and the ring, unless the app styles its focus", async () => {
+	Object.assign(globalThis, { lynx: { __globalProps: { isTV: true } } });
+	try {
+		await render(`<button id="plain"><text>A</text></button>
+			<a id="styled" href="/b" class="p-2 dark:focus:bg-primary"><text>B</text></a>
+			<view id="card" ontap={() => {}} />
+			<view id="own" focus-ring="false" ontap={() => {}} />
+			<view id="still" />`);
+		expect(find(page, "plain").attributes["focus-ring"]).toBe(true);
+		expect(find(page, "styled").attributes["focus-ring"]).toBe(false);
+		expect(find(page, "card").attributes["focus-ring"]).toBe(true);
+		expect(find(page, "card").attributes.flatten).toBe(false);
+		expect(find(page, "own").attributes["focus-ring"]).toBe("false");
+		expect(find(page, "still").attributes["focus-ring"]).toBeUndefined();
+	} finally {
+		Reflect.deleteProperty(globalThis, "lynx");
+	}
+});
+
+test("away from a TV, nothing gets the ring", async () => {
+	await render(`<button id="plain"><text>A</text></button><view id="card" ontap={() => {}} />`);
+	expect(find(page, "plain").attributes["focus-ring"]).toBeUndefined();
+	expect(find(page, "card").attributes["focus-ring"]).toBeUndefined();
+});
+
+test("autofocus tells the phone's half, which gives a button a view of its own", async () => {
+	await render(
+		`<button id="first" autofocus><text>A</text></button><view id="other" autofocus={false} />`,
+	);
+	expect(find(page, "first").attributes.autofocus).toBe(true);
+	expect(find(page, "first").attributes.flatten).toBe(false);
+	expect(find(page, "other").attributes.autofocus).toBe(false);
+});

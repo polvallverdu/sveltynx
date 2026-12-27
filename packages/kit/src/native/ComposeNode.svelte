@@ -4,7 +4,7 @@
 	import { inHost, requireCompose } from './compose-context.js';
 
 	// One composable. The <Host> around it draws it: this element only describes it.
-	let { kind, props, modifiers, children, onpress, onchange, oncommit, onselect, onback, ondismiss, onrefresh } = $props();
+	let { kind, props, modifiers, children, onpress, onchange, oncommit, onselect, onback, ondismiss, onrefresh, onexpand } = $props();
 	// svelte-ignore state_referenced_locally
 	requireCompose(kind);
 	const hosted = inHost();
@@ -37,11 +37,12 @@
 		onback={(event) => onback?.(event)}
 		ondismiss={(event) => ondismiss?.(event)}
 		onrefresh={(event) => onrefresh?.(event)}
+		onexpand={(event) => onexpand?.(event)}
 		onmodifier={(event) => given[event.detail.id]?.handler?.()}
 	>{@render children?.()}</native-compose-node>
 {:else}
 	<!-- No <Host> around it, so it gets one of its own. -->
 	<Host matchContents={hugs}>
-		<Self {kind} {props} {modifiers} {children} {onpress} {onchange} {oncommit} {onselect} {onback} {ondismiss} {onrefresh} />
+		<Self {kind} {props} {modifiers} {children} {onpress} {onchange} {oncommit} {onselect} {onback} {ondismiss} {onrefresh} {onexpand} />
 	</Host>
 {/if}

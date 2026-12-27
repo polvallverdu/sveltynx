@@ -70,5 +70,8 @@ internal class ScrollArea(context: LynxContext, params: Any?) : UIScrollView(con
 			view.importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_AUTO
 			view.hideFocus()
 		}
+		// Lynx's box inside would take the focus before what is in it. The scroll view itself takes it
+		// only when nothing in it can, so that the arrows scroll a page of text.
+		mView.linearLayout?.leaveFocus()
 	}
 }

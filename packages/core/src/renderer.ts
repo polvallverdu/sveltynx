@@ -184,6 +184,8 @@ function nativeOf(node: LynxNode): NativeElement {
 	return node.native;
 }
 
+/** On a TV a remote moves the focus, to anything that takes a tap, and a ring shows where it is. */
+const isTV = () => startProps().isTV === true;
 /** Our own elements: the phone's half reads `role` and `aria-*` there itself. */
 const SEMANTIC = new Set(["view", "text", "a", "button", "form"]);
 /** What they are to a screen reader, unless the page says otherwise. */
@@ -244,7 +246,18 @@ function setClasses(element: LynxNode): void {
 		nativeOf(element),
 		element.transitionName ? `sveltynx-named ${classes}`.trim() : classes,
 	);
+	// On a TV the phone's half draws a ring around what has the focus, unless the app shows it itself.
+	if (isTV() && isPressable(element) && !element.attributes?.has("focus-ring"))
+		__SetAttribute(nativeOf(element), "focus-ring", !OWN_FOCUS.test(classes));
 }
+
+/** Tailwind's `focus:` and `focus-visible:` variants, also after another one such as `dark:`. */
+const OWN_FOCUS = /(?:^|\s)(?:[\w-]+:)*focus(?:-visible)?:/;
+
+const isPressable = (element: LynxNode) =>
+	element.data === "a" ||
+	element.data === "button" ||
+	(element.data === "view" && Boolean(element.listeners?.get("tap")?.size));
 
 /**
  * The name under which an element moves to its next place, and the class that says how. Lynx drops
@@ -317,6 +330,10 @@ function setAttribute(element: LynxNode, name: string, value: unknown): void {
 		__SetAttribute(native, "accessibility-element", value != null);
 	} else if (name === "aria-checked" || name === "aria-selected") {
 		__SetAttribute(native, "accessibility-value", String(value) === "true" ? "on" : "off");
+	} else if (name === "autofocus" && SEMANTIC.has(element.data)) {
+		// A button gets the focus from a remote or a keyboard, so it needs a view of its own.
+		__SetAttribute(native, "flatten", false);
+		__SetAttribute(native, name, value != null && value !== false);
 	} else if (name === "enterkeyhint") {
 		__SetAttribute(native, ENTER, value == null || value === "enter" ? "done" : value);
 	} else if (name in ACCESSIBILITY) {
@@ -378,6 +395,11 @@ function updateListener(element: LynxNode, source: string): void {
 	// A form has no such event on the phone. `submit()` calls its handlers.
 	if (source === "submit") return;
 	const { type, name } = parseEvent(source);
+	// A remote reaches only what has a view of its own.
+	if (isTV() && name === "tap" && element.data === "view") {
+		__SetAttribute(nativeOf(element), "flatten", false);
+		setClasses(element);
+	}
 	const isTracked = type === "bindEvent" && desktopOverlays?.tracks(element);
 	const observeScroll = isTracked && name === "scroll";
 	const observeListIdle = isTracked && name === "scrollstatechange" && element.data === "list";
@@ -455,6 +477,7 @@ function createElement(name: string): LynxNode {
 		updateListener(node, "input");
 	}
 	if (name in ROLES) setAttribute(node, "role", null);
+	if (isTV() && name in ROLES) setClasses(node);
 	for (const source of ["tap", "confirm", "blur"])
 		if (hasDefault(node, source)) updateListener(node, source);
 	return node;
