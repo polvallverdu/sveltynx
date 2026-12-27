@@ -6,7 +6,6 @@ import android.graphics.drawable.GradientDrawable
 import android.util.TypedValue
 import android.view.Gravity
 import android.view.ViewGroup.LayoutParams.MATCH_PARENT
-import android.view.ViewGroup.LayoutParams.WRAP_CONTENT
 import android.widget.FrameLayout
 import android.widget.LinearLayout
 import android.widget.TextView
@@ -34,7 +33,7 @@ internal class Controls(context: Context, private val player: ExoPlayer?, onClos
 
 	/** Its size as a panel in space, in pixels. */
 	val panelWidth get() = dp(560)
-	val panelHeight get() = dp(if (player != null) 220 else 64)
+	val panelHeight get() = dp(if (player != null) CONTROLS_HEIGHT + 40 else 64)
 
 	init {
 		val column = LinearLayout(context).apply {
@@ -46,13 +45,16 @@ internal class Controls(context: Context, private val player: ExoPlayer?, onClos
 			subtitles.setUserDefaultTextSize()
 			column.addView(subtitles, LinearLayout.LayoutParams(MATCH_PARENT, 0, 1f))
 			player.addListener(cues)
+			val exo = player
 			val controls = PlayerControlView(context).apply {
-				this.player = player
+				// Not `player`, which in here is the view's own.
+				this.player = exo
 				showTimeoutMs = 0
 				setShowSubtitleButton(true)
 				show()
 			}
-			column.addView(controls, LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT))
+			// Media3 lays its controls out small, without the time and buttons, when it has less room.
+			column.addView(controls, LinearLayout.LayoutParams(MATCH_PARENT, dp(CONTROLS_HEIGHT)))
 		}
 		addView(column, LayoutParams(MATCH_PARENT, MATCH_PARENT))
 		val close = TextView(context).apply {
@@ -76,3 +78,5 @@ internal class Controls(context: Context, private val player: ExoPlayer?, onClos
 		player?.removeListener(cues)
 	}
 }
+
+private const val CONTROLS_HEIGHT = 180
