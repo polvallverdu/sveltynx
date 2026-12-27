@@ -9,9 +9,10 @@ val app = gradle.extra.properties["app"] as? java.util.Properties
 
 /**
  * The launcher of Android TV, and the window's first size on a headset, as sveltynx.config.js asks.
- * They are here, as each app has this library, also one whose Android project is older than them.
+ * They are here, as each app has this library, also one whose Android project is older than them. The
+ * file is not in the build folder, which `clean` would empty after Gradle wrote it.
  */
-val chosen = layout.buildDirectory.file("generated/sveltynx/AndroidManifest.xml").get().asFile.apply {
+val chosen = rootProject.file(".gradle/sveltynx/AndroidManifest.xml").apply {
 	val tv = app?.getProperty("tv") == "true"
 	val width = app?.getProperty("headsetWidth").orEmpty()
 	val height = app?.getProperty("headsetHeight").orEmpty()
