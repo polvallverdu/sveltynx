@@ -40,12 +40,13 @@
 		},
 		'moves the camera, with Google zoom levels': async () => {
 			moves = [];
+			const start = Date.now();
 			await map?.setCameraPosition({ coordinates: SAGRADA, zoom: 15, duration: 400 });
 			await waitFor('the move', () => near(last()?.coordinates, SAGRADA) && Math.abs((last()?.zoom ?? 0) - 15) < 0.01);
 			const count = moves.length;
 			reportCheck(`CHECK NOTE maps: ${count} camera events for a 400 ms move, latitudeDelta ${last()?.latitudeDelta.toFixed(4)}`);
-			// At most 10 a second, and the last when it stops.
-			equal(count <= 7, true);
+			// At most 10 a second, and the first and the last. A busy computer takes longer than 400 ms.
+			equal(count <= (Date.now() - start) / 100 + 3, true);
 		},
 		'follows a new cameraPosition': async () => {
 			moves = [];

@@ -386,7 +386,11 @@ test("a tab that the browser freezes does not stop the others", onlyChrome, asyn
 		});
 		assert.deepEqual(after, { foreign_keys: 1 });
 		const ids = await checkBank(other, ["1", "2", "3", "4", "5"]);
-		assert.equal(ids.length, 5);
+		// The long query may have ended before the freeze: its error says that nobody knows. Nothing else
+		// may be there, such as what the undone transaction wrote.
+		const long = "never9000000";
+		assert.deepEqual(ids.filter((id) => id !== long).sort(), ["1", "2", "3", "4", "5"]);
+		await other.evaluate((id) => db.runAsync("DELETE FROM entry WHERE id = ?", id), long);
 
 		// The next page of the same tab, and back to the first, which the browser may have kept.
 		await other.evaluate(() => db.execAsync("BEGIN IMMEDIATE; DELETE FROM entry"));
