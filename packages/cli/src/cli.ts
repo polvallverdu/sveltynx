@@ -30,6 +30,8 @@ const HELP = `sveltynx <command>
     --device <id>     Which one, if several are connected. "adb devices" lists them
     --build           Only builds it, without a phone. It says where the file is
     --store           Only builds it, signed for Google Play, into store/
+    --quest           For Meta Quest: without Google Play services, with Meta's manifest. Also
+                      with --release, --build and --store
   ios                 Builds the app, installs it in the iOS Simulator, and starts dev
     --release         The app as users get it. It does not start dev
     --device <id>     Which simulator, by name or id. "xcrun simctl list devices" lists them
@@ -305,6 +307,7 @@ async function main(): Promise<void> {
 			package: { type: "boolean", default: false },
 			build: { type: "boolean", default: false },
 			store: { type: "boolean", default: false },
+			quest: { type: "boolean", default: false },
 			unsigned: { type: "boolean", default: false },
 			upload: { type: "boolean", default: false },
 			device: { type: "string" },
@@ -320,6 +323,7 @@ async function main(): Promise<void> {
 	if (values.help || !command) return console.log(HELP);
 	if (command === "add") return addComponents(root, names, values.force);
 	if (command === "theme") return runTheme(root, names[0], values.check);
+	if (values.quest && command !== "android") throw new Error("--quest is for android");
 	if (values.build && command !== "android") {
 		throw new Error("--build is for android. On a Mac there is: sveltynx ios --store --unsigned");
 	}
@@ -544,8 +548,9 @@ async function main(): Promise<void> {
 		return;
 	}
 	if (command === "android") {
+		const { quest } = values;
 		const key = values.store && checkStore(root, config);
-		syncAndroid(root, config);
+		syncAndroid(root, config, quest);
 		if ((values.release || values.store) && !config.server) {
 			console.warn(
 				'The app has no "server" in sveltynx.config.js, so it can only show what needs none.',
@@ -553,13 +558,13 @@ async function main(): Promise<void> {
 		}
 		await finish(rspeedy("build"));
 		describeBundle(root, config);
-		if (key) return buildForStore(root, config, key);
-		if (values.build) return buildAndroid(root, values.release);
+		if (key) return buildForStore(root, config, key, quest);
+		if (values.build) return buildAndroid(root, values.release, quest);
 		const { release, device } = values;
 		const ports = runningPorts(root);
-		if (release || ports) return runAndroid(root, config, { release, device, ports });
+		if (release || ports) return runAndroid(root, config, { release, device, ports, quest });
 		return dev(config, devOptions, {
-			beforeServers: (ports) => runAndroid(root, config, { release, device, ports }),
+			beforeServers: (ports) => runAndroid(root, config, { release, device, ports, quest }),
 		});
 	}
 	if (command === "ios") {

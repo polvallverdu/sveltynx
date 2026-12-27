@@ -23,6 +23,7 @@ export function readPreset(name: string): Theme {
 
 const TAILWIND = `import fs from "node:fs";
 import lynx from "@lynx-js/tailwind-preset";
+import devices from "sveltynx/tailwind";
 
 /** The colors and radii are in \`src/theme.json\`. \`sveltynx theme\` writes them to \`src/app.css\`. */
 const theme = JSON.parse(fs.readFileSync(new URL("./src/theme.json", import.meta.url), "utf8"));
@@ -32,6 +33,8 @@ const radii = ["xs", "sm", "md", "lg", "xl", "2xl", "3xl"];
 export default {
 	content: ["./src/**/*.{svelte,js,ts}"],
 	presets: [lynx],
+	// \`tv:\` and \`headset:\`, as \`tv:text-2xl\`.
+	plugins: [devices],
 	theme: {
 		extend: {
 			colors: Object.fromEntries(Object.keys(theme.light).map((name) => [name, \`var(--\${name})\`])),

@@ -1,7 +1,7 @@
 import type { Component } from "svelte";
 import { mount } from "svelte";
 import renderer, { setPage } from "./renderer.js";
-import { onShellProps, type ShellProps, startProps } from "./shell.js";
+import { onShellProps, pageClasses, type ShellProps, startProps } from "./shell.js";
 
 /** The system's accent color and what goes with it, for the desktop controls' stylesheet. */
 function accentStyle(accent: string | undefined, os: string, scheme: string): string {
@@ -45,14 +45,14 @@ export function createApp<Props extends Record<string, unknown>>(
 		const page = __CreatePage("0", 0);
 		__SetCSSId([page], 0);
 
-		/** `.dark`, `.desktop`, `.macos` and `var(--safe-top)` work in every stylesheet below the page. */
+		/**
+		 * `.dark`, `.desktop`, `.macos`, `.tv`, `.headset` and `var(--safe-top)` work in every stylesheet
+		 * below the page.
+		 */
 		const style = (shell: Partial<ShellProps>) => {
 			const { colorScheme = "light", safeArea, platform, desktopOs } = shell;
 			const os = desktopOs ?? "macos";
-			__SetClasses(
-				page,
-				platform === "desktop" ? `${colorScheme} desktop ${os} ${os}-${colorScheme}` : colorScheme,
-			);
+			__SetClasses(page, pageClasses(shell));
 			const { top = 0, right = 0, bottom = 0, left = 0 } = safeArea ?? {};
 			__SetInlineStyles(
 				page,

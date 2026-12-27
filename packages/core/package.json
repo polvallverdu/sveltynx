@@ -65,6 +65,10 @@
       "types": "./dist/device/native.d.ts",
       "default": "./dist/device/web.js"
     },
+    "./tailwind": {
+      "types": "./dist/tailwind.d.ts",
+      "default": "./dist/tailwind.js"
+    },
     "./tasks": {
       "types": "./dist/tasks.d.ts",
       "default": "./dist/tasks.js"

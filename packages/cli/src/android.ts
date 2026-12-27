@@ -25,7 +25,7 @@ const escapeXml = (text: string) =>
  * Writes what the Gradle project in `android/` takes from `sveltynx.config.js`, next to the project
  * instead of in it, so that the project stays the app's own to change.
  */
-export function syncAndroid(root: string, config: ResolvedConfig): void {
+export function syncAndroid(root: string, config: ResolvedConfig, quest = false): void {
 	const folder = path.join(root, ".sveltynx", "android");
 	const write = (name: string, content: string) => {
 		const file = path.join(folder, name);
@@ -392,14 +392,21 @@ export function connectPhones(ports: Ports): void {
 	}
 }
 
-/** Runs tasks of the app's own Gradle project. */
-export function gradle(root: string, tasks: string[], env: NodeJS.ProcessEnv): void {
+/** The Gradle property that makes the build for Meta Quest. Modules read it to leave Google out. */
+export const QUEST_PROPERTY = "sveltynx.quest";
+
+/** Runs tasks of the app's own Gradle project. `quest` makes the build for Meta Quest. */
+export function gradle(root: string, tasks: string[], env: NodeJS.ProcessEnv, quest = false): void {
 	const project = path.join(root, "android");
 	if (!fs.existsSync(project)) throw new Error(`There is no Android project in ${project}`);
 	const file = path.join(project, process.platform === "win32" ? "gradlew.bat" : "gradlew");
 	// Some package managers lose the mark that it can run.
 	if (process.platform !== "win32") fs.chmodSync(file, 0o755);
-	run(file, ["-q", ...tasks], { cwd: project, env });
+	// Gradle's cache keeps the other kind of build apart, as the property is one of its inputs.
+	run(file, ["-q", ...(quest ? [`-P${QUEST_PROPERTY}=true`] : []), ...tasks], {
+		cwd: project,
+		env,
+	});
 }
 
 /** Builds the app, and installs and opens it on the connected phone or emulator. */
@@ -407,9 +414,9 @@ export function gradle(root: string, tasks: string[], env: NodeJS.ProcessEnv): v
 const apkOf = (type: string) => `android/app/build/outputs/apk/${type}/app-${type}.apk`;
 
 /** Builds the app without a phone, such as on a build server. */
-export function buildAndroid(root: string, release: boolean): void {
+export function buildAndroid(root: string, release: boolean, quest = false): void {
 	const type = release ? "release" : "debug";
-	gradle(root, [release ? "assembleRelease" : "assembleDebug"], environment());
+	gradle(root, [release ? "assembleRelease" : "assembleDebug"], environment(), quest);
 	const file = apkOf(type);
 	const size = (fs.statSync(path.join(root, file)).size / 1e6).toFixed(1);
 	console.log(`\nBuilt ${file}, ${size} MB\n`);
@@ -422,7 +429,13 @@ export function runAndroid(
 		release,
 		device,
 		ports,
-	}: { release: boolean; device?: string | undefined; ports?: Ports | undefined },
+		quest = false,
+	}: {
+		release: boolean;
+		device?: string | undefined;
+		ports?: Ports | undefined;
+		quest?: boolean;
+	},
 ): void {
 	const env = environment();
 	const found = devices(env);
@@ -433,7 +446,7 @@ export function runAndroid(
 		);
 	}
 	const type = release ? "release" : "debug";
-	gradle(root, [release ? "assembleRelease" : "assembleDebug"], env);
+	gradle(root, [release ? "assembleRelease" : "assembleDebug"], env, quest);
 	const adb = adbOf(env);
 	run(adb, ["-s", serial, "install", "-r", path.join(root, apkOf(type))], { env });
 	if (ports) connectPhones(ports);

@@ -261,6 +261,16 @@ export interface Config {
 		inspector?: boolean;
 		/** The parts of the icon, in place of `icon` and `iconBackground`. */
 		adaptiveIcon?: AdaptiveIcon;
+		/**
+		 * The app is in the launcher of Android TV and Google TV too. `banner` is a PNG of 320 by 180
+		 * pixels there. Without one it is made from the icon and the name.
+		 */
+		tv?: boolean | { banner?: string };
+		/**
+		 * The size of the window when it first opens on a headset, Android XR or Meta Quest, in dp. The
+		 * user can resize it.
+		 */
+		headset?: { width?: number; height?: number };
 	};
 	macos?: {
 		/** The app's page in the Mac App Store. `@sveltynx/store-review` opens it. */
@@ -343,6 +353,9 @@ export interface ResolvedConfig
 		playStoreUrl: string | undefined;
 		inspector: boolean;
 		adaptiveIcon: AdaptiveIcon | undefined;
+		/** False when the app is not on TVs. */
+		tv: false | { banner: string | undefined };
+		headset: { width: number; height: number } | undefined;
 	};
 	macos: { infoPlist: Record<string, unknown>; appStoreUrl: string | undefined };
 	ios: Required<Omit<NonNullable<Config["ios"]>, "appStoreUrl" | "icon">> & {
@@ -579,6 +592,8 @@ export async function readConfig(root: string): Promise<ResolvedConfig> {
 			playStoreUrl: config.android?.playStoreUrl,
 			inspector: config.android?.inspector === true,
 			adaptiveIcon: adaptive("android.adaptiveIcon", config.android?.adaptiveIcon),
+			tv: tvOf(config.android?.tv, (name) => picture("android.tv.banner", name)),
+			headset: headsetOf(config.android?.headset, file),
 		},
 		macos: { infoPlist: config.macos?.infoPlist ?? {}, appStoreUrl: config.macos?.appStoreUrl },
 		ios: {
@@ -592,6 +607,33 @@ export async function readConfig(root: string): Promise<ResolvedConfig> {
 		quickActions: { actions, icons: quickIcons },
 		alternateAppIcons,
 	};
+}
+
+function tvOf(
+	tv: NonNullable<Config["android"]>["tv"],
+	picture: (name: string | undefined) => string | undefined,
+): ResolvedConfig["android"]["tv"] {
+	if (!tv) return false;
+	return { banner: picture(tv === true ? undefined : tv.banner) };
+}
+
+/** Android XR opens a window of 1024 by 720 dp when the app says nothing. */
+export const HEADSET_WINDOW = { width: 1024, height: 720 };
+
+function headsetOf(
+	headset: NonNullable<Config["android"]>["headset"],
+	file: string,
+): ResolvedConfig["android"]["headset"] {
+	if (!headset) return undefined;
+	const size = { ...HEADSET_WINDOW, ...headset };
+	for (const side of ["width", "height"] as const) {
+		const value = size[side];
+		if (!Number.isInteger(value) || value < 200 || value > 4000)
+			throw new Error(
+				`android.headset.${side} in ${file} must be a whole number of dp, from 200 to 4000`,
+			);
+	}
+	return size;
 }
 
 /** Names that the app's own pictures have already, and words of Java, which Android refuses. */

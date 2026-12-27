@@ -1,4 +1,5 @@
 import lynx from "@lynx-js/tailwind-preset";
+import devices from "sveltynx/tailwind";
 
 /** The colors are in `src/app.css`, for light and for dark. */
 const colors = [
@@ -19,6 +20,7 @@ const colors = [
 export default {
 	content: ["./src/**/*.{svelte,js,ts}"],
 	presets: [lynx],
+	plugins: [devices],
 	theme: {
 		extend: { colors: Object.fromEntries(colors.map((name) => [name, `var(--${name})`])) },
 	},

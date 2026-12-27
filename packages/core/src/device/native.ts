@@ -22,6 +22,13 @@ onShellProps((fresh) => {
 export const device = {
 	/** Platform reported by the host. */
 	platform: (startProps().platform ?? "android") as "android" | "ios" | "web" | "desktop",
+	/** Whether the app runs on a TV, Android TV or Google TV. It is false on iOS and the web. */
+	isTV: startProps().isTV === true,
+	/**
+	 * Whether the app runs on a headset, Android XR or Meta Quest, where it is a window in the room. It
+	 * is false on iOS and the web.
+	 */
+	isHeadset: startProps().isHeadset === true,
 	/** Whether the desktop host has registered this Lynx native element. */
 	hasDesktopElement(tag: string): boolean {
 		return props.desktopElements?.includes(tag) ?? false;

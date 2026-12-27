@@ -247,8 +247,13 @@ open class SveltynxActivity : FragmentActivity() {
 	/** For `@media (prefers-color-scheme)`, which on the website does not hear of the app's choice either. */
 	private val systemColors get() = if (isSystemDark) LynxColorScheme.DARK else LynxColorScheme.LIGHT
 
+	private val isTV by lazy { DeviceKind.isTV(this) }
+	private val isHeadset by lazy { DeviceKind.isHeadset(this) }
+
 	private fun props(): Map<String, Any?> = mapOf(
 		"platform" to "android",
+		"isTV" to isTV,
+		"isHeadset" to isHeadset,
 		"locale" to resources.configuration.locales[0].toLanguageTag(),
 		"safeArea" to insets + ("bottom" to (keyboard.bottom / resources.displayMetrics.density).toInt()),
 		"window" to windowSize().also { toldSize = it },

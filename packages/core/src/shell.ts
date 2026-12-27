@@ -19,6 +19,10 @@ export interface ShellProps {
 	scrollbarAutoHide?: boolean;
 	/** The accent color the person chose for the system, as `#rrggbb`. Desktop hosts send it. */
 	accentColor?: string;
+	/** Android TV or Google TV. It does not change while the app runs. */
+	isTV?: boolean;
+	/** A headset, Android XR or Meta Quest. It does not change while the app runs. */
+	isHeadset?: boolean;
 	/** The language tag that `Intl` takes when it is given none. */
 	locale: string;
 	safeArea: { top: number; right: number; bottom: number; left: number };
@@ -64,4 +68,15 @@ export function onShellProps(listener: (props: Partial<ShellProps>) => void): vo
 /** The engine calls it when the app has news. */
 export function updateGlobalProps(props: Partial<ShellProps>): void {
 	for (const listener of listeners) listener(props);
+}
+
+/** The classes of the page: the colors, and what kind of device it is. */
+export function pageClasses(shell: Partial<ShellProps>): string {
+	const { colorScheme = "light", platform, desktopOs } = shell;
+	const os = desktopOs ?? "macos";
+	const classes: string[] = [colorScheme];
+	if (platform === "desktop") classes.push("desktop", os, `${os}-${colorScheme}`);
+	if (shell.isTV) classes.push("tv");
+	if (shell.isHeadset) classes.push("headset");
+	return classes.join(" ");
 }

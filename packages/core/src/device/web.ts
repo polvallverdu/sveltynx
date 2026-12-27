@@ -55,6 +55,9 @@ const subscribeToSize = createSubscriber((changed) => {
 
 export const device = {
 	platform: "web" as "android" | "ios" | "web",
+	/** A browser does not say that it is on a TV or a headset. */
+	isTV: false as boolean,
+	isHeadset: false as boolean,
 	hasDesktopElement: (_tag: string): boolean => false,
 	desktopOs: undefined as "macos" | "windows" | "linux" | undefined,
 	scrollbarAutoHide: undefined,

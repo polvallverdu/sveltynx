@@ -158,28 +158,34 @@ export function checkStore(root: string, config: ResolvedConfig): Key {
 	return key;
 }
 
-/** Builds and signs what goes to Google Play, and the same app as a file to send to testers. */
-export function buildForStore(root: string, config: ResolvedConfig, key: Key): void {
+/**
+ * Builds and signs what goes to Google Play, and the same app as a file to send to testers. For Meta
+ * Quest it is one APK, which Meta's store takes.
+ */
+export function buildForStore(root: string, config: ResolvedConfig, key: Key, quest = false): void {
 	const expected = fingerprint(key);
 	const env = { ...environment() };
 	for (const [name, variable] of Object.entries(VARIABLES)) env[variable] = key[name as keyof Key];
-	gradle(root, ["bundleRelease", "assembleRelease"], env);
+	gradle(root, quest ? ["assembleRelease"] : ["bundleRelease", "assembleRelease"], env, quest);
 
 	const folder = path.join(root, "store");
 	privateFolder(folder);
 	const outputs = path.join(root, "android/app/build/outputs");
 	const name = `${config.id}-${config.version}-${config.build}`;
-	const files = [
-		[path.join(outputs, "bundle/release/app-release.aab"), `${name}.aab`, "for Google Play"],
-		[path.join(outputs, "apk/release/app-release.apk"), `${name}.apk`, "to send to testers"],
-	] as const;
-	const old = oldLibraries(fs.readFileSync(files[1][0]));
+	const apk = path.join(outputs, "apk/release/app-release.apk");
+	const files: (readonly [string, string, string])[] = quest
+		? [[apk, `${name}-quest.apk`, "for the Meta Horizon Store"]]
+		: [
+				[path.join(outputs, "bundle/release/app-release.aab"), `${name}.aab`, "for Google Play"],
+				[apk, `${name}.apk`, "to send to testers"],
+			];
+	const old = oldLibraries(fs.readFileSync(apk));
 	if (old.length) {
 		throw new Error(
 			`Google Play refuses libraries that are not made for memory pages of 16 KB. Update or remove what brings these:\n${old.map((file) => `  ${file}`).join("\n")}`,
 		);
 	}
-	const again = fs.existsSync(path.join(folder, `${name}.aab`));
+	const again = fs.existsSync(path.join(folder, files[0]?.[1] ?? ""));
 	const lines = files.map(([from, name, use]) => {
 		const actual = fingerprintIn(signatureOf(from, env));
 		if (actual !== expected) {
@@ -194,7 +200,7 @@ export function buildForStore(root: string, config: ResolvedConfig, key: Key): v
 	console.log(`\nSigned and checked:\n\n${lines.join("\n")}\n`);
 	if (again) {
 		console.warn(
-			`There was one with "build": ${config.build} already. Google Play takes each number once, so raise it if that one was uploaded\n`,
+			`There was one with "build": ${config.build} already. ${quest ? "A store" : "Google Play"} takes each number once, so raise it if that one was uploaded\n`,
 		);
 	}
 }
