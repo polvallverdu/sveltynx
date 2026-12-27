@@ -39,6 +39,7 @@ test("TVs and headsets are off unless the config asks", async () => {
 	expect(read(folder, "AndroidManifest.xml")).not.toContain("oculus");
 });
 
+// Java starts and compiles the program that draws the name, which a busy computer takes seconds for.
 test("puts the app in the TV's launcher, with a banner made of the icon and the name", async () => {
 	const folder = configure(`{ name: "Trails", id: "a.b", android: { tv: true } }`);
 	const config = await readConfig(folder);
@@ -54,7 +55,7 @@ test("puts the app in the TV's launcher, with a banner made of the icon and the 
 	expect(
 		fs.existsSync(path.join(folder, ".sveltynx/android/res/drawable-xhdpi/sveltynx_banner.png")),
 	).toBe(false);
-});
+}, 60_000);
 
 test("takes the app's own banner", async () => {
 	const red = writePng(blank(640, 360, [255, 0, 0, 255]));
