@@ -8,7 +8,7 @@ import { Aside } from '@astrojs/starlight/components';
 Android XR and Meta Quest run Android apps as flat windows in the room. The user places the window, resizes it, and points at it with a controller, a hand or the eyes. The app is the same one as on a phone: the page asks for the width of the window, as on a [large screen](/guides/large-screens/).
 
 <Aside type="note" title="What was tried">
-The Quest build was made for an app with every module, and its merged manifest and its list of libraries were checked: Meta's entries are there, and Google Play services and Firebase are not. That APK started on Android's phone emulator. No app has run on a real Meta Quest or on Android XR, as there is no Quest emulator for Linux. What each module does on a Quest comes from its code and Meta's documents, not from a headset. [What is missing](/reference/what-is-missing/) has the list.
+The Quest build was made for an app with every module, and its merged manifest and its list of libraries were checked: Meta's entries are there, and Google Play services and Firebase are not. That APK started on Android's phone emulator. A small app with the image picker, video and [`@sveltynx/xr`](/guides/xr/) has run on a real Meta Quest 3. No app has run on an Android XR headset. What the other modules do on a Quest comes from their code and Meta's documents, not from a headset. [What is missing](/reference/what-is-missing/) has the list.
 </Aside>
 
 ## The window

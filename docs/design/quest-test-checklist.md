@@ -1,7 +1,8 @@
 # Trying immersive media on a Quest
 
-For the first person with a Meta Quest 2, 3, 3S or Pro. Nobody has run this yet: it was written with
-no headset (see [the design](quest-immersive.md)). Note what you see against each step, and open an
+For the first person with a Meta Quest 2, 3, 3S or Pro. On a Quest 3, opening a 360
+top-bottom picture and a 360 film, and going back, work in a release build. The rest has not been
+tried (see [the design](quest-immersive.md)). Note what you see against each step, and open an
 issue with the steps that fail.
 
 ## Once: developer mode
