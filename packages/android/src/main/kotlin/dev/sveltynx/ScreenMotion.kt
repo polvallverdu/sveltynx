@@ -239,13 +239,19 @@ internal fun ScreenFrame.fade(enters: Boolean): Animator =
  * way to ask for it, so this does the same as its source: `CrossActivityBackAnimation` and
  * `DefaultCrossActivityBackAnimation` in Android 16, Copyright (C) 2024 The Android Open Source
  * Project, Apache License 2.0. Changed to move views.
+ *
+ * Without a screen [below], what is behind the stack shows: the tab that going back leads to. The drag
+ * began at [start]. If the finger is elsewhere by [now], the screens catch up with it.
  */
 internal class BackGesture(
 	private val top: ScreenFrame,
-	private val below: ScreenFrame,
+	private val below: ScreenFrame?,
 	belowColor: Int,
 	private val start: BackEventCompat,
+	private var now: BackEventCompat,
 ) {
+	val isAlone get() = below == null
+
 	/** Where a screen is: its corner, and its size compared with the whole. */
 	private data class Place(val left: Float, val top: Float, val scale: Float) {
 		fun to(end: Place, progress: Float) = Place(
@@ -279,20 +285,44 @@ internal class BackGesture(
 	private var progress = 0f
 	private val speed = VelocityTracker.obtain()
 
+	/** How much of the way to the finger the screens have come, from 0 to 1. */
+	private var reach = 1f
+	private var catchUp: Animator? = null
+	private var ending: Animator? = null
+
 	init {
 		val radius = top.screenCorners
-		for (frame in listOf(top, below)) {
+		for (frame in listOfNotNull(top, below)) {
 			frame.round(radius)
 			frame.isHeld = true
 		}
-		below.visibility = View.VISIBLE
-		host.shadeUnder(top, shade, backdrop)
-		move(start)
+		below?.visibility = View.VISIBLE
+		shade(shade)
+		if (now !== start) catchUp = ValueAnimator.ofFloat(0f, 1f).apply {
+			duration = 200
+			addUpdateListener {
+				reach = it.animatedFraction
+				follow()
+			}
+			start()
+		}
+		move(now)
 	}
 
+	private fun shade(shade: Float) = host.shadeUnder(top, shade, if (below == null) 0 else backdrop)
+
 	fun move(event: BackEventCompat) {
-		progress = FOLLOW.getInterpolation(event.progress)
-		val moved = event.touchY - start.touchY
+		now = event
+		follow()
+		MotionEvent.obtain(0, event.frameTimeMillis, MotionEvent.ACTION_MOVE, progress, 0f, 0).run {
+			speed.addMovement(this)
+			recycle()
+		}
+	}
+
+	private fun follow() {
+		progress = FOLLOW.getInterpolation(now.progress) * reach
+		val moved = (now.touchY - start.touchY) * reach
 		val ratio = min(abs(moved) / (height / 2), 1f)
 		topNow = topStart.to(topEnd, progress)
 		val room = max(0f, height * (1 - topNow.scale) / 2 - margin)
@@ -301,20 +331,17 @@ internal class BackGesture(
 		belowNow = belowStart.to(belowEnd, progress).let { it.copy(top = it.top + up) }
 		draw(top, topNow)
 		draw(below, belowNow)
-		MotionEvent.obtain(0, event.frameTimeMillis, MotionEvent.ACTION_MOVE, progress, 0f, 0).run {
-			speed.addMovement(this)
-			recycle()
-		}
 	}
 
-	private fun draw(frame: ScreenFrame, place: Place, opacity: Float = 1f, bounce: Float = 1f) {
+	private fun draw(frame: ScreenFrame?, place: Place, opacity: Float = 1f, bounce: Float = 1f) {
 		val lost = place.scale * (1 - bounce) / 2
 		val scale = place.scale * bounce
-		frame.place(place.left + width * lost, place.top + height * lost, scale, scale, opacity)
+		frame?.place(place.left + width * lost, place.top + height * lost, scale, scale, opacity)
 	}
 
 	/** The user went back. The fragments play this when they take the top screen away. */
 	fun finish() {
+		catchUp?.cancel()
 		speed.computeCurrentVelocity(1000)
 		val edges = if (start.swipeEdge == BackEventCompat.EDGE_LEFT || start.swipeEdge == BackEventCompat.EDGE_RIGHT) 2 else 1
 		var push = speed.xVelocity * (1 - SMALLEST) * edges
@@ -331,33 +358,55 @@ internal class BackGesture(
 				val bounce = min(1 - push * spring(time * 0.45f), 1f)
 				draw(top, topFrom.to(topTo, eased), max(1 - time * 5, 0f), bounce)
 				draw(below, belowFrom.to(Place(0f, 0f, 1f), eased), bounce = bounce)
-				host.shadeUnder(top, shade * (1 - time), backdrop)
+				shade(shade * (1 - time))
 			}
 			addListener(onEnd = { release() })
 		}
 	}
 
+	/** The user went back to what is behind the stack. The screen goes, and stays away until [release]. */
+	fun leave(then: () -> Unit) {
+		catchUp?.cancel()
+		val from = topNow
+		val to = from.copy(left = from.left + far / 2)
+		ending = ValueAnimator.ofFloat(0f, 1f).apply {
+			duration = 180
+			addUpdateListener {
+				val time = it.animatedFraction
+				draw(top, from.to(to, time), 1 - time)
+				shade(shade * (1 - time))
+			}
+			addListener(onEnd = { then() })
+			start()
+		}
+	}
+
 	/** Where the screens are while a [SharedMotion] ends the gesture: they fade where the user let go. */
 	fun settle(progress: Float, fade: Float) {
+		catchUp?.cancel()
 		draw(top, topNow, 1 - fade)
 		// Back without a swipe comes here too. The top screen still covers all, so the one below can be in
 		// its place from the start, and only the shared element moves.
 		val rest = Place(0f, 0f, 1f)
 		val from = if (this.progress < 0.1f) rest else belowNow
 		draw(below, from.to(rest, progress))
-		host.shadeUnder(top, shade * (1 - fade), backdrop)
+		shade(shade * (1 - fade))
 	}
 
 	/** Puts both screens back as they were. Android already moved them there when the user did not go back. */
 	fun stop() {
 		release()
-		below.visibility = View.GONE
+		below?.visibility = View.GONE
 	}
 
 	fun release() {
+		catchUp?.cancel()
+		// Its end would say that the screen is gone.
+		ending?.removeAllListeners()
+		ending?.cancel()
 		speed.clear()
 		top.reset()
-		below.reset()
+		below?.reset()
 		host.shadeUnder(null)
 	}
 

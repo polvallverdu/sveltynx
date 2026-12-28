@@ -18,7 +18,8 @@
 	active={isActive}
 	desktop-inactive={isActive ? undefined : ''}
 	catches-back={tab.back !== undefined}
-	onback={() => tab.back?.()}
+	onback={(event) => tab.back?.(event?.detail?.swiped)}
+	onpeek={(event) => tab.peek?.(event.detail.shows)}
 >
 	{#each router.stack(tab.name) as entry, index (entry.key)}
 		<!-- The system's navigation bar is in one row with tabs at the top. Any other page starts below them. -->

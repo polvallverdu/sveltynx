@@ -30,7 +30,17 @@
 	const tabs = items.map(({ href }) => href);
 	onDestroy(router.addTabs(tabs));
 	// As in most Android apps, going back from another tab leads to the first one.
-	const back = () => router.openTab(tabs[0]);
+	const back = (swiped) => {
+		isPeeking = false;
+		// The first tab shows already, so there is nothing to fade.
+		if (swiped) shown = tabs[0];
+		router.openTab(tabs[0]);
+	};
+	// While the user drags back on Android, the first tab shows behind the page. It comes first in the
+	// tree, so it is under the others.
+	let isPeeking = $state(false);
+	const peek = (shows) => (isPeeking = shows && router.stack(tabs[0]).length > 0);
+	const isHidden = (name) => router.active.value !== name && !(isPeeking && name === tabs[0]);
 	// Android's tabs fade into each other. An iPhone's change at once.
 	let shown = router.active.peek();
 	$effect.pre(() => {
@@ -77,10 +87,10 @@
 			{#each tabs as name (name)}
 				<view
 					class="sveltynx-tab-screen"
-					class:sveltynx-tab-hidden={router.active.value !== name}
+					class:sveltynx-tab-hidden={isHidden(name)}
 					desktop-inactive={router.active.value !== name ? '' : undefined}
 				>
-					<Tab {name} back={name === tabs[0] ? undefined : back} {covers}>{@render children()}</Tab>
+					<Tab {name} back={name === tabs[0] ? undefined : back} {peek} {covers}>{@render children()}</Tab>
 				</view>
 			{/each}
 		</view>

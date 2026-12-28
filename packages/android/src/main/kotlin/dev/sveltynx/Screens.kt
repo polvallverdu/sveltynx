@@ -106,35 +106,99 @@ class ScreenStack(context: LynxContext) : UIGroup<AndroidView>(context) {
 	/** The back gesture that is under way, and the two screens it moves. */
 	private var gesture: BackGesture? = null
 
+	/** The one that left the first screen of a tab, until the other tab shows. */
+	private var leaving: BackGesture? = null
+
+	/**
+	 * A drag that began while the last screen was still on its way: where it began, and where it is.
+	 * The screens follow it as soon as they stand still, also when the finger does.
+	 */
+	private var waiting: Pair<BackEventCompat, BackEventCompat>? = null
+	private val pickUp = Runnable { waiting?.let { (start, now) -> begin(start, now) } }
+
+	private fun begin(start: BackEventCompat, now: BackEventCompat) {
+		waiting = null
+		val screen = shown.lastOrNull() ?: return
+		val next = shown.getOrNull(shown.size - 2)
+		// From the first screen of a tab there is another tab to see, and only a swipe has time for it.
+		if (next == null && (!catchesBack || start.swipeEdge == BackEventCompat.EDGE_NONE)) return
+		val top = screen.fragment?.view as? ScreenFrame
+		val below = next?.let { it.fragment?.view as? ScreenFrame }
+		if (top == null || (next != null && below == null) || top.isHeld || top.isMoving || below?.isMoving == true) {
+			waiting = start to now
+			mView.postOnAnimation(pickUp)
+			return
+		}
+		if (next == null) peek(true)
+		gesture = BackGesture(top, below, (next ?: screen).color, start, now)
+	}
+
+	/** With `swiped` the screen is gone already, and the tab that this leads to shows. */
+	private fun sendBack(swiped: Boolean) = lynxContext.eventEmitter.sendCustomEvent(
+		LynxDetailEvent(sign, "back", hashMapOf<String, Any>("swiped" to swiped)),
+	)
+
+	/** Whether the tab that going back leads to shows behind this one. */
+	private fun peek(shows: Boolean) = lynxContext.eventEmitter.sendCustomEvent(
+		LynxDetailEvent(sign, "peek", hashMapOf<String, Any>("shows" to shows)),
+	)
+
+	private fun stopGesture() {
+		waiting = null
+		mView.removeCallbacks(pickUp)
+		gesture?.run {
+			stop()
+			if (isAlone) peek(false)
+		}
+		gesture = null
+	}
+
+	private fun stopLeaving() {
+		leaving?.release()
+		leaving = null
+	}
+
 	/**
 	 * Goes back, for this whole stack. The fragments could do it themselves, but they can only play
 	 * a transition along with the finger, and Android's gesture is not a part of its transition.
 	 */
 	private val onBack = object : OnBackPressedCallback(false) {
 		override fun handleOnBackStarted(backEvent: BackEventCompat) {
-			val top = shown.lastOrNull()?.fragment?.view as? ScreenFrame ?: return
-			val next = shown.getOrNull(shown.size - 2) ?: return
-			val below = next.fragment?.view as? ScreenFrame ?: return
-			gesture?.stop()
-			// The last screen may still be on its way.
-			if (top.isHeld || top.isMoving || below.isMoving) return
-			gesture = BackGesture(top, below, next.color, backEvent)
+			stopGesture()
+			// The screen is on its way to another tab already.
+			if (leaving == null) begin(backEvent, backEvent)
 		}
 
 		override fun handleOnBackProgressed(backEvent: BackEventCompat) {
 			gesture?.move(backEvent)
+			waiting = waiting?.copy(second = backEvent)
 		}
 
-		override fun handleOnBackCancelled() {
-			gesture?.stop()
-			gesture = null
-		}
+		override fun handleOnBackCancelled() = stopGesture()
 
 		override fun handleOnBackPressed() {
-			if (!shareBack()) gesture?.finish()
+			waiting = null
+			mView.removeCallbacks(pickUp)
+			if (shown.size > 1) {
+				if (!shareBack()) gesture?.finish()
+				gesture = null
+				host?.childFragmentManager?.popBackStack()
+				return
+			}
+			if (leaving != null) return
+			val swiped = gesture ?: return sendBack(swiped = false)
 			gesture = null
-			if (shown.size > 1) host?.childFragmentManager?.popBackStack()
-			else lynxContext.eventEmitter.sendCustomEvent(LynxDetailEvent(sign, "back"))
+			leaving = swiped
+			swiped.leave {
+				sendBack(swiped = true)
+				// The other tab takes its place. If none does, such as after an error, the screen comes back.
+				mView.postDelayed({
+					if (leaving === swiped) {
+						stopLeaving()
+						peek(false)
+					}
+				}, 1000)
+			}
 		}
 	}
 
@@ -174,6 +238,7 @@ class ScreenStack(context: LynxContext) : UIGroup<AndroidView>(context) {
 	}
 
 	private fun updateBack() {
+		if (!active) stopLeaving()
 		onBack.isEnabled = active && (catchesBack || shown.size > 1)
 	}
 
@@ -189,8 +254,8 @@ class ScreenStack(context: LynxContext) : UIGroup<AndroidView>(context) {
 			override fun onDetachedFromWindow() {
 				onBack.remove()
 				activity.lifecycle.removeObserver(onStart)
-				gesture?.stop()
-				gesture = null
+				stopGesture()
+				stopLeaving()
 				host?.let {
 					// When Android ends the activity, the fragment is gone before this view.
 					if (it.isAdded) it.childFragmentManager.removeOnBackStackChangedListener(onStackChange)
@@ -241,9 +306,8 @@ class ScreenStack(context: LynxContext) : UIGroup<AndroidView>(context) {
 
 	private fun sync() {
 		if (wanted.isEmpty() || wanted == shown) return
-		// The screens under the finger may be the ones that go.
-		gesture?.stop()
-		gesture = null
+		// The screens under the finger may be the ones that go. A drag that waits takes the new ones.
+		if (gesture != null) stopGesture()
 		val host = host ?: StackHost().also {
 			host = it
 			activity.supportFragmentManager.beginTransaction().add(mView.id, it).commitNow()
