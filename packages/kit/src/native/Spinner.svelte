@@ -26,7 +26,13 @@
 		/>
 	</SwiftHost>
 {:else if whose === 'android'}
-	<ComposeHost matchContents colorOverrides={controlRoles()} class={className}>
+	<!-- Its size is known, so it needs none of what `matchContents` does, which would keep it at the start
+	     of a parent that centers what is in it. -->
+	<ComposeHost
+		colorOverrides={controlRoles()}
+		class={className}
+		style="width: {pixels[size]}px; height: {pixels[size]}px;"
+	>
 		<ComposeCircularProgressIndicator
 			size={pixels[size]}
 			strokeWidth={pixels[size] / 8}
