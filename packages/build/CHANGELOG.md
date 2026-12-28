@@ -1,5 +1,14 @@
 # @sveltynx/build
 
+## 0.4.1
+
+### Patch Changes
+
+- Updated dependencies [0853ea9]
+- Updated dependencies [7d77455]
+  - @sveltynx/kit@0.4.1
+  - sveltynx@0.4.1
+
 ## 0.4.0
 
 ### Patch Changes

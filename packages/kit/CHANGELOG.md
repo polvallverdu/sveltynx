@@ -1,5 +1,13 @@
 # @sveltynx/kit
 
+## 0.4.1
+
+### Patch Changes
+
+- 0853ea9: On Android, a page follows every drag back. One that began while the page was still opening moved nothing, however long it went on, and one from the first page of another tab never did. That one now shows the first tab behind the page.
+- 7d77455: On Android, a parent places the native `Spinner`, as with `items-center`. It stayed at the start of a column before.
+- sveltynx@0.4.1
+
 ## 0.4.0
 
 ### Minor Changes

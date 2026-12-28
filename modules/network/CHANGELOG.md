@@ -1,5 +1,11 @@
 # @sveltynx/network
 
+## 0.4.1
+
+### Patch Changes
+
+- sveltynx@0.4.1
+
 ## 0.4.0
 
 ### Patch Changes

@@ -1,5 +1,12 @@
 # @sveltynx/purchases-ui
 
+## 0.4.1
+
+### Patch Changes
+
+- @sveltynx/purchases@0.4.1
+  - sveltynx@0.4.1
+
 ## 0.4.0
 
 ### Minor Changes
