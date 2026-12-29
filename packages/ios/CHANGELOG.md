@@ -1,5 +1,16 @@
 # @sveltynx/ios
 
+## 0.5.0
+
+### Minor Changes
+
+- 8a802df: `device.isActive` and `onActiveChange` of `sveltynx/device` tell when the app leaves the screen and comes back, as React Native's `AppState`. On the website they follow the tab. Build the app again with `sveltynx android` or `sveltynx ios`: in one built before, it is always active.
+
+### Patch Changes
+
+- 49ea745: On iOS, a screen reader finds the native components where they are drawn after a view around them moved, as with a `Button` in a `Sheet`, in a view that is dragged, or in one with a `transform`. They kept the place they had before.
+- 400886e: `text.normalize("NFD")` works on the phone, and so do the other forms, with the phone's own tables. It threw before. Build the app again with `sveltynx android` or `sveltynx ios`, as the native half does it.
+
 ## 0.4.1
 
 No changes in this release.

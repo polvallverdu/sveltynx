@@ -1,5 +1,23 @@
 # @sveltynx/kit
 
+## 0.5.0
+
+### Patch Changes
+
+- 24f502e: On the website, the back arrow of a `Header` stays on the site. When another site's link opened the page in the same tab, it goes to the address in `back`. It went back to that other site before.
+- 24f502e: The controls show while you develop, also on a page that a link opened and with `ssr = false`. Vite prepared the package without the `sveltynx()` plugin, so there `Header` had no height and a `Button` no words. An app that has `optimizeDeps: { exclude: ['@sveltynx/kit'] }` for this can take it out.
+- 698a843: On iOS, the secondary `Button` has the theme's `secondary` color, with its words in `secondary-foreground`. SwiftUI drew it as a pale shade of `secondary-foreground` before, which could not be seen on a card of that color.
+- 24f502e: `onlongpress` works on the website: a finger or a mouse that stays for half a second, with no tap after it, as on the phone. Nothing called it there before.
+- 24f502e: On the phone, a link or `goto()` to a tab with a search in the address, such as `goto('/scan?find=ABC')`, opens that tab, and its first page gets the new `page.url`. It opened over the current tab before. From the tab itself, the page that is open now changes its address too, where a second one opened over it.
+- Updated dependencies [8a802df]
+- Updated dependencies [400886e]
+- Updated dependencies [698a843]
+- Updated dependencies [24f502e]
+- Updated dependencies [400886e]
+- Updated dependencies [8a802df]
+- Updated dependencies [400886e]
+  - sveltynx@0.5.0
+
 ## 0.4.1
 
 ### Patch Changes

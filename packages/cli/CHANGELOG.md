@@ -1,5 +1,26 @@
 # @sveltynx/cli
 
+## 0.5.0
+
+### Minor Changes
+
+- 793375a: `@sveltynx/sqlite` can encrypt databases on the phone, with files like those of SQLCipher 4. Set `sqlite: { useSQLCipher: true }` in `sveltynx.config.js`, build the app again, and give `openDatabaseAsync` an `encryptionKey`. `encryptDatabaseAsync` encrypts a database that is there already, and changes a key. An app without it throws for a key, also for `PRAGMA key`, which did nothing before.
+- 24f502e: `sveltynx update --out <folder>` makes an update for installed apps without building the app's own website, for an app whose `server` is another project. It builds the phone's bundle, puts what goes under `/_app/sveltynx/` into the folder, and prints the runtime versions.
+
+### Patch Changes
+
+- 698a843: On iOS, the question before a sign-in with `openAuthSessionAsync` says the app's `name` from `sveltynx.config.js`. It said "App" before. `CFBundleName` in `ios.infoPlist` gives another one. The next `sveltynx ios` changes the Xcode project of an app that exists, unless its `PRODUCT_NAME` is no longer `App`. Commit that change: the project is a part of the iOS runtime version, so updates made after it are for apps built with it.
+- Updated dependencies [8a802df]
+- Updated dependencies [400886e]
+- Updated dependencies [400886e]
+- Updated dependencies [49ea745]
+- Updated dependencies [400886e]
+- Updated dependencies [793375a]
+  - @sveltynx/android@0.5.0
+  - @sveltynx/ios@0.5.0
+  - @sveltynx/desktop@0.5.0
+  - @sveltynx/build@0.5.0
+
 ## 0.4.1
 
 ### Patch Changes

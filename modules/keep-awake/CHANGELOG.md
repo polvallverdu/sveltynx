@@ -1,5 +1,19 @@
 # @sveltynx/keep-awake
 
+## 0.5.0
+
+### Patch Changes
+
+- 8a802df: A push, or a notification whose time came, no longer ends the app on Android while the engine of a background task runs. A task can show a notification at once there, and an open page still hears of notifications and taps after a task has run, on iOS too. A task that asked `@sveltynx/keep-awake` to keep the screen on no longer ends the app. The log no longer says that the tasks of `src/tasks.ts` were defined after the app started.
+- Updated dependencies [8a802df]
+- Updated dependencies [400886e]
+- Updated dependencies [698a843]
+- Updated dependencies [24f502e]
+- Updated dependencies [400886e]
+- Updated dependencies [8a802df]
+- Updated dependencies [400886e]
+  - sveltynx@0.5.0
+
 ## 0.4.1
 
 ### Patch Changes

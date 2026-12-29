@@ -1,6 +1,6 @@
 {
   "name": "@sveltynx/file-system",
-  "version": "0.4.1",
+  "version": "0.5.0",
   "description": "Reads, writes, downloads and uploads files, with the classes of expo-file-system",
   "license": "MIT",
   "type": "module",

@@ -1,5 +1,19 @@
 # @sveltynx/xr
 
+## 0.5.0
+
+### Patch Changes
+
+- Updated dependencies [8a802df]
+- Updated dependencies [400886e]
+- Updated dependencies [698a843]
+- Updated dependencies [24f502e]
+- Updated dependencies [400886e]
+- Updated dependencies [8a802df]
+- Updated dependencies [400886e]
+  - sveltynx@0.5.0
+  - @sveltynx/video@0.5.0
+
 ## 0.4.1
 
 ### Patch Changes

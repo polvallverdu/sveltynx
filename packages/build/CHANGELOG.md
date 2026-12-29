@@ -1,5 +1,26 @@
 # @sveltynx/build
 
+## 0.5.0
+
+### Patch Changes
+
+- 400886e: `import()` works on the phone, also inside packages: what it loads is in the app's own bundle. It was in a separate one before, which the main thread does not get. An app that set `dynamicImportMode` in `lynx.config.js` keeps its own choice, and no longer needs `"eager"`.
+- 400886e: `body instanceof ReadableStream`, `Blob` and `File` say `false` on the phone, which has none of them, instead of throwing. Libraries that only ask what a body is, such as oRPC, now work.
+- 400886e: `text.normalize("NFD")` works on the phone, and so do the other forms, with the phone's own tables. It threw before. Build the app again with `sveltynx android` or `sveltynx ios`, as the native half does it.
+- Updated dependencies [24f502e]
+- Updated dependencies [24f502e]
+- Updated dependencies [8a802df]
+- Updated dependencies [400886e]
+- Updated dependencies [698a843]
+- Updated dependencies [698a843]
+- Updated dependencies [24f502e]
+- Updated dependencies [400886e]
+- Updated dependencies [8a802df]
+- Updated dependencies [24f502e]
+- Updated dependencies [400886e]
+  - @sveltynx/kit@0.5.0
+  - sveltynx@0.5.0
+
 ## 0.4.1
 
 ### Patch Changes

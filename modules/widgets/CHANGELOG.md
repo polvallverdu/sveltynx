@@ -1,5 +1,22 @@
 # @sveltynx/widgets
 
+## 0.5.0
+
+### Minor Changes
+
+- 8a802df: `dismissAt` in the `android` part of a Live Activity takes the notification away at a date, also with the app closed. An update with another date moves it.
+
+### Patch Changes
+
+- Updated dependencies [8a802df]
+- Updated dependencies [400886e]
+- Updated dependencies [698a843]
+- Updated dependencies [24f502e]
+- Updated dependencies [400886e]
+- Updated dependencies [8a802df]
+- Updated dependencies [400886e]
+  - sveltynx@0.5.0
+
 ## 0.4.1
 
 ### Patch Changes

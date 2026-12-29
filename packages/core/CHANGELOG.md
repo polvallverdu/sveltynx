@@ -1,5 +1,20 @@
 # sveltynx
 
+## 0.5.0
+
+### Minor Changes
+
+- 8a802df: `device.isActive` and `onActiveChange` of `sveltynx/device` tell when the app leaves the screen and comes back, as React Native's `AppState`. On the website they follow the tab. Build the app again with `sveltynx android` or `sveltynx ios`: in one built before, it is always active.
+
+### Patch Changes
+
+- 400886e: Setting an input's value from code no longer ends in a stack overflow when that value makes the page change something else on the phone.
+- 698a843: With `onlayoutchange` on a view, the views after it no longer keep an older place when something else changes in the same moment. On iOS this left a white band over the keyboard, as high as the tab bar, in the tabs after the one with the handler.
+- 24f502e: `onlongpress` works on the website: a finger or a mouse that stays for half a second, with no tap after it, as on the phone. Nothing called it there before.
+- 400886e: `text.normalize("NFD")` works on the phone, and so do the other forms, with the phone's own tables. It threw before. Build the app again with `sveltynx android` or `sveltynx ios`, as the native half does it.
+- 8a802df: A push, or a notification whose time came, no longer ends the app on Android while the engine of a background task runs. A task can show a notification at once there, and an open page still hears of notifications and taps after a task has run, on iOS too. A task that asked `@sveltynx/keep-awake` to keep the screen on no longer ends the app. The log no longer says that the tasks of `src/tasks.ts` were defined after the app started.
+- 400886e: `setTimeout` and `setInterval` wait for a delay with a fraction on the phone, as `1000 * Math.random()` gives. They ran at once before. They also take no delay, or one that is not a number, and give their function what comes after the delay.
+
 ## 0.4.1
 
 No changes in this release.
