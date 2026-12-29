@@ -56,6 +56,8 @@
 		'a notification of a task comes to the page': async () => {
 			// On iOS only once the user allowed them.
 			if (device.platform !== 'android') return;
+			// New work runs at once, also in a release build, where the trigger does nothing.
+			await TaskManager.unregisterAllTasksAsync();
 			await BackgroundTask.registerTaskAsync('notify');
 			await BackgroundTask.triggerTaskWorkerForTestingAsync();
 			await waitFor('the task', () => read('notify'), 30_000);
