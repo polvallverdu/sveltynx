@@ -158,6 +158,8 @@ export function sveltynx() {
 				// And it would load the page again when a page first reads a code.
 				optimizeDeps: {
 					exclude: [
+						// It would compile the components without `toWeb`, so `<view>` and `<text>` would be SVG's.
+						"@sveltynx/kit",
 						"@sveltynx/sqlite",
 						"@sqlite.org/sqlite-wasm",
 						"@sveltynx/camera",
@@ -266,8 +268,9 @@ export function sveltynx() {
 			}
 		},
 		transform: {
-			filter: { id: /\.svelte$/ },
-			handler: (code: string, id: string) => toWeb(code, id),
+			// In development Vite adds its version to the address of a package's file: `Header.svelte?v=1a2b`.
+			filter: { id: /\.svelte(?:\?v=[\w.-]+)?$/ },
+			handler: (code: string, id: string) => toWeb(code, id.replace(/\?.*/, "")),
 		},
 	};
 }

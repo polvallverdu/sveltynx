@@ -100,3 +100,24 @@ test("desktop shell follows appearance changes and keeps the explicit window the
 	lateListener();
 	assert.equal(updates.at(-1).scrollbarAutoHide, false);
 });
+
+test("desktop shell tells the page when its window is minimized or hidden", (t) => {
+	const folder = mkdtempSync(join(tmpdir(), "sveltynx-active-"));
+	t.after(() => rmSync(folder, { recursive: true, force: true }));
+	const window = new EventEmitter();
+	const updates = [];
+	window.setGlobalProps = ({ isActive }) => updates.push(isActive);
+	const lynx = { lynxBridge: { handle() {}, removeHandler() {} } };
+	const props = {};
+	registerShell(lynx, window, props, { stateFile: join(folder, "state.json") });
+	assert.equal(props.isActive, true);
+	// The window shows for the first time, which is no news.
+	window.emit("show");
+	window.emit("minimize");
+	window.emit("restore");
+	window.emit("hide");
+	window.emit("show");
+	window.emit("closed");
+	window.emit("hide");
+	assert.deepEqual(updates, [false, true, false, true]);
+});

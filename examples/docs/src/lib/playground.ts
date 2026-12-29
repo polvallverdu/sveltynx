@@ -42,6 +42,7 @@ const known: Record<string, Load> = {
 		import("@sveltynx/kit/jetpack-compose/modifiers"),
 	"@sveltynx/kit/styles": () => import("@sveltynx/kit/styles"),
 	"@sveltynx/kit/keyboard": () => import("@sveltynx/kit/keyboard"),
+	"@sveltynx/kit/long-press": () => import("@sveltynx/kit/long-press"),
 	"@sveltynx/kit/web-props": () => import("@sveltynx/kit/web-props"),
 	"@sveltynx/kit/elements/image": () => import("@sveltynx/kit/elements/image"),
 	"@sveltynx/kit/elements/list": () => import("@sveltynx/kit/elements/list"),

@@ -16,11 +16,13 @@ internal data class OpenOptions(
 	val enableChangeListener: Boolean,
 	val useNewConnection: Boolean,
 	val finalizeUnusedStatementsBeforeClosing: Boolean,
+	val encryptionKey: String?,
 ) {
 	constructor(options: Options) : this(
 		options.booleanOrNull("enableChangeListener") ?: false,
 		options.booleanOrNull("useNewConnection") ?: false,
 		options.booleanOrNull("finalizeUnusedStatementsBeforeClosing") ?: true,
+		options.stringOrNull("encryptionKey"),
 	)
 }
 

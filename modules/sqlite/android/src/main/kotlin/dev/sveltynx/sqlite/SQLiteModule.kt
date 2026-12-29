@@ -28,6 +28,7 @@ class SQLiteModule : Module() {
 		for ((name, body) in mapOf<String, (Args) -> Any?>(
 			"open" to { args -> open(args.string(0), OpenOptions(args.options(1)), args.bytesOrNull(2)) },
 			"delete" to { args -> delete(args.string(0)) },
+			"encrypt" to { args -> encrypt(args.string(0), args.string(1), args.stringOrNull(2)) },
 		)) {
 			function(name, body)
 			asyncFunction(name, files) { args -> body(args) }
@@ -106,16 +107,44 @@ class SQLiteModule : Module() {
 		}
 		if (file != MEMORY) File(file).parentFile?.mkdirs()
 		val handle = LongArray(1)
-		if (Native.open(file.zero(), data, handle) != 0) {
-			val message = String(Native.error(handle[0]))
-			Native.close(handle[0])
-			throw ModuleError("ERR_OPEN_DATABASE", "Could not open database $path. $message")
-		}
+		val code = Native.open(file.zero(), options.encryptionKey?.zero(), data, handle)
+		if (code != 0) throw failure(code, handle[0], "ERR_OPEN_DATABASE", "Could not open database $path")
 		if (options.enableChangeListener) Native.watch(handle[0])
 		// One made from bytes is its own, and no other `:memory:`.
 		val database = Database(nextId++, if (data == null) file else "", options, handle[0])
 		databases[database.id] = database
 		return database.id
+	}
+
+	/** What went wrong with a database that did not open, which this closes. */
+	private fun failure(code: Int, handle: Long, name: String, what: String): ModuleError {
+		val message = String(Native.error(handle))
+		Native.close(handle)
+		return ModuleError(
+			when (code) {
+				Native.NO_ENCRYPTION -> "ERR_NO_ENCRYPTION"
+				Native.WRONG_KEY -> "ERR_WRONG_ENCRYPTION_KEY"
+				else -> name
+			},
+			"$what. $message",
+		)
+	}
+
+	/** Gives whether it did anything. */
+	@Synchronized
+	private fun encrypt(path: String, key: String, oldKey: String?): Boolean {
+		val file = resolve(path)
+		if (databases.values.any { it.path == file }) {
+			throw ModuleError(
+				"ERR_ENCRYPT_DATABASE",
+				"Unable to encrypt database '$path' that is currently open. Encrypt it before you open it.",
+			)
+		}
+		val answers = LongArray(2)
+		val code = Native.encrypt(file.zero(), key.zero(), oldKey?.zero(), answers)
+		if (code != 0) throw failure(code, answers[0], "ERR_ENCRYPT_DATABASE", "Could not encrypt database $path")
+		Native.close(answers[0])
+		return answers[1] != 0L
 	}
 
 	@Synchronized

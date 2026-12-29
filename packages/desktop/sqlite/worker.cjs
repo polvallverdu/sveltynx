@@ -3,7 +3,7 @@ const path = require("node:path");
 const { fileURLToPath } = require("node:url");
 const { parentPort, workerData } = require("node:worker_threads");
 
-const { Database } = require(workerData.addon);
+const { Database, encrypt } = require(workerData.addon);
 const connections = new Map();
 let nextId = 1;
 
@@ -38,14 +38,19 @@ function parameters(value) {
 
 function open(filename, options, data) {
 	const file = resolve(filename);
-	const { enableChangeListener = false, finalizeUnusedStatementsBeforeClosing = true } = options;
+	const {
+		enableChangeListener = false,
+		finalizeUnusedStatementsBeforeClosing = true,
+		encryptionKey,
+	} = options;
 	if (!data && !options.useNewConnection) {
 		for (const [id, entry] of connections) {
 			if (
 				!entry.separate &&
 				entry.file === file &&
 				entry.watch === enableChangeListener &&
-				entry.finalize === finalizeUnusedStatementsBeforeClosing
+				entry.finalize === finalizeUnusedStatementsBeforeClosing &&
+				entry.encryptionKey === encryptionKey
 			) {
 				entry.references++;
 				return id;
@@ -53,7 +58,7 @@ function open(filename, options, data) {
 		}
 	}
 	if (file !== ":memory:") fs.mkdirSync(path.dirname(file), { recursive: true });
-	const db = new Database(file, data, enableChangeListener);
+	const db = new Database(file, data, enableChangeListener, encryptionKey);
 	const id = nextId++;
 	connections.set(id, {
 		db,
@@ -62,6 +67,7 @@ function open(filename, options, data) {
 		separate: options.useNewConnection ?? false,
 		watch: enableChangeListener,
 		finalize: finalizeUnusedStatementsBeforeClosing,
+		encryptionKey,
 	});
 	return id;
 }
@@ -73,6 +79,15 @@ function close(id, found) {
 		found.db.close(found.finalize);
 		connections.delete(id);
 	}
+}
+
+function encryptFile(filename, key, oldKey) {
+	const file = resolve(filename);
+	for (const entry of connections.values()) {
+		if (entry.file === file)
+			throw failure("ERR_ENCRYPT_DATABASE", "Encrypt the database before you open it");
+	}
+	return encrypt(file, key, oldKey);
 }
 
 function remove(filename) {
@@ -124,6 +139,8 @@ parentPort.on("message", ({ id, method, args: encoded }) => {
 		let value;
 		if (method === "open") {
 			value = open(...args);
+		} else if (method === "encrypt") {
+			value = encryptFile(...args);
 		} else if (method === "delete") {
 			remove(...args);
 		} else {

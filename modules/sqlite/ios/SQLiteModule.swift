@@ -32,7 +32,11 @@ final class SQLiteModule: NativeModule {
 			guard let self else { throw closed() }
 			return try self.delete(args.string(0))
 		}
-		for (name, body) in [("open", open), ("delete", delete)] {
+		let encrypt = { [weak self] (args: Args) throws -> Any? in
+			guard let self else { throw closed() }
+			return try self.encrypt(args.string(0), args.string(1), args.stringOrNil(2))
+		}
+		for (name, body) in [("open", open), ("delete", delete), ("encrypt", encrypt)] {
 			function(name, body)
 			asyncFunction(name, on: { [unowned self] _ in self.files }, body)
 		}
@@ -130,16 +134,14 @@ final class SQLiteModule: NativeModule {
 			code = data.withUnsafeBytes { bytes in
 				// Without an address there would be no data at all.
 				bytes.isEmpty
-					? sq_open(file, "", 0, &opened)
-					: sq_open(file, bytes.baseAddress, Int64(bytes.count), &opened)
+					? sq_open(file, options.encryptionKey, "", 0, &opened)
+					: sq_open(file, options.encryptionKey, bytes.baseAddress, Int64(bytes.count), &opened)
 			}
 		} else {
-			code = sq_open(file, nil, 0, &opened)
+			code = sq_open(file, options.encryptionKey, nil, 0, &opened)
 		}
 		guard code == 0, let handle = opened else {
-			let message = String(cString: sq_error(opened))
-			_ = sq_close(opened)
-			throw ModuleError("ERR_OPEN_DATABASE", "Could not open database \(path). \(message)")
+			throw failure(code, opened, "ERR_OPEN_DATABASE", "Could not open database \(path)")
 		}
 		if options.enableChangeListener { sq_watch(handle) }
 		// One made from bytes is its own, and no other `:memory:`.
@@ -149,6 +151,40 @@ final class SQLiteModule: NativeModule {
 		databases[database.id] = database
 		lock.unlock()
 		return database.id
+	}
+
+	/// What went wrong with a database that did not open, which this closes.
+	private func failure(_ code: Int32, _ handle: OpaquePointer?, _ name: String, _ what: String) -> ModuleError {
+		let message = String(cString: sq_error(handle))
+		_ = sq_close(handle)
+		switch code {
+		case SQ_NO_ENCRYPTION: return ModuleError("ERR_NO_ENCRYPTION", "\(what). \(message)")
+		case SQ_WRONG_KEY: return ModuleError("ERR_WRONG_ENCRYPTION_KEY", "\(what). \(message)")
+		default: return ModuleError(name, "\(what). \(message)")
+		}
+	}
+
+	/// Gives whether it did anything.
+	private func encrypt(_ path: String, _ key: String, _ oldKey: String?) throws -> Any? {
+		opening.lock()
+		defer { opening.unlock() }
+		let file = resolve(path)
+		lock.lock()
+		let isOpen = databases.values.contains { $0.path == file }
+		lock.unlock()
+		if isOpen {
+			throw ModuleError(
+				"ERR_ENCRYPT_DATABASE",
+				"Unable to encrypt database '\(path)' that is currently open. Encrypt it before you open it.")
+		}
+		var opened: OpaquePointer?
+		var changed: Int32 = 0
+		let code = sq_encrypt(file, key, oldKey, &changed, &opened)
+		guard code == 0 else {
+			throw failure(code, opened, "ERR_ENCRYPT_DATABASE", "Could not encrypt database \(path)")
+		}
+		_ = sq_close(opened)
+		return changed != 0
 	}
 
 	private func close(_ database: Database) throws -> Any? {

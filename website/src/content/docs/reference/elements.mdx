@@ -109,7 +109,7 @@ These work on every element, but for the last one.
 | ----- | ---- |
 | `ontap` | A tap on the phone, and a click on the website |
 | `oncatchtap` | Like `ontap`, but the elements around this one do not hear it |
-| `onlongpress` | A long press |
+| `onlongpress` | A finger stays for half a second without moving, or a mouse on the website. No `ontap` follows, on this element or one around it |
 | `onconfirm` | The keyboard's enter key, on an `<input>` or a `<textarea>` |
 
 `oncapture-bindtap` and `oncapture-catchtap` are typed too, for the capture phase of a tap. The four components also take `ontouchstart`, `ontouchmove`, `ontouchend` and `ontouchcancel`, the mouse events of a computer, `onlayoutchange`, and the events of CSS animations and transitions.

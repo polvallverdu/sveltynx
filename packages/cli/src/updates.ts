@@ -60,6 +60,8 @@ export function runtimeVersion(root: string, config: ResolvedConfig, platform: P
 		...(config.media.scanner[platform] === USUAL[platform]
 			? []
 			: [{ scanner: config.media.scanner[platform] }]),
+		// Without it the name stays what it was too.
+		...(config.sqlite.useSQLCipher ? [{ useSQLCipher: true }] : []),
 	];
 	const add = (name: string, folder: string) => {
 		for (const [inner, file] of list(folder, IGNORED))
@@ -114,4 +116,11 @@ export function prepareUpdate(root: string, config: ResolvedConfig): string | un
 		fs.writeFileSync(path.join(folder, name), JSON.stringify(update));
 	}
 	return folder;
+}
+
+/** Adds the update to a folder of another website, which serves it as `/_app/sveltynx/`. */
+export function writeUpdate(root: string, config: ResolvedConfig, out: string): void {
+	const folder = prepareUpdate(root, config);
+	// What is there already stays, as apps with older native code may still look for theirs.
+	if (folder) fs.cpSync(folder, out, { recursive: true });
 }

@@ -14,7 +14,7 @@ import { GLOBALS } from "sveltynx/globals";
 import { type AppOptions, chooseOptions, readAppOptions } from "./app-options.js";
 import { DevServer } from "./dev-server.js";
 import { writePublicEnv } from "./env.js";
-import { INSTALL } from "./locale-loader.js";
+import { INSTALL, INSTALL_NORMALIZE } from "./locale-loader.js";
 import { MainThreadPlugin } from "./main-thread-plugin.js";
 import { addRemoteFunctions } from "./remote.js";
 import { writeEntry } from "./routes.js";
@@ -158,6 +158,15 @@ export function sveltynx({ routes, tasks, design, devManifest }: Options = {}): 
 			);
 
 			api.modifyRspackConfig((config, { appendPlugins, rspack, environment }) => {
+				// Lynx makes a bundle of its own of what `import()` loads, and the main thread, where the app
+				// runs, does not get it. In the app's own bundle it is there, and still runs when asked. An
+				// app's `tools.rspack` comes after this.
+				config.module ??= {};
+				config.module.parser ??= {};
+				config.module.parser.javascript = {
+					dynamicImportMode: "eager",
+					...config.module.parser.javascript,
+				};
 				if (routes) {
 					// SvelteKit's `redirect()` asks the browser's `window` for the app's address.
 					const kit = path.join(path.dirname(fromApp.resolve("@sveltejs/kit/package.json")), "src");
@@ -201,6 +210,7 @@ export function sveltynx({ routes, tasks, design, devManifest }: Options = {}): 
 					provided[name] = [resolve(`sveltynx/globals/${file}`), name];
 				}
 				provided[INSTALL] = [resolve("sveltynx/globals/locale-methods"), "install"];
+				provided[INSTALL_NORMALIZE] = [resolve("sveltynx/globals/normalize"), "install"];
 				if (routes) {
 					const file = fromApp.resolve("@sveltynx/kit/native/browser");
 					for (const name of ["history", "location"]) provided[name] = [file, name];
@@ -321,11 +331,19 @@ export function sveltynx({ routes, tasks, design, devManifest }: Options = {}): 
 				chain.module
 					.rule("sveltynx:locale-methods")
 					.test(/\.(m?[jt]s|svelte)$/)
-					.exclude.add(/[\\/]locale-methods\.js$/)
+					.exclude.add(/[\\/]globals[\\/](?:builtins|locale-methods|normalize)\.js$/)
 					.end()
 					.enforce("post")
 					.use("locale-methods")
 					.loader(fileURLToPath(new URL("./locale-loader.js", import.meta.url)));
+
+				// After the rules that make JavaScript of an app's own files, which ask for these classes too.
+				chain.module
+					.rule("sveltynx:instances")
+					.test(/\.([cm]?[jt]s|svelte)$/)
+					.enforce("post")
+					.use("instances")
+					.loader(fileURLToPath(new URL("./instance-loader.js", import.meta.url)));
 
 				const css = chain.module.rule(CHAIN_ID.RULE.CSS);
 				for (const rule of [css, ...Object.values(css.oneOfs.entries() ?? {})]) {

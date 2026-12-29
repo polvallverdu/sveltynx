@@ -63,6 +63,12 @@ x-text {
 :where(button[data-sveltynx-box]:disabled) {
 	cursor: default;
 }
+/* A finger that stays is for the app, not to select or to look at a link. */
+:where([data-sveltynx-hold]:not([data-sveltynx-field])) {
+	-webkit-touch-callout: none;
+	-webkit-user-select: none;
+	user-select: none;
+}
 :where([data-sveltynx-field]) {
 	box-sizing: border-box;
 	min-width: 0;

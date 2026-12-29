@@ -120,6 +120,8 @@ class NotificationsModule : Module() {
 	}
 
 	override fun onObserve(event: String, observed: Boolean) {
+		// The inbox is the page's, also while a task runs. A task has no handler and hears of no taps.
+		if (isInBackgroundTask) return
 		if (Inbox.module !== this) {
 			Inbox.module = this
 			// Ending the app in the settings also ends its alarms.
@@ -135,7 +137,9 @@ class NotificationsModule : Module() {
 		}
 	}
 
-	override fun onDestroy() = Inbox.leave(context, this)
+	override fun onDestroy() {
+		if (!isInBackgroundTask) Inbox.leave(context, this)
+	}
 
 	/** Android asks from version 13 on. In all of them the settings can turn notifications off. */
 	private fun permission(): Map<String, Any?> {

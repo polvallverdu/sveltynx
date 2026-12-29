@@ -177,6 +177,14 @@ export interface Config {
 		 */
 		recording?: boolean | string;
 	};
+	/** For `@sveltynx/sqlite`. */
+	sqlite?: {
+		/**
+		 * Puts the SQLite that can encrypt in the app, about 0.15 MB more. Then `encryptionKey` and
+		 * `PRAGMA key` work, with files like those of SQLCipher 4. Expo's `useSQLCipher`.
+		 */
+		useSQLCipher?: boolean;
+	};
 	/** What `@sveltynx/maps` draws with on each platform. */
 	maps?: {
 		/** `"google"` (default) needs a key and billing. `"maplibre"` needs neither. */
@@ -303,6 +311,7 @@ export interface ResolvedConfig
 			| "splash"
 			| "updates"
 			| "media"
+			| "sqlite"
 			| "maps"
 			| "sensors"
 			| "sharing"
@@ -314,6 +323,7 @@ export interface ResolvedConfig
 			| "alternateAppIcons"
 		>
 	> {
+	sqlite: { useSQLCipher: boolean };
 	maps: {
 		android: "google" | "maplibre";
 		ios: "apple" | "maplibre";
@@ -565,6 +575,7 @@ export async function readConfig(root: string): Promise<ResolvedConfig> {
 			backgroundPlayback: config.media?.backgroundPlayback ?? false,
 			recording: recordingReason(config.media?.recording),
 		},
+		sqlite: { useSQLCipher: config.sqlite?.useSQLCipher === true },
 		maps,
 		sensors: {
 			pedometerPlayServicesEnabled: config.sensors?.pedometerPlayServicesEnabled === true,

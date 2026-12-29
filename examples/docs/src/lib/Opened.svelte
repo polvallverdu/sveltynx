@@ -23,6 +23,8 @@
 			wentBack = true;
 			if (!opened.back?.()) opened.text = 'In an app this goes back';
 		};
+		// The arrow of a `Header` asks whether there is a page to go back to.
+		if (window.navigation) Object.defineProperty(window.navigation, 'canGoBack', { value: true });
 	});
 </script>
 

@@ -89,3 +89,6 @@ The status bar, the notch and the home line cover part of the screen. `--safe-to
 - `1rem` is 14 pixels on the phone, where it is 16 in most browsers. In `@media` it is 16 on both.
 - A font size in `vw` that a rule in `@media` replaces, such as `text-[8vw] sm:text-4xl`, leaves the space of the old size around the text when the window crosses that width, until the text changes or the page opens again.
 - Lynx's own `<svg>` has no build for x86_64 emulators, so it draws nothing there. `Icon` works everywhere.
+- `gap` needs `flex` on the phone. A `<View>` puts its children from top to bottom by itself, but without the space between them that the website shows. Write `flex flex-col gap-4`.
+- `var()` in `@keyframes` does not work on the phone. A value with one is left out, and an animation with nothing else does not start. Only the log says so: `skip creating invalid animation without sampleable keyframes`. Write the values out, or use a CSS `transition` and change the `transform` in `style`.
+- The phone's own `Button` is as wide as its words, also in a column where the website's fills the row. `class="w-full"` makes it as wide on both.

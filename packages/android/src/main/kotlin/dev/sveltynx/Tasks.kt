@@ -143,6 +143,7 @@ internal class TaskRuntime private constructor(private val context: Context) {
 				"platform" to "android",
 				"isTV" to DeviceKind.isTV(context),
 				"isHeadset" to DeviceKind.isHeadset(context),
+				"isActive" to false,
 				"locale" to context.resources.configuration.locales[0].toLanguageTag(),
 				"storage" to context.storage().all,
 				"server" to metaData(if (isDebug) "dev.sveltynx.devServer" else "dev.sveltynx.server"),

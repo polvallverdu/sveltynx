@@ -112,6 +112,7 @@ public enum Tasks {
 		options.presetData = LynxTemplateData(dictionary: ["sveltynxTasks": true])
 		options.globalProps = LynxTemplateData(dictionary: [
 			"platform": "ios",
+			"isActive": false,
 			"locale": Locale.preferredLanguages.first ?? "en",
 			"storage": Storage.all,
 			"server": Settings.taskServer,

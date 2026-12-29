@@ -39,6 +39,8 @@ let isLoaded = false;
 Promise.resolve().then(() => {
 	isLoaded = true;
 });
+/** In the engine of tasks the file loads later than this one, in `runTasks`. */
+let isLoading = false;
 
 export function defineTask<Data = unknown>(name: string, executor: TaskExecutor<Data>): void {
 	if (!name || typeof name !== "string") {
@@ -49,7 +51,7 @@ export function defineTask<Data = unknown>(name: string, executor: TaskExecutor<
 		console.warn("TaskManager.defineTask: 'task' argument must be a function.");
 		return;
 	}
-	if (!tasks.has(name) && isLoaded) {
+	if (!tasks.has(name) && isLoaded && !isLoading) {
 		console.warn(
 			`TaskManager.defineTask: the task "${name}" was defined after the app started. Define tasks in src/tasks.ts, as the phone runs only that file when it wakes the app.`,
 		);
@@ -75,11 +77,13 @@ let listening: Subscription | undefined;
 export async function runTasks(load: () => Promise<unknown>): Promise<void> {
 	if (!isTaskRuntime() || listening) return;
 	const native = nativeModule("TaskManager");
+	isLoading = true;
 	try {
 		await load();
 	} catch (error) {
 		reportError(error);
 	}
+	isLoading = false;
 	listening = native.on<Run>("run", (run) => void execute(run));
 	native.call("ready", [...tasks.keys()]);
 }

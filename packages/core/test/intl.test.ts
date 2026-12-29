@@ -217,3 +217,25 @@ test("the methods of values are what the engine's own are", async () => {
 		for (const { prototype, own } of kept) Object.defineProperties(prototype, own);
 	}
 });
+
+test("normalize takes letters apart and puts them together, as the engine's own does", async () => {
+	const real = String.prototype.normalize;
+	const { install } = await import("../src/globals/normalize.js");
+	install();
+	const ours = String.prototype.normalize;
+	// The phone's script runs here too, and has to find the engine's own.
+	Object.defineProperty(String.prototype, "normalize", { value: real });
+	expect(ours).not.toBe(real);
+	calls.length = 0;
+	for (const text of ["café", "Ångström ﬁ ①", "Việt Nam", "한국어", "ạ̇", "q̣̇"]) {
+		for (const form of ["NFC", "NFD", "NFKC", "NFKD"]) {
+			expect(ours.call(text, form)).toBe(text.normalize(form));
+		}
+		expect(ours.call(text)).toBe(text.normalize());
+	}
+	expect(ours.call("Crème Brûlée", "NFD").replace(/[̀-ͯ]/g, "")).toBe("Creme Brulee");
+	const { length } = calls;
+	expect(ours.call("plain", "NFD")).toBe("plain");
+	expect(calls).toHaveLength(length);
+	expect(() => ours.call("é", "nfd")).toThrow(RangeError);
+});

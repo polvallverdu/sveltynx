@@ -299,6 +299,7 @@ notification, and they can be placeholders too:
 | `progress`      | `Notification.ProgressStyle`, 0 to 1          | `setProgress(1000, value)` |
 | `shortText`     | `setShortCriticalText`: the status bar's chip | Not shown                  |
 | `timer`         | `setWhen` with a countdown chronometer        | The same                   |
+| `dismissAt`     | `setTimeoutAfter`: Android takes it away      | The same, from Android 8   |
 | `icon`          | The small icon, from the app's drawables      | The same                   |
 
 `start` posts the notification with `setOngoing(true)` and `setRequestPromotedOngoing(true)`. The

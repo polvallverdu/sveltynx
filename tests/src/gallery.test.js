@@ -90,6 +90,39 @@ test("the website checks a form, saves it, opens the menu and shows the long lis
 	await page.close();
 });
 
+test("the arrow of a header goes back within the site, and never to the one before it", async () => {
+	const page = await browser.newPage();
+	// Another site, whose link opens a page of this one in the same tab.
+	await page.route("http://elsewhere.test/", (route) =>
+		route.fulfill({ contentType: "text/html", body: `<a href="${url}/list/2">Look</a>` }),
+	);
+	const arrow = page.getByRole("link", { name: "Back" });
+	await page.goto("http://elsewhere.test/");
+	await page.getByText("Look").click();
+	await page.waitForURL(`${url}/list/2`, { waitUntil: "networkidle" });
+	await arrow.click();
+	await page.waitForURL(`${url}/list`);
+
+	// From a page of this site it does go back, to what was there.
+	await page.getByRole("link", { name: /^Beech 2\b/ }).click();
+	await page.waitForURL(`${url}/list/2`);
+	const before = await page.evaluate(() => navigation.currentEntry.index);
+	await arrow.click();
+	await page.waitForURL(`${url}/list`);
+	assert.equal(await page.evaluate(() => navigation.currentEntry.index), before - 1);
+
+	// So it does in a browser that has only the length of its history.
+	await page.addInitScript(() => Object.defineProperty(window, "navigation", { value: undefined }));
+	await page.goto(`${url}/list`, { waitUntil: "networkidle" });
+	await page.getByRole("link", { name: /^Beech 2\b/ }).click();
+	await page.waitForURL(`${url}/list/2`);
+	const length = await page.evaluate(() => history.length);
+	await arrow.click();
+	await page.waitForURL(`${url}/list`);
+	assert.equal(await page.evaluate(() => history.length), length);
+	await page.close();
+});
+
 test("the phone's router understands SvelteKit's server", async () => {
 	// The phone keeps cookies itself. Node does not.
 	const { fetch } = globalThis;

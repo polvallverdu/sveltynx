@@ -1,5 +1,6 @@
 <script lang="ts">
 	import * as SQLite from '@sveltynx/sqlite';
+	import { SQLiteStorage } from '@sveltynx/sqlite/kv-store';
 	import { NativeError } from 'sveltynx/module';
 	import Checks from '#lib/Checks.svelte';
 	import { equal, fails } from '#lib/checks.ts';
@@ -43,6 +44,17 @@
 		db.getFirstSync<{ v: unknown }>(`SELECT ${sql} AS v`, params)?.v;
 
 	const isWeb = SQLite.defaultDatabaseDirectory === '/';
+
+	const encryptionKey = `x'${'0123456789abcdef'.repeat(4)}'`;
+	const password = `it's a "pässword"`;
+	/** Runs a check with a name for a file, in an app that can encrypt. */
+	const encrypted = (body: (name: string) => Promise<unknown>) => async () => {
+		// MODULES_SQLCIPHER=true builds one that can.
+		if (isWeb || (await codeOf(() => SQLite.openDatabaseSync('probe.db', { encryptionKey }).closeSync()))) return;
+		remove('encrypted.db');
+		await body('encrypted.db');
+		remove('encrypted.db');
+	};
 
 	const all = {
 		'has a folder for databases': async () => {
@@ -377,7 +389,79 @@
 			a.closeSync();
 			b.closeSync();
 			SQLite.deleteDatabaseSync('busy.db');
-		}
+		},
+		'never leaves out a key without a word': async () => {
+			await fails(() => SQLite.openDatabaseAsync('a.db', { encryptionKey: '' }), /not empty/);
+			await fails(() => SQLite.openDatabaseSync('a.db', { encryptionKey: null as never }), /not empty/);
+			await fails(() => SQLite.encryptDatabaseAsync('a.db', {} as never), /not empty/);
+			remove('probe.db');
+			const code = await codeOf(() => SQLite.openDatabaseSync('probe.db', { encryptionKey }).closeSync());
+			console.info(`CHECK NOTE encryption: ${isWeb ? 'none in a browser' : (code ?? 'yes')}`);
+			if (code) {
+				equal(code, 'ERR_NO_ENCRYPTION');
+				equal(await codeOf(() => SQLite.encryptDatabaseAsync('probe.db', { encryptionKey })), code);
+				await within((db) => fails(() => db.execSync(`PRAGMA key = 'a'`), /useSQLCipher/))();
+				await within((db) => fails(() => db.getAllAsync(`PRAGMA rekey = 'a'`), /useSQLCipher/))();
+				// It made no file.
+				equal(await codeOf(() => SQLite.deleteDatabaseAsync('probe.db')), 'ERR_DATABASE_NOT_FOUND');
+			} else if (isWeb) equal(await SQLite.encryptDatabaseAsync('probe.db', { encryptionKey }), false);
+		},
+		'encrypts a file': encrypted(async (name) => {
+			const db = await SQLite.openDatabaseAsync(name, { encryptionKey });
+			equal(JSON.stringify([db.options, db]).includes('0123'), false);
+			await db.execAsync(`PRAGMA journal_mode = WAL; CREATE TABLE a (b); INSERT INTO a VALUES (1)`);
+			// The connection of the transaction gets the key too.
+			await db.withExclusiveTransactionAsync(async (txn) => {
+				await txn.runAsync('INSERT INTO a VALUES (?)', 2);
+			});
+			const same = SQLite.openDatabaseSync(name, { encryptionKey });
+			equal(same.nativeDatabase, db.nativeDatabase);
+			same.closeSync();
+			equal(await codeOf(() => SQLite.openDatabaseAsync(name, { encryptionKey: password })), 'ERR_WRONG_ENCRYPTION_KEY');
+			const without = await SQLite.openDatabaseAsync(name);
+			await fails(() => without.getAllAsync('SELECT * FROM a'), /not a database/);
+			await without.execAsync(`PRAGMA key = "${encryptionKey}"`);
+			equal(await without.getAllAsync('SELECT b FROM a'), [{ b: 1 }, { b: 2 }]);
+			await without.closeAsync();
+			// SQLite opens no copy of a database with WAL in memory.
+			await db.execAsync('PRAGMA journal_mode = DELETE');
+			const copy = await SQLite.deserializeDatabaseAsync(await db.serializeAsync());
+			equal(copy.getAllSync('SELECT b FROM a'), [{ b: 1 }, { b: 2 }]);
+			await fails(() => SQLite.backupDatabaseAsync({ sourceDatabase: copy, destDatabase: db }), /not supported/);
+			copy.closeSync();
+			await db.closeAsync();
+		}),
+		'encrypts a database that is there': encrypted(async (name) => {
+			equal(await SQLite.encryptDatabaseAsync(name, { encryptionKey }), false);
+			const plain = await SQLite.openDatabaseAsync(name);
+			await plain.execAsync(`PRAGMA journal_mode = WAL; PRAGMA user_version = 7; CREATE TABLE a (b);
+				INSERT INTO a VALUES ('x'), ('y'), ('z'); DELETE FROM a WHERE b = 'y';
+				CREATE VIRTUAL TABLE notes USING fts5(body); INSERT INTO notes VALUES ('a quick fox')`);
+			await fails(() => SQLite.encryptDatabaseAsync(name, { encryptionKey }), /currently open/);
+			await plain.closeAsync();
+			equal(await SQLite.encryptDatabaseAsync(name, { encryptionKey }), true);
+			equal(SQLite.encryptDatabaseSync(name, { encryptionKey }), false);
+			const read = async (key: string) => {
+				const db = await SQLite.openDatabaseAsync(name, { encryptionKey: key });
+				equal(db.getAllSync('SELECT rowid AS id, b FROM a'), [{ id: 1, b: 'x' }, { id: 3, b: 'z' }]);
+				equal(db.getAllSync('SELECT rowid AS id FROM notes WHERE notes MATCH ?', 'fox'), [{ id: 1 }]);
+				equal(db.getFirstSync('PRAGMA user_version'), { user_version: 7 });
+				equal(db.getFirstSync('PRAGMA journal_mode'), { journal_mode: 'wal' });
+				await db.closeAsync();
+			};
+			await read(encryptionKey);
+			equal(await codeOf(() => SQLite.encryptDatabaseAsync(name, { encryptionKey: password })), 'ERR_WRONG_ENCRYPTION_KEY');
+			equal(await SQLite.encryptDatabaseAsync(name, { encryptionKey: password, oldEncryptionKey: encryptionKey }), true);
+			await read(password);
+		}),
+		'encrypts a key-value store': encrypted(async (name) => {
+			const storage = new SQLiteStorage(name, { encryptionKey });
+			await storage.setItem('a', '1');
+			await storage.multiSet([['b', '2'], ['c', '3']]);
+			equal([storage.getItemSync('a'), await storage.getItem('c'), storage.getLengthSync()], ['1', '3', 3]);
+			await storage.closeAsync();
+			equal(await codeOf(() => new SQLiteStorage(name, { encryptionKey: password }).getItem('a')), 'ERR_WRONG_ENCRYPTION_KEY');
+		})
 	};
 	// A browser has one connection at a time, and cannot end a query.
 	const notOnWeb = ['has a transaction of its own', 'ends a long query', 'ends a transaction after a busy statement'];

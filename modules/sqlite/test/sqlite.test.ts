@@ -91,3 +91,20 @@ test("gives up on a worker that does not answer", () => {
 	// It comes too late, and the worker must not wait for anybody.
 	send(buffer, { value: 1 });
 });
+
+test("a browser leaves the key out, and an empty one is an error everywhere", async () => {
+	const encryptionKey = "secret";
+	const db = await open({ encryptionKey });
+	expect(db.options).toEqual({ useNewConnection: true });
+	expect(JSON.stringify(db)).not.toContain(encryptionKey);
+	db.closeSync();
+	expect(await SQLite.encryptDatabaseAsync("a.db", { encryptionKey })).toBe(false);
+	expect(SQLite.encryptDatabaseSync("a.db", { encryptionKey })).toBe(false);
+	for (const wrong of ["", null, 1] as never[]) {
+		expect(() => SQLite.openDatabaseSync(":memory:", { encryptionKey: wrong })).toThrow(
+			"not empty",
+		);
+		expect(() => SQLite.encryptDatabaseSync("a.db", { encryptionKey: wrong })).toThrow("not empty");
+	}
+	expect(() => SQLite.encryptDatabaseSync("a.db", {} as never)).toThrow("not empty");
+});

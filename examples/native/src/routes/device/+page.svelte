@@ -1,7 +1,8 @@
 <script lang="ts">
 	import * as Device from '@sveltynx/device';
-	import { device, openSettings } from 'sveltynx/device';
+	import { device, onActiveChange, openSettings } from 'sveltynx/device';
 	import { Button, Text } from '@sveltynx/kit/components';
+	import { onMount } from 'svelte';
 	import Checks from '#lib/Checks.svelte';
 	import { equal, fails } from '#lib/checks.ts';
 
@@ -13,7 +14,18 @@
 		answers += ` ${name}: ${opened}`;
 	}
 
+	/** For the log: go home and back, open a question for a permission, lock the phone. */
+	let changes = $state('');
+	onMount(() =>
+		onActiveChange((isActive) => {
+			changes += ` ${isActive}`;
+			console.info(`CHECK NOTE active ${isActive}`);
+		})
+	);
+	$effect(() => console.info(`CHECK NOTE device.isActive ${device.isActive}`));
+
 	const checks = {
+		'is on the screen': () => equal(device.isActive, true),
 		'knows the phone': () => {
 			note({
 				isDevice: Device.isDevice,
@@ -89,5 +101,6 @@
 
 <Checks title="device" {checks}>
 	<Text class="text-foreground">Settings:{answers || ' not opened'}</Text>
+	<Text class="text-foreground">Active: {device.isActive}, after{changes || ' no change'}</Text>
 	<Button variant="outline" ontap={() => { ask('first'); ask('second'); }}>Open the settings twice</Button>
 </Checks>

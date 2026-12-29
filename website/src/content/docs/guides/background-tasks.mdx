@@ -50,6 +50,7 @@ A task runs on Lynx's background thread, in an engine of its own. That is also s
 - It has `fetch`, `localStorage`, timers and the native modules.
 - It shares no variables with the pages. Keep what it finds in storage, such as `localStorage` or `@sveltynx/sqlite`. A page that is open reads `localStorage` as it was when the page started.
 - A module that needs a screen, such as one that asks for a permission or opens a picker, throws `ERR_NO_ACTIVITY` there.
+- It can show a notification. The listeners and the handler of `@sveltynx/notifications` belong in a page: in a task they hear nothing.
 - The engine stops 30 seconds after the last task.
 
 <Aside>

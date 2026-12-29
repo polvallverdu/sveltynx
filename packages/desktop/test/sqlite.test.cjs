@@ -65,3 +65,41 @@ test("desktop SQLite keeps connection lifetimes, tagged parameters and backups i
 		nativeCode: "ERR_ACCESS_CLOSED_RESOURCE",
 	});
 });
+
+test("desktop SQLite encrypts, or says that it cannot", {
+	skip: addon ? false : "Build the macOS addon first and set SVELTYNX_SQLITE_ADDON to its path",
+}, async (t) => {
+	const root = await fs.mkdtemp(path.join(os.tmpdir(), "sveltynx-desktop-sqlite-"));
+	t.after(() => fs.rm(root, { recursive: true, force: true }));
+	const port = createSQLite(
+		{ bundle: path.join(root, "bundle", "main.lynx.bundle"), sqlite: path.resolve(addon) },
+		() => {},
+	);
+	t.after(() => port.close());
+	const call = (method, ...args) => port.methods.get(method)(...args);
+	const filename = path.join(port.constants.directory, "fixture.db");
+	const plain = await call("open", filename, {}, null);
+	await call("exec", plain, "CREATE TABLE t(a); INSERT INTO t VALUES('needle')");
+	await assert.rejects(call("encrypt", filename, "one", null), {
+		nativeCode: "ERR_ENCRYPT_DATABASE",
+	});
+	await call("close", plain);
+	// SVELTYNX_SQLITE_ADDON is from an app with `sqlite.useSQLCipher` or from one without.
+	if (process.env.SVELTYNX_SQLCIPHER !== "true") {
+		const none = { nativeCode: "ERR_NO_ENCRYPTION" };
+		await assert.rejects(call("encrypt", filename, "one", null), none);
+		await assert.rejects(call("open", filename, { encryptionKey: "one" }, null), none);
+		return;
+	}
+	assert.equal(await call("encrypt", filename, "one", null), true);
+	assert.equal(await call("encrypt", filename, "one", null), false);
+	assert.equal(await call("encrypt", filename, "two", "one"), true);
+	assert.equal((await fs.readFile(filename)).includes("needle"), false);
+	await assert.rejects(call("open", filename, { encryptionKey: "one" }, null), {
+		nativeCode: "ERR_WRONG_ENCRYPTION_KEY",
+	});
+	const database = await call("open", filename, { encryptionKey: "two" }, null);
+	const { rows } = JSON.parse(await call("query", database, "SELECT a FROM t", [], -1));
+	assert.deepEqual(rows, [{ a: "needle" }]);
+	await call("close", database);
+});

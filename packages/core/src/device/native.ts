@@ -1,6 +1,6 @@
 import { createSubscriber } from "svelte/reactivity";
 import { call } from "../bridge.js";
-import { onShellProps, type ShellProps, startProps } from "../shell.js";
+import { onShellProps, reportError, type ShellProps, startProps } from "../shell.js";
 
 /** The screen, the colors and the edges of the device the app runs on. */
 export type ColorScheme = "light" | "dark";
@@ -14,9 +14,21 @@ const subscribe = createSubscriber((changed) => {
 		update = undefined;
 	};
 });
+// An app built before the phone told it is always active. Lynx on iOS can give a boolean as 0 or 1.
+const isActive = () => Boolean(props.isActive ?? true);
+const activeListeners = new Set<(isActive: boolean) => void>();
 onShellProps((fresh) => {
+	const was = isActive();
 	Object.assign(props, fresh);
 	update?.();
+	if (isActive() === was) return;
+	for (const listener of [...activeListeners]) {
+		try {
+			listener(!was);
+		} catch (error) {
+			reportError(error);
+		}
+	}
 });
 
 export const device = {
@@ -58,7 +70,30 @@ export const device = {
 		subscribe();
 		return props.keyboard ?? false;
 	},
+	/**
+	 * Whether the app is on the screen. It is `false` once the user goes to another app or to the home
+	 * screen, or locks the phone. What covers only a part, such as the phone's question for a permission,
+	 * leaves it `true`. On the website it is whether the tab shows. A background task has no screen, so
+	 * there it is `false`.
+	 */
+	get isActive(): boolean {
+		subscribe();
+		return isActive();
+	},
 };
+
+/**
+ * Calls the listener each time `device.isActive` changes, for code outside of components. Gives the
+ * function that stops it.
+ */
+export function onActiveChange(listener: (isActive: boolean) => void): () => void {
+	// One function can listen twice, and each has its own end.
+	const own = (isActive: boolean) => listener(isActive);
+	activeListeners.add(own);
+	return () => {
+		activeListeners.delete(own);
+	};
+}
 
 export const theme = {
 	/** The accent color the person chose for the system, as `#rrggbb`, where the host knows it. */

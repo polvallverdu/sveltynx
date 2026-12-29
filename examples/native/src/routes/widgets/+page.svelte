@@ -5,8 +5,8 @@
 	import { nativeModule } from 'sveltynx/module';
 	import Checks from '#lib/Checks.svelte';
 	import { Button, Text } from '@sveltynx/kit/components';
-	import { equal, fails, reportCheck } from '#lib/checks.ts';
-	import { delivery, orders, type OrderProps } from '#lib/widgets.ts';
+	import { equal, fails, later, reportCheck, waitFor } from '#lib/checks.ts';
+	import { delivery, orders, rest, type OrderProps } from '#lib/widgets.ts';
 
 	const from = page.url.searchParams.get('from');
 	if (from === 'widget') reportCheck(`CHECK NOTE opened from the widget, version ${page.url.searchParams.get('version')}`);
@@ -106,6 +106,31 @@
 			if (device.platform === 'android') equal(await one.getPushToken(), null);
 			await one.end('immediate');
 			equal(delivery.getInstances().some((other) => other.id === one.id), false);
+		},
+		'a Live Activity ends by itself on Android': async () => {
+			if (device.platform !== 'android' || !Widgets.areActivitiesEnabled()) return;
+			/** Its props, with an end so many milliseconds from now, or none. */
+			const until = (next: string, left?: number) => {
+				const endsAt = Date.now() + (left ?? 60_000);
+				return { next, endsAt, dismissAt: left === undefined ? undefined : endsAt };
+			};
+			const isShown = (id: string) => shownState(id).shown;
+			const gone = await rest.start(until('Goes in 3 s', 3000));
+			const moved = await rest.start(until('Moved', 3000));
+			const kept = await rest.start(until('Kept', 3000));
+			equal([gone, moved, kept].map(({ id }) => isShown(id)), [true, true, true]);
+			await moved.update(until('Goes in 8 s', 8000));
+			await kept.update(until('Stays'));
+			await waitFor('its end', () => !isShown(gone.id), 6000);
+			await later(1500);
+			equal([isShown(moved.id), isShown(kept.id)], [true, true]);
+			await waitFor('the later end', () => !isShown(moved.id), 8000);
+			// A date that has passed ends it, and one that starts with such a date never shows.
+			await kept.update(until('Late', -1000));
+			await waitFor('the end of a late one', () => !isShown(kept.id));
+			const late = await rest.start(until('Too late', -1000));
+			equal(isShown(late.id), false);
+			equal(rest.getInstances().some(({ id }) => [gone, moved, kept, late].some((other) => other.id === id)), false);
 		}
 	};
 </script>

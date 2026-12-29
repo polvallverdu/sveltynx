@@ -41,14 +41,31 @@ static jbyteArray array(JNIEnv *env, int code, sq_buffer *buffer) {
 	return bytes;
 }
 
-NATIVE(jint, open, jbyteArray path, jbyteArray data, jlongArray out) {
+NATIVE(jint, open, jbyteArray path, jbyteArray key, jbyteArray data, jlongArray out) {
 	Bytes at = borrow(env, path);
+	Bytes secret = borrow(env, key);
 	Bytes with = borrow(env, data);
 	sq_database *database = NULL;
-	int code = sq_open(text(at), with.bytes, with.length, &database);
+	int code = sq_open(text(at), text(secret), with.bytes, with.length, &database);
 	jlong handle = (jlong)(intptr_t)database;
 	(*env)->SetLongArrayRegion(env, out, 0, 1, &handle);
 	give_back(env, with);
+	give_back(env, secret);
+	give_back(env, at);
+	return code;
+}
+
+NATIVE(jint, encrypt, jbyteArray path, jbyteArray key, jbyteArray oldKey, jlongArray out) {
+	Bytes at = borrow(env, path);
+	Bytes secret = borrow(env, key);
+	Bytes old = borrow(env, oldKey);
+	sq_database *database = NULL;
+	int changed = 0;
+	int code = sq_encrypt(text(at), text(secret), text(old), &changed, &database);
+	jlong answers[] = {(jlong)(intptr_t)database, changed};
+	(*env)->SetLongArrayRegion(env, out, 0, 2, answers);
+	give_back(env, old);
+	give_back(env, secret);
 	give_back(env, at);
 	return code;
 }

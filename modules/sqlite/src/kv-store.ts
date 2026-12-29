@@ -1,5 +1,10 @@
 import { isWeb } from "#native";
-import { openDatabaseAsync, openDatabaseSync, type SQLiteDatabase } from "./database.js";
+import {
+	openDatabaseAsync,
+	openDatabaseSync,
+	type SQLiteDatabase,
+	type SQLiteOpenOptions,
+} from "./database.js";
 
 /** Gives the new value from the one before. */
 export type SQLiteStorageSetItemUpdateFunction = (prevValue: string | null) => string;
@@ -66,7 +71,15 @@ export class SQLiteStorage {
 	private db: SQLiteDatabase | null = null;
 	private opening: Promise<SQLiteDatabase> | undefined;
 
-	constructor(private readonly databaseName: string) {}
+	/** Functions, so that a storage in the log does not show its key. */
+	private readonly connectAsync: () => Promise<SQLiteDatabase>;
+	private readonly connectSync: () => SQLiteDatabase;
+
+	/** `encryptionKey` is the one of `openDatabaseAsync`. */
+	constructor(databaseName: string, options: Pick<SQLiteOpenOptions, "encryptionKey"> = {}) {
+		this.connectAsync = () => openDatabaseAsync(databaseName, options);
+		this.connectSync = () => openDatabaseSync(databaseName, options);
+	}
 
 	async getItemAsync(key: string): Promise<string | null> {
 		check(key);
@@ -257,7 +270,7 @@ export class SQLiteStorage {
 	}
 
 	private async start(): Promise<SQLiteDatabase> {
-		const db = await openDatabaseAsync(this.databaseName);
+		const db = await this.connectAsync();
 		await db.execAsync(CREATE);
 		if (!(await db.getFirstAsync<Version>(VERSION))?.user_version) await db.execAsync(SET_VERSION);
 		// `openSync` was faster. It has the same connection, which counts who closes it.
@@ -268,7 +281,7 @@ export class SQLiteStorage {
 
 	private openSync(): SQLiteDatabase {
 		if (this.db) return this.db;
-		const db = openDatabaseSync(this.databaseName);
+		const db = this.connectSync();
 		db.execSync(CREATE);
 		if (!db.getFirstSync<Version>(VERSION)?.user_version) db.execSync(SET_VERSION);
 		this.db = db;

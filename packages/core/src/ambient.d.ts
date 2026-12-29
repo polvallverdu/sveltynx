@@ -36,6 +36,7 @@ declare module "svelte/elements" {
 		oncatchtap?: TapHandler<T> | null | undefined;
 		"oncapture-bindtap"?: TapHandler<T> | null | undefined;
 		"oncapture-catchtap"?: TapHandler<T> | null | undefined;
+		/** A finger that stays for half a second, or a mouse on the website. No tap follows. */
 		onlongpress?: TapHandler<T> | null | undefined;
 		/** The keyboard's enter key in a field. */
 		onconfirm?: TapHandler<T> | null | undefined;

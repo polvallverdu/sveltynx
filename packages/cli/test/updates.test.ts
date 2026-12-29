@@ -1,9 +1,10 @@
 import { afterAll, beforeEach, expect, test } from "bun:test";
+import { spawnSync } from "node:child_process";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { type Config, readConfig } from "../src/config.js";
-import { prepareUpdate, runtimeVersion } from "../src/updates.js";
+import { prepareUpdate, runtimeVersion, writeUpdate } from "../src/updates.js";
 
 const all = fs.mkdtempSync(path.join(os.tmpdir(), "sveltynx-updates-"));
 afterAll(() => fs.rmSync(all, { recursive: true }));
@@ -89,4 +90,24 @@ test("a runtime version can be the app's own", async () => {
 	app = await config({ updates: { runtimeVersion: "2.1" } });
 	expect(versions()).toEqual(["2.1", "2.1"]);
 	await expect(config({ updates: { runtimeVersion: "../a" } })).rejects.toThrow("runtimeVersion");
+});
+
+test("another website gets the same files, next to what it has", () => {
+	const names = (folder: string) => fs.readdirSync(folder, { recursive: true }).sort();
+	const own = names(prepareUpdate(root, app) as string);
+	const out = path.join(root, "website/static/_app/sveltynx");
+	write("website/static/_app/sveltynx/android-old.json", "{}");
+	writeUpdate(root, app, out);
+	expect(names(out)).toEqual([...own, "android-old.json"].sort());
+});
+
+test("sveltynx update says what it needs before it builds", async () => {
+	const cli = new URL("../src/cli.ts", import.meta.url).pathname;
+	const run = (...args: string[]) =>
+		spawnSync(process.execPath, [cli, ...args], { cwd: root, encoding: "utf8" }).stderr;
+	expect(run("update")).toContain("--out <folder>");
+	expect(run("build", "--out", "x")).toContain('goes with "sveltynx update"');
+	await config({});
+	expect(run("update", "--out", "x")).toContain("updates: true");
+	expect(fs.existsSync(path.join(root, "x"))).toBe(false);
 });

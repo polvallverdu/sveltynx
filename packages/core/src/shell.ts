@@ -32,6 +32,8 @@ export interface ShellProps {
 	hasSystemTabs?: boolean;
 	/** Whether the on-screen keyboard is open. */
 	keyboard: boolean;
+	/** Whether the app is on the screen. Always false in the engine of background tasks. */
+	isActive: boolean;
 	colorScheme: "light" | "dark";
 	colorSchemeChoice: "light" | "dark" | "system";
 	storage: Record<string, string>;

@@ -188,6 +188,8 @@ final class SwiftHostView: UIView {
 	private let host: UIHostingController<HostRoot>
 	private var measuring = false
 	private var measuredWidth: CGFloat = -1
+	private var moves: [NSKeyValueObservation] = []
+	private var moving = false
 	var measured: ((CGSize) -> Void)?
 
 	init(model: SwiftNodeModel) {
@@ -219,6 +221,29 @@ final class SwiftHostView: UIView {
 			}
 		}
 		setNeedsMeasure()
+		followMoves()
+	}
+
+	/// Lynx moves views by the transform of their layer, for `transform` and for animations. UIKit does
+	/// not see that, so SwiftUI is not told and keeps the place it had before for a screen reader.
+	private func followMoves() {
+		moves = []
+		guard window != nil else { return }
+		for view in sequence(first: self as UIView, next: \.superview) {
+			moves.append(view.layer.observe(\.transform) { [weak self] _, _ in self?.moved() })
+		}
+	}
+
+	/// Moves SwiftUI's view and puts it back in one go, so it never shows. A new layout is not enough for
+	/// SwiftUI to look where it is. Waits for the rest of the update, as many views can move in one.
+	private func moved() {
+		guard !moving else { return }
+		moving = true
+		DispatchQueue.main.async { [self] in
+			moving = false
+			host.view.frame = bounds.offsetBy(dx: 0, dy: 1)
+			host.view.frame = bounds
+		}
 	}
 
 	override func layoutSubviews() {

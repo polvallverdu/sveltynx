@@ -48,6 +48,29 @@ test("understands a shorthand handler, and catch", () => {
 	expect(convert(`<view oncatchtap={go} />`)).toContain("event.stopPropagation(); (go)?.(event)");
 });
 
+test("marks what listens to a long press, only while it has a handler", () => {
+	const inline = convert(`<view ontap={go} onlongpress={() => hold()} />`);
+	expect(inline).toContain("<x-view data-sveltynx-hold role=");
+	expect(inline).toContain("onlongpress={() => hold()}");
+	expect(inline).toContain(`import "@sveltynx/kit/long-press";`);
+	const given = "<script>let { onlongpress } = $props()</script>";
+	expect(convert(`${given}<view {onlongpress} />`)).toContain(
+		`<x-view data-sveltynx-hold={(onlongpress) ? "" : undefined} onlongpress={onlongpress}`,
+	);
+	expect(convert("<button onlongpress={hold}>a</button>")).toContain(
+		`<button data-sveltynx-hold={(hold) ? "" : undefined} data-sveltynx-box onlongpress={hold}>`,
+	);
+	expect(convert("<view oncatchlongpress={hold} />")).toContain("event.stopPropagation(); (hold)");
+	expect(convert("<view ontap={go} />")).not.toContain("long-press");
+
+	expect(convert("<script>let { ...rest } = $props()</script><view {...rest} />")).toContain(
+		`import "@sveltynx/kit/long-press";`,
+	);
+	const hold = () => {};
+	expect(webProps({ onlongpress: hold })).toEqual({ onlongpress: hold, "data-sveltynx-hold": "" });
+	expect(webProps({ onlongpress: undefined })).toEqual({ onlongpress: undefined });
+});
+
 test("listens to Lynx's scroll events, which say how far, and to the browser's on HTML", () => {
 	const scroll = convert(`<scroll-view onscroll={go} onscrollend={stop} onscrolltolower={more} />`);
 	expect(scroll).toContain("onlynxscroll={go} onlynxscrollend={stop} onscrolltolower={more}");

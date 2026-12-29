@@ -48,6 +48,16 @@ function registerShell(lynx, window, globalProps, { stateFile, controls }) {
 	applyTheme();
 	Object.assign(globalProps, { storage: state.storage, history: state.history });
 
+	// The page counts as active until its window is minimized or hidden, also behind another one.
+	globalProps.isActive = true;
+	function tellActive(isActive) {
+		if (closed || globalProps.isActive === isActive) return;
+		globalProps.isActive = isActive;
+		window.setGlobalProps(globalProps);
+	}
+	for (const event of ["minimize", "hide"]) window.on(event, () => tellActive(false));
+	for (const event of ["restore", "show"]) window.on(event, () => tellActive(true));
+
 	function save() {
 		const temp = `${stateFile}.${process.pid}.tmp`;
 		writeFileSync(temp, JSON.stringify(state), { mode: 0o600 });
