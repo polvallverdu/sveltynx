@@ -328,6 +328,14 @@ export function sveltynx({ routes, tasks, design, devManifest }: Options = {}): 
 					.use("locale-methods")
 					.loader(fileURLToPath(new URL("./locale-loader.js", import.meta.url)));
 
+				// After the rules that make JavaScript of an app's own files, which ask for these classes too.
+				chain.module
+					.rule("sveltynx:instances")
+					.test(/\.([cm]?[jt]s|svelte)$/)
+					.enforce("post")
+					.use("instances")
+					.loader(fileURLToPath(new URL("./instance-loader.js", import.meta.url)));
+
 				const css = chain.module.rule(CHAIN_ID.RULE.CSS);
 				for (const rule of [css, ...Object.values(css.oneOfs.entries() ?? {})]) {
 					// It rewrites CSS for browsers, where Lynx has a parser of its own.

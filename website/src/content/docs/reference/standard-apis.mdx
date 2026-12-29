@@ -34,7 +34,7 @@ Methods that came after 2021 are filled in where the engine lacks them, because 
 ## Not there
 
 - **`document` and `window`.** Packages that draw on a web page do not run on the phone.
-- **Streams and `Blob`**, also in `fetch`.
+- **`ReadableStream`, `Blob` and `File`**, also in `fetch`. `typeof Blob` is `"undefined"`, so a library can tell. `body instanceof Blob` is `false`, where an engine without the class would throw, so libraries that only ask what a body is work. `new Blob()` throws. To send a file, give `fetch` or `FormData` an object with its `uri`, such as a picked picture or the `File` of `@sveltynx/file-system`.
 - **`indexedDB`.** Use [SQLite](/guides/sqlite/).
 
 On the website the browser has all of them.
