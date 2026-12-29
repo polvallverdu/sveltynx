@@ -173,6 +173,42 @@ test("a field shows what the page made of the text, also when that is the value 
 	}
 });
 
+test("a field gets its value once, also when a change comes while the engine sets it", async () => {
+	const set: unknown[] = [];
+	const { queueMicrotask: real } = globalThis;
+	const waiting: (() => void)[] = [];
+	Object.assign(globalThis, {
+		queueMicrotask: (run: () => void) => waiting.push(run),
+		// Lynx runs the promises that wait before a call into it returns. Here an answer changes a class.
+		__InvokeUIMethod(node: FakeElement, method: string, params: Record<string, unknown>) {
+			if (method !== "setValue") return;
+			set.push([node.attributes.id, params.value]);
+			if (set.length > 20) throw new Error("The field got its value for ever");
+			find(page, "turn").events["bindEvent:tap"]?.value({});
+			flushSync();
+			for (let run = waiting.shift(); run; run = waiting.shift()) run();
+		},
+	});
+	try {
+		await render(`<script>let count = $state(1); let turns = $state(0)</script>
+			<view id="turn" class="turn-{turns}" ontap={() => turns++} />
+			<view id="add" ontap={() => count++} />
+			<input id="a" value={count} /><input id="b" value={count} />`);
+		for (let run = waiting.shift(); run; run = waiting.shift()) run();
+		expect(set).toEqual([]);
+		tap("add");
+		for (let run = waiting.shift(); run; run = waiting.shift()) run();
+		expect(set).toEqual([
+			["a", "2"],
+			["b", "2"],
+		]);
+		expect(find(page, "turn").attributes.class).toBe("turn-2");
+	} finally {
+		globalThis.queueMicrotask = real;
+		Reflect.deleteProperty(globalThis, "__InvokeUIMethod");
+	}
+});
+
 test("desktop native controls follow nested scroll views and lose their listeners on removal", async () => {
 	const host = Object.assign(globalThis, {
 		lynx: { __globalProps: { desktopElements: ["desktop-control"] } },

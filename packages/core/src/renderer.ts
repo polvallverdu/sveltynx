@@ -84,14 +84,17 @@ const staleFields = new Set<LynxNode>();
 
 export function flush(): void {
 	__FlushElementTree();
+	const made = [...newFields];
+	newFields.clear();
+	// A call into the engine runs the promises that wait, so Svelte can change more and flush again
+	// inside this one. Each field is out of the list before its call, or that flush would start over.
 	for (const field of staleFields) {
+		staleFields.delete(field);
 		if (field.parent) void field.invoke("setValue", { value: field.value }).catch(() => {});
 	}
-	staleFields.clear();
-	for (const field of newFields) {
+	for (const field of made) {
 		if ((field.attributes?.get("autofocus") ?? false) !== false) field.focus();
 	}
-	newFields.clear();
 	desktopOverlays?.afterLayout();
 	onFlush?.();
 }
