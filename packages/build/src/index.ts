@@ -14,7 +14,7 @@ import { GLOBALS } from "sveltynx/globals";
 import { type AppOptions, chooseOptions, readAppOptions } from "./app-options.js";
 import { DevServer } from "./dev-server.js";
 import { writePublicEnv } from "./env.js";
-import { INSTALL } from "./locale-loader.js";
+import { INSTALL, INSTALL_NORMALIZE } from "./locale-loader.js";
 import { MainThreadPlugin } from "./main-thread-plugin.js";
 import { addRemoteFunctions } from "./remote.js";
 import { writeEntry } from "./routes.js";
@@ -201,6 +201,7 @@ export function sveltynx({ routes, tasks, design, devManifest }: Options = {}): 
 					provided[name] = [resolve(`sveltynx/globals/${file}`), name];
 				}
 				provided[INSTALL] = [resolve("sveltynx/globals/locale-methods"), "install"];
+				provided[INSTALL_NORMALIZE] = [resolve("sveltynx/globals/normalize"), "install"];
 				if (routes) {
 					const file = fromApp.resolve("@sveltynx/kit/native/browser");
 					for (const name of ["history", "location"]) provided[name] = [file, name];
@@ -321,7 +322,7 @@ export function sveltynx({ routes, tasks, design, devManifest }: Options = {}): 
 				chain.module
 					.rule("sveltynx:locale-methods")
 					.test(/\.(m?[jt]s|svelte)$/)
-					.exclude.add(/[\\/]locale-methods\.js$/)
+					.exclude.add(/[\\/]globals[\\/](?:builtins|locale-methods|normalize)\.js$/)
 					.end()
 					.enforce("post")
 					.use("locale-methods")

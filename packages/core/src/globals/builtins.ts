@@ -79,10 +79,10 @@ export function addBuiltins(scope: typeof globalThis = globalThis): void {
 			const escaped = String(pattern).replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 			return this.replace(new RegExp(escaped, "g"), replacement as string);
 		},
-		/** What people type is composed already. Taking letters apart needs tables Lynx does not have. */
+		/** What people type is composed already. For files with another form there is `normalize.ts`. */
 		normalize(this: string, form = "NFC") {
 			if (form === "NFC" || form === "NFKC") return String(this);
-			throw new RangeError(`normalize("${form}") does not work on the phone`);
+			throw new RangeError(`normalize("${form}") does not work here`);
 		},
 	});
 	add(scope.Object, {

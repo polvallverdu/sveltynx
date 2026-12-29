@@ -38,6 +38,7 @@ import androidx.annotation.RequiresApi
 import java.math.BigDecimal
 import java.math.RoundingMode
 import java.text.AttributedCharacterIterator
+import java.text.Normalizer
 import java.util.Date
 
 /**
@@ -65,6 +66,10 @@ internal class IntlModule : Module() {
 			args.list(0).strings().map { ULocale.forLanguageTag(it).toLanguageTag() }.distinct()
 		}
 		function("values") { args -> values(args.string(0)) }
+		// For `normalize.ts`, which has checked the form.
+		function("normalize") { args ->
+			Normalizer.normalize(args.string(0), Normalizer.Form.valueOf(args.string(1)))
+		}
 	}
 
 	private fun make(kind: String, tags: Args, options: Options): Formatter {

@@ -12,7 +12,7 @@ final class IntlModule: NativeModule {
 	private var zone = TimeZone.current.identifier
 
 	override func define() {
-		for name in ["make", "about", "format", "parts", "range", "compare", "supported", "canonical", "values"] {
+		for name in ["make", "about", "format", "parts", "range", "compare", "supported", "canonical", "values", "normalize"] {
 			function(name) { [weak self] args in
 				// The numbers of `make` and the texts of `format` go through as they are.
 				try self?.ask(name, (0..<args.count).map { Self.plain(args[$0]) })
@@ -142,6 +142,8 @@ final class IntlModule: NativeModule {
 				supported: (locales) => Intl.NumberFormat.supportedLocalesOf(locales),
 				canonical: (locales) => Intl.getCanonicalLocales(locales),
 				values: (key) => Intl.supportedValuesOf ? Intl.supportedValuesOf(key) : refuse("supportedValuesOf"),
+				// For `normalize.ts`.
+				normalize: (text, form) => text.normalize(form),
 			};
 		})()
 		"""#
