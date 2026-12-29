@@ -72,6 +72,7 @@ Where the bar is drawn, on the website too, these variables change its title:
 ## Good to know
 
 - It clears the status bar and the notch. On iOS what scrolls also shows behind the bar.
-- The arrow calls `history.back()` when `history.length` is more than 1. The screen under keeps its scroll and what was typed. Otherwise it goes to the address in `back`.
+- The arrow calls `history.back()` when a page of your app is before this one. The screen under keeps its scroll and what was typed. Otherwise it goes to the address in `back`.
+- On the website it asks the browser's [Navigation API](https://developer.mozilla.org/en-US/docs/Web/API/Navigation/canGoBack) whether there is such a page. A browser without it, such as Safari before 26.2, only has `history.length`, which counts the site that the user came from too. There the arrow can lead back to that site.
 - Its colors come from `src/theme.json`. Its font is the phone's own.
 - On Android, `large` keeps its height while the page scrolls.
