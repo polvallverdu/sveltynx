@@ -148,9 +148,30 @@ await activity.update({ status: 'On the way', progress: 0.6, eta: Date.now() + 4
 await activity.end('default');
 ```
 
-The parts are those of iOS: `banner` is the lock screen, and the others are the Dynamic Island. `android` names the parts of the notification instead, as Android promotes only its own styles: `title`, `text`, `progress`, `shortText`, `timer`, `icon` and `color`.
+The parts are those of iOS: `banner` is the lock screen, and the others are the Dynamic Island. `android` names the parts of the notification instead, as Android promotes only its own styles: `title`, `text`, `progress`, `shortText`, `timer`, `dismissAt`, `icon` and `color`.
 
 An app that follows the phone with `foregroundService` has a notification already, as Android asks for one. `replaces: 'location'` in `android` puts the Live Activity in its place, so there is one and not two.
+
+### One that ends by itself
+
+A countdown is worth nothing after its end, and with the app closed nobody calls `end`. On Android, `dismissAt` takes the notification away at a date, also with the app closed:
+
+```ts
+const rest = createLiveActivity<{ next: string; endsAt: number }>('Rest', (props) => ({
+	banner: row({ padding: 16 }, [text(props.next, { grow: true }), timer(props.endsAt)]),
+	android: { title: 'Rest', text: props.next, timer: props.endsAt, dismissAt: props.endsAt },
+}));
+```
+
+- It is a date, an ISO text or milliseconds, as `timer` takes.
+- Each update says it anew, from the app or from a server. A later date moves the end. An update whose `dismissAt` is empty keeps the notification until `end`.
+- One that starts after its date does not show, and an update after its date ends it. So a push that comes late shows nothing old.
+- It needs Android 8. The notification of a running location service, with `replaces: 'location'`, stays.
+
+iOS has nothing like it, and does not read `dismissAt`: only the app or a server ends a Live Activity. iOS itself ends one after 8 hours. There are two ways:
+
+- A server sends the end, as below, with `"event": "end"` and a `"dismissal-date"` in seconds. A date that has passed takes it away at once.
+- On iOS only, the app calls `end({ after: date })` right after `start`. The lock screen keeps it until the date, for at most 4 hours. But it leaves the Dynamic Island at once, and takes no more updates.
 
 Live Activities need no entry in `widgets.widgets`. On Android, `start` asks for the permission to show notifications.
 

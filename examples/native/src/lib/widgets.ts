@@ -95,3 +95,12 @@ export const delivery = createLiveActivity<DeliveryProps>("Delivery", (props) =>
 		timer: props.eta,
 	},
 }));
+
+/** A rest between two sets, which ends by itself on Android. */
+export const rest = createLiveActivity<{ next: string; endsAt: number; dismissAt?: number }>(
+	"Rest",
+	(props) => ({
+		banner: row({ padding: 16 }, [text(props.next, { grow: true }), timer(props.endsAt)]),
+		android: { title: "Rest", text: props.next, timer: props.endsAt, dismissAt: props.dismissAt },
+	}),
+);

@@ -79,6 +79,13 @@ export interface AndroidLiveUpdate {
 	shortText?: Value<string>;
 	/** Counts down to this date, or up from it: a date, an ISO text or milliseconds. */
 	timer?: Value<number | string | Date>;
+	/**
+	 * Android 8 and newer take the notification away at this date by themselves, also with the app
+	 * closed: a date, an ISO text or milliseconds. Each update says it anew: a later date moves it, and
+	 * without one the notification stays until `end`. One that starts or is updated after its date does
+	 * not show. A location service's notification, which `replaces` stands in for, stays.
+	 */
+	dismissAt?: Value<number | string | Date | null | undefined>;
 	/** A drawable of the app, such as `ic_notification`. The app's icon without it. */
 	icon?: string;
 	/** The accent color. */

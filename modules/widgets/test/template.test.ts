@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { activityTemplate, widgetTemplate } from "../src/build.js";
+import { activityTemplate, propsText, widgetTemplate } from "../src/build.js";
 import {
 	CLOSE,
 	column,
@@ -152,6 +152,22 @@ test("a Live Activity keeps its parts and Android's notification", () => {
 		progress: 1,
 		icon: "ic_box",
 	});
+});
+
+test("Android's notification ends at a date of the props, and stays without one", () => {
+	type Rest = { dismissAt?: Date };
+	const { android } = JSON.parse(
+		activityTemplate<Rest>(({ dismissAt }) => ({
+			banner: text("Rest"),
+			android: { title: "Rest", dismissAt },
+		})),
+	);
+	const shown = (props: Rest) => resolve(android, JSON.parse(propsText(props)));
+	expect(shown({ dismissAt: new Date(5000) })).toEqual({
+		title: "Rest",
+		dismissAt: "1970-01-01T00:00:05.000Z",
+	});
+	expect(shown({})).toEqual({ title: "Rest", dismissAt: null });
 });
 
 test("a timer takes a date as milliseconds", () => {

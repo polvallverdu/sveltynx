@@ -29,12 +29,26 @@ internal object LiveUpdates {
 	private const val LOCATION_ID = 0x5e17
 	private const val LOCATION_SERVICE = "dev.sveltynx.location.LocationService"
 
-	/** Shows or updates it. False if its template is not there, or notifications are off. */
+	/** In place of no timeout at all: a year. */
+	private const val NEVER = 365L * 24 * 60 * 60 * 1000
+
+	/**
+	 * Shows or updates it. False if its template is not there, or notifications are off. One whose
+	 * `dismissAt` has passed goes, or never shows, such as when its push came late.
+	 */
 	@SuppressLint("MissingPermission")
 	fun show(context: Context, activity: Store.Activity): Boolean {
 		val parts = parts(context, activity) ?: return false
 		val manager = NotificationManagerCompat.from(context)
 		if (!manager.areNotificationsEnabled()) return false
+		// The service's own notification is changed by its number. Without the service, it is one like others.
+		val isService = parts["replaces"] == "location" && followsLocation(context)
+		// Android never takes the notification of a running service away by itself.
+		val timeLeft = if (isService) null else Template.date(parts["dismissAt"])?.let { it - System.currentTimeMillis() }
+		if (timeLeft != null && timeLeft <= 0) {
+			end(context, activity.id)
+			return true
+		}
 		channel(context)
 		val title = parts["title"] as? String ?: context.applicationInfo.loadLabel(context.packageManager).toString()
 		val text = parts["text"] as? String
@@ -58,6 +72,7 @@ internal object LiveUpdates {
 				setForegroundServiceBehavior(Notification.FOREGROUND_SERVICE_IMMEDIATE)
 				setContentIntent(tap)
 				color?.let(::setColor)
+				timeLeft?.let(::setTimeoutAfter)
 				// What makes it a Live Update. The methods for them came with Android 16 QPR1 (36.1), the
 				// extras that they set with Android 16 itself.
 				addExtras(
@@ -91,6 +106,8 @@ internal object LiveUpdates {
 				setForegroundServiceBehavior(NotificationCompat.FOREGROUND_SERVICE_IMMEDIATE)
 				setCategory(NotificationCompat.CATEGORY_PROGRESS)
 				color?.let(::setColor)
+				// Android 14 and older keep the alarm of the last timeout until another one takes its place.
+				(timeLeft ?: NEVER.takeIf { hasTimeout(context, activity.id) })?.let(::setTimeoutAfter)
 				(parts["shortText"] as? String)?.let(::setSubText)
 				if (progress != null) setProgress(1000, (progress * 1000).toInt(), false)
 				if (timer != null) {
@@ -101,8 +118,7 @@ internal object LiveUpdates {
 				}
 			}.build()
 		}
-		// The service's own notification is changed by its number. Without the service, it is one like others.
-		if (parts["replaces"] == "location" && followsLocation(context)) {
+		if (isService) {
 			manager.cancel(TAG, activity.id.hashCode())
 			manager.notify(LOCATION_ID, notification)
 		} else {
@@ -129,6 +145,13 @@ internal object LiveUpdates {
 		manager.cancel(LOCATION_ID)
 	}
 
+	private fun shown(context: Context, id: String): Notification? =
+		context.getSystemService(NotificationManager::class.java).activeNotifications
+			.firstOrNull { it.tag == TAG && it.id == id.hashCode() }?.notification
+
+	private fun hasTimeout(context: Context, id: String) =
+		Build.VERSION.SDK_INT >= 26 && (shown(context, id)?.timeoutAfter ?: 0) > 0
+
 	/** Whether Android 16 would show it as a Live Update. */
 	fun canPromote(context: Context): Boolean = Build.VERSION.SDK_INT >= 36 && try {
 		context.getSystemService(NotificationManager::class.java).canPostPromotedNotifications()
@@ -139,19 +162,17 @@ internal object LiveUpdates {
 	/** Whether the shown notification is promoted, for the checks. */
 	fun isPromoted(context: Context, id: String): Boolean? {
 		if (Build.VERSION.SDK_INT < 36) return null
-		val shown = context.getSystemService(NotificationManager::class.java).activeNotifications
-			.firstOrNull { it.tag == TAG && it.id == id.hashCode() } ?: return null
+		val shown = shown(context, id) ?: return null
 		return try {
-			shown.notification.hasPromotableCharacteristics()
+			shown.hasPromotableCharacteristics()
 		} catch (_: NoSuchMethodError) {
 			// Before 36.1: the flag that Android sets on one it promoted.
-			shown.notification.flags and 0x40000 != 0
+			shown.flags and 0x40000 != 0
 		}
 	}
 
 	fun isShown(context: Context, activity: Store.Activity): Boolean = Build.VERSION.SDK_INT < 23 ||
-		context.getSystemService(NotificationManager::class.java).activeNotifications
-			.any { it.tag == TAG && it.id == activity.id.hashCode() } ||
+		shown(context, activity.id) != null ||
 		(parts(context, activity)?.get("replaces") == "location" && isLocationShown(context))
 
 	/** What the layout's `android` part says, with the activity's props. Nothing without the template. */
