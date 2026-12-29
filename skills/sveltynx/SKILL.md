@@ -40,7 +40,8 @@ that folder, use https://sveltynx.polv.dev/llms.txt.
 | A user agent check for a TV or a headset, or another app for them | `tv:` and `headset:`, and `device.isTV` and `device.isHeadset` from `sveltynx/device`. `android.tv` in `sveltynx.config.js`, and `sveltynx android --quest` for Meta Quest. Read `guides/headsets.md` |
 | `Page.android.svelte`, two versions of a page | One `+page.svelte`, and `device.platform` where they differ |
 
-`<View>` puts its children from top to bottom. For a row, write `flex flex-row`. Its props are camelCase:
+`<View>` puts its children from top to bottom. For a row, write `flex flex-row`. `gap-4` does nothing on
+the phone without `flex`: write `flex flex-col gap-4`. Its props are camelCase:
 `<Text maxLines={2}>`, `<ScrollView orientation="horizontal">`. Older code has Lynx's own `<view>`,
 `<text>`, `<image>` and `<scroll-view>`. They work too, but nothing checks their attributes. Do not write
 new ones.
