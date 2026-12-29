@@ -80,9 +80,11 @@ export class Entry {
 		};
 	}
 
+	get url(): URL {
+		return this.content.peek().url;
+	}
 	get href(): string {
-		const { url } = this.content.peek();
-		return url.pathname + url.search;
+		return this.url.pathname + this.url.search;
 	}
 }
 
@@ -189,14 +191,16 @@ export class Router {
 			if ("page" in result && !result.page.error) below.push(new Entry(result.page));
 		}
 		const tab = this.active.peek();
-		const hrefs = new Set(
-			this.stacks
-				.peek()
-				.get(tab)
-				?.map(({ href }) => href),
-		);
+		const stack = this.stacks.peek().get(tab) ?? [];
+		const isFirst = ({ url }: Entry) => this.#tabAt(url) === tab;
+		// Nothing goes under the first page of a tab.
+		if (this.#top && isFirst(this.#top)) return;
+		const hrefs = new Set(stack.map(({ href }) => href));
 		const missing = below.filter(({ href }) => !hrefs.has(href) && this.#tabOf(href) === tab);
-		if (missing.length) this.#setStack(tab, [...missing, ...(this.stacks.peek().get(tab) ?? [])]);
+		if (!missing.length) return;
+		// `#addFirst` may have opened the first page already, without the search that it had.
+		const others = missing.some(isFirst) ? stack.filter((entry) => !isFirst(entry)) : stack;
+		this.#setStack(tab, [...missing, ...others]);
 	}
 
 	/** `my-app://posts/1` and `https://example.com/posts/1` are both the page `/posts/1`. */
@@ -291,12 +295,16 @@ export class Router {
 
 	#show(page: PageData, options: OpenOptions): void {
 		const href = page.url.pathname + page.url.search;
-		const tab = this.#tabs.includes(href) ? href : (options.tab ?? this.active.peek());
+		const own = this.#tabAt(page.url);
+		const tab = own ?? options.tab ?? this.active.peek();
 		const stack = this.stacks.peek().get(tab) ?? [];
 		const state = options.state ?? {};
 
-		// Going to a screen that is open goes back to it, as after adding something to a list.
-		const open = stack.findIndex((entry) => entry.href === href);
+		// Going to a screen that is open goes back to it, as after adding something to a list. The first
+		// page of a tab is one screen, whatever is searched for on it.
+		const open = stack.findIndex(
+			(entry) => entry.href === href || (own !== undefined && this.#tabAt(entry.url) === own),
+		);
 		if (open >= 0) {
 			const entry = stack[open] as Entry;
 			entry.content.value = page;
@@ -313,7 +321,7 @@ export class Router {
 		this.active.value = tab;
 		this.#keepHistory();
 		// A link from outside went straight to a page inside a tab that was not open yet.
-		if (!stack.length && tab && tab !== href) void this.#addFirst(tab);
+		if (!stack.length && tab && tab !== own) void this.#addFirst(tab);
 	}
 
 	#setStack(tab: string, stack: readonly Entry[]): void {
@@ -427,6 +435,12 @@ export class Router {
 		from.content.value = { ...from.content.peek(), status: result.status };
 	}
 
+	/** The tab whose first page an address is, also with a search after it. */
+	#tabAt({ pathname, search }: URL): string | undefined {
+		const find = (href: string) => this.#tabs.find((tab) => tab === href);
+		return find(pathname + search) ?? find(pathname);
+	}
+
 	/** The tab an address belongs to: the one whose own address it starts with. */
 	#tabOf(href: string): string {
 		const path = href.replace(/[?#].*/, "");
@@ -448,7 +462,8 @@ export class Router {
 			[tab, before.filter(({ href }) => this.#tabOf(href) === tab)],
 		]);
 		// A link went straight to a page inside the tab. Its first page goes under it.
-		if (top && this.stacks.peek().get(tab)?.[0]?.href !== tab) void this.#addFirst(tab);
+		const first = this.stacks.peek().get(tab)?.[0];
+		if (top && !(first && this.#tabAt(first.url) === tab)) void this.#addFirst(tab);
 		return () => {
 			this.#tabs = [];
 			const top = this.#top;
@@ -460,7 +475,8 @@ export class Router {
 	async #addFirst(tab: string): Promise<void> {
 		const result = await this.loader.load(this.resolve(tab));
 		const stack = this.stacks.peek().get(tab);
-		if (!stack || "redirect" in result || stack[0]?.href === tab) return;
+		if (!stack || "redirect" in result) return;
+		if (stack[0] && this.#tabAt(stack[0].url) === tab) return;
 		this.#setStack(tab, [new Entry(result.page), ...stack]);
 	}
 

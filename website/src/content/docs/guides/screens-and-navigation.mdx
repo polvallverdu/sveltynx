@@ -40,6 +40,8 @@ The screens below the top one stay alive. Going back keeps their scroll and thei
 
 [`Tabs`](/components/tabs/) from `@sveltynx/kit/components` is the tab bar. Put it in the outermost layout, around its children. Each tab has its own screens. A tap on the tab that is open goes back to its first page.
 
+A link or `goto()` to a tab's `href` opens that tab at its first page, also with a search after it: `goto('/scan?find=ABC')` opens the Scan tab, and its page has the new `page.url`. The first page is one screen on the phone, so from the tab itself this changes the address in place, and going back does not undo it. On the website the browser's back button does. For results that open over the page, use an address under it, such as `/scan/results?find=ABC`. Any other page opens over the tab that is open.
+
 ## A menu
 
 [`Drawer`](/components/drawer/), which you copy with `sveltynx add Drawer`, is a menu that comes from the left. It goes around everything else in the outermost layout, tabs too.
