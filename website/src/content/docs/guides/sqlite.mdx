@@ -25,6 +25,79 @@ The `Async` functions run away from the screen. The `Sync` ones are right for so
 
 `@sveltynx/sqlite/kv-store` keeps texts by name, with the functions of AsyncStorage.
 
+## Encryption
+
+A database can be encrypted, with files like those of [SQLCipher](https://www.zetetic.net/sqlcipher/) 4. Say so in `sveltynx.config.js`, and build the app again:
+
+```js
+export default defineConfig({
+	sqlite: { useSQLCipher: true }
+});
+```
+
+Then open it with a key. Every connection gets it, also that of `withExclusiveTransactionAsync`:
+
+```ts
+import * as Crypto from '@sveltynx/crypto';
+import * as SecureStore from '@sveltynx/secure-store';
+import * as SQLite from '@sveltynx/sqlite';
+import { device } from 'sveltynx/device';
+
+/** A random key, which stays in the phone's own safe place for secrets. */
+async function databaseKey() {
+	let key = await SecureStore.getItemAsync('database-key');
+	if (!key) {
+		const bytes = Array.from(Crypto.getRandomBytes(32), (byte) => byte.toString(16).padStart(2, '0'));
+		key = `x'${bytes.join('')}'`;
+		await SecureStore.setItemAsync('database-key', key);
+	}
+	return key;
+}
+
+// A browser has no such place, and SQLite does not encrypt there.
+const options = device.platform === 'web' ? {} : { encryptionKey: await databaseKey() };
+const db = await SQLite.openDatabaseAsync('app.db', options);
+```
+
+- **`x'…'` with 64 hex digits is a key as it is.** Any other text is a password. SQLCipher makes that slow to guess, so it takes a part of a second to open each connection, and `withExclusiveTransactionAsync` opens one each time.
+- **A wrong key fails when the database opens**, with the code `ERR_WRONG_ENCRYPTION_KEY`. Without a key the first query fails.
+- **A lost key is lost data.** A backup of the phone can bring back the file without the key. Delete the database then, and get the data from your server again.
+- **An app without `useSQLCipher` throws** `ERR_NO_ENCRYPTION` for a key, and does not leave the data open without a word.
+- **`@sveltynx/sqlite/kv-store`** takes the key too: `new SQLiteStorage('settings', { encryptionKey })`. The `AsyncStorage` that it exports is not encrypted.
+- **`serializeAsync`** gives bytes that are not encrypted. `backupDatabaseAsync` needs two databases that are encrypted, or two that are not.
+- **On the website** nothing is encrypted, as the page could read the key itself. A key does nothing there, and `encryptDatabaseAsync` gives `false`.
+
+It makes the app about 0.15 MB larger for each kind of processor. This SQLite can be a version behind the one that apps without encryption get.
+
+### Encrypt a database that is there
+
+An app that people already use has a database without encryption. Call this each time before you open it:
+
+```ts
+await SQLite.encryptDatabaseAsync('app.db', { encryptionKey });
+const db = await SQLite.openDatabaseAsync('app.db', { encryptionKey });
+```
+
+It gives `true` if it encrypted the database now. One that has the key already, or that is not there yet, is left as it is.
+
+The new file takes the place of the old one only once it is complete and could be read. So if the app ends in the middle, the old one is still there, and the next start tries again. For that time the phone needs room for both. Row ids, indexes, triggers, full-text search, `user_version` and WAL stay.
+
+The same function changes a key:
+
+```ts
+await SQLite.encryptDatabaseAsync('app.db', { encryptionKey: newKey, oldEncryptionKey: oldKey });
+```
+
+Keep both keys until it is done.
+
+### Move from Expo or Capacitor
+
+A database that SQLCipher 4 encrypted opens with the same key. Expo keeps its files in the same folder, so an app that takes the place of one made with Expo finds them. For another folder, `openDatabaseAsync` has a third parameter. `PRAGMA key = '…'` works as in Expo too, but then `withExclusiveTransactionAsync` does not know the key. `sqlcipher_export` is not there: use `encryptDatabaseAsync`.
+
+<Aside>
+App Store Connect asks about encryption. Without `useSQLCipher` the app answers by itself that it has none of its own. With it, answer there, or set `ITSAppUsesNonExemptEncryption` in `ios.infoPlist` once you know [what Apple wants for yours](https://developer.apple.com/documentation/security/complying-with-encryption-export-regulations).
+</Aside>
+
 ## Drizzle
 
 ```ts

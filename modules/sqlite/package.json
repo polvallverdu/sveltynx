@@ -24,6 +24,12 @@
     "ios": {
       "path": "ios",
       "c": "native",
+      "cDefines": [
+        {
+          "define": "SVELTYNX_SQLCIPHER",
+          "when": "sqlite.useSQLCipher=true"
+        }
+      ],
       "modules": {
         "SQLite": "SQLiteModule"
       },

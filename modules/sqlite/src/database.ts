@@ -19,6 +19,38 @@ export interface SQLiteOpenOptions {
 	useNewConnection?: boolean;
 	/** Whether closing frees the statements that are left, instead of failing. It is `true` without this. */
 	finalizeUnusedStatementsBeforeClosing?: boolean;
+	/**
+	 * Encrypts the file, as SQLCipher 4 does it. The app needs `sqlite: { useSQLCipher: true }` in
+	 * `sveltynx.config.js`, and fails without it. A key that does not open the file fails here too, with
+	 * the code `ERR_WRONG_ENCRYPTION_KEY`. A browser does nothing with it.
+	 *
+	 * `x'…'` with 64 hex digits is a key as it is, and opens at once. Any other text is a password, and
+	 * making the key of it takes a part of a second for each connection.
+	 */
+	encryptionKey?: string;
+}
+
+/** Away from `options`, so that a database in the log does not show its key. */
+const keys = new WeakMap<SQLiteDatabase, string>();
+
+/** An empty key or `null` from a failed read would leave the file open to all, without a word. */
+function check(name: string, key: unknown): void {
+	if (key !== undefined && (typeof key !== "string" || !key)) {
+		throw new TypeError(`${name} has to be a text that is not empty`);
+	}
+}
+
+/** The options for the phone's side, those that everyone may see, and the key. */
+function split({ encryptionKey, ...options }: SQLiteOpenOptions) {
+	check("encryptionKey", encryptionKey);
+	const hasKey = encryptionKey !== undefined && !isWeb;
+	return { sent: hasKey ? { ...options, encryptionKey } : options, options, key: encryptionKey };
+}
+
+function make(path: string, { options, key }: ReturnType<typeof split>, id: number) {
+	const database = new SQLiteDatabase(path, options, id);
+	if (key !== undefined) keys.set(database, key);
+	return database;
 }
 
 const result = ({ lastInsertRowId, changes }: Rows): SQLiteRunResult => ({
@@ -51,7 +83,7 @@ export class SQLiteDatabase {
 		return native.callAsync("exec", this.nativeDatabase, source);
 	}
 
-	/** The database as bytes, which `deserializeDatabaseAsync` opens. */
+	/** The database as bytes, which `deserializeDatabaseAsync` opens. They are never encrypted. */
 	serializeAsync(databaseName = "main"): Promise<Uint8Array> {
 		return native.callAsync("serialize", this.nativeDatabase, databaseName);
 	}
@@ -123,7 +155,7 @@ export class SQLiteDatabase {
 		native.call("exec", this.nativeDatabase, source);
 	}
 
-	/** The database as bytes, which `deserializeDatabaseSync` opens. */
+	/** The database as bytes, which `deserializeDatabaseSync` opens. They are never encrypted. */
 	serializeSync(databaseName = "main"): Uint8Array {
 		return native.call("serialize", this.nativeDatabase, databaseName);
 	}
@@ -279,12 +311,18 @@ export class SQLiteDatabase {
 
 /** The database in a transaction of `withExclusiveTransactionAsync`. */
 class Transaction extends SQLiteDatabase {
-	static async createAsync({ databasePath, options }: SQLiteDatabase): Promise<Transaction> {
-		const own = { ...options, useNewConnection: true };
+	static async createAsync(database: SQLiteDatabase): Promise<Transaction> {
+		const { databasePath } = database;
+		const encryptionKey = keys.get(database);
+		const { sent, options } = split({
+			...database.options,
+			useNewConnection: true,
+			...(encryptionKey !== undefined && { encryptionKey }),
+		});
 		return new Transaction(
 			databasePath,
-			own,
-			await native.callAsync("open", databasePath, own, null),
+			options,
+			await native.callAsync("open", databasePath, sent, null),
 		);
 	}
 }
@@ -310,11 +348,8 @@ export async function openDatabaseAsync(
 	directory?: string,
 ): Promise<SQLiteDatabase> {
 	const path = pathOf(databaseName, directory);
-	return new SQLiteDatabase(
-		path,
-		options,
-		await native.callAsync("open", path, { ...options }, null),
-	);
+	const own = split(options);
+	return make(path, own, await native.callAsync("open", path, own.sent, null));
 }
 
 export function openDatabaseSync(
@@ -323,7 +358,8 @@ export function openDatabaseSync(
 	directory?: string,
 ): SQLiteDatabase {
 	const path = pathOf(databaseName, directory);
-	return new SQLiteDatabase(path, options, native.call("open", path, { ...options }, null));
+	const own = split(options);
+	return make(path, own, native.call("open", path, own.sent, null));
 }
 
 /** Opens a copy in memory of what `serializeAsync` gave. */
@@ -331,22 +367,16 @@ export async function deserializeDatabaseAsync(
 	serializedData: Uint8Array,
 	options: SQLiteOpenOptions = {},
 ): Promise<SQLiteDatabase> {
-	return new SQLiteDatabase(
-		MEMORY,
-		options,
-		await native.callAsync("open", MEMORY, { ...options }, serializedData),
-	);
+	const own = split(options);
+	return make(MEMORY, own, await native.callAsync("open", MEMORY, own.sent, serializedData));
 }
 
 export function deserializeDatabaseSync(
 	serializedData: Uint8Array,
 	options: SQLiteOpenOptions = {},
 ): SQLiteDatabase {
-	return new SQLiteDatabase(
-		MEMORY,
-		options,
-		native.call("open", MEMORY, { ...options }, serializedData),
-	);
+	const own = split(options);
+	return make(MEMORY, own, native.call("open", MEMORY, own.sent, serializedData));
 }
 
 /** Deletes a database and its files. It fails if the database is open, or is not there. */
@@ -358,6 +388,52 @@ export function deleteDatabaseSync(databaseName: string, directory?: string): vo
 	native.call("delete", pathOf(databaseName, directory));
 }
 
+export interface SQLiteEncryptOptions {
+	/** The key that the database gets, as `encryptionKey` of `openDatabaseAsync` takes it. */
+	encryptionKey: string;
+	/** The key that it has, to change it. */
+	oldEncryptionKey?: string;
+}
+
+/** What `encrypt` of the phone's side takes. Null if there is nothing that could be encrypted. */
+function encryption(
+	databaseName: string,
+	{ encryptionKey, oldEncryptionKey }: SQLiteEncryptOptions,
+	directory: string | undefined,
+): [path: string, key: string, oldKey: string | null] | null {
+	check("encryptionKey", encryptionKey ?? null);
+	check("oldEncryptionKey", oldEncryptionKey);
+	if (isWeb || databaseName === MEMORY) return null;
+	return [pathOf(databaseName, directory), encryptionKey, oldEncryptionKey ?? null];
+}
+
+/**
+ * Encrypts a database that is there without encryption, or changes its key. Call it before each time
+ * that the app opens the database: one that has the key already, or that is not there yet, is left as
+ * it is. Gives whether it did anything.
+ *
+ * It writes an encrypted copy, reads it, and then puts it in the place of the database. If the app ends
+ * in the middle, the database is what it was. For that time the phone needs room for both. It fails if
+ * the database is open.
+ */
+export async function encryptDatabaseAsync(
+	databaseName: string,
+	options: SQLiteEncryptOptions,
+	directory?: string,
+): Promise<boolean> {
+	const args = encryption(databaseName, options, directory);
+	return args !== null && native.callAsync<boolean>("encrypt", ...args);
+}
+
+export function encryptDatabaseSync(
+	databaseName: string,
+	options: SQLiteEncryptOptions,
+	directory?: string,
+): boolean {
+	const args = encryption(databaseName, options, directory);
+	return args !== null && native.call<boolean>("encrypt", ...args);
+}
+
 interface Backup {
 	sourceDatabase: SQLiteDatabase;
 	/** `main` without this, or the name of an attached database. */
@@ -366,7 +442,7 @@ interface Backup {
 	destDatabaseName?: string;
 }
 
-/** Copies a database over another. */
+/** Copies a database over another. Both are encrypted, or none is. */
 export function backupDatabaseAsync({
 	sourceDatabase,
 	sourceDatabaseName = "main",

@@ -19,6 +19,8 @@ export interface NativeManifest {
 		path: string;
 		/** A folder with C files, and the header in `include` that Swift gets by importing `<id>_c`. */
 		c?: string;
+		/** What compiling the C files defines. With `when`, only if the app's config says so. */
+		cDefines?: { define: string; when?: string }[];
 		/** The module names that JavaScript uses, and the Swift class of each. */
 		modules?: Record<string, string>;
 		/** The tags of its own elements, and the Swift class of each. */
@@ -181,7 +183,12 @@ ${lines(settings, "\t\t\t\t")}			]`
 					: ""
 			}
 		)`;
-		const c = `.target(name: ${quote(`${id}_c`)}, path: ${quote(`Sources/${id}_c`)})`;
+		const cDefines = (manifest.ios?.cDefines ?? [])
+			.filter(wanted)
+			.map(({ define }) => `.define(${quote(define)})`);
+		const c = `.target(name: ${quote(`${id}_c`)}, path: ${quote(`Sources/${id}_c`)}${
+			cDefines.length ? `, cSettings: [${cDefines.join(", ")}]` : ""
+		})`;
 		const binaries = (manifest.ios?.xcframeworks ?? []).map(
 			(file) =>
 				`.binaryTarget(name: ${quote(binaryName(file))}, path: ${quote(`Binaries/${path.posix.basename(file)}`)})`,

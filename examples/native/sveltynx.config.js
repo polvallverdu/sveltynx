@@ -15,6 +15,8 @@ export default defineConfig({
 		recording: true,
 		backgroundPlayback: process.env.MODULES_BACKGROUND === "true",
 	},
+	// MODULES_SQLCIPHER=true gives the app the SQLite that can encrypt.
+	sqlite: { useSQLCipher: process.env.MODULES_SQLCIPHER === "true" },
 	// MapLibre needs no key. MODULES_MAPS=google tries Google's, with GOOGLE_MAPS_ANDROID_API_KEY set.
 	// MODULES_MAPS_IOS=maplibre puts MapLibre in the iOS app instead of Apple's map.
 	maps: {

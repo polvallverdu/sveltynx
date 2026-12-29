@@ -23,9 +23,19 @@ typedef struct {
 
 void sq_free(void *bytes);
 
-/* With `data`, the database starts as a copy of it. `*database` is closed by the caller even if this
- * fails, as it has the message. */
-int sq_open(const char *path, const void *data, int64_t size, sq_database **database);
+/* Not SQLite's: a key for a build without `SVELTYNX_SQLCIPHER`, and one that does not open the file. */
+#define SQ_NO_ENCRYPTION (-1)
+#define SQ_WRONG_KEY (-2)
+
+/* With `data`, the database starts as a copy of it. With `key`, the file is encrypted, as SQLCipher 4
+ * does it. `*database` is closed by the caller even if this fails, as it has the message. */
+int sq_open(const char *path, const char *key, const void *data, int64_t size, sq_database **database);
+/*
+ * Encrypts a file that is not, or that has `old_key`, which can be null. The file stays as it was until a
+ * copy with the key takes its place, also if the app ends in the middle. `changed` is 0 if the file has
+ * the key already, or if there is none. `*database` is only for `sq_error`, and the caller closes it.
+ */
+int sq_encrypt(const char *path, const char *key, const char *old_key, int *changed, sq_database **database);
 /* Fails if statements are open, and the database is then too. The caller has to know which are its own:
  * `sqlite3_next_stmt` also gives those of FTS5, which frees them itself. */
 int sq_close(sq_database *database);

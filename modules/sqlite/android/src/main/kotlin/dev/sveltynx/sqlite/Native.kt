@@ -9,7 +9,14 @@ internal object Native {
 		System.loadLibrary("sveltynx_sqlite")
 	}
 
-	external fun open(path: ByteArray, data: ByteArray?, database: LongArray): Int
+	/** What [open] and [encrypt] can give that is not SQLite's. */
+	const val NO_ENCRYPTION = -1
+	const val WRONG_KEY = -2
+
+	external fun open(path: ByteArray, key: ByteArray?, data: ByteArray?, database: LongArray): Int
+
+	/** Gives a database that has only its [error], and then 1 if the file changed. */
+	external fun encrypt(path: ByteArray, key: ByteArray, oldKey: ByteArray?, answers: LongArray): Int
 	external fun close(database: Long): Int
 	external fun error(database: Long): ByteArray
 	external fun interrupt(database: Long)

@@ -110,6 +110,7 @@ async function buildDesktopSQLite(
 	headers: string,
 	host: string,
 	desktop: string,
+	useSQLCipher: boolean,
 ): Promise<string | undefined> {
 	let manifest: string;
 	try {
@@ -128,6 +129,7 @@ async function buildDesktopSQLite(
 	await build("clang", [
 		"-O2",
 		"-fvisibility=hidden",
+		...(useSQLCipher ? ["-DSVELTYNX_SQLCIPHER"] : []),
 		"-I",
 		include,
 		"-c",
@@ -491,7 +493,7 @@ async function main(): Promise<void> {
 						{ cwd: root, stdio: "inherit" },
 					),
 				);
-				sqlite = await buildDesktopSQLite(headers, host, desktop);
+				sqlite = await buildDesktopSQLite(headers, host, desktop, config.sqlite.useSQLCipher);
 				audioApi = await buildDesktopAudioApi(headers, host, desktop, macModules);
 				frameProcessors = await buildDesktopFrameProcessors(desktop, macModules);
 			}

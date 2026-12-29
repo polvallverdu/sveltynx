@@ -8,12 +8,14 @@ struct OpenOptions: Equatable {
 	let enableChangeListener: Bool
 	let useNewConnection: Bool
 	let finalizeUnusedStatementsBeforeClosing: Bool
+	let encryptionKey: String?
 
 	init(_ options: Options) throws {
 		enableChangeListener = try options.boolOrNil("enableChangeListener") ?? false
 		useNewConnection = try options.boolOrNil("useNewConnection") ?? false
 		finalizeUnusedStatementsBeforeClosing =
 			try options.boolOrNil("finalizeUnusedStatementsBeforeClosing") ?? true
+		encryptionKey = try options.stringOrNil("encryptionKey")
 	}
 }
 

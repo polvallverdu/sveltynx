@@ -255,7 +255,8 @@ ${alternateIcons(config)}`,
 		CFBundleURLTypes: [
 			{ CFBundleURLName: bundleId(config.id), CFBundleURLSchemes: [config.scheme] },
 		],
-		ITSAppUsesNonExemptEncryption: false,
+		// With its own encryption the answer is the developer's, and App Store Connect asks for it.
+		...(!config.sqlite.useSQLCipher && { ITSAppUsesNonExemptEncryption: false }),
 		UIApplicationSceneManifest: {
 			UIApplicationSupportsMultipleScenes: false,
 			UISceneConfigurations: {},

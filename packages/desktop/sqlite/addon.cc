@@ -16,6 +16,27 @@ namespace {
     throw error;
 }
 
+/** Tells what `sq_error` has about a database that did not open, and closes it. */
+[[noreturn]] void FailToOpen(Napi::Env env, sq_database* database, int code, const char* name) {
+    const std::string message = sq_error(database);
+    sq_close(database);
+    Fail(env, code == SQ_NO_ENCRYPTION ? "ERR_NO_ENCRYPTION" : code == SQ_WRONG_KEY ? "ERR_WRONG_ENCRYPTION_KEY" : name,
+         message.c_str());
+}
+
+/** Gives whether it did anything. */
+Napi::Value Encrypt(const Napi::CallbackInfo& info) {
+    const auto path = info[0].As<Napi::String>().Utf8Value();
+    const auto key = info[1].As<Napi::String>().Utf8Value();
+    const auto old_key = info[2].IsString() ? info[2].As<Napi::String>().Utf8Value() : std::string();
+    sq_database* database = nullptr;
+    int changed = 0;
+    const int code = sq_encrypt(path.c_str(), key.c_str(), info[2].IsString() ? old_key.c_str() : nullptr, &changed, &database);
+    if (code != 0) FailToOpen(info.Env(), database, code, "ERR_ENCRYPT_DATABASE");
+    sq_close(database);
+    return Napi::Boolean::New(info.Env(), changed != 0);
+}
+
 int Length(Napi::Env env, size_t size) {
     if (size > std::numeric_limits<int>::max()) {
         throw Napi::RangeError::New(env, "SQLite input is too large");
@@ -83,11 +104,12 @@ public:
             size = source.Length();
             bytes = size ? source.Data() : "";
         }
-        if (sq_open(path.c_str(), bytes, size, &db_) != 0) {
-            const std::string message = sq_error(db_);
-            sq_close(db_);
+        const auto key = info[3].IsString() ? info[3].As<Napi::String>().Utf8Value() : std::string();
+        const int code = sq_open(path.c_str(), info[3].IsString() ? key.c_str() : nullptr, bytes, size, &db_);
+        if (code != 0) {
+            auto* failed = db_;
             db_ = nullptr;
-            Fail(info.Env(), "ERR_OPEN_DATABASE", message.c_str());
+            FailToOpen(info.Env(), failed, code, "ERR_OPEN_DATABASE");
         }
         if (info[2].ToBoolean()) sq_watch(db_);
     }
@@ -100,6 +122,7 @@ public:
     }
 
     static Napi::Object Init(Napi::Env env, Napi::Object exports) {
+        exports.Set("encrypt", Napi::Function::New(env, Encrypt));
         exports.Set("Database", DefineClass(env, "Database", {
             InstanceMethod("close", &Database::Close),
             InstanceMethod("inTransaction", &Database::InTransaction),

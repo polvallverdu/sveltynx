@@ -157,7 +157,7 @@ export default defineConfig({
 });
 ```
 
-The app also tells Apple that it has no encryption of its own that needs papers (`ITSAppUsesNonExemptEncryption`). That is right for https and what iOS brings. If yours has more, change it in `ios.infoPlist`.
+The app also tells Apple that it has no encryption of its own that needs papers (`ITSAppUsesNonExemptEncryption`). That is right for https and what iOS brings. If yours has more, change it in `ios.infoPlist`. With [`sqlite.useSQLCipher`](/guides/sqlite/#encryption) it says nothing, and App Store Connect asks you.
 
 ### On a build server
 

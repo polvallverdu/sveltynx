@@ -59,6 +59,7 @@ function createSQLite({ bundle, sqlite, dataDirectory }, notify) {
 		[
 			"open",
 			"delete",
+			"encrypt",
 			"close",
 			"inTransaction",
 			"exec",

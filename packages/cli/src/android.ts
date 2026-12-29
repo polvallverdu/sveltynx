@@ -79,6 +79,8 @@ export function syncAndroid(root: string, config: ResolvedConfig, quest = false)
 		// What `@sveltynx/sharing` lets other apps share with this one.
 		shareSingle: config.sharing.android.singleShareMimeTypes.join(","),
 		shareMultiple: config.sharing.android.multipleShareMimeTypes.join(","),
+		// Whether `@sveltynx/sqlite` can encrypt.
+		useSQLCipher: config.sqlite.useSQLCipher,
 		// What `@sveltynx/maps` draws with, its key, and whether it may show where the user is.
 		maps: config.maps.android,
 		googleMapsApiKey: hasMaps && isGoogleMap ? (config.maps.googleMapsApiKey.android ?? "") : "",

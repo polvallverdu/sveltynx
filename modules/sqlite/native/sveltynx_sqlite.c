@@ -22,16 +22,35 @@
 #define SQLITE_EXTERN
 #pragma clang diagnostic push
 #pragma clang diagnostic ignored "-Weverything"
-/* SQLite's `sqlite3.c`, as it comes. It has this name so that nothing compiles it on its own. */
+/* Both are as they come. They have these names so that nothing compiles them on their own. */
+#ifdef SVELTYNX_SQLCIPHER
+/* SQLite3 Multiple Ciphers: SQLite with encryption, and no other library. Of its ciphers the app gets
+   the one of SQLCipher 4, whose files it reads and writes. */
+#define HAVE_CIPHER_SQLCIPHER 1
+#define HAVE_CIPHER_AES_128_CBC 0
+#define HAVE_CIPHER_AES_256_CBC 0
+#define HAVE_CIPHER_CHACHA20 0
+#define HAVE_CIPHER_RC4 0
+#define HAVE_CIPHER_ASCON128 0
+#define HAVE_CIPHER_AEGIS 0
+#define HAVE_CIPHER_AES256GCM 0
+#define CODEC_TYPE CODEC_TYPE_SQLCIPHER
+#define SQLITE3MC_USE_SQLCIPHER_LEGACY 1
+#include "sqlite3mc.c.h"
+#else
+/* SQLite's `sqlite3.c`. */
 #include "sqlite3.c.h"
+#endif
 #pragma clang diagnostic pop
 
 #include "sveltynx_sqlite_c.h"
 
+#include <fcntl.h>
 #include <math.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <unistd.h>
 
 /* Text that grows. */
 typedef struct {
@@ -165,8 +184,16 @@ static void give(Text *text, sq_buffer *out) {
 	out->length = (int64_t)text->length;
 }
 
+static const char NO_ENCRYPTION[] =
+	"This app was built without encryption, so its databases cannot have a key. Set sqlite.useSQLCipher "
+	"in sveltynx.config.js to true, and build the app again";
+static const char WRONG_KEY[] =
+	"The key is wrong, or the database is not encrypted yet, which encryptDatabaseAsync does";
+
 /* Keeps the message, and gives the code back. */
 static int fail(sq_database *database, int code, const char *message) {
+	/* Only `refuse_key` forbids anything. */
+	if (code == SQLITE_AUTH) message = NO_ENCRYPTION;
 	sqlite3_free(database->error);
 	database->error = message
 		? sqlite3_mprintf("%s", message)
@@ -184,16 +211,196 @@ const char *sq_error(sq_database *database) {
 	return database && database->error ? database->error : "SQLite has no memory left";
 }
 
-int sq_open(const char *path, const void *data, int64_t size, sq_database **out) {
+#ifdef SVELTYNX_SQLCIPHER
+/* Gives the connection its key, and reads something with it. SQLite itself would find out that a key is
+ * wrong in the first query. */
+static int unlock(sq_database *database, const char *key) {
+	int code = check(database, sqlite3_key(database->handle, key, (int)strlen(key)));
+	if (code != SQLITE_OK) return code;
+	code = sqlite3_exec(database->handle, "SELECT count(*) FROM sqlite_schema", NULL, NULL, NULL);
+	/* Another connection may be writing, and this one waits for its turn later. */
+	return code == SQLITE_NOTADB ? fail(database, SQ_WRONG_KEY, WRONG_KEY) : SQLITE_OK;
+}
+#else
+/* SQLite does nothing for a pragma that it does not know, and the data would be there for all to read. */
+static int refuse_key(void *data, int action, const char *name, const char *value, const char *in, const char *from) {
+	(void)data;
+	(void)value;
+	(void)in;
+	(void)from;
+	if (action != SQLITE_PRAGMA) return SQLITE_OK;
+	return sqlite3_stricmp(name, "key") == 0 || sqlite3_stricmp(name, "rekey") == 0 ? SQLITE_DENY : SQLITE_OK;
+}
+#endif
+
+int sq_open(const char *path, const char *key, const void *data, int64_t size, sq_database **out) {
 	sq_database *database = *out = calloc(1, sizeof *database);
 	if (!database) return SQLITE_NOMEM;
+#ifndef SVELTYNX_SQLCIPHER
+	if (key) return fail(database, SQ_NO_ENCRYPTION, NO_ENCRYPTION);
+#endif
 	int code = check(database, sqlite3_open(path, &database->handle));
-	if (code != SQLITE_OK || !data) return code;
+	if (code != SQLITE_OK) return code;
+#ifdef SVELTYNX_SQLCIPHER
+	/* What is only in memory has no key. */
+	if (key && !data && strcmp(path, ":memory:") != 0) return unlock(database, key);
+#else
+	sqlite3_set_authorizer(database->handle, refuse_key, NULL);
+#endif
+	if (!data) return code;
 	unsigned char *copy = sqlite3_malloc64((sqlite3_uint64)(size ? size : 1));
 	if (!copy) return fail(database, SQLITE_NOMEM, NULL);
 	memcpy(copy, data, (size_t)size);
 	return check(database, sqlite3_deserialize(database->handle, "main", copy, size, size,
-				       SQLITE_DESERIALIZE_RESIZEABLE | SQLITE_DESERIALIZE_FREEONCLOSE));
+			       SQLITE_DESERIALIZE_RESIZEABLE | SQLITE_DESERIALIZE_FREEONCLOSE));
+}
+
+#ifdef SVELTYNX_SQLCIPHER
+/* The file with its key, as `VACUUM INTO` takes them. The key is not in the text of a query. */
+static char *address_of(const char *path, const char *key) {
+	static const char hex[] = "0123456789abcdef";
+	static const char as_is[] = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-._~/";
+	char *address = malloc(5 + strlen(path) * 3 + 8 + strlen(key) * 2 + 1);
+	if (!address) return NULL;
+	char *to = address;
+	to += sprintf(to, "file:");
+	for (const unsigned char *at = (const unsigned char *)path; *at; at++) {
+		if (strchr(as_is, *at)) *to++ = (char)*at;
+		else {
+			*to++ = '%';
+			*to++ = hex[*at >> 4];
+			*to++ = hex[*at & 15];
+		}
+	}
+	to += sprintf(to, "?hexkey=");
+	for (const unsigned char *at = (const unsigned char *)key; *at; at++) {
+		*to++ = hex[*at >> 4];
+		*to++ = hex[*at & 15];
+	}
+	*to = 0;
+	return address;
+}
+
+/* Whether the first value that a query gives is this text. */
+static int answers(sq_database *database, const char *sql, const char *wanted) {
+	sqlite3_stmt *statement = NULL;
+	int is_so = sqlite3_prepare_v2(database->handle, sql, -1, &statement, NULL) == SQLITE_OK &&
+		sqlite3_step(statement) == SQLITE_ROW &&
+		sqlite3_stricmp((const char *)sqlite3_column_text(statement, 0), wanted) == 0;
+	sqlite3_finalize(statement);
+	return is_so;
+}
+
+/* Opens a file that is there, with its key or without one. */
+static int reopen(sq_database *database, const char *path, const char *key) {
+	sqlite3_close(database->handle);
+	database->handle = NULL;
+	int code = check(database, sqlite3_open_v2(path, &database->handle, SQLITE_OPEN_READWRITE | SQLITE_OPEN_URI, NULL));
+	return code == SQLITE_OK && key ? unlock(database, key) : code;
+}
+
+/* Writes all of `from` into a new file with the key, and makes sure that it can be read. */
+static int copy_with_key(sq_database *from, const char *to, const char *key, int has_wal) {
+	char *address = address_of(to, key);
+	if (!address) return fail(from, SQLITE_NOMEM, NULL);
+	sqlite3_stmt *statement = NULL;
+	/* The size of SQLCipher's pages. */
+	int code = sq_exec(from, "PRAGMA page_size = 4096");
+	if (code == SQLITE_OK) code = check(from, sqlite3_prepare_v2(from->handle, "VACUUM INTO ?", -1, &statement, NULL));
+	if (code == SQLITE_OK) {
+		sqlite3_bind_text(statement, 1, address, -1, SQLITE_STATIC);
+		sqlite3_step(statement);
+		code = check(from, sqlite3_finalize(statement));
+	}
+	memset(address, 0, strlen(address));
+	free(address);
+	if (code != SQLITE_OK) return code;
+	sq_database copy = {0};
+	code = reopen(&copy, to, key);
+	if (code == SQLITE_OK && (!answers(&copy, "PRAGMA quick_check(1)", "ok") ||
+					 (has_wal && !answers(&copy, "PRAGMA journal_mode = WAL", "wal")))) {
+		code = SQLITE_CORRUPT;
+	}
+	int closed = sqlite3_close(copy.handle);
+	sqlite3_free(copy.error);
+	if (code == SQLITE_OK) code = closed;
+	return code == SQLITE_OK ? code : fail(from, code, "The encrypted copy could not be read");
+}
+
+/* So that the new name is on the disk too. */
+static void sync_folder(const char *path) {
+	char *folder = strdup(path);
+	char *end = folder ? strrchr(folder, '/') : NULL;
+	if (end) {
+		*(end == folder ? end + 1 : end) = 0;
+		int file = open(folder, O_RDONLY);
+		if (file >= 0) {
+			fsync(file);
+			close(file);
+		}
+	}
+	free(folder);
+}
+
+/* The database is open here, and nobody else has it. */
+static int encrypt(sq_database *database, const char *path, const char *key) {
+	int has_wal = answers(database, "PRAGMA journal_mode", "wal");
+	/* Without it everything is in one file. */
+	if (has_wal && !answers(database, "PRAGMA journal_mode = DELETE", "delete")) {
+		return fail(database, SQLITE_BUSY, "The database is in use");
+	}
+	char *copy = sqlite3_mprintf("%s-encrypting", path);
+	int code = copy ? SQLITE_OK : fail(database, SQLITE_NOMEM, NULL);
+	/* Until this connection closes, no other can write what the copy would not have. */
+	if (code == SQLITE_OK) code = sq_exec(database, "PRAGMA locking_mode = EXCLUSIVE; BEGIN EXCLUSIVE; COMMIT");
+	if (code == SQLITE_OK) {
+		/* One that the app did not finish. */
+		remove(copy);
+		code = copy_with_key(database, copy, key, has_wal);
+		/* Until here nothing happened to the database, and from here on it is the new one. */
+		if (code == SQLITE_OK && rename(copy, path) != 0) {
+			code = fail(database, SQLITE_IOERR, "The encrypted copy could not take the place of the database");
+		}
+		if (code == SQLITE_OK) sync_folder(path);
+		else remove(copy);
+	}
+	if (code != SQLITE_OK && has_wal) {
+		sqlite3_exec(database->handle, "PRAGMA locking_mode = NORMAL; PRAGMA journal_mode = WAL", NULL, NULL, NULL);
+	}
+	sqlite3_free(copy);
+	return code;
+}
+#endif
+
+int sq_encrypt(const char *path, const char *key, const char *old_key, int *changed, sq_database **out) {
+	*changed = 0;
+	sq_database *database = *out = calloc(1, sizeof *database);
+	if (!database) return SQLITE_NOMEM;
+#ifdef SVELTYNX_SQLCIPHER
+	static const char head[16] = "SQLite format 3";
+	char start[sizeof head];
+	FILE *file = fopen(path, "rb");
+	size_t length = file ? fread(start, 1, sizeof start, file) : 0;
+	if (file) fclose(file);
+	/* It is made with its key later. */
+	if (!length) return SQLITE_OK;
+	int code;
+	if (length == sizeof head && memcmp(start, head, sizeof head) == 0) code = reopen(database, path, NULL);
+	else {
+		code = reopen(database, path, key);
+		/* Done already, as this runs each time that the app starts. */
+		if (code != SQ_WRONG_KEY || !old_key) return code;
+		code = reopen(database, path, old_key);
+	}
+	if (code == SQLITE_OK) code = encrypt(database, path, key);
+	*changed = code == SQLITE_OK;
+	return code;
+#else
+	(void)path;
+	(void)key;
+	(void)old_key;
+	return fail(database, SQ_NO_ENCRYPTION, NO_ENCRYPTION);
+#endif
 }
 
 int sq_close(sq_database *database) {
