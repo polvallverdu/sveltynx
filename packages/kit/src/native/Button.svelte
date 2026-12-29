@@ -68,8 +68,8 @@
 			secondary: {
 				Material: ComposeFilledTonalButton,
 				roles: { secondaryContainer: c.secondary, onSecondaryContainer: c['secondary-foreground'] },
-				// SwiftUI writes the label in it, on a pale shade of it.
-				tint: c['secondary-foreground']
+				tint: c.secondary,
+				ink: c['secondary-foreground']
 			},
 			destructive: {
 				Material: ComposeButton,
@@ -101,8 +101,10 @@
 
 	/** Those that `controls.css` gives the drawn one. */
 	const heights = { default: 48, sm: 40, lg: 56, icon: 48 };
+	// `borderedProminent` fills the button with its tint. `bordered` takes a pale shade of it, which cannot
+	// be seen on a card of the same color.
 	const swiftVariants = {
-		default: 'borderedProminent', secondary: 'bordered', destructive: 'borderedProminent',
+		default: 'borderedProminent', secondary: 'borderedProminent', destructive: 'borderedProminent',
 		outline: 'bordered', ghost: 'plain', glass: 'glass'
 	};
 	const swiftSizes = { default: 'large', sm: 'regular', lg: 'extraLarge', icon: 'large' };

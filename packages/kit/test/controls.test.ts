@@ -95,6 +95,24 @@ test("a button of iOS without a box is as high as the others, and all of it take
 	expect(button).toContain("isPlain ? swift.padding({ horizontal: 12 })");
 });
 
+test("a filled button of iOS has the theme's color, and its words the one that goes on it", () => {
+	const button = read("src/native/Button.svelte");
+	const color = (name: string) => (name.includes("-") ? `c['${name}']` : `c.${name}`);
+	for (const [variant, name] of [
+		["default", "primary"],
+		["secondary", "secondary"],
+		["destructive", "destructive"],
+	] as const) {
+		expect(css).toContain(`.sveltynx-button-${variant} {\n\tbackground-color: var(--${name});`);
+		expect(button).toContain(`${variant}: 'borderedProminent'`);
+		expect(button).toMatch(
+			new RegExp(
+				`tint: ${RegExp.escape(color(name))},\\s+ink: ${RegExp.escape(color(`${name}-foreground`))}`,
+			),
+		);
+	}
+});
+
 test("a square button of iOS shows its symbol and not its words", () => {
 	const button = read("src/native/Button.svelte");
 	expect(button).toContain("{#if children && systemImage && size !== 'icon'}");
