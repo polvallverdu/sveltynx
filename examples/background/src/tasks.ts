@@ -1,6 +1,7 @@
 // The phone runs this file, without a page, when it wakes the app for a task.
 import { BackgroundTaskResult } from "@sveltynx/background-task";
 import type { LocationObject, LocationRegion } from "@sveltynx/location";
+import * as Notifications from "@sveltynx/notifications";
 import * as TaskManager from "@sveltynx/task-manager";
 import { nativeModule } from "sveltynx/module";
 
@@ -44,6 +45,23 @@ TaskManager.defineTask<{ eventType: number; region: LocationRegion }>("fences", 
 
 TaskManager.defineTask("push", ({ data }) => {
 	note("push", { data: data as Record<string, unknown> });
+});
+
+/** Shows a notification now, and one 5 s later, while the engine still waits for another task. */
+TaskManager.defineTask("notify", async () => {
+	const show = (title: string, trigger: Notifications.NotificationTriggerInput) =>
+		Notifications.scheduleNotificationAsync({
+			identifier: title,
+			content: { title },
+			trigger,
+		}).then(() => "ok", String);
+	note("notify", {
+		now: await show("from a task", null),
+		later: await show("later, from a task", {
+			type: Notifications.SchedulableTriggerInputTypes.TIME_INTERVAL,
+			seconds: 5,
+		}),
+	});
 });
 
 /** Holds the engine for a while, to measure it. */

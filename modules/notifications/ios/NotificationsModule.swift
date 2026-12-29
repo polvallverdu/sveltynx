@@ -133,6 +133,8 @@ final class NotificationsModule: NativeModule {
 	}
 
 	override func onObserve(_ event: String, observed: Bool) {
+		// The inbox is the page's, also while a task runs. A task has no handler and hears of no taps.
+		guard !isInBackgroundTask else { return }
 		Inbox.shared.module = self
 		switch event {
 		case "handle": hasHandler = observed
@@ -143,7 +145,9 @@ final class NotificationsModule: NativeModule {
 		}
 	}
 
-	override func onDestroy() { Inbox.shared.leave(self) }
+	override func onDestroy() {
+		if !isInBackgroundTask { Inbox.shared.leave(self) }
+	}
 
 	private static let categories = Categories()
 

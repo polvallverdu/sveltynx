@@ -37,6 +37,18 @@ const run = (id: number, taskName: string, data: unknown = null) =>
 		},
 	]);
 const settle = () => new Promise((resolve) => setTimeout(resolve, 10));
+/** What `body` warns of. */
+const warnings = async (body: () => unknown) => {
+	const { warn } = console;
+	const said: string[] = [];
+	console.warn = (text: string) => said.push(text);
+	try {
+		await body();
+	} finally {
+		console.warn = warn;
+	}
+	return said;
+};
 const finished = (id: number) => calls.find((call) => call[1] === "finish" && call[2] === id);
 
 test("keeps the names of the tasks", () => {
@@ -69,9 +81,13 @@ test("in the engine of tasks, loads the file and then says which tasks it has", 
 	presetData.sveltynxTasks = true;
 	expect(isTaskRuntime()).toBe(true);
 	presetData.sveltynxTasks = 1;
-	await runTasks(async () => {
-		defineTask("late", () => "late");
-	});
+	const said = await warnings(() =>
+		runTasks(async () => {
+			await settle();
+			defineTask("late", () => "late");
+		}),
+	);
+	expect(said).toEqual([]);
 	expect(calls).toEqual([
 		["observe", "TaskManager", "run", true],
 		["TaskManager", "ready", ["sync", "fails", "late"]],
@@ -102,8 +118,12 @@ test("tells that a task is not defined", async () => {
 	expect(finished(3)).toEqual(["TaskManager", "finish", 3, null, "ERR_TASK_NOT_DEFINED"]);
 });
 
+test("warns of a task that is defined after the file", async () => {
+	const said = await warnings(() => defineTask("function", () => () => {}));
+	expect(said).toEqual([expect.stringContaining('"function" was defined after the app started')]);
+});
+
 test("a result that cannot cross becomes null", async () => {
-	defineTask("function", () => () => {});
 	run(4, "function");
 	await settle();
 	expect(finished(4)).toEqual(["TaskManager", "finish", 4, null, null]);

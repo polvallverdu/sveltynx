@@ -26,6 +26,8 @@ class KeepAwakeModule : Module() {
 	}
 
 	override fun onDestroy() {
+		// A task that asked got an error, as it has no screen.
+		if (isInBackgroundTask) return
 		tags.clear()
 		update()
 	}

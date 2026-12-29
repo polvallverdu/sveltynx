@@ -1,6 +1,7 @@
 <script lang="ts">
 	import * as BackgroundTask from '@sveltynx/background-task';
 	import * as Location from '@sveltynx/location';
+	import * as Notifications from '@sveltynx/notifications';
 	import * as TaskManager from '@sveltynx/task-manager';
 	import { device } from 'sveltynx/device';
 	import { nativeModule } from 'sveltynx/module';
@@ -15,6 +16,10 @@
 	const isPhone = device.platform !== 'web';
 	// Near the Sagrada Família. `adb emu geo fix 2.1744 41.4036` puts the emulator there.
 	const home = { identifier: 'home', latitude: 41.4036, longitude: 2.1744, radius: 200 };
+
+	// Before the first task, whose engine has the module of notifications too.
+	const received: string[] = [];
+	if (isPhone) Notifications.addNotificationReceivedListener(({ request }) => received.push(request.identifier));
 
 	const checks = {
 		'is available': async () => equal(await TaskManager.isAvailableAsync(), isPhone),
@@ -47,6 +52,16 @@
 			const found = read('periodic');
 			equal(found?.hasPage, false);
 			equal(found?.status, 200);
+		},
+		'a notification of a task comes to the page': async () => {
+			// On iOS only once the user allowed them.
+			if (device.platform !== 'android') return;
+			await BackgroundTask.registerTaskAsync('notify');
+			await BackgroundTask.triggerTaskWorkerForTestingAsync();
+			await waitFor('the task', () => read('notify'), 30_000);
+			equal(read('notify')?.now, 'ok');
+			await waitFor('the notification', () => received.includes('from a task'));
+			await BackgroundTask.unregisterTaskAsync('notify');
 		},
 		'unregisters it': async () => {
 			if (!isPhone) return;

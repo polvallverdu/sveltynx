@@ -18,6 +18,7 @@
 	const steps: Record<string, () => Promise<unknown>> = {
 		periodic: () => BackgroundTask.registerTaskAsync('periodic', { minimumInterval: 15 }),
 		slow: () => BackgroundTask.registerTaskAsync('slow', { minimumInterval: 15 }),
+		notify: () => BackgroundTask.registerTaskAsync('notify', { minimumInterval: 15 }),
 		places: () => Location.startLocationUpdatesAsync('places', { accuracy: Location.Accuracy.High, timeInterval: 2000, distanceInterval: 0 }),
 		'places-service': () =>
 			Location.startLocationUpdatesAsync('places', {
