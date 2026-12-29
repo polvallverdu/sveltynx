@@ -19,6 +19,7 @@
   "sideEffects": [
     "./dist/styles.js",
     "./dist/keyboard.js",
+    "./dist/long-press.js",
     "./dist/elements/*.js",
     "**/*.css"
   ],
@@ -49,6 +50,10 @@
     },
     "./keyboard": {
       "browser": "./dist/keyboard.js",
+      "default": "./dist/elements/server.js"
+    },
+    "./long-press": {
+      "browser": "./dist/long-press.js",
       "default": "./dist/elements/server.js"
     },
     "./elements/*": {

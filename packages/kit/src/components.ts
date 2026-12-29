@@ -422,6 +422,7 @@ export interface ElementProps extends Omit<AriaAttributes, "aria-level"> {
 	"oncapture-bindtap"?: PlainHandler;
 	/** Like `oncapture-bindtap`, and nothing further down hears it. */
 	"oncapture-catchtap"?: PlainHandler;
+	/** A finger that stays for half a second, or a mouse on the website. No tap follows. */
 	onlongpress?: PlainHandler;
 	ontouchstart?: TouchHandler;
 	ontouchmove?: TouchHandler;

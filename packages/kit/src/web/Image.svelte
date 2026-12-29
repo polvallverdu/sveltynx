@@ -1,6 +1,7 @@
 <script>
 	import '@sveltynx/kit/styles';
 	import '@sveltynx/kit/keyboard';
+	import '@sveltynx/kit/long-press';
 	import '@sveltynx/kit/elements/image';
 	import { webProps } from '@sveltynx/kit/web-props';
 

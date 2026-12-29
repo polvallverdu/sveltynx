@@ -1,5 +1,6 @@
 <script>
 	import '@sveltynx/kit/styles';
+	import '@sveltynx/kit/long-press';
 	import '@sveltynx/kit/elements/scroll-view';
 	import { webProps } from '@sveltynx/kit/web-props';
 

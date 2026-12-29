@@ -49,6 +49,8 @@ export function webProps(
 		const { name, stops, webName } = readEvent(key, isHtml);
 		const handler = value as Handler;
 		if (name === "tap") for (const key in extra) result[key] ??= extra[key];
+		// For `long-press.ts`.
+		if (name === "longpress") result["data-sveltynx-hold"] = "";
 		if (name === "confirm") {
 			result.onkeydown = ((event) => {
 				if (event.key === "Enter" && !event.isComposing) handler(event);
