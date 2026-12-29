@@ -13,7 +13,7 @@ export default defineConfig({
 });
 ```
 
-Then release the app once with that. From there on, `sveltynx build` also puts the phone's bundle on the website, under `/_app/sveltynx/`. Build the website with that command, not with `vite build`, or it has no update.
+Then release the app once with that. From there on, `sveltynx build` also puts the phone's bundle on the website, under `/_app/sveltynx/`. Build the website with that command, not with `vite build`, or it has no update. If your `server` is a project of its own, [there is another command](#from-another-website).
 
 ## What the app does
 
@@ -89,6 +89,18 @@ It has the functions of [expo-updates](https://docs.expo.dev/versions/latest/sdk
 | `isEmergencyLaunch` | Whether the app went back just now, as the newest version did not start |
 
 Channels and a service for updates, which Expo has, are not here. The website is the one place they come from.
+
+## From another website
+
+The `server` of an app can be a website that is a project of its own, in SvelteKit or anything else. Then there is no website to build with the app, and this command makes only the update:
+
+```sh
+bunx sveltynx update --out ../website/static/_app/sveltynx
+```
+
+The website has to serve the folder as `/_app/sveltynx/`, so with a SvelteKit project it goes into `static`, before that project's own build. It has the same files that `sveltynx build` puts on a website, and the command prints the same line with the runtime versions.
+
+Nothing that is in the folder is removed. So apps with older native code still find the last update that was made for them, as long as you keep the folder. To start over, delete it first.
 
 ## The rules of the stores
 

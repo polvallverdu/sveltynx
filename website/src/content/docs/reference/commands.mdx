@@ -27,6 +27,8 @@ sveltynx <command>
     --store --unsigned  All but the signature, to try it without an Apple account
   key                 Makes the key that android --store signs the app with. Once for each app
   build               Builds the website and the phone's bundle
+  update              Builds only the phone's bundle, for installed apps to update to
+    --out <folder>    What your website serves as /_app/sveltynx/. The update is added to it
   desktop             Pre-alpha, unusable. Builds the Lynx bundle and opens it in
                       Lynxtron
     --link <url>      Opens a route via its deep link
@@ -72,6 +74,10 @@ Makes the key that `android --store` signs the app with, in `credentials/`. It n
 ## `sveltynx build`
 
 Builds the phone's bundle with Rspeedy, then the website with Vite. If the first fails, the second does not run. With `updates` in the config, the website also gets the bundle, for installed apps, and the command prints which apps can use it. See [Release](/guides/release/) and [Updates](/guides/updates/).
+
+## `sveltynx update`
+
+`sveltynx update --out <folder>` builds only the phone's bundle, puts it in the folder as installed apps look for it, and prints which apps can use it. Vite does not run. It is for an app whose `server` is another project, and needs `updates` in the config. Nothing that is in the folder is removed. See [Updates](/guides/updates/#from-another-website).
 
 ## `sveltynx desktop`
 

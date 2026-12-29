@@ -17,7 +17,7 @@ import { appleProblems, buildForAppStore, checkAppStore } from "./ios-store.js";
 import { findModules, findPackageManifest, type NativePackage } from "./modules.js";
 import { type Ports, runningPorts, takePorts } from "./ports.js";
 import { runTheme } from "./theme-command.js";
-import { describeBundle, prepareUpdate } from "./updates.js";
+import { describeBundle, prepareUpdate, writeUpdate } from "./updates.js";
 
 const HELP = `sveltynx <command>
 
@@ -40,6 +40,8 @@ const HELP = `sveltynx <command>
     --store --unsigned  All but the signature, to try it without an Apple account
   key                 Makes the key that android --store signs the app with. Once for each app
   build               Builds the website and the phone's bundle
+  update              Builds only the phone's bundle, for installed apps to update to
+    --out <folder>    What your website serves as /_app/sveltynx/. The update is added to it
   desktop             Pre-alpha, unusable. Builds the Lynx bundle and opens it in
                       Lynxtron
     --link <url>      Opens a route via its deep link
@@ -315,6 +317,7 @@ async function main(): Promise<void> {
 			force: { type: "boolean", default: false },
 			check: { type: "boolean", default: false },
 			host: { type: "string" },
+			out: { type: "string" },
 			localhost: { type: "boolean", default: false },
 			help: { type: "boolean", short: "h", default: false },
 		},
@@ -327,9 +330,14 @@ async function main(): Promise<void> {
 	if (values.build && command !== "android") {
 		throw new Error("--build is for android. On a Mac there is: sveltynx ios --store --unsigned");
 	}
+	const { out } = values;
+	if (command === "update" ? !out : out !== undefined)
+		throw new Error('--out <folder> goes with "sveltynx update", which needs it');
 	const config = await readConfig(root);
+	if (command === "update" && !config.updates)
+		throw new Error("Installed apps look for no updates. Set updates: true in sveltynx.config.js");
 	if (command === "key") return createKey(root, config);
-	if (["dev", "build", "android", "ios", "desktop"].includes(command)) await sync();
+	if (["dev", "build", "update", "android", "ios", "desktop"].includes(command)) await sync();
 	const devOptions = { host: values.host, localhost: values.localhost };
 	if (command === "dev") return dev(config, devOptions);
 	if (command === "build") {
@@ -337,6 +345,11 @@ async function main(): Promise<void> {
 		// The plugin in the website's vite.config.js takes it from there.
 		const update = prepareUpdate(root, config) ?? "";
 		return finish(start(bin(fromApp, "vite"), ["build"], { SVELTYNX_UPDATE: update }));
+	}
+	if (command === "update" && out) {
+		await finish(rspeedy("build"));
+		writeUpdate(root, config, path.resolve(root, out));
+		return console.log(`The update is in ${out}`);
 	}
 	if (command === "desktop") {
 		console.warn(
