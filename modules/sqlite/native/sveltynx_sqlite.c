@@ -342,8 +342,8 @@ static void sync_folder(const char *path) {
 	free(folder);
 }
 
-/* The database is open here, and nobody else has it. */
-static int encrypt(sq_database *database, const char *path, const char *key) {
+/* The database is open here, and nobody else has it. Apple's `unistd.h` has an `encrypt` already. */
+static int encrypt_file(sq_database *database, const char *path, const char *key) {
 	int has_wal = answers(database, "PRAGMA journal_mode", "wal");
 	/* Without it everything is in one file. */
 	if (has_wal && !answers(database, "PRAGMA journal_mode = DELETE", "delete")) {
@@ -392,7 +392,7 @@ int sq_encrypt(const char *path, const char *key, const char *old_key, int *chan
 		if (code != SQ_WRONG_KEY || !old_key) return code;
 		code = reopen(database, path, old_key);
 	}
-	if (code == SQLITE_OK) code = encrypt(database, path, key);
+	if (code == SQLITE_OK) code = encrypt_file(database, path, key);
 	*changed = code == SQLITE_OK;
 	return code;
 #else
