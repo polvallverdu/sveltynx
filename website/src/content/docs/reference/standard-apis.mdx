@@ -31,6 +31,10 @@ The build adds a fill only when your app, or a package it uses, mentions the nam
 
 Methods that came after 2021 are filled in where the engine lacks them, because packages use them without a second thought. They include `at`, `findLast`, `toSorted`, `toReversed`, `toSpliced` and `with` on arrays, `replaceAll` on strings, `Object.hasOwn` and `Object.groupBy`, `Map.groupBy`, `Promise.withResolvers`, and `union`, `intersection` and `difference` on sets.
 
+## `import()`
+
+`await import('#lib/editor.ts')` works, also inside packages. On the website it loads a file of its own. On the phone the module is in the app already, so nothing is downloaded: it runs when `import()` first asks for it, and does not make the app smaller.
+
 ## Not there
 
 - **`document` and `window`.** Packages that draw on a web page do not run on the phone.

@@ -158,6 +158,15 @@ export function sveltynx({ routes, tasks, design, devManifest }: Options = {}): 
 			);
 
 			api.modifyRspackConfig((config, { appendPlugins, rspack, environment }) => {
+				// Lynx makes a bundle of its own of what `import()` loads, and the main thread, where the app
+				// runs, does not get it. In the app's own bundle it is there, and still runs when asked. An
+				// app's `tools.rspack` comes after this.
+				config.module ??= {};
+				config.module.parser ??= {};
+				config.module.parser.javascript = {
+					dynamicImportMode: "eager",
+					...config.module.parser.javascript,
+				};
 				if (routes) {
 					// SvelteKit's `redirect()` asks the browser's `window` for the app's address.
 					const kit = path.join(path.dirname(fromApp.resolve("@sveltejs/kit/package.json")), "src");
