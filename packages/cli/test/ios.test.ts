@@ -61,6 +61,41 @@ test("uses a development plist only in Debug, including in existing projects", a
 	}
 });
 
+test("iOS knows the app by its name, including in existing projects and with extensions", async () => {
+	const folder = configure(`{ name: "Ana/Bo $5", id: "a.b", sharing: { ios: {} } }`);
+	const project = path.join(folder, "ios/App.xcodeproj/project.pbxproj");
+	fs.mkdirSync(path.dirname(project), { recursive: true });
+	const template = fs.readFileSync(
+		new URL("../../create/template/ios/App.xcodeproj/project.pbxproj", import.meta.url),
+		"utf8",
+	);
+	const named =
+		/\t+EXECUTABLE_NAME = App;\n\t+PRODUCT_MODULE_NAME = App;\n(\t+PRODUCT_NAME = )"\$\(SVELTYNX_APP_NAME\)";\n\t+WRAPPER_NAME = App\.app;\n/g;
+	// Only the target's two, as the extensions inherit the project's.
+	expect(template.match(named)).toHaveLength(2);
+	const old = template.replace(named, "$1App;\n");
+	fs.writeFileSync(project, old);
+	const config = await readConfig(folder);
+	syncIos(folder, config);
+	const updated = fs.readFileSync(project, "utf8");
+	expect(updated.match(named)).toHaveLength(2);
+	expect(updated.match(/WRAPPER_NAME/g)).toHaveLength(2);
+	expect(updated).toContain("PRODUCT_NAME = SveltynxShare;");
+	// Xcode reads "//" as a comment and "$" as a setting.
+	expect(read(folder, "app.xcconfig")).toContain("SVELTYNX_APP_NAME = Ana-Bo $$5\n");
+	expect(read(folder, "Info.plist")).toMatch(/<key>CFBundleName<\/key>\s*<string>Ana\/Bo \$5</);
+	syncIos(folder, { ...config, sharing: { android: config.sharing.android } });
+	expect(fs.readFileSync(project, "utf8")).toBe(template);
+
+	// The config's own bundle name wins, and so does a name that the project already has.
+	syncIos(folder, { ...config, ios: { ...config.ios, infoPlist: { CFBundleName: "Short" } } });
+	expect(read(folder, "app.xcconfig")).toContain("SVELTYNX_APP_NAME = Short\n");
+	const own = old.replaceAll("PRODUCT_NAME = App;", "PRODUCT_NAME = Mine;");
+	fs.writeFileSync(project, own);
+	syncIos(folder, { ...config, sharing: { android: config.sharing.android } });
+	expect(fs.readFileSync(project, "utf8")).toBe(own);
+});
+
 test("an app with no server has no associated domains, and syncing twice changes nothing", async () => {
 	const folder = configure(`{ name: "A", id: "a.b" }`);
 	const config = await readConfig(folder);

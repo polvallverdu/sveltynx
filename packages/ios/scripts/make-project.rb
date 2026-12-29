@@ -91,6 +91,13 @@ project.build_configurations.each do |configuration|
 end
 target.build_configurations.each do |configuration|
   configuration.build_settings.merge!(common)
+  # The bundle's name, which iOS says before a sign-in, comes from the product's. The rest stays App.
+  configuration.build_settings.merge!(
+    "EXECUTABLE_NAME" => "App",
+    "PRODUCT_MODULE_NAME" => "App",
+    "PRODUCT_NAME" => "$(SVELTYNX_APP_NAME)",
+    "WRAPPER_NAME" => "App.app",
+  )
   configuration.base_configuration_reference = settings_file
 end
 target.build_configurations.find { |c| c.name == "Debug" }.build_settings.merge!(

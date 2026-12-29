@@ -214,6 +214,51 @@ function syncDebugInfoPlist(root: string): void {
 }
 
 /**
+ * Xcode makes the bundle's name from the product's, over the one in Info.plist, and iOS says it
+ * before a sign-in. So the App target takes the product's name from `app.xcconfig`, and keeps the
+ * file, the program and the Swift module that everything else knows as App. Only that target does,
+ * as the extensions would inherit these from the project.
+ */
+function syncAppName(root: string): void {
+	const file = path.join(root, "ios", "App.xcodeproj", "project.pbxproj");
+	if (!fs.existsSync(file)) return;
+	const project = fs.readFileSync(file, "utf8");
+	const list =
+		/ \/\* App \*\/ = \{\s+isa = PBXNativeTarget;\s+buildConfigurationList = ([A-F\d]+)/.exec(
+			project,
+		)?.[1];
+	const ids = new RegExp(`\\t${list}\\b[^{}]*= \\{[^{}]*buildConfigurations = \\(([^)]*)`).exec(
+		project,
+	)?.[1];
+	const updated = project.replace(
+		/\t\t([A-F\d]+) \/\* [^*]+ \*\/ = \{\n\t\t\tisa = XCBuildConfiguration;[\s\S]*?\n\t\t\};/g,
+		(configuration, id) =>
+			ids?.includes(id)
+				? // An app that was given another name there keeps it.
+					configuration.replace(/^(\t+)PRODUCT_NAME = "?App"?;$/m, (_, indent) =>
+						Object.entries({
+							EXECUTABLE_NAME: "App",
+							PRODUCT_MODULE_NAME: "App",
+							PRODUCT_NAME: '"$(SVELTYNX_APP_NAME)"',
+							WRAPPER_NAME: "App.app",
+						})
+							.filter(([key]) => key === "PRODUCT_NAME" || !configuration.includes(`\t${key} = `))
+							.map(([key, value]) => `${indent}${key} = ${value};`)
+							.join("\n"),
+					)
+				: configuration,
+	);
+	if (updated !== project) write(file, updated);
+}
+
+/** A name as an `.xcconfig` file has it. Xcode names files by it too, which takes no slash. */
+const settingOf = (name: string) =>
+	name
+		.replace(/\s+/g, " ")
+		.replaceAll("/", "-")
+		.replaceAll("$", () => "$$");
+
+/**
  * Writes what the Xcode project in `ios/` takes from `sveltynx.config.js`, next to the project
  * instead of in it, so that the project stays the app's own to change.
  */
@@ -236,15 +281,9 @@ export function syncIos(root: string, config: ResolvedConfig): void {
 			),
 		);
 
-	w(
-		"app.xcconfig",
-		`PRODUCT_BUNDLE_IDENTIFIER = ${bundleId(config.id)}
-MARKETING_VERSION = ${config.version}
-CURRENT_PROJECT_VERSION = ${config.build}
-${alternateIcons(config)}`,
-	);
 	merge(info, {
 		CFBundleDisplayName: config.name,
+		CFBundleName: config.name,
 		// The App Store lists these, and the app's page in Settings offers them.
 		...(config.languages.length && {
 			CFBundleDevelopmentRegion: config.languages[0],
@@ -315,6 +354,14 @@ ${alternateIcons(config)}`,
 		if (typeof value === "string") info[key] = value.replaceAll("$(PRODUCT_NAME)", config.name);
 	}
 	w("Info.plist", plistFile(info));
+	w(
+		"app.xcconfig",
+		`PRODUCT_BUNDLE_IDENTIFIER = ${bundleId(config.id)}
+MARKETING_VERSION = ${config.version}
+CURRENT_PROJECT_VERSION = ${config.build}
+SVELTYNX_APP_NAME = ${settingOf(String(info.CFBundleName))}
+${alternateIcons(config)}`,
+	);
 	const debugInfo = structuredClone(info);
 	merge(debugInfo, {
 		NSLocalNetworkUsageDescription: "Connect to the development server on your computer.",
@@ -327,6 +374,7 @@ ${alternateIcons(config)}`,
 	];
 	w("Info.Debug.plist", plistFile(debugInfo));
 	syncDebugInfoPlist(root);
+	syncAppName(root);
 	if (server?.protocol === "https:") {
 		merge(entitlements, {
 			"com.apple.developer.associated-domains": [`applinks:${server.hostname}`],

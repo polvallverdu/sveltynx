@@ -359,7 +359,10 @@
 					"$(inherited)",
 					"-ObjC",
 				);
-				PRODUCT_NAME = App;
+				EXECUTABLE_NAME = App;
+				PRODUCT_MODULE_NAME = App;
+				PRODUCT_NAME = "$(SVELTYNX_APP_NAME)";
+				WRAPPER_NAME = App.app;
 				SDKROOT = iphoneos;
 				SWIFT_ACTIVE_COMPILATION_CONDITIONS = DEBUG;
 				SWIFT_EMIT_LOC_STRINGS = NO;
@@ -392,7 +395,10 @@
 					"$(inherited)",
 					"-ObjC",
 				);
-				PRODUCT_NAME = App;
+				EXECUTABLE_NAME = App;
+				PRODUCT_MODULE_NAME = App;
+				PRODUCT_NAME = "$(SVELTYNX_APP_NAME)";
+				WRAPPER_NAME = App.app;
 				SDKROOT = iphoneos;
 				SWIFT_COMPILATION_MODE = wholemodule;
 				SWIFT_EMIT_LOC_STRINGS = NO;
