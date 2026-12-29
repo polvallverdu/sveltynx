@@ -74,6 +74,21 @@ test("works without a package.json", () => {
 	expect(sveltynx().config({ root: path.join(root, "nothing") }).resolve.alias).toEqual([]);
 });
 
+test("changes the components of a package too, which Vite serves with a version", () => {
+	expect(sveltynx().config({ root }).optimizeDeps.exclude).toContain("@sveltynx/kit");
+	const { filter, handler } = sveltynx().transform;
+	const file = "/app/node_modules/@sveltynx/kit/dist/drawn/Header.svelte";
+	for (const id of [file, `${file}?v=e0956d61`]) {
+		expect(filter.id.test(id)).toBe(true);
+		const result = handler("<view />", id);
+		expect(result?.code).toContain("<x-view />");
+		expect(result?.map.sources).toEqual([file]);
+	}
+	// Those are parts of a component that Svelte compiled, or its text.
+	for (const query of ["?svelte&type=style&lang.css", "?raw", "?v=e0956d61&raw"])
+		expect(filter.id.test(file + query)).toBe(false);
+});
+
 test("finds the files of remote functions", () => {
 	const app = path.join(root, "remote");
 	for (const file of ["lib/a.remote.ts", "routes/x/remote.js", "lib/remote/b.ts", "lib/c.ts"]) {
