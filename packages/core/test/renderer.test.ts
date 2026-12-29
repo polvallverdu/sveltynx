@@ -433,3 +433,53 @@ test("autofocus tells the phone's half, which gives a button a view of its own",
 	expect(find(page, "first").attributes.flatten).toBe(false);
 	expect(find(page, "other").attributes.autofocus).toBe(false);
 });
+
+test("what a view changes when it gets a new place waits until all views have theirs", async () => {
+	const scope = globalThis as unknown as Record<string, unknown>;
+	const before = { flush: scope.__FlushElementTree, microtask: scope.queueMicrotask };
+	const jobs: (() => void)[] = [];
+	// As Lynx does: after each call, also one from inside of another, it runs what is left to do.
+	const call = (run: () => void) => {
+		run();
+		for (let job = jobs.shift(); job; job = jobs.shift()) job();
+	};
+	const places = new Map<string, unknown>();
+	let depth = 0;
+	scope.queueMicrotask = (job: () => void) => jobs.push(job);
+	scope.__FlushElementTree = () => {
+		if (++depth > 5) throw new Error("It never ends");
+		// It lays all of them out first, and then gives them their places one by one.
+		const views = page.children.map((view) => ({ view, style: view.attributes.style }));
+		for (const { view, style } of views) {
+			const id = String(view.attributes.id);
+			if (places.get(id) === style) continue;
+			places.set(id, style);
+			const listener = view.events["bindEvent:layoutchange"];
+			if (listener) call(() => listener.value({}));
+		}
+		depth--;
+	};
+	try {
+		let app: Record<string, () => void> = {};
+		await render(
+			`<script>
+				let { ready } = $props();
+				let keyboard = $state(0);
+				let bar = $state(78);
+				ready({ open: () => (keyboard = 300), close: () => (bar = 0) });
+				const style = $derived(\`bottom: \${keyboard + bar}px\`);
+			</script>
+			<view id="one" {style}></view>
+			<view id="two" {style} onlayoutchange={() => { if (keyboard) bar = 0; }}></view>
+			<view id="three" {style}></view>`,
+			{ ready: (functions: typeof app) => (app = functions) },
+		);
+		call(() => {});
+		expect([...places.values()]).toEqual(Array(3).fill("bottom: 78px"));
+		call(() => app.open?.());
+		expect([...places.values()]).toEqual(Array(3).fill("bottom: 300px"));
+	} finally {
+		scope.__FlushElementTree = before.flush;
+		scope.queueMicrotask = before.microtask;
+	}
+});

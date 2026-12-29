@@ -1,6 +1,7 @@
 import { createRenderer } from "svelte/renderer";
 import { hasDefault, isDisabled, runDefault } from "./defaults.js";
 import { DesktopOverlays, intersect, type Rect } from "./desktop-overlays.js";
+import { draw } from "./draw.js";
 import { parseEvent } from "./events.js";
 import { type ListRows, type LynxEventObject, LynxNode } from "./node.js";
 import type { NativeElement } from "./papi.js";
@@ -83,7 +84,7 @@ const newFields = new Set<LynxNode>();
 const staleFields = new Set<LynxNode>();
 
 export function flush(): void {
-	__FlushElementTree();
+	if (!draw(flush)) return;
 	for (const field of staleFields) {
 		if (field.parent) void field.invoke("setValue", { value: field.value }).catch(() => {});
 	}

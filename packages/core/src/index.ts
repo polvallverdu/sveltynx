@@ -1,5 +1,6 @@
 import type { Component } from "svelte";
 import { mount } from "svelte";
+import { draw } from "./draw.js";
 import renderer, { setPage } from "./renderer.js";
 import { onShellProps, pageClasses, type ShellProps, startProps } from "./shell.js";
 
@@ -65,10 +66,10 @@ export function createApp<Props extends Record<string, unknown>>(
 		style(current);
 		onShellProps((fresh) => {
 			style(Object.assign(current, fresh));
-			__FlushElementTree();
+			draw();
 		});
 
 		mount(App, { ...options, target: setPage(page), renderer, props: props ?? ({} as Props) });
-		__FlushElementTree(page);
+		draw();
 	};
 }

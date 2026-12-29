@@ -1,3 +1,4 @@
+import { draw } from "./draw.js";
 import type { NativeElement } from "./papi.js";
 
 /** Lynx's own event, with what the DOM has on it and handlers for both platforms use. */
@@ -63,7 +64,7 @@ export class LynxNode {
 				error = new Error(`${method} failed on <${this.data}>: ${JSON.stringify(data)}`);
 				if (hasReturned) reject(error);
 			});
-			__FlushElementTree();
+			draw();
 			// iOS can answer during the call. Lynx looks for promises that failed without a `catch` right
 			// after the answer, and nobody could add one yet.
 			hasReturned = true;
