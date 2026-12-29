@@ -64,6 +64,8 @@ open class SveltynxActivity : FragmentActivity() {
 	internal var updates: Updates? = null
 		private set
 	private var isLooking = false
+	/** On the screen, also behind a dialog or next to another app. What the page knows of it. */
+	private var isActive = false
 	private var insets = mapOf("top" to 0, "right" to 0, "left" to 0)
 	private lateinit var keyboard: Keyboard
 	internal lateinit var remote: Remote
@@ -276,6 +278,7 @@ open class SveltynxActivity : FragmentActivity() {
 		)),
 		"window" to windowSize().also { toldSize = it },
 		"keyboard" to keyboard.isOpen,
+		"isActive" to isActive,
 		"colorSchemeChoice" to colorSchemeChoice,
 		"colorScheme" to if (isDark) "dark" else "light",
 	)
@@ -381,13 +384,21 @@ open class SveltynxActivity : FragmentActivity() {
 	override fun onStart() {
 		super.onStart()
 		view?.onEnterForeground()
+		tellActive(true)
 		modules?.each(Module::onForeground)
 	}
 
 	override fun onStop() {
+		// While the page still runs.
+		tellActive(false)
 		modules?.each(Module::onBackground)
 		view?.onEnterBackground()
 		super.onStop()
+	}
+
+	private fun tellActive(on: Boolean) {
+		isActive = on
+		view?.updateGlobalProps(mapOf("isActive" to on))
 	}
 
 	override fun onDestroy() {

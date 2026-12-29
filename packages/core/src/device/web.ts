@@ -14,6 +14,9 @@ interface Browser {
 		documentElement: {
 			classList: { toggle(name: string, on: boolean): void };
 		};
+		readonly visibilityState: "visible" | "hidden";
+		addEventListener(type: "visibilitychange", listener: () => void): void;
+		removeEventListener(type: "visibilitychange", listener: () => void): void;
 	};
 	localStorage: { getItem(key: string): string | null; setItem(key: string, value: string): void };
 	open(url: string, target: string): unknown;
@@ -53,6 +56,16 @@ const subscribeToSize = createSubscriber((changed) => {
 	return () => browser?.removeEventListener("resize", changed);
 });
 
+const isActive = () => browser?.document.visibilityState !== "hidden";
+
+/** Calls the listener each time the tab shows or is hidden. Gives the function that stops it. */
+export function onActiveChange(listener: (isActive: boolean) => void): () => void {
+	const own = () => listener(isActive());
+	browser?.document.addEventListener("visibilitychange", own);
+	return () => browser?.document.removeEventListener("visibilitychange", own);
+}
+const subscribeToActive = createSubscriber((changed) => onActiveChange(changed));
+
 export const device = {
 	platform: "web" as "android" | "ios" | "web",
 	/** A browser does not say that it is on a TV or a headset. */
@@ -71,6 +84,11 @@ export const device = {
 		return { width: browser?.innerWidth ?? 0, height: browser?.innerHeight ?? 0 };
 	},
 	keyboard: false as boolean,
+	/** Whether the tab shows. The server takes it for one that does. */
+	get isActive(): boolean {
+		subscribeToActive();
+		return isActive();
+	},
 };
 
 export const theme = {

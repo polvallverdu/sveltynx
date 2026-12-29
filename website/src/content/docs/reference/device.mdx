@@ -1,24 +1,26 @@
 ---
 title: sveltynx/device
-description: The phone's screen, colors and edges, and a way to open other apps.
+description: The phone's screen, colors and edges, whether the app is on the screen, and a way to open other apps.
 ---
 
 ```ts
-import { device, openSettings, openUrl, theme } from 'sveltynx/device';
+import { device, onActiveChange, openSettings, openUrl, theme } from 'sveltynx/device';
 
 device.platform; // "android", "ios" or "web"
 device.safeArea.top; // pixels under the status bar
 device.window.width; // the width of the app's window, in pixels
 device.keyboard; // whether the keyboard is open
+device.isActive; // whether the app is on the screen
 device.isTV; // Android TV or Google TV
 device.isHeadset; // Android XR or Meta Quest
 theme.current; // "light" or "dark"
 theme.choice = 'dark'; // or "light", or "system". It is remembered
 openUrl('mailto:hi@example.com');
 openSettings(); // this app's page in the phone's settings
+onActiveChange((isActive) => {}); // each time the app leaves the screen or comes back
 ```
 
-The same import works on the phone and on the website. Reading `window`, `safeArea`, `keyboard`, `theme.current` and `theme.choice` in a component or an `$effect` updates it when they change.
+The same import works on the phone and on the website. Reading `window`, `safeArea`, `keyboard`, `isActive`, `theme.current` and `theme.choice` in a component or an `$effect` updates it when they change.
 
 ## `device`
 
@@ -28,10 +30,47 @@ The same import works on the phone and on the website. Reading `window`, `safeAr
 | `safeArea` | `{ top, right, bottom, left }` | How far the status bar, the notch and the home line reach into the page, in pixels. All `0` on the website, where a browser keeps its page inside these. Use CSS's `env()` there |
 | `window` | `{ width, height }` | The size of the app's window in the pixels of CSS, with what the keyboard covers. It changes when the phone turns and when the user resizes the window. The numbers are those that `@media (min-width: 640px)` asks for. On the server both are `0`. See [Large screens](/guides/large-screens/#in-code) |
 | `keyboard` | `boolean` | Whether the on-screen keyboard is open. The page ends above it. Always `false` on the website |
+| `isActive` | `boolean` | Whether the app is on the screen. On the website, whether its tab shows. `true` on the server. See [below](#when-the-app-comes-and-goes) |
 | `isTV` | `boolean` | Whether the app runs on Android TV or Google TV. It does not change while the app runs. `false` on iOS, on the website and on the server |
 | `isHeadset` | `boolean` | Whether the app runs on a headset, Android XR or Meta Quest, as a window in the room. It does not change while the app runs. `false` on iOS, on the website and on the server |
 
 For styles, `--safe-top`, `--safe-right`, `--safe-bottom` and `--safe-left` have the same numbers. See [Styling](/guides/styling/#safe-area).
+
+## When the app comes and goes
+
+React Native has `AppState` for this. A component reads `device.isActive`. Other code listens with `onActiveChange`, which calls the function with each change and gives the function that stops it. It does not call it for the state there is now.
+
+```svelte
+<script lang="ts">
+	import { invalidateAll } from '$app/navigation';
+	import { device, onActiveChange } from 'sveltynx/device';
+	import { onMount } from 'svelte';
+
+	// What changed while the phone was in a pocket.
+	onMount(() => onActiveChange((isActive) => isActive && invalidateAll()));
+
+	// A connection for as long as somebody looks.
+	$effect(() => {
+		if (!device.isActive) return;
+		const socket = new WebSocket('wss://example.com/live');
+		return () => socket.close();
+	});
+</script>
+```
+
+| | `isActive` |
+| --- | --- |
+| Another app, the home screen, or a locked phone | `false` |
+| Another screen that covers all of the app, such as the camera app or the page of `openSettings()` | `false` |
+| The phone's question for a permission, an alert, the notifications or the control center pulled over the app | `true` |
+| Next to another app on a divided screen, also while the user types in the other one | `true` |
+| The website in another tab, or its window minimized | `false` |
+| [Desktop](/guides/desktop/): the window minimized or hidden | `false`. Behind another window it is `true` |
+| A [background task](/guides/background-tasks/), which has no screen | `false`, also while a page is open |
+
+So on Android it is what lies between `onStart` and `onStop`, and not `onResume` and `onPause`. On iOS it changes with "did enter background" and "will enter foreground". iOS's own `inactive`, as during a call that comes in, counts as active. React Native's `AppState` differs there: on Android it says `background` during a question for a permission too.
+
+The phone can stop the app's JavaScript soon after it left the screen, so do little then. For work without a screen there are [background tasks](/guides/background-tasks/).
 
 ## TVs and headsets
 

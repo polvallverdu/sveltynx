@@ -28,6 +28,8 @@ open class SveltynxViewController: UIViewController {
 	private var laidOut = CGSize.zero
 	private var toldSize = CGSize.zero
 	private var ready = false
+	/// On the screen, also behind an alert of iOS. What the page knows of it.
+	private var isActive = true
 	private let updates = Updates.shared
 	private let pictures = Pictures()
 	private let fonts = Fonts()
@@ -233,6 +235,7 @@ open class SveltynxViewController: UIViewController {
 			"window": windowSize(),
 			"hasSystemTabs": Self.hasSystemTabs,
 			"keyboard": keyboard,
+			"isActive": isActive,
 			"colorSchemeChoice": chosen,
 			"colorScheme": chosen == "system" ? system : chosen,
 		]
@@ -333,12 +336,20 @@ open class SveltynxViewController: UIViewController {
 
 	@objc private func enterForeground() {
 		lynxView?.onEnterForeground()
+		tellActive(true)
 		modules?.each { $0.onForeground() }
 	}
 
 	@objc private func enterBackground() {
+		// While the page still runs.
+		tellActive(false)
 		modules?.each { $0.onBackground() }
 		lynxView?.onEnterBackground()
+	}
+
+	private func tellActive(_ on: Bool) {
+		isActive = on
+		lynxView?.updateGlobalProps(with: ["isActive": on])
 	}
 
 	deinit {

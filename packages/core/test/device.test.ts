@@ -43,4 +43,5 @@ test("the size of the window is reactive, and nothing on the server", async () =
 	updateGlobalProps({ keyboard: true });
 	expect(device.window).toEqual({ width: 1280, height: 800 });
 	expect(web.device.window).toEqual({ width: 0, height: 0 });
+	expect(web.device.isActive).toBe(true);
 });
