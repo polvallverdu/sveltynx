@@ -97,6 +97,12 @@ final class SliderView: UISlider {
 		set { super.accessibilityValue = newValue }
 	}
 
+	/// Lynx sets the traits of its views, and so takes away what tells VoiceOver that a slider can be moved.
+	override var accessibilityTraits: UIAccessibilityTraits {
+		get { super.accessibilityTraits.union(isEnabled ? .adjustable : [.adjustable, .notEnabled]) }
+		set { super.accessibilityTraits = newValue }
+	}
+
 	override func accessibilityIncrement() { adjust(by: 1) }
 	override func accessibilityDecrement() { adjust(by: -1) }
 
