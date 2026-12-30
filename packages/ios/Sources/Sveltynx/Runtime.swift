@@ -75,6 +75,7 @@ enum Runtime {
 	static func start() {
 		guard !started else { return }
 		started = true
+		addStringValue()
 		let env = LynxEnv.sharedInstance()
 		// The errors are shown by the app, in development.
 		env.logBoxEnabled = false
@@ -82,5 +83,13 @@ enum Runtime {
 		if Settings.isDebug { InitLynxLog(true) }
 		Http.install()
 		PictureService.install()
+	}
+
+	/// Lynx 4.3.0 asks the name in `font-variation-settings: "wght" 700` for its `stringValue`. Numbers have that and
+	/// strings do not, so an iPhone would end the app at that text. The Simulator does not show it, as a framework of
+	/// Apple's gives it to strings there. Where they have it already, this changes nothing.
+	private static func addStringValue() {
+		let itself: @convention(block) (NSString) -> NSString = { $0 }
+		class_addMethod(NSString.self, NSSelectorFromString("stringValue"), imp_implementationWithBlock(itself), "@@:")
 	}
 }
