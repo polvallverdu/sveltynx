@@ -334,15 +334,20 @@ export class Router {
 		void call("phone", "keepHistory", JSON.stringify(open.map(({ href }) => href)));
 	}
 
-	/** The user left a screen with the phone's own gesture or button, or the app asks for it. */
+	/**
+	 * The user left a screen with the phone's own gesture or button, or the app asks for it. The phone says
+	 * so when the screen has slid out, and the user can have opened another tab by then.
+	 */
 	back(entry = this.#top): void {
-		const tab = this.active.peek();
-		const stack = this.stacks.peek().get(tab) ?? [];
+		const stacks = [...this.stacks.peek()];
+		const [tab, stack] = stacks.find(([, stack]) => entry && stack.includes(entry)) ?? ["", []];
 		const index = entry ? stack.indexOf(entry) : -1;
 		if (index < 1) return;
 		const from = stack.at(-1) as Entry;
 		const to = stack[index - 1] as Entry;
 		this.#setStack(tab, stack.slice(0, index));
+		// The page on the screen is still the one of the other tab.
+		if (tab !== this.active.peek()) return;
 		const navigation: Navigation = {
 			from: target(from.content.peek()),
 			to: target(to.content.peek()),

@@ -134,6 +134,26 @@ test("a page under a tab's opens over the tab that is open", async () => {
 	expect(router.top?.href).toBe("/scan/1?find=ABC");
 });
 
+test("a screen that was swiped away closes, also when another tab is open by then", async () => {
+	const { router, open, stack } = tabbed();
+	await router.goto("/scan");
+	open();
+	await router.goto("/scan/1");
+	const swiped = router.top;
+	// The phone says so when the screen has slid out, and the user can tap a tab before that.
+	await router.goto("/settings");
+	router.back(swiped);
+	expect(router.active.peek()).toBe("/settings");
+	expect(stack("/scan")).toEqual(["/scan"]);
+	expect(stack("/settings")).toEqual(["/settings"]);
+
+	// So a link to its page opens it again.
+	await router.openTab("/scan");
+	await router.goto("/scan/1");
+	expect(stack("/scan")).toEqual(["/scan", "/scan/1"]);
+	expect(router.top).not.toBe(swiped as never);
+});
+
 test("a link from outside and what was open before keep the search of a tab", async () => {
 	for (const [props, expected] of [
 		[{ link: "my-app://scan?find=ABC" }, ["/scan?find=ABC"]],
