@@ -117,6 +117,8 @@ export interface GotoOptions {
 /** A link in the app opens on the tab it is on. One from outside opens on the tab it belongs to. */
 type OpenOptions = GotoOptions & { tab?: string };
 
+const withoutHash = ({ origin, pathname, search }: URL): string => origin + pathname + search;
+
 const target = ({ url, params, route }: PageData): Target => ({
 	url,
 	params,
@@ -136,6 +138,8 @@ export class Router {
 	readonly #origin: string;
 	#tabs: readonly string[] = [];
 	#current = 0;
+	/** What `preloadData` loaded last. The next navigation takes it, if it goes there. */
+	#preloaded: { address: string; result: Promise<LoadResult> } | undefined;
 
 	readonly before = new Set<(navigation: BeforeNavigate) => void>();
 	readonly on = new Set<(navigation: Navigation) => unknown>();
@@ -211,6 +215,25 @@ export class Router {
 		return (path.length > 1 ? path.replace(/\/$/, "") : path) + url.search + url.hash;
 	}
 
+	/** Loads a page that the user is about to open, and keeps it for the next navigation. */
+	preload(href: string): Promise<LoadResult> {
+		const url = this.resolve(href);
+		const address = withoutHash(url);
+		if (this.#preloaded?.address === address) return this.#preloaded.result;
+		const page = this.#top?.content.peek();
+		const result = this.loader.load(url, page && { page, all: false, invalidated: () => false });
+		const kept = { address, result };
+		this.#preloaded = kept;
+		const forget = () => {
+			if (this.#preloaded === kept) this.#preloaded = undefined;
+		};
+		// The next try can go better.
+		result.then((loaded) => {
+			if ("page" in loaded && (loaded.page.error || loaded.page.offline)) forget();
+		}, forget);
+		return result;
+	}
+
 	async goto(
 		address: string | URL,
 		options: OpenOptions = {},
@@ -255,16 +278,21 @@ export class Router {
 				? item
 				: (url: URL) => url.href === new URL(item, this.#origin).href,
 		);
+		const preloaded = this.#preloaded;
+		this.#preloaded = undefined;
+		const isLoaded = preloaded?.address === withoutHash(url) && !all && !invalidated.length;
 		let result: LoadResult;
 		try {
-			result = await this.loader.load(
-				url,
-				from && {
-					page: from.content.peek(),
-					all,
-					invalidated: (url) => invalidated.some((is) => is(url)),
-				},
-			);
+			result = await (isLoaded
+				? preloaded.result
+				: this.loader.load(
+						url,
+						from && {
+							page: from.content.peek(),
+							all,
+							invalidated: (url) => invalidated.some((is) => is(url)),
+						},
+					));
 		} catch (error) {
 			if (attempt === this.#current) this.navigating.value = null;
 			done();
@@ -281,7 +309,7 @@ export class Router {
 
 		for (const listener of this.on) await listener(navigation);
 		const askAgain = all ? this.#remote?.reset() : undefined;
-		this.#show(result.page, options);
+		this.#show({ ...result.page, url }, options);
 		this.navigating.value = null;
 		// A page with an `await` opens when it is ready, and the one before it stays until then.
 		await settled();
@@ -358,6 +386,7 @@ export class Router {
 	async refresh(invalidated: (url: URL) => boolean, all: boolean): Promise<void> {
 		const entry = this.#top;
 		if (!entry) return;
+		this.#preloaded = undefined;
 		const page = entry.content.peek();
 		const answers = all ? this.#remote?.refresh() : undefined;
 		const result = await this.loader.load(page.url, { page, invalidated, all });

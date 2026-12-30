@@ -81,6 +81,8 @@ export const GET: RequestHandler = () => json([{ title: 'It works' }]);
 
 Screens stay open under the current one. When something changes, `depends('app:books')` in the `load` and `invalidate('app:books')` after the change load every open screen again that uses it, so going back shows it.
 
+`preloadData('/books')` loads a page before the user opens it. The next `goto('/books')`, or a tap on a link to it, then shows it without asking your server again. `data-sveltekit-preload-data` on a link does nothing on the phone.
+
 ## `fetch`
 
 `fetch('/api/notes')` goes to your server. Any other address works as well. The phone's `fetch` is a small one: see [Standard APIs on the phone](/reference/standard-apis/) for what it takes and gives.

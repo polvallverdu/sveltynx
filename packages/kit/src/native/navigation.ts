@@ -33,8 +33,7 @@ export function invalidate(resource: string | URL | ((url: URL) => boolean)): Pr
 }
 
 export async function preloadData(href: string) {
-	const router = getRouter();
-	const result = await router.loader.load(router.resolve(href));
+	const result = await getRouter().preload(href);
 	if ("redirect" in result) return { type: "redirect" as const, location: result.redirect };
 	const { branch, status } = result.page;
 	return {

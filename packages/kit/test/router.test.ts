@@ -76,6 +76,55 @@ test("goto does so for what it invalidates", async () => {
 	expect(loads).toEqual({ list: 2, other: 1 });
 });
 
+test("the next navigation takes what was preloaded, once", async () => {
+	const { router, loads, dataOf } = app();
+	await router.goto("/");
+	await Promise.all([router.preload("/other"), router.preload("/other")]);
+	expect(loads).toEqual({ list: 1, other: 1 });
+	await router.goto("/other#here");
+	expect(dataOf(1)).toEqual({ count: 1 });
+	expect(router.top?.url.hash).toBe("#here");
+	router.back();
+	await router.goto("/other");
+	expect(dataOf(1)).toEqual({ count: 2 });
+});
+
+test("a tap does not wait for a second answer while the first is on its way", async () => {
+	const { router, loads } = app();
+	await router.goto("/");
+	void router.preload("/other");
+	await router.goto("/other");
+	expect(loads.other).toBe(1);
+});
+
+test("what was preloaded is gone after another navigation, and after an invalidation", async () => {
+	const { router, loads } = app();
+	await router.goto("/");
+	await router.preload("/other");
+	await router.goto("/add");
+	await router.goto("/other");
+	expect(loads.other).toBe(2);
+
+	router.back();
+	await router.preload("/other");
+	await router.refresh(isItems, false);
+	await router.goto("/other");
+	expect(loads.other).toBe(4);
+
+	router.back();
+	await router.preload("/other");
+	await router.goto("/other", { invalidateAll: true });
+	expect(loads.other).toBe(6);
+});
+
+test("a preloaded error is not kept", async () => {
+	const { router } = app();
+	await router.goto("/");
+	const result = await router.preload("/nowhere");
+	expect("page" in result && result.page.status).toBe(404);
+	expect(await router.preload("/nowhere")).not.toBe(result);
+});
+
 /** An app with three tabs, where `/scan` has pages under it. */
 function tabbed() {
 	const page = { component: async () => ({}) };
