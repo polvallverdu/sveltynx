@@ -318,4 +318,12 @@ final class ScreenStack: LynxUI<StackView>, UINavigationControllerDelegate, UIGe
 	func gestureRecognizer(
 		_ gesture: UIGestureRecognizer, shouldRecognizeSimultaneouslyWith other: UIGestureRecognizer
 	) -> Bool { false }
+
+	/// A list that still rolls takes every touch. It waits for a swipe from the edge to say no, as UIKit has it.
+	func gestureRecognizer(
+		_ gesture: UIGestureRecognizer, shouldBeRequiredToFailBy other: UIGestureRecognizer
+	) -> Bool {
+		guard gesture === navigation.interactivePopGestureRecognizer, let scroll = other.view as? UIScrollView else { return false }
+		return other === scroll.panGestureRecognizer
+	}
 }
