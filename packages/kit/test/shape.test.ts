@@ -5,9 +5,15 @@ import { gridOf } from "../src/viewbox.js";
 test("a shape's grid is the size in its viewBox", () => {
 	expect(gridOf("0 0 100 40")).toEqual([100, 40]);
 	expect(gridOf("0,0, 320.5 ,96")).toEqual([320.5, 96]);
-	for (const wrong of ["", "0 0 100", "10 0 100 40", "0 0 0 40", "0 0 a b"]) {
+	for (const wrong of ["", "0 0 100", "0 0 100,", "10 0 100 40", "0 0 -1 40", "0 0 a b"]) {
 		expect(() => gridOf(wrong)).toThrow("viewBox");
 	}
+});
+
+test("a grid without a width or a height is no error", () => {
+	expect(gridOf("0 0 0 40")).toEqual([0, 40]);
+	expect(gridOf("0 0 100 0")).toEqual([100, 0]);
+	expect(gridOf("0 0 0 0")).toEqual([0, 0]);
 });
 
 test("the phone's shape reads the attributes that Android and iOS know", () => {

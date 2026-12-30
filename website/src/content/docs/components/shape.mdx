@@ -32,5 +32,6 @@ import { Shape } from '@sveltynx/kit/components';
 ## Good to know
 
 - It needs a height and a width, as it has none of its own.
+- With a `viewBox` whose width or height is 0 it draws nothing, as in SVG. A chart that measures itself has that for a moment when something around it is hidden.
 - It has one color. Draw a filled one and a line on top of each other for a chart with both.
 - A screen reader does not see it. Say in text what a chart shows.
