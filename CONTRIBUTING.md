@@ -15,7 +15,14 @@ The docs site is in `website/`: `bun run dev` in there opens it.
 To try the notes app, run `bun run android` in `examples/notes`. `examples/gallery` has every component. The [plan](docs/PLAN.md) says what
 comes next.
 
-Run `bun run changeset` in a pull request that changes a package.
+## Pull requests
+
+`main` takes changes only through a pull request, and only when CI passes. Run `bun run changeset` in
+one that changes a package.
+
+CI of a first contribution from a fork waits until a maintainer starts it.
+
+Report a vulnerability [in private](SECURITY.md), not in an issue.
 
 ## Release
 

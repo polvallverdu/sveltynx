@@ -1,0 +1,74 @@
+name: Bug
+description: Something does not work as the docs say.
+labels: [bug]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What happens, and what should happen
+      description: Add the whole error message, or a picture, if there is one.
+    validations:
+      required: true
+  - type: textarea
+    id: reproduce
+    attributes:
+      label: How to see it
+      description: The smallest page that shows it, and the steps. A link to a repository works too.
+      placeholder: |
+        ```svelte
+        <script lang="ts">
+        	import { Text, View } from '@sveltynx/kit/components';
+        </script>
+
+        <View>…</View>
+        ```
+
+        1. Open the page
+        2. Tap …
+    validations:
+      required: true
+  - type: dropdown
+    id: platform
+    attributes:
+      label: Where it happens
+      multiple: true
+      options:
+        - Android phone
+        - Android emulator
+        - iPhone or iPad
+        - iOS Simulator
+        - Website
+        - TV or headset
+        - Command line or build
+    validations:
+      required: true
+  - type: dropdown
+    id: build
+    attributes:
+      label: Which build
+      options:
+        - Development (`sveltynx dev`)
+        - Release (`--release` or `--store`)
+        - Both
+        - I do not know
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Sveltynx version
+      description: The version of `sveltynx` in package.json.
+      placeholder: 0.5.0
+    validations:
+      required: true
+  - type: textarea
+    id: environment
+    attributes:
+      label: Device and tools
+      description: The model, the system's version, and the browser, Xcode or Android Studio if they matter.
+      placeholder: iPhone 15 Pro, iOS 27.3, Xcode 27.3
+  - type: textarea
+    id: workaround
+    attributes:
+      label: Workaround or cause
+      description: If you found one.

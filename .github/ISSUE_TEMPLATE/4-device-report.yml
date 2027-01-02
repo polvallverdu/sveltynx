@@ -1,0 +1,31 @@
+name: Device report
+description: You ran Sveltynx on a real device. Say what worked and what did not.
+title: "Tried on: "
+body:
+  - type: markdown
+    attributes:
+      value: These reports are the source of the [platform support](https://sveltynx.polv.dev/reference/platform-support/) page.
+  - type: input
+    id: device
+    attributes:
+      label: Device and system
+      placeholder: iPhone 15 Pro, iOS 27.3.1
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Sveltynx version, and which build
+      placeholder: 0.5.0, release build
+    validations:
+      required: true
+  - type: textarea
+    id: results
+    attributes:
+      label: What you tried
+      value: |
+        | What | Result |
+        | ---- | ------ |
+        |      |        |
+    validations:
+      required: true

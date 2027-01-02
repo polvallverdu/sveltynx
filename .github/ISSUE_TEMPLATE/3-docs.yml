@@ -1,0 +1,17 @@
+name: Documentation
+description: A page is wrong, unclear or missing.
+labels: [documentation]
+body:
+  - type: input
+    id: page
+    attributes:
+      label: Page
+      placeholder: https://sveltynx.polv.dev/guides/camera/
+    validations:
+      required: true
+  - type: textarea
+    id: what
+    attributes:
+      label: What is wrong, or what you looked for
+    validations:
+      required: true

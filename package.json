@@ -28,6 +28,9 @@
       "vite": "^8.4.4"
     }
   },
+  "overrides": {
+    "ws": "^8.23.4"
+  },
   "scripts": {
     "build": "bun run --filter './packages/*' build && bun run --filter './modules/*' build",
     "build:examples": "bun run --filter './examples/*' build",
