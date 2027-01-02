@@ -1,0 +1,33 @@
+name: Feature
+description: Something Sveltynx should be able to do.
+labels: [enhancement]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: What you want to build
+      description: The app or the screen, and what stops you today.
+    validations:
+      required: true
+  - type: textarea
+    id: idea
+    attributes:
+      label: How it could look
+      description: The code you would like to write. If Expo or SvelteKit has it, link to its docs.
+  - type: dropdown
+    id: platform
+    attributes:
+      label: Platforms
+      multiple: true
+      options:
+        - Android
+        - iOS
+        - Website
+        - TV or headset
+        - Command line or build
+    validations:
+      required: true
+  - type: textarea
+    id: workaround
+    attributes:
+      label: What you do meanwhile

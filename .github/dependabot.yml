@@ -1,0 +1,12 @@
+# Security updates are turned on in the repository's settings. This file adds updates of the actions,
+# which the workflows pin to a commit. npm packages are updated by hand: Svelte, SvelteKit and Lynx
+# have to move together, and a package that changes needs a changeset.
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    groups:
+      actions:
+        patterns: ["*"]
